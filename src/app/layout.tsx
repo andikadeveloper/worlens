@@ -1,11 +1,18 @@
 import type { ReactNode } from 'react'
 import '../styles/atlas.css'
 import '../features/finder/finder.css'
+
+const title = 'Worlens: Your Window to the World'
+const description =
+  'Browse a dated selection of earthquakes, explore the globe and open local event packs.'
+
 export const metadata = {
-  title: 'Worlens — World Events Globe',
-  description:
-    'Browse a dated selection of earthquakes, explore the globe and open local event packs.',
+  title,
+  description,
+  openGraph: { title, description },
+  twitter: { card: 'summary', title, description },
 }
+
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">

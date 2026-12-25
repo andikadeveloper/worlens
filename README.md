@@ -1,4 +1,4 @@
-# Worlens
+# Worlens: Your Window to the World
 
 Rotate the globe, search for a place, and follow dated events back to their sources. Try **Find a country → IDN** to see three earthquakes associated with Indonesia, then filter for `Tanimbar`.
 
