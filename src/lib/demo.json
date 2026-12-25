@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "name": "Selected earthquakes · 2023–24",
+  "events": [
+    {
+      "id": "us7000nzf3",
+      "code": "VUT",
+      "title": "West of Port Vila",
+      "date": "2024-12-17",
+      "magnitude": 7.3,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000nzf3"
+    },
+    {
+      "id": "us6000nith",
+      "code": "JPN",
+      "title": "Hyūga Sea",
+      "date": "2024-08-08",
+      "magnitude": 7.1,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000nith"
+    },
+    {
+      "id": "us7000n05d",
+      "code": "CHL",
+      "title": "East of San Pedro de Atacama",
+      "date": "2024-07-19",
+      "magnitude": 7.4,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000n05d"
+    },
+    {
+      "id": "us7000myfa",
+      "code": "PHL",
+      "title": "West of Sangay",
+      "date": "2024-07-11",
+      "magnitude": 7.1,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000myfa"
+    },
+    {
+      "id": "us6000n8tq",
+      "code": "PER",
+      "title": "Near Atiquipa",
+      "date": "2024-06-28",
+      "magnitude": 7.2,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000n8tq"
+    },
+    {
+      "id": "us7000m9g4",
+      "code": "TWN",
+      "title": "Near Hualien City",
+      "date": "2024-04-02",
+      "magnitude": 7.4,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000m9g4"
+    },
+    {
+      "id": "us6000mksx",
+      "code": "PNG",
+      "title": "Northeast of Ambunti",
+      "date": "2024-03-23",
+      "magnitude": 6.9,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000mksx"
+    },
+    {
+      "id": "us6000m0xl",
+      "code": "JPN",
+      "title": "Noto Peninsula",
+      "date": "2024-01-01",
+      "magnitude": 7.5,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000m0xl"
+    },
+    {
+      "id": "us7000lfxx",
+      "code": "PHL",
+      "title": "East of Aras-asan",
+      "date": "2023-12-03",
+      "magnitude": 6.9,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000lfxx"
+    },
+    {
+      "id": "us7000lff4",
+      "code": "PHL",
+      "title": "East of Gamut",
+      "date": "2023-12-02",
+      "magnitude": 7.6,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000lff4"
+    },
+    {
+      "id": "us7000kufc",
+      "code": "MAR",
+      "title": "Al Haouz",
+      "date": "2023-09-08",
+      "magnitude": 6.8,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000kufc"
+    },
+    {
+      "id": "us7000krjx",
+      "code": "IDN",
+      "title": "Northeast of Gili Air",
+      "date": "2023-08-28",
+      "magnitude": 7.1,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000krjx"
+    },
+    {
+      "id": "us6000k49j",
+      "code": "IDN",
+      "title": "Java region",
+      "date": "2023-04-14",
+      "magnitude": 7,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000k49j"
+    },
+    {
+      "id": "us6000k1id",
+      "code": "PNG",
+      "title": "East of Ambunti",
+      "date": "2023-04-02",
+      "magnitude": 7,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000k1id"
+    },
+    {
+      "id": "us7000jl3s",
+      "code": "ECU",
+      "title": "Near Baláo",
+      "date": "2023-03-18",
+      "magnitude": 6.8,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000jl3s"
+    },
+    {
+      "id": "us6000jllz",
+      "code": "TUR",
+      "title": "Pazarcık",
+      "date": "2023-02-06",
+      "magnitude": 7.8,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000jllz"
+    },
+    {
+      "id": "us6000jlqa",
+      "code": "TUR",
+      "title": "Elbistan",
+      "date": "2023-02-06",
+      "magnitude": 7.5,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000jlqa"
+    },
+    {
+      "id": "us7000j36j",
+      "code": "IDN",
+      "title": "Tanimbar Islands",
+      "date": "2023-01-09",
+      "magnitude": 7.6,
+      "source": "U.S. Geological Survey",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000j36j"
+    }
+  ]
+}
