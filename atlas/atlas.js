@@ -99,18 +99,37 @@ function detailBody() {
     footer()
   )
 }
+let activeStory = null,
+  classMode = ''
 function render() {
   $('#studyRound')?.remove()
   resetReports()
   discover()
+  if (activeStory || classMode) {
+    pauseTime()
+    document.body.classList.remove('time-active')
+    $('#timeOpen')?.remove()
+    $('#timePanel')?.remove()
+  }
+  if (activeStory) {
+    document.body.classList.remove('inClass', 'classEditing')
+    return drawStory()
+  }
   drawReader()
-  if (sample && profile) $('#landscape')?.insertAdjacentHTML('afterend', archiveBody(a))
+  if (sample && renderClassroom()) return
+  if (sample && profile) {
+    $('#landscape')?.insertAdjacentHTML('afterend', archiveBody(a))
+    offerStamp(a)
+  }
   reader.querySelector('.lede')?.insertAdjacentHTML('beforebegin', scaleStory() || recentReading())
   tradeEntry()
   tools()
   renderTime()
   if (landing)
-    $('#discover').insertAdjacentHTML('beforeend', timeEntry() + studyEntry() + lessons())
+    $('#discover').insertAdjacentHTML(
+      'beforeend',
+      storyEntry() + eraEntry() + timeEntry() + studyEntry() + classroomEntry() + lessons(),
+    )
   const extra = lessonContext()
   if (extra)
     (
@@ -195,6 +214,8 @@ function drawReader() {
         footer()
 }
 function route(includeHome = true) {
+  if (activeStory) return activeStory.hash
+  if (classMode) return classMode
   if (landing && includeHome) return '#home'
   const u = new URLSearchParams({ topic: m.id, year: period, measure: mode })
   if (a) u.set('country', a.id)
@@ -211,6 +232,8 @@ function state(id = null) {
   return {
     id,
     landing,
+    ...(activeStory ? { storyChoice: activeStory.choice } : {}),
+    ...(classMode ? classPosition() : {}),
     y: window.scrollY,
     lon,
     lat,
@@ -274,6 +297,7 @@ function parse(code) {
   return { u, t, x, z, y }
 }
 function locate() {
+  if (activeStory) return locateStory()
   if (onRoutes() && passage && !profile) {
     lon = passage.lng
     lat = passage.lat
@@ -282,8 +306,12 @@ function locate() {
   } else home()
 }
 function load(s) {
-  landing = sample && (!location.hash || location.hash === '#home')
-  const { u, t, x, z, y } = parse(landing ? '#topic=' + welcome.id : location.hash) || parse('')
+  activeStory = sample && parseStory(location.hash, s?.storyChoice)
+  const challenge = sample && readChallenge(location.hash)
+  landing = sample && (!location.hash || location.hash === '#home' || !!challenge)
+  const view = sample && loadClassroom(s)
+  const { u, t, x, z, y } =
+    parse(view || (landing ? '#topic=' + welcome.id : location.hash)) || parse('')
   timeBase = u.get('time') || ''
   m = t
   a = x || null
@@ -305,13 +333,17 @@ function load(s) {
     invalidate()
   } else locate()
   restore(s)
-  if (sample && u.has('lab')) restoreModel(u)
-  else if (sample) restoreTrade(new URLSearchParams(location.hash.slice(1)))
+  if (challenge) playRound(challenge)
+  else if (sample && u.has('lab')) restoreModel(u)
+  else if (sample && !classMode && !activeStory)
+    restoreTrade(new URLSearchParams(location.hash.slice(1)))
 }
 function navigate(fn, id, ret) {
   const before = state(id)
   write(false, before)
   landing = false
+  activeStory = null
+  classMode = ''
   fn(before)
   render()
   if (ret) {
@@ -351,7 +383,7 @@ function alignPassage() {
 }
 choose = (p, id) => {
   if (!p) return
-  if (id === 'globe' && studyPick(p)) return
+  if (id === 'globe' && (classMode || studyPick(p))) return
   navigate((before) => {
     if (!a)
       origin = { ...before, origin: null, topic: m.id, routeId: onRoutes() ? passage?.id : null }
@@ -495,6 +527,26 @@ function saved(save) {
     }
 }
 const actions = {
+  explore: () => actions.topics(),
+  learn: learnMenu,
+  startPath: showStudy,
+  quickQuiz: quiz,
+  weekly: studyWeek,
+  ...(sample
+    ? {
+        play: showPlay,
+        stories: showStories,
+        eras: showEras,
+        network: showNetwork,
+        classroom: showClassroom,
+        learnStories: showStories,
+        learnEras: showEras,
+        learnNetwork: showNetwork,
+        learnClass: showClassroom,
+      }
+    : {}),
+  surprise,
+  resumePath: showStudy,
   study: showStudy,
   connections: showTrade,
   trade: showTrade,
@@ -513,13 +565,21 @@ const actions = {
   },
   watch: toggleView,
   library: showLibrary,
+  countActivity: () => {
+    usage = usage ? null : { explore: 0, learn: 0, play: 0, surprise: 0 }
+    $('#usage').outerHTML = activityPanel()
+    $('#countActivity').focus()
+  },
   shareview: shareView,
   forget: () => {
     watchlist = []
     storeViews()
     answers = rightAnswers = 0
     refreshTools()
+    usage = null
     visited.clear()
+    lastView = ''
+    updateSuggestions()
     showLibrary()
   },
   browse: () => actions.topics(),
@@ -579,7 +639,8 @@ const actions = {
 modal.addEventListener('close', () => {
   if (!modal.open) {
     dialogMode = ''
-    if (sample && location.hash.includes('&lab=')) write()
+    if (landing) updateSuggestions()
+    if (sample && (location.hash.includes('&lab=') || readChallenge(location.hash))) write()
   }
 })
 $('#years').onclick = null
@@ -673,6 +734,7 @@ document.addEventListener('click', (e) => {
     }
     return
   }
+  if (usage && Object.hasOwn(usage, el.id)) usage[el.id]++
   if (Object.hasOwn(actions, el.id)) actions[el.id]()
 })
 history.scrollRestoration = 'manual'

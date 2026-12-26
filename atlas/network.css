@@ -1,0 +1,308 @@
+#network {
+  display: block;
+  color: var(--green);
+  margin: 4px 0 8px;
+}
+.netTabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(106px, 1fr));
+  gap: 5px;
+}
+.netTabs button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 12px;
+  padding: 4px;
+}
+.netTabs b {
+  display: block;
+  font-size: 14px;
+}
+#netUse {
+  text-align: center;
+  margin: 9px 0;
+}
+.netSteps {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--copper);
+}
+.netSteps b {
+  flex: 1;
+}
+
+.netPanel p {
+  margin: 4px 0;
+}
+.netInputs,
+.netGap {
+  border-radius: 12px;
+  background: #edf2eb;
+  padding: 10px;
+  font-size: 14px;
+}
+.netControl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 78px;
+  gap: 8px;
+  align-items: end;
+}
+.netControl label {
+  margin: 2px 0;
+  font-size: 13px;
+}
+.netControl input {
+  padding: 6px;
+}
+.netPicker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: white;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  padding: 5px 22px 5px 8px;
+  font-size: 14px;
+  line-height: 1.2;
+  border-radius: 8px;
+  color: var(--ink);
+  scroll-margin-top: 94px;
+}
+.netPicker::after {
+  content: '▾';
+  position: absolute;
+  right: 6px;
+  pointer-events: none;
+}
+.netPicker select {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+}
+.netPicker:focus-within {
+  outline: 3px solid #bb6129;
+}
+#netSum {
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+  padding-top: 6px;
+  color: var(--copper);
+}
+#netSum b {
+  display: block;
+  font-size: 18px;
+}
+#netGraph {
+  margin-block: 10px;
+}
+.netWeb {
+  background: #173d3e;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) minmax(112px, auto);
+  align-items: stretch;
+  color: white;
+  padding: 8px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.netWeb svg {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.netWeb > div {
+  display: grid;
+  grid-auto-rows: 1fr;
+  align-items: center;
+}
+.netWeb > div:first-child {
+  grid-template-rows: 1fr 1fr;
+}
+.netWeb > div:first-child b {
+  color: #70e1d3;
+}
+.netWeb > div:first-child b + b {
+  color: #ffbf6b;
+}
+.netWeb button {
+  background: #2b5354;
+  color: #fff;
+  margin: 2px 0;
+  border-radius: 6px;
+  display: flex;
+  gap: 5px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px;
+}
+.netWeb button:hover,
+.netWeb button[aria-pressed='true'] {
+  color: #143738;
+  background: #ffdfaa;
+}
+.netObserved {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.netObserved > div:not(.kicker) {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+.netPanel h3 {
+  margin: 10px 0 4px;
+  font-size: 20px;
+}
+#netList,
+#netOthers {
+  max-height: 12.5rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-y: auto;
+}
+#netList button,
+#netOthers > * {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line);
+}
+#netList button:focus-visible,
+#netOthers button:focus-visible {
+  outline-offset: -3px;
+}
+#netList button[aria-pressed='true'] {
+  background: #d8f1eb;
+  color: var(--green);
+}
+#netList button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px;
+}
+#netList small,
+#netList .bar {
+  grid-column: 1/-1;
+}
+.netOrder {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  gap: 6px;
+}
+@media (max-width: 380px) {
+  .netPanel .netSteps {
+    font-size: 13px;
+  }
+  .netInputs {
+    padding: 8px;
+  }
+  .netWeb {
+    grid-template-columns: 34px minmax(0, 1fr) minmax(96px, auto);
+    font-size: 13px;
+  }
+  .netWeb button {
+    font-size: 12px;
+  }
+}
+
+#modal:has(.netPanel) {
+  max-height: 94dvh;
+}
+.netSteps b {
+  flex: 0 1 auto;
+  overflow-wrap: normal;
+}
+.netPanel .kicker {
+  margin: 2px 0;
+}
+.netWeb svg {
+  height: 100%;
+  min-height: 0;
+  max-height: 192px;
+  align-self: center;
+}
+@media (min-width: 780px) {
+  #modal:has(.netPanel) {
+    width: min(900px, 94vw);
+  }
+  #netModel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
+    align-items: start;
+  }
+  #netResults:not([hidden]) {
+    display: contents;
+  }
+  #netResults > label {
+    grid-column: 1;
+    margin: 0;
+  }
+  #netDetail {
+    grid-column: 1;
+  }
+  #netGraph {
+    margin: 0;
+  }
+  .netRanking {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+  .netOrder {
+    margin: 0;
+  }
+  #netList {
+    max-height: 32rem;
+  }
+  .netInputs {
+    padding: 18px;
+  }
+  .netControl label {
+    margin: 6px 0;
+  }
+  .netSteps {
+    max-width: 480px;
+    margin: auto;
+  }
+  .netSteps b {
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  #modal:has(.netPanel) {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    padding: 0 12px 16px;
+  }
+  #modal:has(.netPanel) .cap {
+    padding: 6px 0;
+  }
+  .netTabs {
+    grid-template-columns: 1fr 1fr;
+  }
+  .netTabs button {
+    line-height: 1.15;
+  }
+  .netPanel .netSteps {
+    justify-content: center;
+    gap: 6px;
+  }
+  .netPanel .netSteps b {
+    max-width: 39%;
+  }
+  #netUse {
+    margin: 5px 0;
+  }
+}

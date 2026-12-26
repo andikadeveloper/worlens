@@ -62,16 +62,24 @@ Repeat the browser checks. The fallback lacks the expanded API and landing pages
 
 ## Sharing and reuse
 
-On the homepage, compare India and China, or start the Indonesia tour. **Share** copies a view without the watchlist. Inside a production, population, Hormuz or detour experiment, use **Share scenario** instead. It includes the numeric assumptions. If you change a field, create another link. In the standalone file, use **Get scenario code** and paste the code into **Open saved view** in the same edition. A link contains a selection, not an archived copy of a dataset. Later editions may revise observations.
+On the homepage, try the population comparison of the day, or start the Indonesia tour. **Share** copies a view without the watchlist. Inside a production, population, Hormuz or detour experiment, use **Share scenario** instead. It includes the numeric assumptions. If you change a field, create another link. In the standalone file, use **Get scenario code** and paste the code into **Open saved view** in the same edition. A link contains a selection, not an archived copy of a dataset. Later editions may revise observations.
 
 For a lesson, open the static topic page for oil, population, GDP, nickel, coal or renewable electricity and expand **Embed this map**. Copy the iframe as written. The map uses no scripts. Its links open a place in a new tab; keep the sandbox and attribution. If your site blocks frames or pop-ups, link directly to the topic page. Positive values are grouped at the approximate quartiles of the available positive readings (thresholds rounded to three significant digits). Zero and missing are separate. See the topic definition before comparing units.
 
 In `api/v1/index.json`, resolve each `places[].path` and `topics[].embed` against the index URL. `places/IDN.json` contains dated milestones and the latest numeric observation available per topic, not a single-year snapshot. Follow `readings[topic].series` relative to the place file to find definitions, sources, estimates and the full series. An omitted series is not zero. `topics[].coverage` counts places with numeric readings by year, including reported zeros; it is not the population represented. Text topics omit this field. The trade file retains its own product identifiers.
+
+## Reading guides and local feedback
+
+**Data & API** links to `read/api/` and five bilingual articles under `read/`. They work without JavaScript and are listed in the sitemap. Each article links to the corresponding globe story. The pages need a connection and are outside the installed reader cache. Recheck all numerical examples against the source vintage whenever updating data.
+
+The home page remembers the last ordinary atlas view in this tab, not a simulator’s inputs. Clear it with **Watchlist → Clear watchlist and activity**. Learning suggestions use only the selected path and its cursor. Saving progress is optional. Shared profiles and other applications on the same origin can see saved data.
+
+For a voluntary usability session choose **Watchlist → Start counting**. The four counters record presses of the home shortcuts in memory, not visits, identities, locations, answers or completed tasks. Readers can report the totals themselves. Stop and erase, clear activity or reload to remove them. There is no analytics endpoint or automated submission. A hosting provider can still log ordinary HTTP requests.
 
 ## Moving to an owned domain
 
 No custom domain is configured by this change. `base` in `scripts/check-pages.mjs` is the reviewed HTTPS URL shared by the canonical tags, sitemap, embeds and live check. Do not take it from a request, environment variable or untrusted build input.
 
 1. Get approval for the exact hostname, verify domain ownership with GitHub and record the working Pages URL and DNS settings for rollback. Avoid wildcard DNS.
-2. In a separate reviewed change set the base to the approved HTTPS address including its trailing slash. Check public links, the API shortcut, workflow URL assertions, service worker scope, installation paths and the pinned domain expectations in the tests. Rebuild and rehearse under the final path. Keep GitHub attribution links revision-pinned.
+2. In a separate reviewed change replace the empty argument in `export const base = siteRoot('')` with the approved lowercase hostname only. This targets the root of that origin. The packaged installer derives the expected path from the canonical link and checks the origin on HTTPS. No environment variable or request can change the build target. Check public links, the API shortcut, workflow URL assertions, service worker scope, installation paths and the pinned domain expectations in the tests. Rebuild and rehearse under the final path. Keep GitHub attribution links revision-pinned.
 3. Follow the [GitHub Pages domain guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) for the approved host. After the certificate is ready, enforce HTTPS. Check navigation, redirects, offline updates, all published bytes and the monitor against the new origin before announcing it. Browser storage does not transfer across origins. Roll back the site, Pages domain and DNS together if verification fails.

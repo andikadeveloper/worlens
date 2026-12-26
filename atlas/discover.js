@@ -37,6 +37,105 @@ function dailyPick() {
   const amountLabel = t.id === 'oil' ? amount(v) + ' barrels/day' : short(v) + ' ' + esc(t.unit)
   return `<button id="daily" data-view="#topic=${esc(t.id)}&amp;country=${p.id}&amp;year=${esc(y)}"><span class="kicker">Daily discovery · ${esc(y)}</span><strong>${pretty(p)} · ${esc(t.title)}</strong><span>${amountLabel} <b>→</b></span></button>`
 }
+let lastView = ''
+function updateSuggestions() {
+  const box = $('#suggestions')
+  if (!box) return
+  const path = studyResume(),
+    k = path?.interest,
+    next = path && studyPair(k, path.next % path.total)
+  const saved = lastView && parse(lastView)
+  box.innerHTML =
+    (saved
+      ? `<button id="resumeView" class="sug" data-view="${esc(lastView)}">${say('Continue', 'Lanjutkan')} · ${esc(saved.t.title)} ${esc(saved.y)}${saved.x ? ' · ' + pretty(saved.x) : ''}${saved.z ? ' / ' + pretty(saved.z) : ''} →</button>`
+      : '') +
+    (k
+      ? `<button id="resumePath" class="sug">${path.step === path.total ? say('Replay', 'Ulangi') : say('Continue learning', 'Lanjut belajar')} · ${path.label} · ${path.next}/${path.total} →</button>`
+      : '') +
+    (next
+      ? `<button id="suggestedPair" class="sug" data-view="#topic=${k}&amp;year=${esc(next.year)}&amp;country=${next.pair[0].id}&amp;vs=${next.pair[1].id}">${say('Based on your interest in', 'Sesuai minatmu pada')} ${studyLabel(k)} · ${pretty(next.pair[0])} / ${pretty(next.pair[1])} →</button>`
+      : '')
+  box.hidden = !box.childElementCount
+}
+function learnMenu() {
+  dialog(
+    'learning',
+    say('Learn', 'Belajar'),
+    `<section class="lessons">${join(
+      [
+        ['learnStories', 'Globe stories', 'Cerita di globe'],
+        ['startPath', 'Learning paths', 'Jalur belajar'],
+        ['learnEras', 'Rankings through the decades', 'Peringkat lintas dekade'],
+        ['learnNetwork', 'Connected world', 'Dunia terhubung'],
+        ['weekly', 'Weekly world digest', 'Ringkasan dunia mingguan'],
+        ['quickQuiz', 'Take a quiz', 'Ikuti kuis'],
+        ['learnClass', 'Classroom', 'Ruang kelas'],
+      ].map(([key, en, id]) => `<button id="${key}" class="sug">${say(en, id)} <b>→</b></button>`),
+    )}</section>`,
+  )
+}
+function surprise() {
+  const pick = (pool) => pool[Math.floor(Math.random() * pool.length)]
+  const series = pick(
+    ['oil', 'population', 'gdp', 'coal', 'solar', 'nickel', 'cereal-yield', 'renewables']
+      .map((k) => catalog[k])
+      .filter((t) => t && places.some((p) => num(p, t.years.at(-1), t) > 0)),
+  )
+  const y = series.years.at(-1),
+    place = pick(places.filter((p) => num(p, y, series) > 0))
+  visit(`#topic=${series.id}&year=${y}&country=${place.id}`, 'surprise')
+}
+function todaysPair() {
+  return [
+    [
+      'IND',
+      'CHN',
+      'Which has more people, India or China?',
+      'Lebih banyak penduduk India atau Tiongkok?',
+    ],
+    [
+      'BRA',
+      'NGA',
+      'Does Brazil have more people than Nigeria?',
+      'Lebih banyak penduduk Brasil atau Nigeria?',
+    ],
+    [
+      'MEX',
+      'JPN',
+      'Which has more people, Mexico or Japan?',
+      'Lebih banyak penduduk Meksiko atau Jepang?',
+    ],
+    [
+      'IDN',
+      'PAK',
+      'Is Pakistan more populous than Indonesia?',
+      'Lebih banyak penduduk Pakistan atau Indonesia?',
+    ],
+    [
+      'FRA',
+      'GBR',
+      'Who has more people, France or the UK?',
+      'Lebih banyak penduduk Prancis atau Inggris Raya?',
+    ],
+    [
+      'DEU',
+      'TUR',
+      'Which has more people, Germany or Türkiye?',
+      'Lebih banyak penduduk Jerman atau Turki?',
+    ],
+    [
+      'CAN',
+      'ESP',
+      'Is Canada more populous than Spain?',
+      'Lebih banyak penduduk Kanada atau Spanyol?',
+    ],
+  ][new Date().getUTCDay()]
+}
+function openingPair() {
+  const [left, right, en, id] = todaysPair()
+  const year = catalog.population.years.at(-1)
+  return `${eyebrow(say('Population', 'Jumlah penduduk') + ' · ' + esc(year))}<button id="askPopulation" data-view="#topic=population&amp;country=${left}&amp;vs=${right}&amp;year=${esc(year)}">${say(en, id)} <b>→</b></button>`
+}
 function discover() {
   const box = $('#discover')
   box.hidden = !landing
@@ -45,7 +144,8 @@ function discover() {
     box.replaceChildren()
     return
   }
-  box.innerHTML = `<div class="frontStory">${eyebrow(say('Population · 2025', 'Jumlah penduduk · 2025'))} ${catalog.population ? `<button id="askPopulation" data-view="#topic=population&amp;country=IND&amp;vs=CHN&amp;year=2025">${say('Which has more people, India or China?', 'Lebih banyak penduduk India atau Tiongkok?')} <b>→</b></button>` : ''}<div class="frontLinks"><button class="plain" id="tour" data-view="#topic=nickel&amp;year=2025&amp;country=IDN">${say('Indonesia’s nickel', 'Tur nikel Indonesia')} →</button></div></div><h2>What do you want to explore?</h2><div class="choices">${join(topicsHome.filter(([k]) => catalog[k]).map(([k, label, path]) => `<button data-topic="${k}" data-period="${esc(catalog[k].years.at(-1))}"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="${path}"/></svg>${label}</button>`))}</div><div class="split"><button id="browse" class="plain">All ${all.length} topics →</button><button id="profiles" class="plain">${places.length} place profiles →</button></div>${dailyPick()}`
+  box.innerHTML = `<div class="frontStory"><nav id="paths" aria-label="${say('Start here', 'Mulai di sini')}"><button id="explore">${say('Explore', 'Jelajahi')}</button><button id="learn">${say('Learn', 'Belajar')}</button><button id="play">${say('Play', 'Main')}</button></nav>${openingPair()}<div class="frontLinks"><button class="plain" id="tour" data-view="#topic=nickel&amp;year=2025&amp;country=IDN">${say('Indonesia’s nickel', 'Tur nikel Indonesia')} →</button><button id="surprise" class="plain">${say('Surprise me', 'Topik acak')} ↗</button></div></div><section id="suggestions" class="lessons" hidden></section><h2>What do you want to explore?</h2><div class="choices">${join(topicsHome.filter(([k]) => catalog[k]).map(([k, label, path]) => `<button data-topic="${k}" data-period="${esc(catalog[k].years.at(-1))}"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="${path}"/></svg>${label}</button>`))}</div><div class="split"><button id="browse" class="plain">All ${all.length} topics →</button><button id="profiles" class="plain">${places.length} place profiles →</button></div>${dailyPick()}`
+  updateSuggestions()
 }
 function visit(hash, focusId) {
   if (hash !== '#home' && !parse(hash)) return
@@ -89,11 +189,22 @@ function storeViews() {
 }
 function tools() {
   if (!sample) return
-  if (!landing) visited.add(m.id)
+  if (!landing) {
+    visited.add(m.id)
+    lastView = route()
+  }
   const saved = watchlist.includes(route())
-  const buttons = `<nav class="btns toolkit" aria-label="My atlas">${landing ? '' : `<button id="watch" class="pill" aria-pressed="${saved}">${saved ? '★ Saved' : '☆ Watch'}</button>`}<button id="library" class="plain">Watchlist (${watchlist.length})</button><button id="shareview" class="plain">Share</button>${location.pathname === '/worlens/' ? '<a href="./api/v1/">Data &amp; API</a>' : ''}${!landing && commonYears().length > 1 ? '<button id="interval" class="plain">Compare years</button>' : ''}</nav>`
+  const buttons = `<nav class="btns toolkit" aria-label="My atlas">${landing ? '' : `<button id="watch" class="pill" aria-pressed="${saved}">${saved ? '★ Saved' : '☆ Watch'}</button>`}<button id="library" class="plain">Watchlist (${watchlist.length})</button><button id="shareview" class="plain">Share</button>${location.protocol !== 'file:' && $('link[rel=canonical]') ? '<a href="./api/v1/">Data &amp; API</a>' : ''}${!landing && commonYears().length > 1 ? '<button id="interval" class="plain">Compare years</button>' : ''}</nav>`
   if (landing) $('#discover').insertAdjacentHTML('beforeend', buttons)
   else reader.insertAdjacentHTML('afterbegin', buttons)
+}
+// Optional, coarse counters. No persistence, visitor identity, event log or submission.
+let usage = null
+function activityPanel() {
+  const counts = usage
+    ? `<p>${say('Explore', 'Jelajahi')}: ${usage.explore} · ${say('Learn', 'Belajar')}: ${usage.learn} · ${say('Play', 'Main')}: ${usage.play} · ${say('Surprise me', 'Topik acak')}: ${usage.surprise}</p>`
+    : ''
+  return `<section id="usage" class="section">${eyebrow(say('Optional usage summary', 'Ringkasan penggunaan opsional'))}<small>${say('Count home shortcuts in this tab for manual feedback. No personal details or automatic submission. Reload to clear.', 'Hitung penggunaan pintasan beranda di tab ini untuk masukan manual. Tanpa data pribadi atau pengiriman otomatis. Muat ulang untuk menghapus.')}</small>${counts}<div><button id="countActivity" class="plain" aria-pressed="${!!usage}">${usage ? say('Stop and erase counts', 'Hentikan dan hapus hitungan') : say('Start counting', 'Mulai menghitung')}</button></div></section>`
 }
 function showLibrary() {
   dialog(
@@ -106,7 +217,7 @@ function showLibrary() {
           return `<div class="split"><button class="pick" data-view="${esc(v)}"><b>${x ? pretty(x) : 'World'}${z ? ' & ' + pretty(z) : ''}</b><small>${u.has('profile') ? 'Profile · ' : ''}${esc(t.title)} · ${esc(y)}${u.has('route') ? ' · ' + esc(u.get('route')) : ''}</small></button><button class="plain" aria-label="Remove view ${i + 1}" data-remove="${i}">Remove</button></div>`
         }),
       ) || '<p>Open a topic or place and choose ☆ Watch to save it here.</p>') +
-      `<div class="section">${eyebrow('This tab only')}<p>${visited.size} topics opened · ${rightAnswers} correct out of ${answers} quiz answers.</p><small>These counts reset on reload. Worlens sends no activity or watchlist data to a server.</small></div><button id="forget" class="plain">Clear watchlist and activity</button>`,
+      `<div class="section">${eyebrow('This tab only')}<p>${visited.size} topics opened · ${rightAnswers} correct out of ${answers} quiz answers.</p><small>These counts reset on reload. Worlens sends no activity or watchlist data to a server.</small></div><button id="forget" class="plain">Clear watchlist and activity</button>${activityPanel()}`,
   )
 }
 function toggleView() {

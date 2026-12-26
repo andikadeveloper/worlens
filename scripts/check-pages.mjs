@@ -86,6 +86,7 @@ export function checkReader(html) {
   if (
     !head.includes('<title>Worlens: Your Window to the World</title>') ||
     !head.includes('name="description"') ||
+    !head.includes(`<link rel="canonical" href="${base}" />`) ||
     !head.includes('rel="icon"') ||
     !head.includes(installLinks) ||
     !html.includes(offlinePanel) ||
@@ -112,11 +113,24 @@ export function checkReader(html) {
   )
     throw Error('Missing core atlas data')
 }
-export const base = 'https://andikadeveloper.github.io/worlens/'
+// Source-controlled only. Never infer a publishing host from the environment or request.
+export function siteRoot(host) {
+  if (host === '') return 'https://andikadeveloper.github.io/worlens/'
+  if (
+    typeof host !== 'string' ||
+    host.length > 253 ||
+    !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host)
+  )
+    throw Error('Invalid custom hostname')
+  const url = new URL(`https://${host}/`)
+  if (url.hostname !== host) throw Error('Invalid custom hostname')
+  return url.href
+}
+export const base = siteRoot('')
 const api = /^api\/(?:[A-Za-z0-9][\w-]*\/){0,6}[A-Za-z0-9][\w-]*\.json$/
 const embed = /^embed\/[a-z0-9][a-z0-9-]*\/index\.html$/
 const seo =
-  /^(?:api\/v1\/index|(?:country|topic)\/(?:[A-Za-z0-9][\w-]*\/)?[A-Za-z0-9][\w-]*)\.html$/
+  /^(?:read\/(?:nickel|hormuz|china|income|population|api)\/index|api\/v1\/index|(?:country|topic)\/(?:[A-Za-z0-9][\w-]*\/)?[A-Za-z0-9][\w-]*)\.html$/
 function allowed(name) {
   return (
     !/(?:^|[\/_-])(?:private|secret|snapshot|session|preview|leaders|history)(?:[\/._-]|$)/i.test(
@@ -194,6 +208,7 @@ export function extras(root, site = false) {
       if (entry.isDirectory()) {
         if (
           !/^(?:api|country|topic)(?:\/[A-Za-z0-9][\w-]*){0,6}$/.test(name) &&
+          !/^read(?:\/(?:nickel|hormuz|china|income|population|api))?$/.test(name) &&
           !/^embed(?:\/[a-z0-9][a-z0-9-]*)?$/.test(name)
         )
           throw Error('Unexpected directory path')
@@ -216,7 +231,7 @@ const credits = {
   'THIRD_PARTY_NOTICES.md': '/andikadeveloper/worlens/blob/',
 }
 // Bind one sample of each generated family to the root.
-const families = ['api/', 'country/', 'topic/', 'embed/', 'robots.txt', 'sitemap.xml']
+const families = ['api/', 'country/', 'topic/', 'embed/', 'read/', 'robots.txt', 'sitemap.xml']
 export function probeTags(files) {
   const names = Object.keys(files).sort()
   const sample = families

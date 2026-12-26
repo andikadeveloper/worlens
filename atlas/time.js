@@ -160,8 +160,10 @@ function timeComparison() {
     <div id="timeContext">${timeContext()}</div>
     <small>${link(m.url, m.source)}${m.scope?.includes('Includes estimates') || m.credit?.includes('staff estimates') ? say(' · Series includes estimates.', ' · Seri mencakup estimasi.') : ''}</small>
     ${timeChapters()}
+    <button id="eraFromTime" class="sug">${say('Rankings through the decades', 'Peringkat lintas dekade')} · 1960–2025 <b>→</b></button>
   </section>`,
   )
+  $('#eraFromTime').onclick = showEras
   $('#timeAnchor').onchange = (e) => {
     timeBase = e.target.value
     redraw('timeAnchor')

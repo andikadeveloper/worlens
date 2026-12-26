@@ -292,3 +292,45 @@
     gap: 0 8px;
   }
 }
+#paths {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+#paths button {
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--green);
+  font-size: 16px;
+  border-bottom: 3px solid transparent;
+}
+#paths #explore,
+#paths button:hover {
+  border-bottom-color: var(--copper);
+  color: var(--ink);
+}
+#connections {
+  min-height: 44px;
+}
+#discover .frontLinks {
+  justify-content: space-between;
+}
+@media (max-width: 800px) {
+  #paths {
+    margin: -10px 0 6px;
+  }
+  #paths button {
+    font-size: 14px;
+  }
+  #askPopulation {
+    margin-top: 3px;
+    font-size: clamp(21px, 6.6vw, 31px);
+  }
+  .frontLinks {
+    margin: 0;
+  }
+  .landing .main {
+    row-gap: 8px;
+  }
+}

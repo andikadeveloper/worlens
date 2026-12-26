@@ -106,7 +106,10 @@ export const installScript = `(() => {
   function show(next) { message = next; render() }
   new MutationObserver(render).observe(document.documentElement, { attributeFilter: ['lang'] })
   render()
-  if (!isSecureContext || !('serviceWorker' in navigator) || new URL('./', location.href).pathname !== '/worlens/') return
+  const canonical = document.querySelector('link[rel=canonical]')
+  if (!isSecureContext || !('serviceWorker' in navigator) || !canonical || !['https:', 'http:'].includes(location.protocol)) return
+  const target = new URL(canonical.href)
+  if (new URL('./', location.href).pathname !== target.pathname || (location.protocol === 'https:' && location.origin !== target.origin)) return
   const workers = navigator.serviceWorker
   show(['Preparing offline copy…', 'Menyiapkan salinan luring…'])
   workers.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(registration => {

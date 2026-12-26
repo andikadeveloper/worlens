@@ -101,6 +101,12 @@ function invalidate() {
 }
 function home() {
   let pt = a ? d3.geoCentroid(a.f) : [55, 27]
+  if (landing) {
+    const [left, right] = todaysPair()
+      .slice(0, 2)
+      .map((id) => d3.geoCentroid(byID.get(id).f))
+    pt = d3.geoInterpolate(left, right)(0.5)
+  }
   lon = pt[0]
   lat = pt[1]
   zoom = a ? (b ? 1.3 : 1.55) : 1
