@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-test('small phone navigation keeps the wordmark clear of Topics', async ({ page }) => {
+test('small phone navigation keeps the wordmark clear of search and Topics', async ({ page }) => {
   for (const lang of ['en', 'id']) {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.goto('/explore/?lang=' + lang)
@@ -8,11 +8,17 @@ test('small phone navigation keeps the wordmark clear of Topics', async ({ page 
       const text = document.createRange()
       text.selectNodeContents(brand.lastChild!)
       return (
-        document.querySelector('#topics')!.getBoundingClientRect().left -
+        document.querySelector('#find')!.getBoundingClientRect().left -
         text.getBoundingClientRect().right
       )
     })
     expect(gap).toBeGreaterThanOrEqual(3)
+    const topics = (await page.locator('#topics').boundingBox())!
+    const header = (await page.locator('header').boundingBox())!
+    expect(topics.y).toBeGreaterThanOrEqual(header.y + header.height)
+    expect(topics.x + topics.width).toBeLessThanOrEqual(
+      (await page.locator('#years').boundingBox())!.x,
+    )
     await expect(page.locator('#language')).toBeInViewport({ ratio: 1 })
   }
 })

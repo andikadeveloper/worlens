@@ -1,10 +1,12 @@
 # Community Pages runbook
 
-The only target is <https://andikadeveloper.github.io/worlens/>. This static edition is not a feed or a hosted preview. Never supply credentials, a snapshot, provider access or another build directory.
+Publish only the static Community Edition at <https://andikadeveloper.github.io/worlens/>. Never supply credentials, a snapshot, provider access or another build directory. This workflow does not publish a feed or the private preview.
+
+For readers: [share a view or embed a map](#sharing-and-reuse) · [use the API](#read-the-static-api) · [manage local data](#reading-guides-and-local-feedback).
 
 ## Check the candidate offline
 
-From a clean checkout with Node 26.15.1 and pnpm 12.15.0. Move any previous `pages/` output outside the checkout **before the Next.js build**: Next treats it as an application directory and will refuse to build alongside `src/app/`.
+Use a clean checkout, Node.js 26.15.1 and pnpm 12.15.0. **Move any previous `pages/` outside the checkout before building.** Next.js treats `pages/` as a second router and refuses to build beside `src/app/`. Never commit generated output.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -14,32 +16,40 @@ node scripts/package-pages.mjs
 node scripts/check-pages.mjs
 ```
 
-The last line prints the SHA-256 of `pages/index.html`. Move the previous `pages/` output outside the checkout before building. Never commit it. The packager compares `out/explore/index.html` byte-for-byte to a fresh Community build. It changes head metadata, adds a directory link and keeps both reader scripts intact. A third hash-pinned script registers the [offline reader](offline.md). The packager accepts only the resulting reader, manifest, two generated icons, service worker, three credits files, `.nojekyll` and the generated public directory. It never copies `out/` recursively.
+Record the final line: the SHA-256 of `pages/index.html`. Keep `out/` and installed dependencies available. Run `node scripts/check-pages.mjs` again immediately before archiving.
 
-The packager requires `out/public-extra/` to match a fresh `directory()` build from this checkout. Missing, additional or changed files fail packaging, even at allowed paths. This preserves the generated content security policy on every landing page. Links and nonregular inputs are rejected. The checks for private fields, markers and paths are guardrails, not a substitute for reviewing every data export and its redistribution terms.
+### What the checks cover
 
-Immediately before archiving, `node scripts/check-pages.mjs` repeats the source-to-build checks and reconstructs the expected package for Git `HEAD`. It compares the complete file set and every byte on disk in `pages/`, including the root reader, revision-pinned notices, other credits and `.nojekyll`. Keep `out/` and the installed build dependencies available for this step. Only the dependency-free `--live` monitor uses a sample of the generated directory.
+- **Reader.** The packager compares `out/explore/index.html` byte for byte with a fresh Community build. It updates head metadata, adds a directory link and preserves both reader scripts. A third hash-pinned script registers the [offline reader](offline.md).
+- **Directory.** `out/public-extra/` must exactly match a fresh `directory()` build. Missing, extra or changed files fail, even at allowed paths. This preserves the generated content security policy on every landing page. Links and nonregular inputs fail too.
+- **Package.** Only the reader, manifest, two generated icons, service worker, three credit files, `.nojekyll` and generated public directory belong in `pages/`. Never copy `out/` recursively. The local checker repeats the build comparisons, reconstructs the package for Git `HEAD` and checks every path and byte, including revision-pinned notices. Only the dependency-free `--live` monitor samples the directory.
+
+Checks for private fields, markers and paths cannot replace review of each export and its redistribution terms.
 
 ## One-time cutover (maintainer approval required)
 
-1. Protect `main`: require review and Verify, disallow force pushes and restrict changes to workflows. Restrict the `github-pages` environment to the `main` branch only. Add environment reviewers if each publication needs a separate approval. Keep the legacy branch frozen. Check the fallback below first.
-2. Merge only the approved source. Wait for **Verify community edition** on the exact `main` **push**, not just the PR. Confirm the SHA and all checks. With the opt-in unset, no deployment runs.
-3. After approval, in **Settings → Pages** choose **GitHub Actions**. Set the **repository Actions variable** `WORLENS_PAGES` to `enabled` (not a secret). In **Actions → Community Pages → Run workflow**, select `main`. There is no arbitrary ref or artifact input. No PAT, repository secret or additional service is needed.
-4. Check the published URL, the deployment and the monitor job. Test the globe, a country, topic navigation, attribution and a shared link on phone and desktop under `/worlens/`. Inspect the console and network for CSP errors or unexpected requests.
+**Check the publication setting before merging.** With `WORLENS_PAGES` enabled, a successful Verify push at the current `main` tip can publish automatically. Stop before merging if approval covers source only.
 
-Subsequent successful Verify pushes at the current main tip trigger a fresh, cache-free build. Manual dispatch needs the same successful push. Both check the Verify workflow, repository and current tip before checkout and again before publication. No PR artifacts or caches are consumed. Only the serialized deploy job can write Pages and request an identity token; it does not check out or execute project code. The run's single tar artifact expires after one day. Start a new dispatch, not a partial job rerun, if it expires or the tip changes.
+1. Confirm the [frozen fallback](#frozen-branch-fallback). Protect `main`: require review and Verify, disallow force pushes and restrict workflow changes. Restrict the `github-pages` environment to `main`. Require environment reviewers if each publication needs a separate approval.
+2. For the initial cutover, leave the opt-in unset. Merge only approved source. Wait for **Verify community edition** on the exact `main` **push**, not just the PR. Confirm the SHA and checks. No deployment runs while the opt-in is unset.
+3. After approval, choose **Settings → Pages → GitHub Actions**. Set the repository Actions variable `WORLENS_PAGES` to `enabled`. It is not a secret. In **Actions → Community Pages → Run workflow**, select `main`. No arbitrary ref or artifact input, personal access token, repository secret or additional service is needed.
+4. Check the deployment SHA, published URL and monitor. Under `/worlens/`, try the globe, a country, topic navigation, attribution and a shared link on phone and desktop in both languages. Inspect the console and network for CSP errors and unexpected requests.
+
+Automatic and manual runs require a successful Verify push for the current tip. Both check the workflow, repository and tip before checkout and again before publication. Each build starts fresh without PR artifacts or caches. Only the serialized deploy job can write Pages and request an identity token. It neither checks out nor executes project code. The run’s single tar artifact expires after one day. If it expires or the tip changes, start a new dispatch instead of rerunning part of a job.
 
 ## Monitoring and recovery
 
-On Mondays at 02:39 UTC, a read-only job verifies the pinned UCDP release and rebuilds the World Bank selection from the API. It saves a validated WDI candidate for seven days and flags differences. No data job can publish. Review revisions, rights, validation tests, attribution and pinned digests in a PR. Update the reporting window explicitly when a new year is available. The [energy and minerals inputs](resources.md) require a manual vintage and row-credit review. The earthquake sample and route notes are historical examples.
+Enable failed Actions notifications for operators and test delivery. Check the schedule after repository inactivity: runs can be delayed or disabled.
 
-Use the monitor from the **deployed revision** when checking an earlier release. The reader edition label is part of the validation. Keep [trade flows](flows.md), [place archives](places.md) and [additional indicators](indicators.md) on manual review before changing the pinned inputs.
+- **Site checks:** at 00:17, 06:17, 12:17 and 18:17 UTC, the read-only monitor probes the reader and credits even when deployment is disabled. The root also pins hashes for discovery files and a sample URL per generated family. After deployment, the monitor requires the exact packaged reader hash. It follows no redirects. Three failed attempts produce a failed run and error annotation, not an automatic rollback. This is a smoke test, not an uptime guarantee.
+- **Data checks:** Mondays at 02:39 UTC, a read-only job verifies the pinned UCDP release and rebuilds the World Bank selection from the API. It flags changes and retains a validated WDI candidate for seven days. It cannot publish. Review revisions, rights, validation tests, attribution and pinned digests in a PR. Update the reporting window explicitly for a new year.
+- **Manual review:** check the vintage and row credits for [energy and minerals](resources.md). Review [trade flows](flows.md), [place archives](places.md) and [additional indicators](indicators.md) before changing pinned inputs. The earthquake sample and route notes are historical examples.
 
-Enable failed Actions notifications for the operators and check delivery. At 00:17, 06:17, 12:17 and 18:17 UTC the read-only job probes the reader and credits even when deployment is disabled. New packages also bind a representative URL per generated family and the discovery files to hashes in the root. The post-deploy check additionally requires the exact packaged reader hash. No redirect is followed. Three failed attempts produce a failed Actions run and an error annotation, not an automatic rollback. Check the schedule is still active after repository inactivity; scheduled runs can be delayed or disabled. This is a smoke test, not an external uptime guarantee.
+### Respond to a failure
 
-- Inspect the failed step, the latest successful release SHA and the Pages deployment status. Retry `node scripts/check-pages.mjs --live` from a trusted checkout. For a known release append its expected root SHA-256. A CDN mismatch is not a successful release. Do not retry an obsolete SHA.
-- If the current verified source is good and the failure was transient, dispatch again on `main`. For a code or data defect, revert via a reviewed PR and let the new main push pass Verify. Do not force-push or run an older workflow against unreviewed content.
-- To stop publishing, clear `WORLENS_PAGES`, cancel queued runs and confirm no publication remains in flight. If sensitive data is suspected, unpublish immediately, restrict access to affected artifacts, notify maintainers privately and assess cache and credential exposure before restoring anything.
+1. **If you suspect sensitive data, unpublish immediately.** Restrict affected artifacts, notify maintainers privately and assess cache and credential exposure before restoring anything. To stop publication, clear `WORLENS_PAGES`, cancel queued runs and confirm no publication remains in flight. This cannot recall [offline copies](offline.md#release-and-privacy-checks).
+2. Check the failed step, latest successful release SHA and Pages status. Run `node scripts/check-pages.mjs --live` from a trusted checkout of the **deployed revision**. Edition labels are part of validation. For a known release append its expected root SHA-256. A CDN mismatch is a failed check. Don’t retry an obsolete SHA.
+3. For a transient failure with good, verified source, dispatch again on `main`. For a code or data defect, revert via a reviewed PR and let the new push pass Verify. Never force-push or run an older workflow against unreviewed content.
 
 ### Frozen branch fallback
 
@@ -62,23 +72,33 @@ Repeat the browser checks. The fallback lacks the expanded API and landing pages
 
 ## Sharing and reuse
 
-On the homepage, try the population comparison of the day, or start the Indonesia tour via **Topics → Nickel → Indonesia**. **More actions → Share** copies a view without the watchlist. Inside a production, population, Hormuz or detour experiment, use **Share scenario** instead. It includes the numeric assumptions. If you change a field, create another link. In the standalone file, use **Get scenario code** and paste the code into **Open saved view** in the same edition. A link contains a selection, not an archived copy of a dataset. Later editions may revise observations.
+Open **••• (More actions)** beside the reading, then choose **Share** for a view without your watchlist. For a production, population, Hormuz or detour experiment, choose **Share scenario** to include the numeric assumptions. Generate a new link after any edit. In the standalone file, choose **Get scenario code**. In another copy of the same edition, paste it into **My World → Open view code** or use **Open saved view** on the opening map. A link saves a selection, not the data. Later releases may revise figures.
 
-For a lesson, open the static topic page for oil, population, GDP, nickel, coal or renewable electricity and expand **Embed this map**. Copy the iframe as written. The map uses no scripts. Its links open a place in a new tab; keep the sandbox and attribution. If your site blocks frames or pop-ups, link directly to the topic page. Positive values are grouped at the approximate quartiles of the available positive readings (thresholds rounded to three significant digits). Zero and missing are separate. See the topic definition before comparing units.
+### Embed a map
 
-In `api/v1/index.json`, resolve each `places[].path` and `topics[].embed` against the index URL. `places/IDN.json` contains dated milestones and the latest numeric observation available per topic, not a single-year snapshot. Follow `readings[topic].series` relative to the place file to find definitions, sources, estimates and the full series. An omitted series is not zero. `topics[].coverage` counts places with numeric readings by year, including reported zeros; it is not the population represented. Text topics omit this field. The trade file retains its own product identifiers.
+1. Open a static topic page for oil, population, GDP, nickel, coal or renewable electricity. Expand **Embed this map**.
+2. Copy the iframe exactly, including sandbox and attribution. The map uses no scripts. Place links open in a new tab. If your site blocks frames or pop-ups, link directly to the topic page.
+3. Check the definition and units. Positive values use approximate quartiles of the available positive readings, with thresholds rounded to three significant digits. Zero and missing are separate.
+
+### Read the static API
+
+Start with the [JSON index](https://andikadeveloper.github.io/worlens/api/v1/index.json). Resolve `places[].path` and `topics[].embed` against the index URL.
+
+- `places/IDN.json` contains dated milestones and the latest available numeric observation per topic. Those years can differ. Follow `readings[topic].series` relative to the **place file** for the full series, definitions, estimates and sources. Omission does not mean zero.
+- `topics[].coverage` counts places with numeric readings by year, including reported zeros. It does not measure the population represented. Text topics omit the field.
+- `trade.json` uses its own product identifiers. Check [bilateral trade definitions](flows.md) before comparing products.
 
 ## Reading guides and local feedback
 
-**Data & API** links to `read/api/` and five bilingual articles under `read/`. They work without JavaScript and are listed in the sitemap. Each article links to the corresponding globe story. The pages need a connection and are outside the installed reader cache. Recheck all numerical examples against the source vintage whenever updating data.
+[Data & API](https://andikadeveloper.github.io/worlens/api/v1/) links to the [developer guide and code example](https://andikadeveloper.github.io/worlens/read/api/) and five bilingual articles under `read/`. They work without JavaScript, appear in the sitemap and require a connection even with the reader installed. Each article links to its globe story. Recheck numerical examples against the source vintage whenever updating data.
 
-**My World** remembers the last ordinary atlas view in this tab, not a simulator’s inputs. Clear it with **My World → Clear watchlist and activity**. Learning suggestions use only the selected path and its cursor. Saving progress is optional. Shared profiles and other applications on the same origin can see saved data.
+**My World** remembers the last ordinary atlas view in this tab, not simulator inputs. **Clear watchlist and activity** clears it and saved views, not [learning progress](study.md#privacy-and-reset). Suggestions use only the selected path and current step. Saving progress is optional. Other users of the browser profile and apps on the same origin can see saved data.
 
-For a voluntary usability session choose **My World → Start counting**. The four counters record presses of Explore, Learn, Play and Surprise me on the opening screen only in memory, not visits, identities, locations, answers or completed tasks. Readers can report the totals themselves. Stop and erase, clear activity or reload to remove them. There is no analytics endpoint or automated submission. A hosting provider can still log ordinary HTTP requests.
+For a voluntary usability session choose **My World → Start counting**. Four in-memory counters track presses of Explore, Learn, Play and Surprise me on the opening screen only. They do not measure visits, identities, locations, answers or completed tasks. Readers can report totals themselves. Stop and erase, clear activity or reload to remove them. There are no tracking pixels, analytics calls or automatic submissions. The host and external sources can log ordinary requests.
 
 ## Moving to an owned domain
 
-No custom domain is configured by this change. `base` in `scripts/check-pages.mjs` is the reviewed HTTPS URL shared by the canonical tags, sitemap, embeds and live check. Do not take it from a request, environment variable or untrusted build input.
+The public build targets GitHub Pages. `base` in `scripts/check-pages.mjs` is the reviewed HTTPS URL shared by the canonical tags, sitemap, embeds and live check. Do not take it from a request, environment variable or untrusted build input.
 
 1. Get approval for the exact hostname, verify domain ownership with GitHub and record the working Pages URL and DNS settings for rollback. Avoid wildcard DNS.
 2. In a separate reviewed change replace the empty argument in `export const base = siteRoot('')` with the approved lowercase hostname only. This targets the root of that origin. The packaged installer derives the expected path from the canonical link and checks the origin on HTTPS. No environment variable or request can change the build target. Check public links, the API shortcut, workflow URL assertions, service worker scope, installation paths and the pinned domain expectations in the tests. Rebuild and rehearse under the final path. Keep GitHub attribution links revision-pinned.

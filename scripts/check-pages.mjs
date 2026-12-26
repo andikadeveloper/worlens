@@ -38,7 +38,7 @@ export function policy(html) {
   const hashes = [...scripts.map(([, js]) => js), installScript].map(
     (js) => `'sha256-${createHash('sha256').update(js.replace(/\r\n?/g, '\n')).digest('base64')}'`,
   )
-  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${hashes.join(' ')}; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'" />`
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${hashes.join(' ')}; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'" />`
 }
 function publicText(text) {
   if (

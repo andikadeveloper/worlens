@@ -29,6 +29,8 @@ async function serve(
   const cookies: string[] = []
   const server = createServer((req, res) => {
     const path = new URL(req.url!, 'http://127.0.0.1').pathname
+    if (path === '/activation-check')
+      return res.writeHead(200, { 'Content-Type': 'text/html' }).end()
     const name = path.slice('/worlens/'.length) || 'index.html'
     if (!path.startsWith('/worlens/') || !Object.hasOwn(types, name) || !Object.hasOwn(files, name))
       return res.writeHead(404).end()
@@ -82,7 +84,7 @@ test('installable Pages reader restores a shared comparison offline, not arbitra
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
     await expect(page.locator('#reader .pair')).toBeVisible()
     await expect(page.locator('#reader')).toContainText('Malaysia')
-    await expect(page.locator('#year2024')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('#period')).toHaveValue('2024')
     await expect(page.locator('#find')).toContainText('Cari negara')
     await panel.locator('summary').click()
     await expect(panel.getByRole('status')).toHaveText('Siap digunakan luring')
@@ -221,8 +223,17 @@ test('stages complete updates only and removes stale caches for this scope only'
     await update()
     await expect(status).toContainText('Update ready')
     expect(await page.evaluate(() => caches.keys())).toHaveLength(3)
-    await page.close()
+    // A closed tab may still be releasing its service worker client. Observe
+    // activation outside the project scope so reopening cannot pin the old worker.
     const reopened = await context.newPage()
+    const observer = new URL('/activation-check', root).href
+    await reopened.goto(observer)
+    expect(await reopened.evaluate(() => navigator.serviceWorker.controller === null)).toBe(true)
+    await page.close()
+    await reopened.waitForFunction(async (url) => {
+      const registration = await navigator.serviceWorker.getRegistration(url)
+      return !registration?.waiting && registration?.active?.state === 'activated'
+    }, root)
     await reopened.goto(root)
     await expect(reopened.locator('#offline [role=status]')).toHaveText('Ready offline')
     const updated = await reopened.evaluate(() => caches.keys())

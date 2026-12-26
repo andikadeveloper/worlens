@@ -117,7 +117,7 @@ test('a comparable topic can start a pair, cancel, and return to the same year',
   await expect(page.locator('#takeaway')).toContainText('Indonesia')
   await page.goBack()
   await expect(page.locator('#compare')).toBeFocused()
-  await expect(page.locator('#year2024')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#period')).toHaveValue('2024')
   await page.goto('/explore/?lang=en#topic=nickel&year=2025&country=MYS')
   await expect(page.locator('#reader')).toContainText('No Nickel')
   await expect(page.locator('#compare, #factCard, #classFact')).toHaveCount(0)
@@ -167,4 +167,337 @@ test('standalone view codes and both PNGs work offline without moving the toolba
   await expect(page.locator('#takeaway')).toContainText('two out of every three')
   await expect(page.locator('#watch')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('#viewActions[open]')).toHaveCount(0)
+})
+
+test('Wars leads with dated world facts and keeps the coverage explanation interactive', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/explore/?lang=en#topic=wars&year=2025')
+  await expect(page.locator('#watch')).toBeVisible()
+  await expect(page.locator('.left #stats, .left .note')).toHaveCount(0, { timeout: 1000 })
+  await expect(page.locator('.readerTitle h2')).toHaveText('Worldwide')
+  await expect(page.locator('.readerTitle small')).toHaveText('2025 records')
+  const stats = page.locator('#reader #stats')
+  await expect(stats.locator('[data-why=value]')).toHaveText('13 wars')
+  await expect(stats.locator('[data-why=change]')).toHaveText('+160% since 2021')
+  await expect(stats.locator('[data-why=coverage]')).toHaveText('14 linked places')
+  await expect(page.locator('#reader .note')).toContainText(
+    'UCDP/PRIO Armed Conflict Dataset v26.1',
+  )
+  await expect(page.locator('#reader')).toContainText('Each conflict counts once worldwide.')
+  await beforeTools(page, '#stats')
+  await expect(page.locator('.toolkit #notes')).toHaveText('Sources & notes')
+  await stats.locator('[data-why=coverage]').click()
+  await expect(page.locator('#content')).toContainText('This is not a ranking.')
+  await page.keyboard.press('Escape')
+  await page.click('#learn')
+  await expect(page.locator('.left #stats, .left .note')).toHaveCount(2)
+  await page.click('#explore')
+  await page.click('#language')
+  await expect(stats.locator('[data-why=coverage]')).toHaveText('14 wilayah terkait')
+  await expect(page.locator('.toolkit #notes')).toHaveText('Sumber dan catatan')
+})
+
+test('Nickel puts the local estimate and three calculations ahead of actions, without losing the world totals', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/explore/?lang=en' + nickel)
+  const lead = page.locator('#reader .lede')
+  await expect(lead).toBeVisible()
+  await expect(page.locator('.readerTitle small')).toHaveText('2025 estimate', { timeout: 1000 })
+  await expect(lead.locator('[data-why=value] .linktext')).toHaveText('2.6 million tonnes')
+  await expect(lead.locator('.note')).toContainText('USGS')
+  const figures = lead.locator('.linktext b')
+  await expect(figures).toHaveText(['66.67%', '+12.55%', '1 of 9'])
+  const tops = await figures.evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top))
+  expect(new Set(tops).size).toBe(1)
+  await beforeTools(page, '.lede')
+  await expect(page.locator('.readerPath #notes')).toHaveText('Sources & notes')
+  await expect(page.locator('#reader #stats button')).toHaveCount(3)
+  await lead.locator('[data-why=share]').click()
+  await expect(page.locator('#content .math')).toContainText('2,600,000 ÷ 3,900,000')
+  await page.keyboard.press('Escape')
+  await page.click('#language')
+  await expect(lead.locator('[data-why=value] .linktext')).toHaveText('2,6 juta ton')
+  await expect(figures).toHaveText(['66,67%', '+12,55%', '1 dari 9'])
+  await page.setViewportSize({ width: 320, height: 640 })
+  const narrow = await figures.evaluateAll((nodes) =>
+    nodes.map((n) => n.getBoundingClientRect().top),
+  )
+  expect(new Set(narrow).size).toBe(1)
+  await expect(page.locator('.readerTitle small')).toHaveText('Estimasi 2025')
+  await page.goto('/explore/?lang=en#topic=nickel&year=2024&country=IDN')
+  await expect(page.locator('.readerTitle small')).toHaveText('2024')
+  await expect(lead.locator('[data-why=change]')).toHaveCount(0)
+})
+
+test('Reader touch targets and reference evidence survive oil, missing and reference views', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  for (const lang of ['en', 'id']) {
+    const base = `/explore/?lang=${lang}#topic=`
+    for (const route of [
+      'oil',
+      'oil&country=IDN',
+      'nickel&country=MYS',
+      'battle-deaths&year=2025',
+      'battle-deaths&year=2025&country=IDN',
+      'population&country=IDN&profile=1',
+    ]) {
+      await page.goto(base + route)
+      await expect(page.locator('#watch')).toBeVisible()
+      await expect(page.locator('#reader .note')).toBeVisible({ timeout: 1500 })
+      await expect(page.locator('.left #stats, .left .note')).toHaveCount(0)
+      if (route.startsWith('battle')) {
+        await expect(page.locator('#reader > .measure .amount')).toBeVisible()
+        await expect(page.locator('.readerTitle .kicker')).toHaveCount(0, { timeout: 1000 })
+        await expect(page.locator('.readerTitle h2')).toHaveText(
+          lang === 'en' ? 'World reference' : 'Acuan dunia',
+        )
+        await expect(page.locator('#reader')).toContainText(
+          lang === 'en' ? '141,388–237,196' : '141.388–237.196',
+        )
+      }
+      await page.click(more)
+      const small = await page
+        .locator('#reader button, #reader summary, #reader select')
+        .evaluateAll((nodes) =>
+          nodes
+            .filter((node) => {
+              const box = node.getBoundingClientRect()
+              return node.checkVisibility() && (box.width < 44 || box.height < 44)
+            })
+            .map((node) => node.id || node.textContent),
+        )
+      expect(small, lang + ' ' + route).toEqual([])
+      await checkLayout(page)
+    }
+  }
+})
+
+test('The oil measure stays with the dated reading and source, not below the actions', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/explore/?lang=id#topic=oil&country=IDN&year=2025')
+  await beforeTools(page, '#measure')
+  await page.selectOption('#measure', 'share')
+  await expect(page.locator('.lede .amount')).toHaveText('0,69%')
+  await expect(page.locator('.lede .note')).toContainText('EIA')
+  await page.click('#stats [data-explain=count]')
+  await expect(page.locator('#content')).toContainText('97')
+  await page.keyboard.press('Escape')
+  await checkLayout(page)
+})
+
+test('Country conflict links lead with their count, and absence is never a zero', async ({
+  page,
+}) => {
+  await page.goto('/explore/?lang=en#topic=wars&year=2025&country=UKR')
+  await expect(page.locator('#watch')).toBeVisible()
+  await expect(page.locator('.lede')).toContainText('1 government-side link', { timeout: 1000 })
+  await beforeTools(page, '.lede')
+  await expect(page.locator('.entry')).toHaveCount(1)
+  await page.goto('/explore/?lang=id#topic=wars&year=2025&country=IDN')
+  await expect(page.locator('.lede')).toContainText('bukan berarti nol')
+  await beforeTools(page, '.lede')
+})
+
+test('A missing comparison is aligned with the other country and has a dated trend', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/explore/?lang=en#topic=coal&country=IDN&vs=COL&year=2025')
+  await expect(page.locator('.pair')).toContainText('not a zero')
+  await expect(page.locator('.pair h3')).toHaveText(['Indonesia', 'Colombia'], { timeout: 1000 })
+  await expect(page.locator('[data-why=gap]')).toHaveCount(0)
+  await expect(page.locator('.trend .kicker')).toContainText('2025')
+  await page.click('.pair [data-period-point]')
+  await expect(page.locator('.pair .amount')).toHaveCount(2)
+  await expect(page.locator('.trend .kicker')).toContainText('2024')
+  await checkLayout(page)
+})
+
+const sizes = [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 1440, height: 920 },
+]
+
+async function beforeTools(page: Page, selector: string) {
+  const item = page.locator('#reader ' + selector).first()
+  await expect(item).toBeVisible()
+  const tools = page.locator('#reader .toolkit')
+  const bottom = await item.evaluate((el) => el.getBoundingClientRect().bottom)
+  expect(bottom, selector).toBeLessThanOrEqual(
+    await tools.evaluate((el) => el.getBoundingClientRect().top),
+  )
+  expect(
+    await item.evaluate(
+      (el) =>
+        !!(
+          el.compareDocumentPosition(document.querySelector('#watch')!) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        ),
+    ),
+  ).toBe(true)
+}
+
+for (const viewport of sizes) {
+  test(`country first at ${viewport.width}: profile, oil and absent readings`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    for (const lang of ['en', 'id']) {
+      const base = `/explore/?lang=${lang}#topic=`
+      await page.goto(base + 'population&country=IDN&profile=1')
+      await expect(page.locator('#reader h2').first()).toHaveText('Indonesia')
+      await beforeTools(page, 'h2')
+      await expect(page.locator('#background')).toBeVisible()
+      await page.goto(base + 'oil&country=IDN&year=2025')
+      await expect(page.locator('#back')).toContainText(
+        lang === 'en' ? 'Oil production' : 'Produksi minyak',
+      )
+      await expect(page.locator('.lede .amount')).toHaveText(lang === 'en' ? '581,668' : '581.668')
+      await beforeTools(page, '.lede .amount')
+      await beforeTools(page, '#back')
+      await page.goto(base + 'nickel&year=2025&country=MYS')
+      await expect(page.locator('.lede')).toContainText(
+        lang === 'en' ? 'not a zero' : 'bukan berarti nol',
+      )
+      await beforeTools(page, '.lede')
+      await page.click('#profile')
+      await expect(page.locator('#reader h2').first()).toHaveText('Malaysia')
+      await page.goBack()
+      await expect(page.locator('#profile')).toBeFocused()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
+    }
+  })
+}
+
+for (const viewport of sizes) {
+  test(`compare both readings before actions at ${viewport.width}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    for (const lang of ['en', 'id']) {
+      const base = `/explore/?lang=${lang}#topic=`
+      await page.goto(base + 'oil&country=USA&vs=IDN&year=2025')
+      await expect(page.locator('.pair .amount')).toHaveText(
+        lang === 'en' ? ['13,661,934', '581,668'] : ['13.661.934', '581.668'],
+      )
+      await beforeTools(page, '.pair')
+      await beforeTools(page, '[data-explain=gap]')
+      await page.selectOption('#measure', 'share')
+      await expect(page.locator('[data-explain=gap]')).toContainText(
+        lang === 'en' ? 'percentage points' : 'poin persentase',
+      )
+      await page.click('#swap')
+      await expect(page.locator('.pair .name').first()).toHaveText('Indonesia')
+      await page.click('.chartKey button:first-child')
+      await expect(page.locator('#context')).toContainText('Indonesia')
+      await page.click('#close')
+      await page.goto(base + 'nickel&year=2025&country=IDN&vs=PHL')
+      await beforeTools(page, '.pair')
+      await beforeTools(page, '[data-why=gap]')
+      await page.click('.trend summary')
+      await expect(page.locator('.trend table th').last()).toHaveText(
+        lang === 'en' ? 'Philippines' : 'Filipina',
+      )
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
+    }
+  })
+}
+
+for (const viewport of sizes) {
+  test(`dated rankings and return focus at ${viewport.width}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    for (const lang of ['en', 'id']) {
+      await page.goto(`/explore/?lang=${lang}#topic=population&year=2025`)
+      await beforeTools(page, 'h2')
+      await expect(page.locator('#reader h2').first()).toHaveText(
+        lang === 'en' ? 'Worldwide' : 'Seluruh dunia',
+      )
+      const top = page.locator('#row-IND')
+      await expect(top.locator('small')).toHaveText('1')
+      await expect(top.locator('strong')).toContainText(lang === 'en' ? '1.46B' : '1,46')
+      await expect(page.locator('#rows .row')).toHaveCount(8)
+      await page.click('#expand')
+      await page.click('#row-IDN')
+      await expect(page.locator('#reader h2').first()).toHaveText('Indonesia')
+      await beforeTools(page, '.lede .amount')
+      await page.click('#back')
+      await expect(page.locator('#row-IDN')).toBeFocused()
+      await expect(page.locator('#expand')).toHaveAttribute('aria-expanded', 'true')
+      await page.selectOption('#filter', 'missing')
+      await expect(page.locator('#rows .row').first()).toBeVisible()
+      await expect(page.locator('#rows .bar')).toHaveCount(0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
+    }
+  })
+}
+
+test('rank bars align beside names and long country names do not offset pair values', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 920 })
+  await page.goto('/explore/?lang=en#topic=population&year=2025')
+  const row = page.locator('#row-IND')
+  const bar = await row.locator('.bar').boundingBox()
+  const value = await row.locator('strong').boundingBox()
+  expect.soft(Math.abs(bar!.y + bar!.height / 2 - value!.y - value!.height / 2)).toBeLessThan(2)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/explore/?lang=id#topic=oil&country=COD&vs=IDN&year=2025')
+  await expect(page.locator('.pair .amount')).toHaveCount(2)
+  const values = await page
+    .locator('.pair .amount')
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
+  expect.soft(values[0]).toBe(values[1])
+  await page.goto('/explore/?lang=en' + nickel)
+  await expect(page.locator('.lede .amount')).toBeVisible()
+  const fontSize = await page
+    .locator('.lede .amount')
+    .evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  expect(fontSize).toBeGreaterThanOrEqual(32)
+  await checkLayout(page)
+})
+
+test('oil shortcut names the comparison and the result follows the higher reading', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/explore/?lang=id#topic=oil&country=IDN&year=2025')
+  await expect(page.locator('#suggest')).toBeVisible()
+  expect(await page.locator('#suggest').innerText()).toBe('Bandingkan dengan Malaysia →')
+  await page.click('#suggest')
+  const gap = page.locator('[data-explain=gap]')
+  await expect(gap).toContainText(
+    'Indonesia menghasilkan 68.998 barel per hari lebih banyak daripada Malaysia',
+  )
+  await page.click('#swap')
+  await expect(gap).toContainText(
+    'Indonesia menghasilkan 68.998 barel per hari lebih banyak daripada Malaysia',
+  )
+  await page.click('#language')
+  await expect(gap).toContainText('Indonesia produced 68,998 more barrels per day than Malaysia')
+  await page.click('#unpair')
+  await expect(page.locator('#suggest')).toHaveText('Compare with Indonesia →')
+  await checkLayout(page)
+})
+
+test('comparison trend identifies both endpoints and the selected year before opening the table', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/explore/?lang=en#topic=nickel&year=2024&country=IDN&vs=PHL')
+  const trend = page.locator('#reader .trend')
+  await expect(trend).toBeVisible()
+  expect(await trend.innerText()).toContain('270K')
+  await expect(trend).toContainText('Philippines')
+  await trend.locator('summary').click()
+  await expect(trend.locator('[aria-current=true]')).toHaveText('2024')
+  await page.click('#language')
+  await expect(trend.locator('table')).toBeVisible()
+  await expect(trend).toContainText('Filipina')
+  await expect(trend).toContainText('270 rb')
+  await checkLayout(page)
 })

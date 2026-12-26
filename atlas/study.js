@@ -28,7 +28,17 @@ function blankStudy() {
 }
 let studyState = blankStudy()
 function studyEntry() {
-  return `<button id="study" class="sug">${say('Learning paths', 'Jalur belajar')} <b>→</b></button>`
+  return `<button id="study" class="sug" aria-haspopup="dialog"><span>${say('Learning paths', 'Jalur belajar')}<small id="pathHint">${studyHint()}</small></span><b>→</b></button>`
+}
+function studyHint() {
+  const path = studyResume()
+  if (!path)
+    return say(
+      'Compare two countries in each of 3 questions.',
+      'Bandingkan dua negara dalam 3 soal.',
+    )
+  const action = path.step === path.total ? say('Replay', 'Ulangi') : say('Next', 'Berikutnya')
+  return `${action}: ${path.label} · ${path.next} / ${path.total}`
 }
 function studyLabel(k) {
   return {
@@ -115,7 +125,15 @@ function studyQuestion(k, index) {
     return
   }
   const { pair, year, winner } = row
-  box.innerHTML = `${eyebrow(`${studyLabel(k)} · ${year} · ${index + 1} / 3`)}<h3>${say('Which had the higher reading?', 'Negara mana yang angkanya lebih tinggi?')}</h3><div class="btns">${join(pair.map((p) => `<button class="pill" data-try="${p.id}">${pretty(p)}</button>`))}</div><div id="studyResult" tabindex="-1" role="status"></div>`
+  const prompt = {
+    oil: say(
+      'Which country produced more oil?',
+      'Negara mana yang memproduksi lebih banyak minyak?',
+    ),
+    gdp: say('Which country had a larger GDP?', 'Negara mana yang PDB-nya lebih besar?'),
+    population: say('Which country had more people?', 'Negara mana yang penduduknya lebih banyak?'),
+  }[k]
+  box.innerHTML = `${eyebrow(`${studyLabel(k)} · ${year} · ${index + 1} / 3`)}<h3>${prompt}</h3><div class="btns">${join(pair.map((p) => `<button class="pill" data-try="${p.id}">${pretty(p)}</button>`))}</div><div id="studyResult" tabindex="-1" role="status"></div>`
   const buttons = box.querySelectorAll('[data-try]')
   for (const el of buttons)
     el.onclick = () => {
@@ -252,6 +270,7 @@ async function saveProgress(action = 'update') {
   if ((!update || !studyGeneration) && $('#studyProgress')) renderProgress()
 }
 function renderProgress() {
+  if ($('#pathHint')) $('#pathHint').textContent = studyHint()
   const done = studyState.finished
   const studySaved = studyGeneration !== null
   const status = studyWarning
@@ -270,11 +289,29 @@ function renderProgress() {
             'This tab only. Reloading clears your progress.',
             'Hanya di tab ini. Memuat ulang akan menghapus kemajuanmu.',
           )
-  $('#studyProgress').innerHTML =
-    `${eyebrow(say('Achievements', 'Pencapaian'))}<div id="studyBadges" role="status">${done ? '✓' : '○'} ${say('Path finisher · answer all three questions in one path', 'Penuntas jalur · jawab ketiga pertanyaan dalam satu jalur')}<br>${studyState.mapped ? '✓' : '○'} ${say('Navigator · locate a country', 'Navigator · temukan satu negara')}<br>${studyState.guessed ? '✓' : '○'} ${say('Detective · guess a country correctly', 'Detektif · tebak satu negara dengan benar')}</div>
- <small role="status">${status}</small>
- <small>${say('Anyone using this browser can see saved interests, steps, badges, XP, streak, last challenge day and passport stamps.', 'Pengguna peramban ini bisa melihat minat, langkah, lencana, XP, hari beruntun, tanggal tantangan terakhir, dan stempel paspor yang disimpan.')}</small>
- <div class="btns"><button id="saveStudy" class="pill" aria-pressed="${studySaved}">${studySaved ? say('Stop saving & remove saved copy', 'Berhenti dan hapus salinan') : say('Save progress on this device', 'Simpan kemajuan di perangkat ini')}</button><button class="plain" id="resetStudy">${say('Reset learning & stop saving', 'Hapus kemajuan dan hentikan penyimpanan')}</button></div>`
+  const badges = [
+    [
+      done,
+      say('Path finisher', 'Penuntas jalur'),
+      say('Answer all 3 questions in one path.', 'Jawab ketiga soal dalam satu jalur.'),
+    ],
+    [studyState.mapped, 'Navigator', say('Find a country on the map.', 'Temukan negara di peta.')],
+    [
+      studyState.guessed,
+      say('Detective', 'Detektif'),
+      say('Identify a country by its shape.', 'Tebak negara dari bentuknya.'),
+    ],
+  ]
+  const earned = badges.filter(([completed]) => completed).length
+  $('#studyProgress').innerHTML = `<div id="studyBadges" role="status">
+      <strong>${say('Badges', 'Lencana')} · ${earned} / ${badges.length}</strong>
+      ${join(badges.map(([completed, name, task]) => `<div class="${completed ? 'earned' : ''}"><b>${completed ? '✓' : '○'} ${name}</b><small>${completed ? say('Earned', 'Diraih') : task}</small></div>`))}
+    </div>
+    <section class="studySettings" aria-labelledby="progressSettings">
+    <h3 id="progressSettings">${say('Progress settings', 'Pengaturan kemajuan')}</h3>
+    <strong id="studyStorage" role="status">${status}</strong>
+    <small>${say('Anyone using this browser profile can see your saved interests, steps, badges, XP, streak, last challenge date and passport stamps.', 'Siapa pun yang memakai profil peramban ini bisa melihat minat, langkah, lencana, XP, hari beruntun, tanggal tantangan terakhir, dan stempel paspor yang disimpan.')}</small>
+    <div class="btns"><button id="saveStudy" class="pill" aria-pressed="${studySaved}">${studySaved ? say('Stop saving & delete saved copy', 'Berhenti dan hapus salinan') : say('Save progress in this browser', 'Simpan kemajuan di peramban ini')}</button><button class="plain" id="resetStudy">${say('Reset progress & stop saving', 'Hapus kemajuan dan hentikan penyimpanan')}</button></div></section>`
   $('#saveStudy').disabled = $('#resetStudy').disabled = studyPending
   $('#saveStudy').onclick = async () => {
     await saveProgress(studySaved ? 'remove' : 'enable')
@@ -422,7 +459,7 @@ function studyWeek() {
     .filter(Boolean)
   dialog(
     'study',
-    say('Weekly world digest', 'Ringkasan dunia mingguan'),
+    say('This week’s comparisons', 'Perbandingan pekan ini'),
     `<section class="study">
  <p>${say('Week of', 'Pekan mulai')} <time id="studyDate" datetime="${start}">${start}</time> (UTC). ${say('A rotating selection of historical data, not current news.', 'Pilihan data historis yang berganti setiap pekan, bukan berita terkini.')}</p>
  ${join(rows.map((row, i) => `<article class="studyStory summary">${studyComparison(row)}<p>${studyLesson(row.k)[isIndonesian() ? 1 : 0]}</p><button class="pill" data-story-file="${i}">${say('Download story', 'Unduh cerita')} · EN + ID (SVG)</button></article>`))}${studyBack()}</section>`,

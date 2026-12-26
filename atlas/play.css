@@ -1,112 +1,225 @@
 .study.playPage {
-  gap: 20px;
+  gap: 0;
+}
+.playLead,
+.playGames {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
 }
 .playLead {
-  display: grid;
-  align-items: center;
-  gap: 18px;
-  border-radius: 16px;
-  padding: clamp(16px, 3vw, 30px);
-  background: var(--green);
-  color: var(--paper);
+  padding: clamp(18px, 3vw, 36px);
+  background: var(--wash);
+  border-radius: 8px;
 }
 .playLead .kicker,
 #playStats {
-  color: #f0d998;
-}
-.playLead h2 {
-  margin: 6px 0 10px;
-  font-size: clamp(27px, 3vw, 36px);
-}
-.playLead p {
-  max-width: 53ch;
-}
-#playStats {
-  display: block;
-  margin-bottom: 10px;
-}
-#playDaily {
-  background: var(--paper);
+  font: 700 14px/1.35 var(--sans, sans-serif);
+  text-transform: none;
+  letter-spacing: 0;
   color: var(--green);
 }
-#playDaily:hover {
-  background: #f7ecd9;
+#hub .playLead h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(24px, 2.4vw, 32px);
+}
+.playPage p {
+  max-width: 56ch;
+  color: var(--muted);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.dailyStart {
+  display: grid;
+  gap: 12px;
+  text-align: center;
 }
 .playGames {
-  display: grid;
-  gap: 26px;
   align-items: start;
-}
-.playQuick .pick {
-  font-weight: 600;
-}
-.playQuick small {
-  font-weight: 400;
+  gap: 28px;
+  margin-top: clamp(24px, 3vw, 40px);
 }
 .playPractice,
 #practiceOptions {
   display: grid;
   gap: 12px;
   min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+#hub .playPractice h2 {
+  margin: 0;
 }
 .playModes,
 #playLevel {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .playModes button {
-  border-radius: 12px;
-  border: 1px solid var(--green);
-  min-height: 56px;
-  padding: 8px;
-  font-weight: 600;
+  position: relative;
+  display: grid;
+  gap: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  padding: 0 0 10px;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--paper);
+}
+.playModes svg {
+  width: 100%;
+  height: clamp(80px, 22vw, 128px);
+  display: block;
+  color: var(--green);
+  background: #e2f1f3;
+}
+.playModes button:is(:hover, [aria-pressed='true']) {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--wash);
+}
+.playModes [aria-pressed='true']::before {
+  content: '✓';
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--paper);
+  width: 24px;
+  line-height: 24px;
 }
 #playLevel {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 #playLevel button {
-  padding-inline: 5px;
+  padding-inline: 4px;
+}
+#practiceOptions {
+  margin-top: 5px;
+  gap: 9px;
 }
 #startPractice {
-  justify-self: start;
+  margin-top: 4px;
 }
 #playJoin {
-  border-top: 1px solid var(--line);
+  border-block: 1px solid var(--line);
+  margin-top: 6px;
+}
+#playJoin[open] {
+  padding-bottom: 14px;
 }
 #playError:not(:empty) {
-  margin-top: 8px;
+  margin: 0 0 12px;
   color: var(--copper);
+  font-size: 14px;
+  font-weight: 600;
 }
-@media (min-width: 700px) {
+#playInput[aria-invalid='true'] {
+  border-color: var(--copper);
+}
+@media (min-width: 740px) {
   .playLead {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 30px;
   }
-  .playLead > div:last-child {
-    text-align: center;
+  #startPractice {
+    justify-self: start;
   }
   .playGames {
-    grid-template-columns: 1.45fr 1fr;
-    gap: 40px;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: clamp(36px, 6vw, 80px);
   }
+}
+@media (max-width: 480px) {
+  .playPage p {
+    font-size: 14px;
+  }
+  .dailyStart {
+    text-align: left;
+  }
+  .playLead .kicker {
+    font-size: 13px;
+  }
+}
+#content .playQuestion .kicker {
+  margin: 0;
+}
+.playQuestion {
+  gap: 10px;
+}
+.playQuestion progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--green);
 }
 .playQuestion svg {
   display: block;
   width: 100%;
-  max-height: 220px;
-  border-radius: 12px;
-  background: #1c414a;
-  color: #f0d998;
+  max-height: clamp(125px, 25svh, 220px);
+  border-radius: 8px;
+  background: #e2f1f3;
+  color: var(--green);
+}
+.playQuestion .btns {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.playQuestion .pill {
+  padding-inline: 6px;
+  overflow-wrap: anywhere;
+}
+.playQuestion [data-answer]:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.playQuestion h3 {
+  text-wrap: pretty;
+}
+#content .playQuestion :is(.rightAnswer, .wrongAnswer) {
+  opacity: 1;
+}
+#content .playQuestion .rightAnswer {
+  color: var(--green);
+  background: #e4f6ed;
+  border-color: currentColor;
+}
+#content .playQuestion .wrongAnswer {
+  background: #fff5ee;
+  color: #903127;
+  border-color: currentColor;
 }
 #playFeedback:not(:empty) {
   display: grid;
   gap: 10px;
+  border-radius: 8px;
+  background: var(--wash);
+  padding: 14px;
   scroll-margin-top: 96px;
+}
+#playFeedback strong {
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
 }
 #playBack {
   justify-self: start;
 }
-
+#playResult {
+  font-weight: 700;
+  color: var(--green);
+  font-size: clamp(26px, 3vw, 34px);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+#playStatus {
+  display: block;
+  margin-top: 8px;
+}
 .study details {
   margin: 0;
   padding: 0;
@@ -119,8 +232,9 @@
   display: block;
   width: 100%;
   margin: 8px 0;
-  padding: 8px;
-  font-size: 16px;
+  padding: 10px;
+  font: 16px/1.4 monospace;
+  resize: vertical;
   border: 1px solid var(--muted);
   border-radius: 8px;
   color: var(--ink);

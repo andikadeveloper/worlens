@@ -1,5 +1,11 @@
 # Reporting a security issue
 
-Use **Security → Report a vulnerability** on GitHub if available. Otherwise, open a minimal issue asking the maintainer `@andikadeveloper` for a private reporting channel. Do not include exploit details, private packs, secrets, logs or personal information in public issues. Share reproduction details privately once a channel is established.
+Use **Security → Report a vulnerability** on GitHub if available. Otherwise, open a minimal issue asking `@andikadeveloper` for a private channel. Share reproduction details only after you have that channel.
 
-Only the current `main` branch is maintained. Local JSON packs are untrusted data. File validation cannot establish that a claim or a linked site is trustworthy. Inspect the displayed hostname before following a link. Do not expose the development or preview server to the network.
+**Keep exploit details, private packs, secrets, logs and personal information out of public issues.** Only the current `main` branch is maintained.
+
+## Local safety
+
+- Keep development and local preview servers on loopback. Never expose them to the network. The optional [access-controlled preview](atlas/README.md) requires its own protected setup.
+- Treat every [event pack](docs/event-packs.md) as untrusted. Validation checks the file format, not a claim or publisher. Inspect the displayed hostname before following a link. Keep personal packs outside the checkout or in ignored `packs/`.
+- Anyone sharing your browser profile can see saved data. Other pages on the same origin can access local storage. Check [learning progress](docs/study.md#privacy-and-reset) and [saved views](docs/pages.md#reading-guides-and-local-feedback) before handing over a device.

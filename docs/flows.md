@@ -1,18 +1,23 @@
-# Trade flows and import exposure | 2024
+# Trade flows and import exposure in 2024
 
-Indonesia supplied **91.82% of the value of China’s recorded ferronickel imports**, but only **16.58% for coal** in the same year, using CEPII’s reconciled estimates.[4] Lignite is separate from coal, and ferronickel is not a measure of all nickel trade.[4]
+To measure a supplier’s share of imports, choose one product and divide the value from that supplier by the buyer’s imports from **all recorded partners**, including those missing from the map.
 
-`atlas/flows.json` contains 18 products and 20,211 directed product–partner links covering 219 of 239 atlas places.[4] Across these products, 219 places have recorded imports and 190 have recorded exports; Indonesia has 615 links with 172 partners.[4] This is an offline extract, not a live feed.
+For example, Indonesia supplied **91.82%** of China’s recorded ferronickel imports by value but only **16.58%** of its coal imports, according to CEPII’s reconciled estimates.[4] Coal excludes lignite, and ferronickel covers only part of the nickel trade.[4]
 
-## What the percentages mean
+## Calculate a trade share
 
-CEPII BACI reconciles export and import reports from UN Comtrade into one flow per exporter, importer, product and year, estimating and removing insurance and freight from CIF imports to obtain a free-on-board (FOB) valuation.[1] These are **not** separate importer-reported CIF or exporter-reported customs series.[1] BACI warns that 2024, the latest year in this edition, can have missing or one-sided reports and may be revised.[1]
+In `atlas/flows.json`, each product link has the form `[origin, destination, amount]`. It runs from exporter to importer. The amount is in current US dollars, not tonnes, barrels, metal content or constant-price dollars.[1][4]
 
-For each product, `[origin, destination, amount]` runs from exporter to importer. The amount is current US dollars, not tonnes, barrels, metal content, or constant-price dollars.[1][4] Import exposure is `100 × amount / imports[destination]`; the corresponding share of the exporter’s sales abroad is `100 × amount / exports[origin]`. Both denominators include **every recorded partner** for that product, year and direction, even when the map cannot show a partner. Never divide by the sum of the visible links. A missing edge or total is unavailable, not evidence of zero trade. These shares do not measure domestic consumption, physical supply dependence, producer origin, final use, or a shipping route.
+- Supplier’s share of the buyer’s imports: `100 × amount / imports[destination]`.
+- Buyer’s share of the supplier’s exports: `100 × amount / exports[origin]`.
 
-### Indonesia to China, current USD
+Use the total for the same product, year and direction. Never sum just the visible links. A missing link or total means the value is unavailable, not that trade was zero. Neither share measures domestic consumption, physical supply dependence, producer origin or final use. The links do not show shipping routes.
 
-Calculated from the 2024 file with `i=360`, `j=156` for the numerator and all `i` for the same `j` and product for the denominator.[4] Shares are rounded only here, to two decimal places.
+CEPII BACI reconciles UN Comtrade export and import reports into one flow per exporter, importer, product and year. It estimates and removes insurance and freight from CIF imports to obtain a free-on-board (FOB) value.[1] These are reconciled estimates, not separate importer-reported CIF or exporter-reported customs series.[1] BACI warns that reports for 2024, the latest year in this edition, may be missing, one-sided or subject to revision.[1]
+
+### Example: Indonesia’s share of China’s imports
+
+In the 2024 file, select `i=360` and `j=156` for the numerator. For the denominator, keep the same `j` and product but include all `i`.[4] The table shows current USD. Only the displayed shares are rounded to two decimal places.
 
 | Product                                      | From Indonesia | China’s imports | Import share |
 | -------------------------------------------- | -------------: | --------------: | -----------: |
@@ -23,11 +28,13 @@ Calculated from the 2024 file with `i=360`, `j=156` for the numerator and all `i
 | Lignite                                      |  7,920,532,873 |   9,012,551,250 |       87.88% |
 | Crude oil                                    |     79,841,783 | 318,377,388,290 |        0.03% |
 
-For example, the ferronickel row has `v=13004986.641` in thousands of USD.[4] The denominator includes $1,589 from code 490, which is not an atlas endpoint.[4] In the other direction of comparison, Indonesia’s ferronickel exports total $13,786,952,641, including $85,987,138 shipped to code 490.[4]
+The ferronickel row records `v=13004986.641` in thousands of USD.[4] China’s import total includes $1,589 from code 490, which has no atlas endpoint.[4] For the export share, use Indonesia’s total ferronickel exports of $13,786,952,641, including $85,987,138 shipped to code 490.[4]
 
-## Coverage and exclusions
+## Check product coverage
 
-These are all mapped links, not a top-partner sample. The extract selects 31 non-overlapping six-digit subheadings and sums them only within the indicated groups, using `product_codes_HS22_V202601.csv` in CEPII’s HS 2022 release.[4] Counts below are calculated from the same file set.[4]
+This offline snapshot covers 18 products and 20,211 directed product–partner links across 219 of 239 atlas places.[4] Across these products, 219 places have recorded imports and 190 have recorded exports. Indonesia has 615 links with 172 partners.[4] It includes every mapped link, not just the largest partners. There is no live feed.
+
+The extract selects 31 non-overlapping six-digit subheadings from `product_codes_HS22_V202601.csv` in CEPII’s HS 2022 release. It sums values only within the groups shown here.[4] The counts come from the same files.[4]
 
 | Product                                       | HS 2022 codes                  | Links | Importers | Exporters |
 | --------------------------------------------- | ------------------------------ | ----: | --------: | --------: |
@@ -52,7 +59,11 @@ These are all mapped links, not a top-partner sample. The extract selects 31 non
 
 Coal includes manufactured solid fuels made from coal; lignite excludes jet.[4] Crude includes crude petroleum and crude oils from bituminous minerals, not refined fuels.[4] Palm oil includes crude and refined fractions that are not chemically modified; iron ore excludes roasted iron pyrites.[4]
 
-Of 11,250,411 records in the annual file, 28,827 matched the selected codes and 28,310 had two mapped endpoints before grouping.[4] Numeric country codes are looked up in `country_codes_V202601.csv`, not interpreted as ISO numeric codes.[1][4] Atlas keys use `isoA3 || adm0A3` from the installed `@cublya/world-atlas` countries-50m file. For these products, `BES`, `CXR`, `GIB`, `TKL` and `S19` do not map; their values still count toward mapped counterparties’ totals.[4] In particular, code 490 is “Other Asia, nes” (`S19`), **not** an explicit Taiwan observation, so it is not assigned to Taiwan.[1][4]
+### Partners without a map entry
+
+Of 11,250,411 records in the annual file, 28,827 matched the selected codes. Before grouping, 28,310 had two mapped endpoints.[4] Look up numeric country codes in CEPII’s `country_codes_V202601.csv` rather than assuming every code matches ISO.[1][4] The atlas uses `isoA3 || adm0A3` from the installed `@cublya/world-atlas` countries-50m file.
+
+For these products, `BES`, `CXR`, `GIB`, `TKL` and `S19` have no match. Their values still count toward mapped partners’ totals.[4] Code 490 is “Other Asia, nes” (`S19`). It does not explicitly identify Taiwan, so the atlas does not assign it to Taiwan.[1][4]
 
 ## Attribution and reuse
 
@@ -62,16 +73,16 @@ The licence permits adaptation, redistribution and commercial use with acknowled
 
 Method reference: Gaulier, G. and Zignago, S. (2010), _BACI: International Trade Database at the Product-Level. The 1994–2007 Version_, CEPII Working Paper 2010-23.[1]
 
-## Verification and rebuild
+## Verify or rebuild the extract
 
-With locked project dependencies installed and Python 3.11 or later, verify the bundled file without network access:
+Install the locked project dependencies and use Python 3.11 or later. To check the bundled file offline, run:
 
 ```sh
 python3 -IB scripts/flows.py --check
 python3 -IB tests/test_flows.py
 ```
 
-Download the linked HS22 ZIP separately and keep it outside the distributed site.[3][4] Check the complete release against the bundled JSON, or omit `--check` to regenerate the file:
+To compare the complete release with the bundled JSON, download the HS22 ZIP separately and keep it outside the distributed site.[3][4] Omit `--check` only to regenerate the file.
 
 ```sh
 python3 -IB scripts/flows.py --check /path/to/BACI_HS22_V202601.zip
@@ -81,11 +92,13 @@ python3 -IB scripts/flows.py --check /path/to/BACI_HS22_V202601.zip
 - `BACI_HS22_Y2024_V202601.csv` SHA-256: `298a39428bede6eaeb9aad1cc35e5244b7f213fa76b25a6928e4c2ebd5522134`.[4]
 - JSON SHA-256: `1339a421d4c94cdc5140317aecee88b47b391284be5ae85af73d2b582ccbdffd` (479,705 bytes).
 
-The builder requires the reviewed archive digest, reads the full annual file and multiplies `v` by 1,000 using decimal arithmetic; it does not use quantity `q`.[1][4] It rejects malformed selected rows, duplicate country-pair/subheading records, nonpositive values, fractional dollars and mismatched totals. The offline tests also pin a separate row-wise calculation of all edges and both sets of denominators, not just a checksum of the displayed subset. This checks extraction, not independent corroboration of CEPII’s estimates. Recheck permissions, metadata, coverage and calculations before changing the pinned edition.
+The builder requires the reviewed archive digest. It reads the full annual file and multiplies `v` by 1,000 using decimal arithmetic, ignoring quantity `q`.[1][4] It rejects malformed selected rows, duplicate country-pair/subheading records, nonpositive values, fractional dollars and mismatched totals.
+
+The offline tests check all links and both sets of denominators against a separate row-by-row calculation, rather than relying on a checksum of the displayed subset. This verifies extraction, not CEPII’s estimates. Recheck permissions, metadata, coverage and calculations before changing the pinned edition.
 
 ## Sources
 
-[1] https://cepii.fr/DATA_DOWNLOAD/baci/doc/baci_webpage.html — CEPII, BACI methodology, variables and FAQ
-[2] https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf — Etalab, Open Licence 2.0 (PDF)
-[3] https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37 — CEPII, BACI catalogue and release links
-[4] https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS22_V202601.zip — CEPII, BACI HS22 V202601 (ZIP, 301 MB)
+- [1] https://cepii.fr/DATA_DOWNLOAD/baci/doc/baci_webpage.html — CEPII, BACI methodology, variables and FAQ
+- [2] https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf — Etalab, Open Licence 2.0 (PDF)
+- [3] https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37 — CEPII, BACI catalogue and release links
+- [4] https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS22_V202601.zip — CEPII, BACI HS22 V202601 (ZIP, 301 MB)

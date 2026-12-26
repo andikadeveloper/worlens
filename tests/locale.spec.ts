@@ -6,11 +6,22 @@ import conflicts from '../atlas/conflict.json' with { type: 'json' }
 import deaths from '../atlas/battle-deaths.json' with { type: 'json' }
 import flows from '../atlas/flows.json' with { type: 'json' }
 
+test('My World continues the same topic in the selected language', async ({ page }) => {
+  await page.goto('/explore/?lang=en#topic=wars&year=2024')
+  await page.click('#library')
+  await expect(page.locator('#resumeView')).toContainText('Wars 2024')
+  await page.click('#language')
+  await expect(page.locator('#resumeView')).toContainText('Perang 2024', { timeout: 1200 })
+  await page.click('#resumeView')
+  await expect(page.locator('#period')).toHaveValue('2024')
+  await expect(page.locator('#topics')).toContainText('Perang')
+})
+
 test('net migration keeps the unit in trends, arithmetic and comparisons across language changes', async ({
   page,
 }) => {
   await page.goto('/explore/?lang=en#topic=net-migration&country=IDN&year=2025')
-  const change = page.locator('#reader [data-why=change] .linktext')
+  const change = page.locator('#reader .lede [data-why=change] .linktext')
   await expect(change).toHaveText('-10,518 people since 2016')
   await page.click('#language')
   expect(await change.innerText()).toBe('-10.518 jiwa sejak 2016')

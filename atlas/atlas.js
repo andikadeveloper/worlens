@@ -48,7 +48,7 @@ function globeStats() {
       why(
         'value',
         null,
-        `<strong>${flag(null)}${short(w)}</strong>${esc(war() ? m.title : m.unit)}`,
+        `<strong>${flag(null)}${short(w)}</strong> ${esc(!sample && war() ? m.title : m.unit)}`,
       ),
     )
   if (Object.keys(m.rows).length)
@@ -56,12 +56,12 @@ function globeStats() {
       why(
         'coverage',
         null,
-        `<strong>${listed.length}</strong>${war() ? 'linked places' : 'places listed'}`,
+        `<strong>${listed.length}</strong> ${war() ? 'linked places' : 'places listed'}`,
       ),
     )
   if (!records() && has(null) && prior(null).length)
     els.push(
-      why('change', null, `<strong>${esc(changeOf(null))}</strong>since ${esc(prior(null)[0])}`),
+      why('change', null, `<strong>${esc(changeOf(null))}</strong> since ${esc(prior(null)[0])}`),
     )
   return join(els.map((v) => `<div>${v}</div>`))
 }
@@ -128,6 +128,7 @@ function render() {
   }
   reader.querySelector('.lede')?.insertAdjacentHTML('beforebegin', scaleStory() || recentReading())
   renderTime()
+  if (sample) mapScale()
   if (landing) return openingReader()
   tradeEntry()
   tools()
@@ -146,24 +147,27 @@ function drawReader() {
   $('.left .kicker').textContent = profile
     ? 'Atlas  /  Country profile'
     : `${groups[m.group]}  /  Atlas · dated readings`
-  $('.title h1').textContent = profile ? name(a) : m.title
-  $('#when').textContent = profile ? '' : period
+  if (sample) mapHeading(!!classMode)
+  else {
+    $('.title h1').textContent = profile ? name(a) : m.title
+    $('#when').textContent = profile ? '' : period
+  }
   $('#years').innerHTML =
-    profile || m.years.length === 1
+    profile || m.years.length === 1 || classMode
       ? ''
-      : m.years.length <= 6 && m.years.every((y) => /^\d{4}$/.test(y))
+      : !sample && m.years.length <= 6 && m.years.every((y) => /^\d{4}$/.test(y))
         ? join(
             m.years.map(
               (y, i) =>
                 `<button id="year${y}" data-year="${i}" aria-pressed="${period === y}">${y}</button>`,
             ),
           )
-        : `<button id="prev" aria-label="Previous period" ${period === m.years[0] ? 'disabled' : ''}>←</button>${select(
+        : `<button id="prev" aria-label="Previous period" ${period === m.years[0] ? 'disabled' : ''}>${sample ? atlasIcon('M15 6l-6 6 6 6') : '←'}</button>${select(
             'period',
             m.years.map((y) => [y, y]),
             period,
             'Observation period',
-          )}<button id="next" aria-label="Next period" ${period === m.years.at(-1) ? 'disabled' : ''}>→</button>`
+          )}<button id="next" aria-label="Next period" ${period === m.years.at(-1) ? 'disabled' : ''}>${sample ? atlasIcon('M9 6l6 6-6 6') : '→'}</button>`
   listed = places
     .filter((p) => has(p))
     .sort((p, t) =>
@@ -393,10 +397,12 @@ function redraw(id) {
   scrollTo(0, y)
   write()
 }
-function changePeriod(y) {
+function changePeriod(y, trigger = 'period') {
   if (!m.years.includes(y)) return
   period = y
-  redraw(m.years.length > 6 ? 'period' : 'year' + period)
+  const edge =
+    (trigger === 'prev' && y === m.years[0]) || (trigger === 'next' && y === m.years.at(-1))
+  redraw(!sample && m.years.length <= 6 ? 'year' + period : edge ? 'period' : trigger)
 }
 function linkedPassages(place) {
   if (!place) return routes
@@ -460,16 +466,202 @@ function switchTopic(k, y) {
     alignPassage()
   })
 }
+// Only draw outlines near the visible part of the list. Keep the projected paths
+// across searches and topics; they depend on the packaged geography, not the data.
+const pickerPaths = new Map()
+function placePath(p) {
+  if (!pickerPaths.has(p)) {
+    const [lon, lat] = d3.geoCentroid(p.f)
+    const projection = d3
+      .geoOrthographic()
+      .rotate([-lon, -lat])
+      .fitExtent(
+        [
+          [2, 2],
+          [38, 38],
+        ],
+        p.f,
+      )
+    const path = d3.geoPath(projection).digits(1)
+    // Scattered islands may occupy just a few pixels even after fitting.
+    const pin = 'M20 31Q12 22 12 17A8 8 0 1 1 28 17Q28 22 20 31ZM17 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
+    pickerPaths.set(p, path.area(p.f) >= 6 ? path(p.f) : pin)
+  }
+  return pickerPaths.get(p)
+}
+const outlines =
+  sample &&
+  new window.IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !target.isConnected) continue
+        target
+          .querySelector('.placeShape path')
+          .setAttribute('d', placePath(byID.get(target.dataset.id)))
+        outlines.unobserve(target)
+      }
+    },
+    { root: content, rootMargin: '160px' },
+  )
+function clearPicker() {
+  q.value = ''
+  search()
+  q.focus({ preventScroll: true })
+}
+function pickerEmpty(title, hint) {
+  return `<div class="pickerEmpty"><div role="status">
+ <svg width="44" height="44" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2Q3 12 12 22Q21 12 12 2Z"/></svg>
+ <h3>${esc(title)}</h3><p>${esc(hint)}</p></div><button class="plain">${say('Clear search', 'Hapus pencarian')}</button></div>`
+}
+function refreshPicker() {
+  const clear = $('#clearQuery')
+  clear.hidden = !q.value
+  clear.setAttribute('aria-label', say('Clear search', 'Hapus pencarian'))
+  const reset = content.querySelector('.pickerEmpty button')
+  if (reset) reset.onclick = clearPicker
+  content.scrollTop = 0
+}
+if (sample) {
+  const field = document.createElement('div')
+  field.className = 'pickerField'
+  q.before(field)
+  field.append($('#find svg').cloneNode(true), q)
+  field.insertAdjacentHTML(
+    'beforeend',
+    '<button id="clearQuery" hidden><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18" stroke="currentColor" stroke-width="1.6"/></svg></button>',
+  )
+  $('#clearQuery').onclick = clearPicker
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !e.isComposing) {
+      e.preventDefault()
+      modal.close()
+    }
+  })
+  // A phone keyboard can shrink the visible viewport without changing dvh.
+  const viewport = window.visualViewport
+  const fitPicker = () => {
+    if (viewport && viewport.scale === 1)
+      modal.style.setProperty('--pickerHeight', viewport.height + 'px')
+    else modal.style.removeProperty('--pickerHeight')
+  }
+  modal.addEventListener('close', () => {
+    if (modal.open) return
+    outlines.disconnect()
+    viewport?.removeEventListener('resize', fitPicker)
+    modal.classList.remove('picker')
+  })
+  modal.addEventListener('beforetoggle', (e) => {
+    if (e.newState === 'open' && !q.hidden) {
+      fitPicker()
+      viewport?.addEventListener('resize', fitPicker)
+    }
+  })
+}
+
+const pickerNext =
+  '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+// Archive capital fields can name several cities, each with a role. Search the
+// names (including alternate spellings), not the English role descriptions.
+function cityNames(text) {
+  return text
+    .replace(/^no official capital; government offices in the /, '')
+    .split(/; |(?<=\)), /)
+    .map((city) => city.replace(/ \((?:located )?on /, ' (').replace(/ \([a-z][^)]*\)$/, ''))
+}
+function placeMatch(p, term) {
+  const { aliases } = profiles[p.n]
+  const cities = profiles[p.n].cities.flatMap(cityNames)
+  if (!term) return { p, group: 'names', score: 0, city: cities[0] }
+  const matches = (text) => text && normal(text).includes(term)
+  const codes = [p.id, p.two, p.id === 'GBR' ? 'UK' : p.id === 'ARE' ? 'UAE' : '']
+  const direct = codes.find((code) => normal(code) === term)
+  const code = direct || codes.find(matches)
+  const label = normal(name(p))
+  const other = [p.n, p.long, ...aliases].find(matches)
+  const city = cities.find(matches)
+  if (!label.includes(term) && !other && !code && !city) return null
+  // Keep the familiar name first when a code also starts the name (IND → India).
+  const group = label.includes(term) || other ? 'names' : code ? 'codes' : 'cities'
+  const context =
+    group === 'codes' && code !== p.id
+      ? code
+      : group === 'names' && !label.includes(term)
+        ? other
+        : ''
+  const score = direct || label === term ? 0 : label.startsWith(term) ? 1 : 2
+  return { p, group, score, context, city: city || cities[0] }
+}
+function placeChoice({ p, context, city }, directory) {
+  const detail = [p.id, context, city].filter(Boolean).join(' · ')
+  const reading = directory ? profiles[p.n].region : oil() ? show(p) : cell(p)
+  return `<button class="placeChoice" id="pick-${esc(p.id)}" data-id="${esc(p.id)}">
+   <svg class="placeShape" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path fill-rule="evenodd"/></svg>
+   <span>${pretty(p)}<small>${esc(detail)}</small></span>
+   <strong${!directory && !has(p) ? ' class="unlisted"' : ''}>${esc(reading)}</strong>${pickerNext}</button>`
+}
+function showPlaces(term) {
+  const directory = profile || dialogMode === 'directory'
+  const rows = places
+    .filter((p) => dialogMode !== 'pair' || (p !== a && has(p)))
+    .map((p) => placeMatch(p, term))
+    .filter(Boolean)
+    .sort((a, b) => a.score - b.score || alph(a.p, b.p))
+  const count = rows.length
+  const labels = {
+    names: say('Country and territory names', 'Nama negara dan wilayah'),
+    codes: say('Code match', 'Kode yang cocok'),
+    cities: say('City match', 'Kota yang cocok'),
+  }
+  const groups =
+    rows[0]?.group === 'codes' && rows[0].score === 0
+      ? ['codes', 'names', 'cities']
+      : ['names', 'codes', 'cities']
+  const measure = oil()
+    ? unit()
+    : records() || war() || units() === '%' || units() === 'people'
+      ? ''
+      : units()
+  const heading = directory ? 'Profiles' : [m.title, measure, period].filter(Boolean).join(' · ')
+  content.innerHTML =
+    `<div class="pickerCount"${count ? ' role="status"' : ''}><strong>${count} ${say(count === 1 ? 'place' : 'places', 'wilayah')}</strong><span>${esc(heading)}</span></div>` +
+    join(
+      groups.map((group) => {
+        const items = rows.filter((row) => row.group === group)
+        if (!items.length) return ''
+        return (
+          (term ? `<h3 class="pickerLabel">${labels[group]}</h3>` : '') +
+          join(items.map((row) => placeChoice(row, directory)))
+        )
+      }),
+    )
+  if (!count)
+    content.insertAdjacentHTML(
+      'beforeend',
+      pickerEmpty(
+        say('No places found', 'Tidak ada hasil'),
+        dialogMode === 'pair'
+          ? 'Try another country. You can also search by code.'
+          : say(
+              'Try a shorter name or a country code, like IDN for Indonesia.',
+              'Coba nama yang lebih pendek atau kode negara, misalnya IDN untuk Indonesia.',
+            ),
+      ),
+    )
+  outlines.disconnect()
+  for (const row of content.querySelectorAll('.placeChoice')) outlines.observe(row)
+  refreshPicker()
+}
 function dialog(kind, title, body = '') {
   dialogMode = kind
   $('#dialogTitle').textContent = title
   q.value = ''
   q.hidden = !['find', 'pair', 'topics', 'directory'].includes(kind)
+  if (sample) modal.classList.toggle('picker', !q.hidden)
   q.placeholder =
     kind === 'topics'
       ? 'Search oil, GDP, nickel…'
       : sample
-        ? 'Country name or code'
+        ? say('Country, city or code', 'Negara, kota, atau kode')
         : 'Name, city or code'
   q.setAttribute('aria-label', q.placeholder)
   content.innerHTML = body
@@ -481,6 +673,7 @@ function dialog(kind, title, body = '') {
 }
 function search() {
   if (dialogMode === 'topics') return showTopics()
+  if (sample) return showPlaces(normal(q.value))
   const term = normal(q.value),
     score = (p) =>
       term && [p.id, p.two, name(p)].map(normal).includes(term)
@@ -508,7 +701,7 @@ function search() {
       )
       .sort((s, t) => score(s) - score(t) || alph(s, t))
   content.innerHTML =
-    `<div class="hint" role="status">${rows.length ? `${rows.length} places · ${profile || dialogMode === 'directory' ? 'Profiles' : esc(m.title) + ' · ' + esc(period)}` : 'No matches. Try another name or country code.'}</div>` +
+    `<div class="hint" role="status">${rows.length ? `${rows.length} places · ${profile || dialogMode === 'directory' ? 'Profiles' : esc(m.title) + ' · ' + esc(period)}` : dialogMode === 'pair' ? 'Try another country. You can also search by code.' : 'No matches. Try a country code like IDN for Indonesia.'}</div>` +
     join(
       rows.map((p, i) =>
         !different() && dialogMode !== 'directory' ? row(p, i, 'pick') : atlasRow(p, 'pick'),
@@ -655,8 +848,8 @@ const actions = {
     }),
   save: () => saved(true),
   restore: () => saved(false),
-  prev: () => changePeriod(m.years[m.years.indexOf(period) - 1]),
-  next: () => changePeriod(m.years[m.years.indexOf(period) + 1]),
+  prev: () => changePeriod(m.years[m.years.indexOf(period) - 1], 'prev'),
+  next: () => changePeriod(m.years[m.years.indexOf(period) + 1], 'next'),
 }
 modal.addEventListener('close', () => {
   if (!modal.open) {

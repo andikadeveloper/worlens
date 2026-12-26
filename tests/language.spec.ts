@@ -16,7 +16,7 @@ test('keyboard switch keeps the selected view and remembers an explicit choice',
   await expect(page.locator('html')).toHaveAttribute('lang', 'id')
   await expect(page.locator('#find')).toContainText('Cari negara')
   await expect(page.locator('#reader')).toContainText('Malaysia')
-  await expect(page.locator('#year2024')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#period')).toHaveValue('2024')
   expect(new URL(page.url()).hash).toBe(hash)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await page.goto('/explore/')
@@ -41,7 +41,7 @@ test('Indonesian topics, search, labels and numbers work on a phone without stor
   await expect(page.locator('#discover')).toContainText('Pertanyaan hari ini', {
     timeout: 2000,
   })
-  await expect(page.locator('#topics')).toContainText('Topik')
+  await expect(page.locator('#topics')).toHaveAccessibleName(/Topik.*Populasi/)
   await expect(page.locator('#reader')).toContainText('pertengahan tahun')
   await page.click('#topics')
   await expect(page.locator('#query')).toHaveAccessibleName(/Cari/)

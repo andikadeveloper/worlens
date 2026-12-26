@@ -1,44 +1,96 @@
 # Learning paths / Jalur belajar
 
-Open **Play** for daily challenges and games, or **Learn** for learning paths and the weekly digest. Open **My World** to see your passport, achievements and progress or to change saving preferences. Switch between English and Indonesian in the header. Everything runs in the reader, including downloaded copies opened from disk. No accounts, inferred interests, analytics service, AI or feed. Source links are ordinary links: opening one deliberately leaves the offline reader.
+[Learn](https://andikadeveloper.github.io/worlens/?lang=en#learn) · [Play](https://andikadeveloper.github.io/worlens/?lang=en#play) · [My World](https://andikadeveloper.github.io/worlens/?lang=en#my-world) · [Bahasa Indonesia](#belajar-dan-bermain)
+
+**Learn** offers guided comparisons. **Play** opens games. **My World** shows your passport, achievements and saving preferences. Switch languages in the header. Everything works in the reader, even from a downloaded file. Opening a publisher link takes you online.
 
 ## What the learner can do
 
-- **Choose a path.** Select Population, GDP or Oil production. Each path has its own next question. The first pair teaches what the measure means, the second shows the absolute gap and the third gives a ratio. The quiz takes one answer per question, then shows both dated readings, proportional bars, the source and a link to the same pair in the atlas. Completing a path earns Path finisher regardless of accuracy; replay is available.
-- **Map challenge.** Find the country containing the named city on the existing globe. Rotate or zoom, then tap a country, or use Choose by name with the keyboard. A miss names the selection and allows another try; a hit earns Navigator. The globe's shading still represents the atlas measure, not a score. Exit returns to Play. Opening a new atlas view ends the round.
-- **Guess the country.** Use a generalized Natural Earth outline or a text city clue. Each round allows one guess, reveals the country and offers its profile. A correct answer earns Detective. Shapes are individually fitted, not comparable in size. The 15 globe rounds and 16 outline rounds repeat; city clues come from the bundled profiles and do not assert capital status.
-- **Weekly world digest.** Three rotating comparisons, not current news. Monday 00:00 UTC changes the selection when the digest is opened; the three-week cycle uses the device clock. That date is not a data update. Each card identifies its own annual observation year and source. **Download story** saves a standalone bilingual SVG with both number formats, units, interpretation, credit and source/terms addresses. Share that file, not a URL containing progress. It contains no executable code, external resources, reader path or personal settings.
+### Follow a path
+
+1. In **Learn → Learning paths**, choose Population, GDP or Oil production. Each path remembers its own next question.
+2. Choose one answer. Check both dated readings, proportional bars and source, then open the same pair in the atlas. The three questions cover the meaning of the measure, an absolute gap and a ratio.
+3. Finish all three to earn **Path finisher**, regardless of accuracy. Replaying a path changes its current step without removing the badge.
+
+**Daily discovery** and the opening population question change with the UTC date when you reopen the reader. **Surprise me** opens a random place with a dated reading. For a single comparison, try **Play → Quiz**. Each answer reveals two same-year readings and their source.
+
+### Read the weekly digest
+
+**Learn → This week’s comparisons** rotates three historical comparisons on a three-week cycle. Opening it after Monday 00:00 UTC uses the new week according to your device clock. That’s not a data update. Each card gives its own observation year and source.
+
+**Download story** saves a bilingual SVG with both number formats, units, interpretation, credit and source and terms addresses. Share that file. It contains no executable code, external resources, reader path or personal settings.
 
 ## Daily challenge & games / Tantangan harian & permainan
 
-- **Daily challenge.** Identify three different countries in order: regional map, outline, regional map. The same medium round is available in both languages. If the games menu stays open past midnight UTC, the first click on Start or Replay refreshes the date, streak and button. Click again to start the displayed day’s round. Optional city clues provide a text alternative. The bundled Natural Earth shapes are generalized, centered and scaled separately, not to a common scale. The highlighted map country has a light fill and white border.
-- **XP and streak.** The first daily round finished on its UTC day earns 10 XP plus 5 per correct answer (10–25 XP). Finishing on consecutive days adds one day to the streak, even with no correct answers. After missing a day the visible streak is zero; the next finish starts at one. Replay, practice and friend codes never add XP or streak days. A round crossing midnight becomes practice. The day is checked when starting and finishing, using the device clock. Moving it backwards cannot claim a day at or before the last credited day. These local rewards are for learning, not competition or verification.
-- **Practice.** Choose **Map game** or **Outlines**, then select a difficulty for three questions from 49 countries. Easy shows a city clue and three choices; Medium makes the clue optional and gives four choices; Hard offers six choices from one broad geographic group, with an optional clue. Select by touch or keyboard. Each answer locks, reveals the country and city, and gives feedback before moving on. **Navigator** and **Detective** also count correct map and outline answers here.
-- **Challenge a friend.** During a round or from results, copy the link on the website, or send a standalone code to paste under **Enter a challenge code**. Example: `#challenge=1.outline.3.012345`. Only the exact version, mode (`map`, `outline`, `mix`), level (`1`, `2`, `3`) and six decimal seed digits are accepted. Website links include the reader address and language. Neither option shares a local path, identity, score, stamp or answer. A daily code reproduces the questions as practice, not a way to claim a day. There is no leaderboard or exchange of results.
-- **Exploration passport.** Earn a stamp for each distinct country answered correctly in geography games or select **Stamp my passport** on any place profile. Merely viewing a profile adds nothing. Expand the passport to revisit a place. Stamps are not physical travel records or location data.
+Choose **Play → Start daily challenge**. Identify three different countries: regional map, outline, regional map. Both languages use the same Medium round. If the menu stays open past midnight UTC, the first press of Start or Replay refreshes the date, streak and button. Press again to start the displayed day.
 
-**Bahasa Indonesia:** Buka **Main → Tantangan harian**. Selesaikan tiga soal sebelum pergantian hari (00.00 UTC) untuk mendapat 10 XP ditambah 5 XP per jawaban benar, sekali sehari. Mainkan setiap hari agar hitungan hari beruntun bertambah. Latihan, pengulangan, dan tantangan teman tidak menambah XP. Pilih **Tantang teman** untuk menyalin kode, lalu gunakan **Masukkan kode tantangan** di perangkat lain. Kode hanya memuat pengaturan soal. **Paspor eksplorasi** di **Duniaku** mengumpulkan stempel dari jawaban benar atau profil yang kamu stempel. Kemajuan hanya berlaku di tab ini kecuali kamu memilih untuk menyimpannya.
+- **XP:** the first daily round you start and finish on its UTC day earns 10 XP plus 5 per correct answer (10–25 XP). A round crossing midnight becomes practice. Replays, practice and friend codes never add XP or streak days.
+- **Streak:** finish on consecutive days, even with no correct answers. Miss a day and the visible streak falls to zero. Your next finish starts at one. The reader checks the device clock at start and finish. Moving it back can’t claim a day at or before the last credited day. These local rewards aren’t verified competition results.
 
-## How the numbers work
+### Practice or play a quick game
 
-The three paths and digest use the same public catalog as the atlas, not a second dataset. Each pair uses a common latest catalog year. Missing or tied readings do not generate a question. Bars start at zero and the larger value sets the scale within each pair. The gap is larger minus smaller and the ratio is larger divided by smaller, calculated before rounding. The selected comparisons use positive values. Whole numbers in the reader and downloads are rounded for display.
+**Map game** and **Outlines** each draw three questions from 49 countries. Answer by touch or keyboard. Each choice locks and reveals the country, city and feedback. Correct map and outline answers count toward Navigator and Detective respectively.
 
-Population and GDP use World Bank World Development Indicators (SP.POP.TOTL and NY.GDP.MKTP.CD). GDP is at current US dollar prices, not adjusted for inflation. Oil is U.S. EIA annual average crude production including lease condensate; multiply the series in thousands by 1,000 to display barrels per day. Keep the attribution and terms with shared images.
+| Difficulty | Choices                             | City clue |
+| ---------- | ----------------------------------- | --------- |
+| Easy       | Three                               | Visible   |
+| Medium     | Four                                | Optional  |
+| Hard       | Six from one broad geographic group | Optional  |
+
+On regional maps, look for the dark green country with the thicker white outline. Natural Earth outlines are generalized, centered and scaled separately, so you can’t compare their sizes. City clues come from the profiles and don’t imply capital status.
+
+- **Map challenge:** rotate or zoom the globe, then tap the country containing the named city. For keyboard play, use **Choose by name**. A miss names your selection and allows another try. A hit earns **Navigator**. Shading still shows the atlas measure. Exit returns to Play. Opening another atlas view ends the round.
+- **Guess the country:** use the outline or text city clue. You get one guess before the reveal and a link to the profile. A correct answer earns **Detective**. The 15 globe and 16 outline rounds repeat.
+
+### Challenge a friend
+
+During a round or from results, choose **Challenge a friend**. Copy the website link or send a code to paste under **Enter a challenge code**. A daily code reproduces the questions as practice. There’s no leaderboard or exchange of results.
+
+`#challenge=1.outline.3.012345` contains the exact version, mode (`map`, `outline`, `mix`), level (`1`, `2`, `3`) and six seed digits. A website link also includes the reader address and language. Neither shares a file path, identity, score, stamp or answer.
+
+In **My World → Exploration passport**, revisit countries you answered correctly in geography games or marked with **Stamp my passport** on a profile. Each place earns one stamp. Viewing a profile alone adds nothing. Stamps don’t track travel or location.
+
+## Belajar dan bermain
+
+- **[Belajar](https://andikadeveloper.github.io/worlens/?lang=id#learn) → Jalur belajar:** pilih Penduduk, PDB, atau Produksi minyak. Jawab tiga soal tentang arti angka, selisih, dan perbandingan untuk mendapat lencana Penuntas jalur. Periksa tahun, satuan, dan sumber. **Perbandingan pekan ini** berganti setiap Senin pukul 00.00 UTC. Itu bukan pembaruan data. **Unduh cerita** menyimpan SVG dwibahasa.
+- **[Main](https://andikadeveloper.github.io/worlens/?lang=id#play) → Mulai tantangan harian:** selesaikan tiga soal sebelum pukul 00.00 UTC. Ronde harian pertama yang selesai memberi 10 XP ditambah 5 XP per jawaban benar. Selesaikan setiap hari agar hitungan hari beruntun bertambah, meski semua jawaban salah. Lewat satu hari, hitungan kembali ke nol. Jika hari berganti saat menu terbuka, tekan sekali untuk memperbarui tanggal, lalu tekan lagi untuk bermain.
+- **Latihan:** pilih **Permainan peta** atau **Bentuk negara**. Pada peta kawasan, cari negara berwarna hijau tua dengan garis tepi putih yang lebih tebal. Tingkat Mudah memberi tiga pilihan dan petunjuk kota, Sedang empat pilihan, Sulit enam pilihan dari satu kawasan. Pada dua tingkat terakhir, petunjuk bersifat opsional. Untuk permainan singkat, pilih **Kuis**, **Tantangan peta**, atau **Tebak negara**.
+- **Tantang teman:** kirim tautan atau kode untuk ditempel di **Masukkan kode tantangan**. Teman mendapat soal yang sama tanpa skor atau jawabanmu. Latihan, pengulangan, tantangan teman, dan ronde yang melewati tengah malam UTC tidak menambah XP atau hari beruntun.
+- **[Duniaku](https://andikadeveloper.github.io/worlens/?lang=id#my-world) → Paspor eksplorasi:** dapatkan stempel dari jawaban geografi yang benar atau pilih **Stempel paspor saya** pada profil. Membuka profil saja tidak menambah stempel. Paspor tidak melacak lokasi.
 
 ## Privacy and reset
 
-Progress is in memory by default. **Save progress on this device** opts into browser-profile storage under `worlens.study.1`. It saves an enable flag, the selected interest, each path’s current step, the three badges, total XP, current streak count, last credited UTC day and distinct passport place codes. There is no second games key. Replaying a path advances its step without losing the completion badge. Anyone using the profile can see the saved progress.
+Progress stays in memory by default. The reader doesn’t infer interests or use accounts, analytics, AI or feeds. Anyone using the same browser profile can see saved progress. File storage support varies by browser. Progress doesn’t sync across devices or tabs.
 
-**Older saves are read-only.** Your interest, path steps and badges are restored. An older copy without game data starts with no XP or stamps. Playing, stamping a profile or answering a learning question leaves that copy unchanged. Choose **Save progress on this device** again to replace it with this tab’s progress, including games. Otherwise, new progress disappears on reload. You can reset without opting in.
+| In My World                         | Effect                                                                                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Save progress in this browser**   | Save the selected interest, each path’s step, three badges, total XP, streak, last credited UTC day and distinct passport place codes in this browser profile. |
+| **Stop saving & delete saved copy** | Delete the saved record. Keep progress in this tab until reload.                                                                                               |
+| **Reset progress & stop saving**    | Delete the saved record and clear learning in this tab.                                                                                                        |
 
-**Bahasa Indonesia:** Minat, langkah dan lencana dari simpanan lama tetap tersedia. Kemajuan baru hanya berlaku di tab ini. Pilih **Simpan kemajuan di perangkat ini** lagi untuk mengganti data lama dengan kemajuan saat ini, termasuk XP, hari beruntun, tanggal tantangan terakhir dan stempel paspor. Pilih **Hapus kemajuan dan hentikan penyimpanan** untuk menghapus data lama tanpa menyimpan lagi. Jika menu masih terbuka saat hari berganti (00.00 UTC), tekan tombol tantangan harian untuk memperbarui tanggal, lalu tekan lagi untuk mulai bermain.
+**Older saves are read-only.** Interests, steps and badges return. A copy without game data starts with no XP or stamps. Playing, stamping or answering won’t change it. Choose Save again to replace it with this tab’s progress, including games. Otherwise new progress disappears on reload. You can reset without opting in.
 
-Each explicit opt-in adds a fresh random `generation` value to the same local copy. It is not used for tracking, sent to a server or included in links, codes or downloads. The reader validates the saved interest, counts and stamps. Under the same Web Lock used for saving and removal, a tab compares the entire stored copy, including the generation, with its last consented copy before each automatic write. A reset followed by an identical opt-in therefore stops stale writes even if the tab missed every storage event. Reload to read the latest saved progress. If locking, storage or secure random generation is unavailable when saving, play continues in memory with a warning that an older copy may remain.
+Other open tabs may keep progress in memory. Revoking saving stops their automatic writes. Learning quizzes also count toward tab-only quiz counters. Learning reset never erases those counters, the watchlist or language preference. Clearing watchlist and activity doesn’t remove learning progress.
 
-**Stop saving & remove saved copy** deletes that key and keeps this tab’s progress until reload. **Reset learning & stop saving** also clears this tab’s learning state. Other open tabs can retain in-memory progress; revoking saving stops their automatic writes. This is not a multi-device or simultaneous-tab synchronization service. File-origin storage support varies by browser.
+**Di Duniaku**, kemajuan hanya berlaku di tab ini kecuali kamu memilih **Simpan kemajuan di peramban ini**. Pengguna profil peramban yang sama bisa melihat minat, langkah, lencana, XP, hari beruntun, tanggal tantangan terakhir, dan stempel paspor. Simpanan lama hanya dibaca. Pilih simpan lagi untuk menggantinya dengan kemajuan saat ini, termasuk permainan. **Berhenti dan hapus salinan** menghapus simpanan tetapi mempertahankan kemajuan di tab hingga dimuat ulang. **Hapus kemajuan dan hentikan penyimpanan** juga menghapus kemajuan di tab ini. Daftar pantauan dan pilihan bahasa tidak berubah.
 
-The existing watchlist and language preference are separate. Learning quizzes contribute to the existing tab-only quiz counters. Learning reset never erases them or the watchlist; clearing watchlist/activity never removes learning progress. Individual answers and visit counts are never stored as learning progress.
+## How the numbers work
+
+Paths and digests use the atlas catalog’s latest common year for each pair. Missing or tied readings don’t generate questions. These comparisons use positive values. Bars start at zero and the larger value sets the scale for each pair. The gap is larger minus smaller. The ratio is larger divided by smaller. Calculations precede display rounding in the reader and downloads.
+
+Population and GDP use [World Bank WDI](wdi.md) (`SP.POP.TOTL`, `NY.GDP.MKTP.CD`). GDP is in current US dollars, not inflation-adjusted. Oil uses [US EIA](resources.md) annual average crude production including lease condensate. Multiply the series in thousands by 1,000 for barrels per day. Keep attribution and terms with shared images.
 
 ## Verification
 
-Build the static atlas with `node scripts/build-atlas.mjs` and run `pnpm exec playwright test tests/play.spec.ts tests/study.spec.ts` with the local Chromium configuration and a working Playwright server readiness URL. The suite covers English and Indonesian at 320, 390 and 1440 pixels, real map taps, keyboard answering, weekly rollover, downloaded SVG text bounds, opt-in, reset, invalid data, blocked storage and consent withdrawal across tabs. Game checks include UTC rollover, replay, streak gaps, shared challenge validation, offline play from disk, scores, passport visits, legacy saves and reset.
+The single local key `worlens.study.1` includes an enable flag. Individual answers and visit counts are never stored as learning progress. Each explicit opt-in adds a fresh random `generation` to the same record. It’s never used for tracking, sent to a server or included in links, codes or downloads.
+
+The reader validates the interest, counts and stamps. Before each automatic write, it takes the same Web Lock used for saving and removal and compares the entire stored copy, including `generation`, with the last consented copy. This stops stale writes even after an identical opt-in following reset and missed storage events. Reload to read the latest saved progress. If locking, storage or secure random generation fails, play continues in memory with a warning that an older copy may remain.
+
+Start with the full `pnpm build` so the loopback server can serve its root readiness URL. With Chromium installed, refresh the atlas and run:
+
+```sh
+node scripts/build-atlas.mjs
+pnpm exec playwright test tests/play.spec.ts tests/study.spec.ts
+```
+
+The suites cover English and Indonesian at 320, 390 and 1440 pixels, real map taps, keyboard answers, weekly and daily rollover, SVG text bounds, offline file play, replay, streak gaps, shared codes, scores and passport visits. Storage checks cover opt-in, legacy saves, reset, invalid data, blocked storage and consent withdrawal across tabs.

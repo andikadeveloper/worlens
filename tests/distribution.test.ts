@@ -11,6 +11,8 @@ test('distribution inventory rejects extra files, links and changes to demo byte
     'atlas/journeys.css',
     'atlas/journeys.js',
     'docs/journeys.md',
+    'docs/README.md',
+    'docs/nickel.svg',
     'tests/journeys.spec.ts',
   ])
     assert.doesNotThrow(() => checkEntry(name, '100644', buf))

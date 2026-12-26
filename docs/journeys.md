@@ -2,25 +2,34 @@
 
 ## Read the result before changing an assumption
 
-The five questions start in Indonesia in 2025. Select another country or year to keep exploring outside the tour. A place profile also offers a local reading path when at least two of the five population and economy indicators are available. Each step uses the latest available year for that place. For a profile highlight, we compare available shares of the corresponding published world totals for crude oil, mined nickel, coal, gold, copper, lithium, population and GDP at each topic’s last year. The largest of those shares is a starting point for exploration, not a ranking of importance. Latitude limits come from the generalized map geometry, not a legal boundary survey.
+[Compare Indonesia and the Philippines](https://andikadeveloper.github.io/worlens/?lang=en#topic=nickel&year=2025&measure=output&country=IDN&vs=PHL) on the 2025 nickel map. Check the year and unit first: the USGS estimates the nickel content of what miners extracted, not the weight of the ore.
+
+1. Choose **See calculation** beside the gap. Indonesia’s 2,600,000 tonnes minus the Philippines’ 270,000 gives **2,330,000 tonnes**. The gap says nothing about trade between them.
+2. Close the calculation and choose **How?** beside Indonesia’s share. The reader divides by the rounded world estimate of 3,900,000 tonnes, not the sum of the listed countries. Close the dialog and open **Sources & notes** to check the [USGS table](https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nickel.pdf).
+3. Close the notes and choose **End comparison**. In Indonesia’s reading, expand **How we know** and then try **What if output fell?** The default 20% cut with no replacement leaves 520,000 tonnes uncovered. That’s a scenario, not an estimate of actual losses.
+4. Close the scenario. Follow **Who uses the coal?** to continue the five-stop tour through coal, oil, population and GDP. Changing country or year leaves the tour. In the oil view, try **Compare sea routes**.
+
+Other [place profiles](places.md) offer a local path when at least two of five population and economy indicators are available. Each stop uses the latest available year for that place. A profile highlight picks the largest available share of a published world total across oil, mined nickel, coal, gold, copper, lithium, population and GDP, using each topic’s last year. It doesn’t rank importance. Latitude limits come from generalized map outlines, not a boundary survey.
+
+<a name="sources"></a>
 
 ## Why the product matters
 
-- Mine production counts nickel content. An example use of nickel is in steel.[1] USGS links the increase in Indonesia’s mined nickel in 2024 to demand from new and existing plants.[2] Do not assign a causal weight to that factor for 2025.
-- EIA identifies maturing fields and limited exploration among the factors behind Indonesia’s 2024 oil decline. Power generation was the largest domestic use of coal in Indonesia in 2024.[3]
-- One path from coal to electricity uses steam to turn turbines.[4] Refiners transform crude into a range of products.[5] Production is not the same as exports or refinery output.
+- **Nickel** can go into [steel](https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nickel.pdf). The [USGS Indonesia yearbook](https://pubs.usgs.gov/myb/vol3/2024/myb3-2024-indonesia.pdf) links higher 2024 mine output to demand from new and existing plants. It doesn’t quantify what drove the 2025 change.
+- **Coal** can [heat water to make steam that turns turbines](https://www.eia.gov/energyexplained/coal/use-of-coal.php). In 2024 power generation was Indonesia’s largest domestic use of coal, according to the [EIA country analysis](https://www.eia.gov/international/content/analysis/countries_long/Indonesia/Indonesia_2025.pdf). Domestic use excludes exports.
+- **Oil** goes into [several refinery products](https://www.eia.gov/energyexplained/oil-and-petroleum-products/refining-crude-oil.php). A barrel of crude doesn’t yield a barrel of gasoline. The same EIA country analysis lists aging fields and limited exploration among the factors behind Indonesia’s 2024 oil decline. Production differs from exports and refinery output.
 
 ## Check the arithmetic
 
-- Use the selected topic, year and published world total. The reader converts thousand barrels per day to barrels per day and thousand metric tons to tonnes before calculating. It rounds only for display. A recent change compares with the previous available observation, while the flagship cards require adjacent years for a year-over-year change. Rate differences are percentage points.
-- The first gap is production multiplied by the chosen cut. Multiply by the fraction left uncovered to get the remaining gap. The increase needed elsewhere to cover the **whole** cut is the first gap divided by world output outside the selected country, when that denominator is positive. No claim is made about spare capacity, substitution, stockpiles or prices.
-- GDP per person holds total output in current US dollars constant and changes population. A detour divides hypothetical extra nautical miles by assumed speed in knots. Neither is a forecast. See the [underlying definitions](wdi.md) and [energy sources](resources.md).
-- A fact card shows only the historical figure, selected place, year, world share and source. It is generated on the device. Share links carry view selections, not calculator inputs. The PNG is not a map of trade routes.
+| Reading                   | Calculation                                                                                                       | Limit                                                                |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| World share               | Divide the country reading by that year’s published world total.                                                  | Match topic, period and unit.                                        |
+| Recent change             | Compare with the previous available observation. The tour cards require adjacent years for year-over-year change. | Rate differences use percentage points.                              |
+| Output cut                | Multiply output by the cut fraction. Multiply that gap by the fraction left uncovered.                            | The result is a hypothetical shortfall.                              |
+| Increase needed elsewhere | Divide the **whole** initial cut by world output outside the selected country, if positive.                       | No allowance for spare capacity, substitution, stockpiles or prices. |
+| GDP per person            | Hold total GDP in current US dollars fixed and change population.                                                 | Average output per person isn’t a paycheck.                          |
+| Detour                    | Divide extra nautical miles by assumed speed in knots for extra hours.                                            | Excludes port delays. Not a forecast or sailing advice.              |
 
-## Sources
+The reader converts thousand barrels per day to barrels per day and thousand metric tons to tonnes before calculating. It rounds for display. Tank fills and vehicle-days use illustrative refinery and driving assumptions, not actual petrol deliveries. Check the [economic definitions](wdi.md) and [energy sources](resources.md).
 
-[1] https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nickel.pdf
-[2] https://pubs.usgs.gov/myb/vol3/2024/myb3-2024-indonesia.pdf
-[3] https://www.eia.gov/international/content/analysis/countries_long/Indonesia/Indonesia_2025.pdf
-[4] https://www.eia.gov/energyexplained/coal/use-of-coal.php
-[5] https://www.eia.gov/energyexplained/oil-and-petroleum-products/refining-crude-oil.php
+**Make a fact card** creates a PNG on your device with the historical reading, place, year, world share and source. It doesn’t show routes or scenario inputs. Use **Share** for the view and [Share scenario](pages.md#sharing-and-reuse) for assumptions.

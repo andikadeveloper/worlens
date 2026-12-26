@@ -30,6 +30,7 @@
     "radix-ui": "1.9.1"
   },
   "devDependencies": {
+    "@fontsource-variable/dm-sans": "6.0.0",
     "typescript": "5.9.3",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",

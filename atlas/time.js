@@ -63,7 +63,7 @@ function renderTime() {
   if (!timeBase) {
     $('#timePanel')?.remove()
     if (!profile && !landing && timeEligible(m)) {
-      $('#years').insertAdjacentHTML(
+      $('#legend').insertAdjacentHTML(
         'afterend',
         `<button id="timeOpen" class="plain">${say('Play through time', 'Putar lintas waktu')} →</button>`,
       )
@@ -78,7 +78,7 @@ function renderTime() {
     key = m.id + document.documentElement.lang
   if ($('#timePanel')?.dataset.track !== key) {
     $('#timePanel')?.remove()
-    $('#years').insertAdjacentHTML(
+    $('#legend').insertAdjacentHTML(
       'afterend',
       `<section id="timePanel" data-track="${esc(key)}">
     <div id="timeFrame" role="status"></div>

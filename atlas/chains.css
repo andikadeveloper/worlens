@@ -112,3 +112,69 @@
     text-align: center;
   }
 }
+body:has(#paths) {
+  #tradeBody h3 {
+    font-size: 19px;
+    line-height: 1.25;
+    margin-bottom: 6px;
+  }
+  .tradeHead span {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .tradeHead p {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--green);
+  }
+  #tradeKey {
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  #exposure .bar {
+    background: var(--line);
+    margin-top: 8px;
+  }
+  #tradeNetwork,
+  #suppliers {
+    margin-top: 10px;
+  }
+  #suppliers button:hover,
+  #suppliers button[aria-pressed='true'] {
+    background: var(--wash);
+  }
+  #suppliers b {
+    color: var(--green);
+  }
+  .supplierActions button {
+    font-weight: 600;
+    padding-inline: 0;
+  }
+  .tradeScenario {
+    background: var(--wash);
+    margin: 18px 0;
+  }
+  .tradeScenario label {
+    margin: 0 0 12px;
+  }
+  #atRisk b,
+  #ripple b {
+    color: var(--green);
+  }
+  #tradeUrl {
+    margin-top: 6px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-family: var(--sans);
+    color: var(--ink);
+  }
+  #tradeUrl:focus-visible {
+    outline: 3px solid var(--copper);
+  }
+  #shareTrade {
+    margin-block: 4px;
+  }
+}

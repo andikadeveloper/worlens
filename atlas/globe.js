@@ -44,9 +44,9 @@ function draw() {
   ctx.beginPath()
   ctx.arc(w / 2, w / 2, r, 0, Math.PI * 2)
   ctx.clip()
-  ctx.fillStyle = '#1c414a'
+  ctx.fillStyle = sample ? '#e2f0f3' : '#1c414a'
   ctx.fillRect(0, 0, w, w)
-  ctx.strokeStyle = '#77929866'
+  ctx.strokeStyle = sample ? '#648d9455' : '#77929866'
   ctx.lineWidth = 0.48
   ctx.stroke(paths.grid)
   ctx.lineJoin = 'round'
@@ -54,13 +54,13 @@ function draw() {
     ctx.fillStyle = tone[bucket(p)]
     ctx.fill(path)
     ctx.lineWidth = 0.55
-    ctx.strokeStyle = '#163a42'
+    ctx.strokeStyle = sample ? '#ffffff' : '#163a42'
     ctx.stroke(path)
   }
   let shadow = ctx.createRadialGradient(w * 0.38, w * 0.27, r * 0.12, w / 2, w / 2, r)
   shadow.addColorStop(0, '#ffffff0d')
   shadow.addColorStop(0.79, '#051d2505')
-  shadow.addColorStop(1, '#031d2b50')
+  shadow.addColorStop(1, sample ? '#103a4730' : '#031d2b50')
   ctx.fillStyle = shadow
   ctx.fillRect(0, 0, w, w)
   if (profile || m.id !== 'oil') overlay()
