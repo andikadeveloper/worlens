@@ -35,7 +35,7 @@ function updateSuggestions() {
   const saved = lastView && parse(lastView)
   box.innerHTML =
     (saved
-      ? `<button id="resumeView" class="sug" data-view="${esc(lastView)}">${say('Continue', 'Lanjutkan')} · ${esc(saved.t.title)} ${esc(saved.y)}${saved.x ? ' · ' + pretty(saved.x) : ''}${saved.z ? ' / ' + pretty(saved.z) : ''} →</button>`
+      ? `<button id="resumeView" class="sug" data-view="${esc(lastView)}">${say('Continue', 'Lanjutkan')} · ${esc(say(saved.t.title, idLabel(saved.t.title)))} ${esc(saved.y)}${saved.x ? ' · ' + pretty(saved.x) : ''}${saved.z ? ' / ' + pretty(saved.z) : ''} →</button>`
       : '') +
     (k
       ? `<button id="resumePath" class="sug">${path.step === path.total ? say('Replay', 'Ulangi') : say('Continue learning', 'Lanjut belajar')} · ${path.label} · ${path.next}/${path.total} →</button>`
@@ -79,13 +79,13 @@ function todaysPair() {
     [
       'IDN',
       'PAK',
-      'Is Pakistan more populous than Indonesia?',
+      'Where do more people live, Pakistan or Indonesia?',
       'Lebih banyak penduduk Pakistan atau Indonesia?',
     ],
     [
       'FRA',
       'GBR',
-      'Who has more people, France or the UK?',
+      'Which has more people, France or the UK?',
       'Lebih banyak penduduk Prancis atau Inggris Raya?',
     ],
     [
@@ -97,7 +97,7 @@ function todaysPair() {
     [
       'CAN',
       'ESP',
-      'Is Canada more populous than Spain?',
+      'Which country has more people, Canada or Spain?',
       'Lebih banyak penduduk Kanada atau Spanyol?',
     ],
   ][new Date().getUTCDay()]

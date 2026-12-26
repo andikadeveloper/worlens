@@ -13,7 +13,7 @@ test('nickel story uses dated totals, calculates a gap and keeps the source sepa
   await page.fill('#loss', '')
   await expect(page.locator('#gapResult')).toContainText('whole')
   await page.click('#close')
-  await page.click('#year2024')
+  await page.selectOption('#period', '2024')
   await expect(page.locator('#takeaway')).not.toContainText('12.6%')
   await page.goto('/explore/#topic=nickel&year=2025&country=PHL')
   await expect(page.locator('#takeaway')).not.toContainText('processing plants')

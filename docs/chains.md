@@ -1,61 +1,63 @@
 # Connected trade scenarios
 
-Open **Explore trade** in the Community Edition. Choose a product, a place, the direction of the search and a partner. Exports and imports refer to the search place; the arrows always run from seller to buyer. The figures come from the bundled provisional 2024 CEPII BACI HS22 V202601 estimates in `atlas/flows.json`, in current USD (FOB). **Product, scope and source** identifies the exact product and credit.
+On the opening globe, expand **Trade & supply chains**. Choose **Explore trade** for one buyer or **What if supply falls?** for the effects of two sellers cutting sales to many buyers.
 
-## Connected world · two sellers, many buyers
-
-On the opening globe choose **Trade & supply chains → Connected world**. Alternatively, open **New scenario** on a trade pair to begin with the same product, seller and buyer. The second seller starts as the selected alternative when one exists, otherwise another mapped exporter. This is a new scenario, not an extension of a shared pair. Nothing is sent or saved.
-
-The four starting points show possible uses, not tracked cargo:
-
-- **Energy:** crude oil can be refined into gasoline, which drivers use in cars.[1][6]
-- **Food:** some wheat classes are milled for flour used in bread.[7] The trade group is broader (wheat and meslin).
-- **Minerals:** iron ore can feed steelmaking; some steels are used in bicycle chains.[2][8]
-- **Manufacturing:** ferronickel can go into stainless steel, a material used for cookware.[4][9] The measured product is ferronickel, not cookware.
-
-**All products** below the source opens any of the 18 bundled groups. Changing product resets the sellers and cuts. Some products have no end-use illustration. The chart never joins trade in two products or infers re-exports, shipping routes, final customers or quantities.
-
-### Read the lines and test a disruption
-
-Pick two distinct mapped exporters. Independently cut their recorded sales to **each mapped buyer** by whole percentages from 0 to 100 (starting at 20 and 10). Set one cut to zero to isolate the other. The top four buyers are chosen by largest hypothetical USD gap, breaking ties by combined recorded sales then place code. Curve thickness increases with the square root of **recorded** bilateral value, scaled within this diagram, not with the cut. The percentages beside buyers are **scenario** gaps divided by original imports. The full list can also rank by that share. Select any buyer to inspect the arithmetic; an explicitly selected buyer stays selected when sellers change.
-
-- For product `p`, seller `s` and buyer `b`, the one recorded value `V(s,b)` has two different shares: `V / imports(p,b)` and `V / exports(p,s)`. Both denominators include recorded partners outside the map.
-- At cut `c(s)` in percentage points, sum `V(s,b) × c(s)` over the selected **recorded** links to get that buyer's gap in cents. Divide by 100 for USD. There is no compounded cut. The headline sums these gaps once per buyer and counts only buyers with a positive gap. It is not a world total. It does not add the sellers' losses a second time.
-- A missing link is not a recorded zero. No gap is reported for a buyer without either link. A recorded link at a zero cut contributes zero. A missing or zero denominator has no share. Calculations precede rounding; small positive shares retain significant digits.
-- **Other suppliers** are recorded sellers to the same buyer, excluding both selections, ranked by value. These are comparison points, not offers, substitutes or spare capacity. Choosing one when a selected link exists starts a **separate** pair calculation with the first linked seller and default assumptions. Only that pair calculator has **Share scenario**. The network assumes no replacement, price response or downstream propagation.
+Both tools use provisional 2024 CEPII BACI HS22 V202601 estimates in `atlas/flows.json`. Values are in current US dollars, free on board (FOB). Check **Product, scope and source** for the exact definition and credit. These are [trade values](flows.md), not quantities, shipping routes or measures of physical dependence.
 
 ## Compare suppliers
 
-The alternatives are other mapped exporters to the same importer for the same product and year, sorted by bilateral value. The solid line marks the original pair; the dashed line marks the selected alternative. **Study** makes the latter the primary pair while keeping the buyer. Lines join geographic centroids; they do not trace shipping routes. An absent pair or a missing alternative is not a recorded zero. The ranking excludes unmapped places; the denominators retain them.
+1. In **Explore trade**, pick a product, place, direction and partner. Imports and exports refer to the search place. Arrows always point from seller to buyer. Lines join geographic centers, not ports.
+2. Compare the solid line for the original pair with the dashed line for an alternative. The list ranks other mapped sellers to the same buyer by value for the same product and year. **Study** makes the alternative the main seller and keeps the buyer.
+3. Choose how much the first seller cuts and how much of that cut the alternative replaces. Both take whole percentages from 0 to 100. The starting values, 20% and 0%, are assumptions, not likelihoods.
 
-The default cut (20%) and replacement (0%) are editable assumptions, not estimates of likelihood. Both take whole percentages from 0 to 100. With cut fraction `c`, replacement fraction `r` and original bilateral value `V`:
+### Read the calculation
 
-- The original exporter gives up `L = V × c`. Compare this with its total exports and the buyer’s total imports of this product.
-- The selected seller adds `A = L × r`. Compare this with its original sales to this buyer and its total exports of this product. A percentage over 100 means the increment alone exceeds that baseline, not that it is feasible.
-- The remaining gap is `L × (1 − r)` relative to the buyer’s original imports. Without a mapped alternative the calculator assumes no replacement; it does not assert no substitute exists.
+Let `V` be the original bilateral value, `c` the cut fraction and `r` the replacement fraction.
 
-All other flows stay fixed. Calculations precede display rounding. No price adjustment, production response, spare capacity, physical equivalence or effect on a downstream business is inferred.
+| Result                        | Calculation   | Compare with                                                           |
+| ----------------------------- | ------------- | ---------------------------------------------------------------------- |
+| Original seller’s loss        | `L = V × c`   | Its exports and the buyer’s imports of this product                    |
+| Alternative seller’s increase | `A = L × r`   | Its original sales to this buyer and its total exports of this product |
+| Remaining gap                 | `L × (1 − r)` | The buyer’s original imports of this product                           |
+
+An increase over 100% exceeds the corresponding baseline. It doesn’t establish feasibility. When no alternative is mapped, the calculator assumes no replacement. An absent pair is not a recorded zero, and an absent alternative doesn’t rule out a substitute.
+
+Both tools calculate before rounding. Rankings exclude unmapped places, but trade totals include them. All other flows stay fixed. Neither model estimates spare capacity, price or production responses, product equivalence or downstream business effects.
+
+## Connected world · two sellers, many buyers
+
+Start with **What if supply falls?** or choose **New scenario** on a trade pair. The latter keeps the product, seller and buyer. The second seller starts as the selected alternative if available, otherwise another mapped exporter. This is a new scenario. The reader doesn’t save or transmit it.
+
+Pick a starting product or open **All products** below the source for all 18 groups. Changing product resets both sellers and cuts. The [end-use illustrations](#end-use-context) show possibilities, not tracked cargo.
+
+### Read the lines and test a disruption
+
+1. Choose two distinct mapped exporters. Apply a separate cut to each seller’s recorded sales to **every mapped buyer**. Use whole percentages from 0 to 100, initially 20 and 10. Set either to zero to isolate the other.
+2. Compare the four buyers with the largest hypothetical dollar gaps. Ties use combined recorded sales, then place code. Curve thickness follows the square root of **recorded** bilateral value within this diagram, not the cut.
+3. Read each percentage as the **scenario gap** divided by original imports. Rank the full list by that share or inspect a buyer’s arithmetic. An explicitly chosen buyer stays selected when you change sellers.
+4. Check **Other suppliers** for recorded sellers to that buyer, excluding both selections, ranked by value. These aren’t offers or spare capacity. If a selected link exists, choosing an alternative starts a separate pair calculation with the first linked seller and default assumptions. Only the pair calculator offers **Share scenario**.
+
+### Check the totals
+
+For each product, the same recorded sale `V(s,b)` has two different shares: divide by the buyer’s imports or the seller’s exports. Both denominators include recorded partners outside the map. A zero or missing denominator gives no share. Small positive shares retain significant digits.
+
+For cuts `c(s)` in **whole percentage points**, sum `V(s,b) × c(s)` over the selected recorded links. With values in whole dollars, this gives the buyer’s gap in cents. Divide by 100 for dollars. The cuts don’t compound. A recorded sale with a zero cut contributes zero. A buyer with neither link has no reported gap.
+
+The headline adds each mapped buyer’s gap once and counts buyers with a positive gap. It isn’t a world total. Don’t add the sellers’ losses again. The network assumes no replacement, price response or downstream propagation.
+
+<a name="sources"></a>
 
 ## End-use context
 
-Refineries make several products from crude, including gasoline and diesel.[1] Coal can fuel electricity generation; coal coke is used in processing iron ore for steelmaking.[2] Natural gas can provide heat or generate electricity.[3]
+The chart never joins trade in two products or infers re-exports, routes or final customers. Only the relevant illustrations appear for a product. Citations open when you follow a link.
 
-Ferronickel is used in stainless steel.[4] Electric vehicle cathodes differ: NMC uses nickel, while lithium iron phosphate (LFP) does not.[5] A ferronickel trade record is not evidence of battery production. The reader shows these general examples only for related product families. The links are reader-initiated citations, not data requests by the app.
+- **Energy:** [refineries](https://www.eia.gov/energyexplained/oil-and-petroleum-products/refining-crude-oil.php) make diesel and gasoline from crude. Drivers use [gasoline](https://www.eia.gov/energyexplained/gasoline/use-of-gasoline.php) in cars. [Natural gas](https://www.eia.gov/energyexplained/natural-gas/use-of-natural-gas.php) can provide heat or generate electricity.
+- **Food:** some [wheat classes](https://uswheat.org/working-with-buyers/wheat-classes) become flour for bread. The trade group also includes meslin.
+- **Minerals:** [coal](https://www.eia.gov/energyexplained/coal/use-of-coal.php) can generate electricity. Coke made from coal helps process iron ore for steelmaking. Some [steels](https://periodic-table.rsc.org/element/26/iron) go into bicycle chains.
+- **Manufacturing:** [ferronickel](https://pubs.usgs.gov/myb/vol1/2018/myb1-2018-ferroalloys.pdf) can go into stainless steel for [cookware](https://pubs.usgs.gov/fs/2012/3024). The measured product is ferronickel, not cookware. A trade record doesn’t prove battery production. [Cathode chemistries differ](https://www.iea.org/reports/global-critical-minerals-outlook-2025/beyond-nmc-batteries-supply-chain-issues-for-emerging-battery-technologies): NMC uses nickel, lithium iron phosphate (LFP) doesn’t.
 
 ## Direct links
 
-**Share scenario** selects a read-only link without changing the current history entry. On HTTP(S) it uses the page origin and path and an explicit language, not the incoming query or saved views. On disk it provides only a fragment: replace the old fragment on another copy of the atlas. No file path is included.
+Use **Share scenario** to select a read-only link without changing the current history entry. Regenerate it after any edit. On HTTP(S), the link includes the site origin, path and explicit language, not the incoming query or saved views. On disk, replace the fragment on another copy with the supplied fragment. No file path travels with it.
 
-Example: `#trade=2024.ferronickel.in.IDN.CHN.COL.20.25`. Fields are year, product, search direction, exporter, importer, alternative exporter, cut and replacement. The alternative is `-` only when no other supplier is mapped and replacement is zero. Only one fragment parameter is accepted. Restoration checks both edges against the bundled data, the direction and canonical percentages. Invalid combinations do not open the dialog. Edits invalidate any previously generated link in the dialog; generate a new one to share the change.
-
-## Sources
-
-[1] https://www.eia.gov/energyexplained/oil-and-petroleum-products/refining-crude-oil.php
-[2] https://www.eia.gov/energyexplained/coal/use-of-coal.php
-[3] https://www.eia.gov/energyexplained/natural-gas/use-of-natural-gas.php
-[4] https://pubs.usgs.gov/myb/vol1/2018/myb1-2018-ferroalloys.pdf
-[5] https://www.iea.org/reports/global-critical-minerals-outlook-2025/beyond-nmc-batteries-supply-chain-issues-for-emerging-battery-technologies
-[6] https://www.eia.gov/energyexplained/gasoline/use-of-gasoline.php
-[7] https://uswheat.org/working-with-buyers/wheat-classes
-[8] https://periodic-table.rsc.org/element/26/iron
-[9] https://pubs.usgs.gov/fs/2012/3024
+`#trade=2024.ferronickel.in.IDN.CHN.COL.20.25` encodes year, product, search direction, exporter, importer, alternative exporter, cut and replacement. The alternative is `-` only when there’s no mapped alternative and replacement is zero. Only one fragment parameter is valid. The reader checks links against the bundled data, direction and canonical percentages. Invalid combinations don’t open the dialog.

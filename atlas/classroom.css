@@ -5,7 +5,7 @@
 }
 .classEditing .main {
   display: block;
-  max-width: 980px;
+  max-width: 1120px;
 }
 #classDesk {
   display: grid;
@@ -15,19 +15,20 @@
 .classColumns {
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  gap: 30px;
+  gap: clamp(28px, 5vw, 64px);
+  margin-block: 12px;
   align-items: start;
 }
 .classFields {
   display: grid;
   gap: 10px;
   padding: 20px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--wash);
 }
 .classFields label {
   font-size: 13px;
-  font-weight: bold;
+  font-weight: 600;
   min-width: 0;
 }
 .classPicker {
@@ -38,19 +39,27 @@
   gap: 6px;
   min-height: 44px;
   padding: 8px 10px;
-  margin-top: 4px;
+  margin-top: 6px;
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 8px;
-  font-size: 15px;
-  font-weight: 400;
-  color: var(--green);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
 }
 .classPicker::after {
-  content: '▾';
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 4px;
+  border: solid var(--green);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
 }
 .classPicker:focus-within {
-  outline: 3px solid #bb6129;
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
 }
 .classPicker select {
   position: absolute;
@@ -61,8 +70,10 @@
   font-size: 16px;
 }
 #classChoiceText {
-  font: 18px/1.3 var(--serif);
-  margin: 4px 0;
+  font: 700 18px/1.35 var(--serif);
+  letter-spacing: -0.02em;
+  margin: 6px 0;
+  text-wrap: pretty;
 }
 #classList {
   padding-left: 24px;
@@ -70,10 +81,11 @@
 }
 #classList li {
   border-top: 1px solid var(--line);
-  padding: 10px 0;
+  padding: 14px 0;
 }
 #classList li::marker {
-  color: var(--copper);
+  color: var(--green);
+  font-weight: 700;
 }
 #classList li > div {
   display: flex;
@@ -94,6 +106,8 @@
 #classQuestion {
   font-size: clamp(25px, 3vw, 42px);
   text-wrap: balance;
+  letter-spacing: -0.04em;
+  margin: 0;
 }
 #classDesk .btns {
   flex-wrap: wrap;
@@ -101,22 +115,69 @@
 }
 .classEvidence {
   padding: 18px;
-  border-left: 3px solid var(--copper);
-  background: #f7ecd9;
-  border-radius: 0 10px 10px 0;
+  background: var(--wash);
+  border-radius: 8px;
   margin-bottom: 8px;
 }
 .classDiscuss {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px solid #d6c6ab;
+  border-top: 1px solid var(--line);
 }
 .classFigure {
   margin: 10px 0;
 }
 .classFigure strong {
   display: block;
-  font: clamp(22px, 2.4vw, 36px)/1.2 var(--serif);
+  font: 700 clamp(22px, 2.4vw, 36px)/1.2 var(--serif);
+  letter-spacing: -0.035em;
+}
+#classDesk a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#classDesk > p {
+  max-width: 78ch;
+  color: var(--muted);
+}
+#classDesk .kicker {
+  color: var(--green);
+}
+#classDesk .btns :is(.pill, .solid) {
+  font-size: 14px;
+}
+#classDesk a:not(.solid) {
+  min-width: 44px;
+  text-underline-offset: 3px;
+}
+.classPicker:hover,
+.classPicker:focus-within {
+  border-color: var(--green);
+}
+#classList button:hover:not(:disabled) {
+  background: var(--wash);
+  border-radius: 8px;
+}
+#classList button[data-drop]:hover {
+  color: #903127;
+}
+#classDesk .classFields > * {
+  grid-column: 1/-1;
+}
+@media (min-width: 801px) {
+  #classDesk .classFields {
+    grid-template-columns: minmax(0, 1fr) 108px;
+    gap: 14px;
+  }
+  #classDesk .classFields > label:nth-child(-n + 2) {
+    grid-column: auto;
+  }
+  #classDesk {
+    gap: 16px;
+  }
 }
 @media (max-width: 800px) {
   .classColumns {
@@ -130,7 +191,7 @@
     margin: 0;
   }
   #classDesk {
-    gap: 7px;
+    gap: 10px;
   }
   .classEvidence {
     padding: 12px;
@@ -139,14 +200,22 @@
 
 .classImport {
   border-top: 1px solid var(--line);
-  padding-top: 14px;
-  display: flex;
+  padding-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 8px;
-  flex-wrap: wrap;
 }
 .classImport label {
-  flex: 1 1 235px;
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .classImport {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #classInputError {
+    grid-row: 2;
+  }
 }
 .classImport input,
 .classSharing textarea {
@@ -156,9 +225,9 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 10px;
-  font: 15px/1.5 monospace;
+  font: 16px/1.4 monospace;
   color: var(--ink);
-  background: white;
+  background: var(--paper);
   resize: vertical;
 }
 .classSharing {
@@ -166,9 +235,14 @@
   gap: 10px;
   grid-template-columns: minmax(0, 1fr);
 }
-#classError,
+#classDesk #classError,
 #classInputError {
   color: var(--copper);
+  font-weight: 600;
+  font-size: 14px;
+}
+.classImport:has(#classInputError:not(:empty)) input {
+  border-color: var(--copper);
 }
 
 #classArt {

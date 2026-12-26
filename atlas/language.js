@@ -134,10 +134,18 @@ const idLabels = {
   'Search oil, GDP, nickel…': 'Cari minyak, PDB, nikel…',
   'Country name or code': 'Nama atau kode negara',
   'Name, city or code': 'Nama, kota, atau kode',
-  'No matches. Try another name or country code.':
-    'Tidak ada hasil. Coba nama atau kode negara lain.',
-  'No matching topics.': 'Tidak ada topik yang cocok.',
+  'No matches. Try a country code like IDN for Indonesia.':
+    'Tidak ada hasil. Coba kode negara, misalnya IDN untuk Indonesia.',
+  'Try another country. You can also search by code.':
+    'Coba negara lain. Anda juga bisa mencari dengan kode negara.',
+  'No matching topics. Try a shorter search like nickel.':
+    'Tidak ada topik yang cocok. Coba kata yang lebih singkat, misalnya nikel.',
+  'No topics found here. Choose All subjects to search the whole atlas.':
+    'Topik tidak ditemukan di kategori ini. Pilih Semua kategori untuk mencari di seluruh atlas.',
   'Start here': 'Mulai di sini',
+  'Quick access': 'Akses cepat',
+  Earthquakes: 'Gempa bumi',
+  'Shipping routes': 'Jalur pelayaran',
   'Explore country profiles': 'Jelajahi profil negara',
   'Browse by subject': 'Pilih kategori',
   '← All subjects': '← Semua kategori',

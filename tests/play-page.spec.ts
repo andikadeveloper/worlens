@@ -49,7 +49,11 @@ for (const lang of ['en', 'id']) {
     await expect(page.locator('#modal')).toBeHidden()
     await hub.locator('#startPractice').press('Enter')
     await expect(page.locator('#modal #playMap')).toBeVisible()
-    await expect(page.locator('[data-answer]')).toHaveCount(3)
+    const choices = page.locator('[data-answer]')
+    await expect(choices).toHaveCount(3)
+    const first = (await choices.first().boundingBox())!
+    const last = (await choices.last().boundingBox())!
+    expect(last.width).toBeGreaterThan(first.width * 2)
     await page.click('#playBack')
     await expect(page.locator('#modal')).toBeHidden()
     await page.click('#playWorld')
@@ -121,3 +125,63 @@ test('Quiz, Guess the country and Map challenge use their original rounds', asyn
   await expect(page.locator('#studyRound')).toHaveAttribute('data-round', '1')
   expect(errors).toEqual([])
 })
+for (const lang of ['en', 'id']) {
+  test(`${lang}: game previews, code recovery and feedback explain the round before the next question`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.clock.setFixedTime(new Date('2026-12-26T14:00:00Z'))
+    await openGames(page, lang)
+    const daily = page.locator('#playDaily')
+    expect((await daily.boundingBox())!.y + (await daily.boundingBox())!.height).toBeLessThan(
+      (await page.locator('#paths').boundingBox())!.y,
+    )
+    for (const id of ['playWorld', 'playShapes'])
+      await expect(page.locator(`#${id} svg path`).last()).toHaveAttribute('d', /^M/, {
+        timeout: 1000,
+      })
+    await page.press('#playJoin summary', 'Enter')
+    await page.fill('#playInput', 'partial')
+    await page.press('#playApply', 'Enter')
+    const code = page.locator('#playInput')
+    await expect(code).toBeFocused()
+    await expect(code).toHaveAttribute('aria-invalid', 'true')
+    await expect(code).toHaveAccessibleDescription(lang === 'en' ? /Invalid/ : /tidak valid/)
+    const error = (await page.locator('#playError').boundingBox())!
+    const field = (await code.boundingBox())!
+    expect(error.y).toBeGreaterThanOrEqual(field.y + field.height)
+    expect(error.y + error.height).toBeLessThan((await page.locator('#playApply').boundingBox())!.y)
+    await code.fill('')
+    await expect(code).not.toHaveAttribute('aria-invalid', 'true')
+    await daily.press('Enter')
+    const progress = page.locator('.playQuestion progress')
+    await expect(progress).toHaveAttribute('value', '1')
+    await page.locator('[data-answer]:not([data-answer=UGA])').first().press('Enter')
+    const feedback = page.locator('#playFeedback')
+    await expect(feedback).toBeFocused()
+    await expect(feedback).toContainText('Uganda')
+    const answer = page.locator('[data-answer=UGA]')
+    await expect(answer).toHaveText('✓ Uganda', { timeout: 1000 })
+    await expect(answer).toHaveCSS('opacity', '1')
+    expect(
+      await answer.evaluate(
+        (el) => getComputedStyle(el).color !== getComputedStyle(el).backgroundColor,
+      ),
+    ).toBe(true)
+    await expect(feedback).toContainText(lang === 'en' ? 'Your pick' : 'Pilihanmu')
+    await page.press('#playNext', 'Enter')
+    await expect(progress).toHaveAttribute('value', '2')
+    await page.press('[data-answer=THA]', 'Enter')
+    await expect(feedback).toContainText(lang === 'en' ? 'Correct!' : 'Benar!')
+    await page.press('#playNext', 'Enter')
+    await page.press('[data-answer=MDG]', 'Enter')
+    await page.press('#playNext', 'Enter')
+    await expect(page.locator('#playResult')).toContainText('2 / 3 · +20 XP')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.playLead h2')).toHaveText(
+      lang === 'en' ? 'Daily challenge complete' : 'Tantangan harian selesai',
+    )
+    await expect(daily).toBeFocused()
+    await expect(page.locator('#playStats')).toContainText('20 XP')
+  })
+}

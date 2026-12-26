@@ -145,13 +145,72 @@ function related() {
       .map((k) => card(k)),
   )}</div></div>`
 }
+const shortcutLabels = {
+  population: 'Population',
+  oil: 'Oil',
+  wars: 'Wars',
+  gdp: 'GDP',
+  nickel: 'Nickel',
+  earthquakes: 'Earthquakes',
+  routes: 'Shipping routes',
+}
+function topicShelf() {
+  const shortcuts = sample
+    ? Object.entries(shortcutLabels).map(([k, label]) => card(k, label))
+    : featured.map((k, i) => card(k, ['Oil', 'War & conflict', 'Population', 'GDP', 'Nickel'][i]))
+  const directory = '<button id="directory" class="sug">Explore country profiles <b>→</b></button>'
+  const subjects = Object.entries(groups).filter(([k]) => all.some((t) => t.group === k))
+  const heading = (label) => (sample ? `<h3 class="pickerLabel">${label}</h3>` : eyebrow(label))
+  return `${heading(sample ? 'Quick access' : 'Start here')}
+  <div class="btns quickTopics" role="group" aria-label="Start here">${join(shortcuts)}</div>
+  ${sample ? '' : directory}${heading('Browse by subject')}
+  <div class="shelf">${join(subjects.map(([k, t]) => `<button data-group="${esc(k)}">${esc(t)} ${sample ? pickerNext : '<span>›</span>'}</button>`))}</div>${sample ? directory : ''}`
+}
+function topicMatches(found) {
+  const count = found.length
+  const label = `${groups[facet] || 'Search'} · ${count} ${sample ? say(count === 1 ? 'result' : 'results', 'hasil') : 'results'}`
+  const heading = sample
+    ? `<h3 class="pickerLabel"${count ? ' role="status"' : ''}>${esc(label)}</h3>`
+    : eyebrow(label)
+  const hint = facet
+    ? 'No topics found here. Choose All subjects to search the whole atlas.'
+    : 'No matching topics. Try a shorter search like nickel.'
+  const empty = sample
+    ? pickerEmpty(say('No topics found', 'Topik tidak ditemukan'), hint)
+    : `<p role="status">${hint}</p>`
+  const list = found.map((t) => {
+    const size = Object.keys(t.rows).length
+    const scope =
+      size === 1
+        ? say('1 place across periods', '1 wilayah lintas periode')
+        : size
+          ? size + ' places across periods'
+          : 'reference only'
+    return `<button class="pick" data-topic="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(t.source)} · ${esc(t.years.at(-1))} · ${scope}</small></button>`
+  })
+  return `<button id="alltopics" class="plain">← All subjects</button>${heading}${count ? join(list) : empty}`
+}
 function showTopics() {
-  let term = normal(q.value)
+  const term = normal(q.value)
+  const direct = new Set()
+  if (sample && term) {
+    for (const topic of all) {
+      const alias = shortcutLabels[topic.id] || ''
+      if (
+        [topic.id, topic.title, idLabel(topic.title), alias, idLabel(alias)].some(
+          (label) => normal(label) === term,
+        ) ||
+        normal(idLabel(alias)).startsWith(term + ' ')
+      )
+        direct.add(topic)
+    }
+  }
   const found = all
     .filter(
       (t) =>
         (!facet || t.group === facet) &&
         (!term ||
+          direct.has(t) ||
           normal(
             [
               t.id.replaceAll('-', ' '),
@@ -176,15 +235,19 @@ function showTopics() {
             ].join(' '),
           ).includes(term)),
     )
-    .sort((a, b) => a.title.localeCompare(b.title))
-  content.innerHTML =
-    !term && !facet
-      ? `${eyebrow('Start here')}${sample ? `<div class="btns">${card('earthquakes') + card('routes')}</div>` : ''}<div class="btns">${join(featured.map((k, i) => card(k, ['Oil', 'War & conflict', 'Population', 'GDP', 'Nickel'][i])))}</div><button id="directory" class="sug">Explore country profiles <b>→</b></button>${eyebrow('Browse by subject')}<div class="shelf">${join(
-          Object.entries(groups)
-            .filter(([k]) => all.some((t) => t.group === k))
-            .map(([k, t]) => `<button data-group="${k}">${esc(t)} <span>›</span></button>`),
-        )}</div>`
-      : `<button id="alltopics" class="plain">← All subjects</button>${eyebrow((groups[facet] || 'Search') + ' · ' + found.length + ' results')}${found.length ? join(found.map((t) => `<button class="pick" data-topic="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(t.source)} · ${esc(t.years.at(-1))} · ${Object.keys(t.rows).length ? Object.keys(t.rows).length + ' places across periods' : 'reference only'}</small></button>`)) : 'No matching topics.'}`
+    .sort((a, b) => Number(direct.has(b)) - Number(direct.has(a)) || a.title.localeCompare(b.title))
+  content.innerHTML = !term && !facet ? topicShelf() : topicMatches(found)
+  if (!profile)
+    content.querySelector(`[data-topic="${m.id}"]`)?.setAttribute('aria-current', 'true')
+  if (sample) {
+    const prompt = facet
+      ? say('Search in this subject', 'Cari di kategori ini')
+      : say(`Search all ${all.length} topics`, `Cari di ${all.length} topik`)
+    q.placeholder = prompt
+    q.setAttribute('aria-label', prompt)
+    refreshPicker()
+    if (modal.open) q.focus({ preventScroll: true })
+  }
   modal.scrollTop = 0
 }
 function overlay() {
@@ -206,7 +269,7 @@ function overlay() {
       }
     drawLine(
       passage.path.map(([y, x]) => [x, y]),
-      '#fff',
+      sample ? '#943819' : '#fff',
       4,
     )
   } else if (a)
@@ -280,6 +343,7 @@ function mapKey() {
     shading = (p) =>
       !has(p) ? 0 : shown(p) === 0 ? 1 : 2 + cut.filter((n) => shown(p) >= n).length
   }
+  if (sample) $('#legend').classList.toggle('warKey', !profile && war())
   $('#legend').innerHTML =
     `<b>${esc(subtitle)}${profile ? '' : ' · ' + esc(period)}</b>` +
     join(labels.map((l, i) => (l ? `<span><i style="--tone:${tone[i]}"></i>${esc(l)}</span>` : '')))

@@ -13,7 +13,49 @@ const utilities = $('#about')
 utilities.id = 'utilities'
 utilities.textContent = '•••'
 utilities.setAttribute('aria-haspopup', 'dialog')
+$('.tool').append(utilities)
+$('.main').after($('.edition'))
+document.body.classList.add('community')
+// One topic picker for the entire atlas. Keep it with the globe, even while a
+// different destination is showing. Only the prompt moves between columns.
+const topicButton = $('#topics'),
+  promptBox = $('#discover')
+const atlasIcon = (d) =>
+  `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
+topicButton.classList.remove('solid')
+topicButton.setAttribute('aria-haspopup', 'dialog')
+$('.title h1').replaceChildren(topicButton)
+$('.title').after($('#years'))
+$('#plus').innerHTML = atlasIcon('M5 12h14M12 5v14')
+$('#minus').innerHTML = atlasIcon('M5 12h14')
+$('#reset').innerHTML = atlasIcon('M3 10a9 9 0 1 1 2 8 M3 4v6h6')
+$('#close').innerHTML = atlasIcon('M6 6l12 12M6 18 18 6')
+function mapHeading(fixedDate = false) {
+  const heading = $('.title h1'),
+    when = $('#when'),
+    topics = say('Topics', 'Topik')
+  const label = landing ? say('Population', 'Populasi') : m.title
+  const title = profile ? topics : label
+  topicButton.classList.toggle('longTopic', say(title, idLabel(title)).length > 18)
+  topicButton.innerHTML = esc(title) + atlasIcon('M6 9l6 6 6-6')
+  topicButton.setAttribute(
+    'aria-label',
+    profile ? topics : topics + ': ' + say(label, idLabel(label)),
+  )
+  if (profile) {
+    heading.textContent = name(a)
+    heading.after(topicButton)
+  } else if (classMode) {
+    heading.textContent = m.title
+    heading.after(topicButton)
+  } else heading.replaceChildren(topicButton)
+  topicButton.hidden = !!classMode
+  when.textContent = profile ? '' : period
+  when.hidden = profile || (!fixedDate && m.years.length > 1)
+}
 function navigation() {
+  restoreReading()
+  if (reader.contains(promptBox)) $('.main').prepend(promptBox)
   $('#find').setAttribute('aria-label', say('Find a country', 'Cari negara'))
   utilities.setAttribute('aria-label', say('About and tools', 'Tentang dan alat'))
   const active = section || (activeStory || classMode ? 'learn' : 'explore')
@@ -88,20 +130,64 @@ function leaveSection() {
   write()
 }
 function learningPage() {
-  return `<div class="spread"><section>
-  <button id="featured" class="feature">${eyebrow(say('Featured story · 2024–25', 'Cerita pilihan · 2024–25'))}<strong>${say('Indonesia’s nickel mines', 'Tambang nikel Indonesia')}</strong>${say('Do the countries that mine the most nickel also hold the largest reserves?', 'Apakah negara penghasil nikel terbesar juga memiliki cadangan terbanyak?')}<span>${say('Follow the story', 'Ikuti ceritanya')} →</span></button>
-  ${storyEntry()}${studyEntry()}<button class="sug" id="studyWeek">${say('Weekly world digest', 'Ringkasan dunia mingguan')} <b>→</b></button>${classroomEntry()}</section>
-  <section>${lessons()}${dailyPick()}<div class="section">${eyebrow(say('Through time', 'Lintas waktu'))}${eraEntry()}${timeEntry()}</div></section></div>`
+  const indonesia = byID.get('IDN').f
+  const projection = d3
+    .geoOrthographic()
+    .rotate([-118, 2])
+    .fitExtent(
+      [
+        [44, 16],
+        [456, 204],
+      ],
+      indonesia,
+    )
+    .clipExtent([
+      [0, 0],
+      [500, 220],
+    ])
+  const path = d3.geoPath(projection).digits(1)
+  const land = path({ type: 'FeatureCollection', features: places.map((p) => p.f) })
+  return `<button id="featured" class="feature">
+    <svg viewBox="0 0 500 220" aria-hidden="true"><path fill="#bcdbce" d="${land}"/><path fill="currentColor" d="${path(indonesia)}"/></svg>
+    <span class="featureText"><small>${say('Featured story', 'Cerita pilihan')} · 2024–25</small>
+    <strong>${say(...storyBook.nickel)}</strong>
+    ${say('Do the biggest nickel producers also have the largest reserves?', 'Apakah produsen nikel terbesar juga punya cadangan terbanyak?')}
+    <b>${say('Read in 3 steps', 'Baca dalam 3 langkah')} <span aria-hidden="true">→</span></b></span></button>
+  <div class="learnGrid"><div><section aria-labelledby="activityHeading">
+    <h2 id="activityHeading">${say('Guided activities', 'Kegiatan terpandu')}</h2>
+    ${studyEntry()}${storyEntry()}
+    <button class="sug" id="studyWeek" aria-haspopup="dialog">${say('This week’s comparisons', 'Perbandingan pekan ini')} <b>→</b></button>
+    ${classroomEntry()}
+  </section><section aria-labelledby="changesHeading">
+    <h2 id="changesHeading">${say('See what changed', 'Lihat perubahannya')}</h2>${eraEntry()}${timeEntry()}
+  </section></div><div>${lessons()}${dailyPick()}</div></div>`
 }
 function refreshLibrary() {
   const focused = document.activeElement
   if (!studyRead) readStudy()
   const { xp, streak, day } = studyState.play
-  $('#sectionBody').innerHTML = `<div class="spread"><section><div id="suggestions" hidden></div>
-  <h2>${say('Watchlist', 'Daftar pantauan')}</h2><button class="plain" id="restore">Open saved view</button>
-  ${libraryBody()}</section><section class="study"><h2>${say('Your progress', 'Kemajuanmu')}</h2>
-  <strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${playDay() - day > 1 ? 0 : streak}</strong>
-  ${passport()}<div id="studyProgress"></div></section></div>`
+  const openPassport = $('#passport')?.open
+  $('#sectionBody').innerHTML = `<div class="worldGrid">
+    <div><section class="savedViews" aria-labelledby="watchHeading">
+      <h2 id="watchHeading">${say('Watchlist', 'Daftar pantauan')} · ${watchlist.length}</h2>
+      ${libraryBody()}
+      <div class="btns">
+        ${watchlist.length ? '' : `<button class="solid" id="directory" aria-haspopup="dialog">${say('Find a country', 'Cari negara')} →</button>`}
+        <button class="pill" id="restore" aria-haspopup="dialog">${say('Open view code', 'Buka kode tampilan')}</button>
+      </div>
+    </section>
+    <div id="suggestions" hidden></div></div>
+    <section class="study worldProgress" aria-labelledby="progressHeading"><div class="scoreHeading"><h2 id="progressHeading">${say('Your progress', 'Kemajuanmu')}</h2>
+      <strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${playDay() - day > 1 ? 0 : streak}</strong></div>
+      ${passport()}<div id="studyProgress"></div>
+    </section>
+    <div class="worldActivity"></div>
+  </div>`
+  // Reuse the watchlist dialog’s validated rows, but keep tab counters separate from saved progress.
+  const counters = $('.savedViews > .section')
+  counters.append($('#forget'))
+  $('.worldActivity').append(counters, $('#usage'))
+  if (openPassport) $('#passport').open = true
   updateSuggestions()
   renderProgress()
   if (focused.dataset.remove !== undefined) {
@@ -115,16 +201,72 @@ function showUtilities() {
   dialog(
     'utilities',
     say('About Worlens', 'Tentang Worlens'),
-    `<section class="study"><p>${say('Explore dated observations, not live updates.', 'Jelajahi data historis, bukan pembaruan langsung.')}</p>
+    `<section class="study"><p>${say('Each figure has a date. Check its source to see what it covers.', 'Setiap angka disertai tanggal. Periksa sumbernya untuk mengetahui cakupannya.')}</p>
  <button class="sug" id="about">${say('Sources & definitions', 'Sumber & definisi')} <b>→</b></button>
  ${hosted ? '<a class="sug" href="./api/v1/">Data &amp; API →</a><a class="sug" href="https://github.com/andikadeveloper/worlens" rel="noreferrer" target="_blank">GitHub ↗</a>' : ''}
- <p>${say('No account needed. Manage saved views and progress in My World.', 'Tidak perlu akun. Kelola tampilan tersimpan dan kemajuan di Duniaku.')}</p></section>`,
+ <p>${say('You can explore without an account. Find saved views and manage your progress in My World.', 'Jelajahi atlas tanpa akun. Buka Duniaku untuk melihat simpanan dan mengatur kemajuan belajar.')}</p></section>`,
   )
 }
+function mapScale() {
+  // The closed scale is rounded. Only use inclusive ranges with integer counts.
+  if (
+    timeBase ||
+    profile ||
+    mode !== 'output' ||
+    !['population', 'nickel'].includes(m.id) ||
+    cut.length !== 3 ||
+    listed.some((p) => !Number.isSafeInteger(num(p)) || num(p) <= 0)
+  )
+    return
+  const people = m.id === 'population'
+  const unit = people ? say('People', 'Penduduk') : say('tonnes', 'ton')
+  const label = people
+    ? say('Population ranges in people', 'Rentang jumlah penduduk')
+    : say('Nickel production ranges in tonnes', 'Rentang produksi nikel dalam ton')
+  const key = $('#legend')
+  const labels = cut.map((n) => nf(n))
+  const ranges = [
+    say('Below ', 'Di bawah ') + labels[0],
+    ...cut.slice(0, 2).map((n, i) => `${labels[i]}–${nf(cut[i + 1] - 1)}`),
+    '≥ ' + labels[2],
+  ]
+  key.innerHTML = `<details><summary aria-label="${label}">
+  <span class="scale">${join(cut.map((n) => `<span>${esc(short(n))}</span>`))}</span>
+  <span class="absent"><i style="--tone:${tone[0]}"></i>${say('No data', 'Tanpa data')}</span></summary>
+  <div class="limits"><b>${unit} · ${esc(period)}</b>${join(ranges.map((label, i) => `<span><i style="--tone:${tone[i + 2]}"></i>${esc(label)}</span>`))}</div></details>`
+  key.querySelector('.scale').style.backgroundImage = `linear-gradient(to right,${tone
+    .slice(2)
+    .map((color, i) => `${color} ${i * 25}% ${(i + 1) * 25}%`)
+    .join(',')})`
+}
 function openingReader() {
-  reader.innerHTML = `<p class="story">${esc(m.definition)}</p>${trend(null)}
- <details id="rankings"><summary>${say('Rankings by country', 'Peringkat negara')} · ${listed.length}</summary>${countryList()}</details>
- <details id="connectionsGroup"><summary>${say('Trade & supply chains', 'Perdagangan & rantai pasok')}</summary><button id="connections" class="sug">${say('Explore trade', 'Jelajahi perdagangan')} · 2024 →</button><button id="network" class="sug">${say('Connected world · Supply scenarios', 'Dunia terhubung · Skenario pasokan')} →</button></details>
+  const first = prior(null)[0],
+    total = num(null),
+    base = num(null, first)
+  const growth = (total / base - 1) * 100
+  const leaders = listed
+    .slice(0, 5)
+    .map(
+      (p) =>
+        `<button id="lead-${p.id}" data-id="${p.id}"><small>${listed.findIndex((q) => num(q) === num(p)) + 1}</small><span>${pretty(p)}</span><i aria-hidden="true"><i style="width:${(100 * num(p)) / num(listed[0])}%"></i></i><strong>${esc(cell(p))}</strong></button>`,
+    )
+  reader.innerHTML = `<div class="worldHeading split"><h2>${say('World population', 'Penduduk dunia')}</h2><small>${say(period + ' estimate', 'Estimasi ' + period)}</small></div>
+  <div class="worldFigure">${why('value', null, fixed(total / 1e9, 2) + say(' billion', ' miliar'))}${why('change', null, (growth > 0 ? '+' : '') + percent(growth, 1) + say(' since ', ' sejak ') + esc(first))}</div>
+  <p class="worldSource">${esc(m.source)}</p>
+  ${trend(null)}
+  <h3 id="popRanks">${say('Most populous countries', 'Negara berpenduduk terbanyak')}</h3>
+  <div id="leaders">${join(leaders)}</div>
+  <details id="rankings"><summary>${say('Browse rankings · ' + listed.length + ' places', 'Lihat peringkat · ' + listed.length + ' wilayah')}</summary>${countryList()}</details>
+  <details id="readingKey"><summary>${say('About these figures', 'Tentang angka ini')}</summary><p>${esc(m.definition)}</p><p class="hint">${esc(m.scope)}</p>${why('coverage', null, listed.length + say(' places listed', ' wilayah tercantum'))}</details>
+ <details id="connectionsGroup"><summary>${say('Trade & supply chains', 'Perdagangan & rantai pasok')}</summary><button id="connections" class="sug">${say('Explore trade', 'Jelajahi perdagangan')} · 2024 →</button><button id="network" class="sug">${say('What if supply falls?', 'Bagaimana jika pasokan berkurang?')} →</button></details>
  <div class="split"><button id="surprise" class="plain">${say('Surprise me', 'Topik acak')} ↗</button><button class="plain" id="notes">Sources & notes</button></div>
  <details id="homeTools"><summary>${say('Save, share or open a view', 'Simpan, bagikan, atau buka tampilan')}</summary><div class="btns"><button id="save" class="plain">Save view</button><button id="shareview" class="plain">Share</button><button id="restore" class="plain">Open saved view</button></div></details>`
+  $('#popRanks').before(promptBox)
+  // Keep the entire annual table and trend within reach on compact screens.
+  const chart = reader.querySelector('.trend')
+  const table = chart.querySelector('details')
+  $('#rankings').after(table)
+  table.className = 'yearsTable'
+  table.querySelector('summary').after(chart.cloneNode(true))
+  table.querySelector('.trend').classList.add('compactTrend')
 }

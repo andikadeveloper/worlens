@@ -79,6 +79,29 @@
 .chartKey .keyBtn + .keyBtn i {
   border-top: 3px dashed var(--copper);
 }
+#reader:has(> .toolkit) .fact .ask {
+  font-family: var(--sans, inherit);
+  font-weight: 600;
+}
+#reader:has(> .toolkit) .fact .amount {
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.045em;
+  text-decoration: none;
+}
+#reader:has(> .toolkit) .fact .linktext {
+  color: var(--ink);
+}
+#reader:has(> .toolkit) .fact:is([data-why='change'], [data-explain='change']) .linktext {
+  color: var(--green);
+  font-weight: 600;
+}
+#reader:has(> .toolkit) .fact:is([data-why='rank'], [data-explain='rank']) .linktext {
+  color: var(--muted);
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 3px;
+}
 .detail .chartKey {
   margin-top: 0;
   row-gap: 0;
@@ -433,5 +456,77 @@ button.fact .amount {
   }
   .pair .fact .amount {
     font-size: 18px;
+  }
+}
+body:has(#paths) {
+  .explaining #context,
+  .explaining .scenario .kicker {
+    font: 600 13px/1.4 var(--sans);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .explaining .scenario .kicker,
+  .summary:has(#assumption) .kicker {
+    margin: 0 0 6px;
+  }
+  .summary:has(#assumption) {
+    background: var(--wash);
+    padding: 14px;
+    border-radius: 10px;
+    margin-block: 14px;
+  }
+  #equivalent {
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .explaining h3,
+  .explaining .big {
+    font-family: var(--sans);
+    font-weight: 700;
+  }
+  .explaining .scenario .caption {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .explaining .presets {
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .explaining .presets button {
+    font-size: 14px;
+    min-width: 44px;
+    font-weight: 600;
+  }
+  .explaining .assume label,
+  .summary:has(#assumption) label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .explaining .assume input,
+  #assumption {
+    font-size: 16px;
+    font-weight: 500;
+    margin-top: 5px;
+    border-radius: 8px;
+  }
+  .explaining #drive[aria-expanded='true'] {
+    background: var(--wash);
+    border-color: var(--green);
+  }
+  .explaining .proof {
+    border-top: 1px solid var(--line);
+    margin-top: 14px;
+  }
+  .explaining summary {
+    font-weight: 600;
+  }
+  .explaining .bars > div > div {
+    height: 8px;
+    background: var(--wash);
+  }
+  .explaining .bars i {
+    border-radius: 4px;
   }
 }

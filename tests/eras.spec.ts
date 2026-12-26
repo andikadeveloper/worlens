@@ -273,3 +273,16 @@ test('country production bars use a fixed local scale; gaps are not a fall to ze
   await page.selectOption('#eraFollow', 'GNQ')
   expect(await width(1973)).toBe(0)
 })
+test('historical ranking scrubber has a full touch target and retains keyboard focus', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/explore/?lang=id#learn')
+  await page.click('#eras')
+  const year = page.getByRole('slider', { name: 'Tahun' })
+  await year.press('ArrowRight')
+  await expect(year).toBeFocused()
+  await expect(year).toHaveAttribute('aria-valuetext', '1965')
+  await expect(page.locator('#eraYear')).toHaveText('1965')
+  expect(await year.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+})

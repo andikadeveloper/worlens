@@ -51,23 +51,36 @@ const practiceDraft = { mode: '', level: 1, code: '' }
 function renderPlayPage(panel) {
   if (!studyRead) readStudy()
   const { xp, streak, day } = studyState.play,
-    today = playDay()
+    today = playDay(),
+    replay = day >= today
+  const title =
+    day === today
+      ? say('Daily challenge complete', 'Tantangan harian selesai')
+      : say('Daily challenge', 'Tantangan harian')
+  const rules = replay
+    ? say(
+        'Try the same 3 questions again. Replays don’t earn XP.',
+        'Coba lagi 3 soal yang sama. Mengulang tidak menambah XP.',
+      )
+    : say(
+        'Finish 3 questions for 10 XP, plus 5 XP for each correct answer. Only your first full round each day (UTC) counts.',
+        'Selesaikan 3 soal untuk mendapat 10 XP, plus 5 XP tiap jawaban benar. Hanya ronde pertama yang selesai tiap hari (UTC) yang dihitung.',
+      )
   panel.innerHTML = `<div class="study playPage">
   <h1 tabindex="-1">${say('Geography games', 'Permainan geografi')}</h1>
   <section class="playLead">
     <div>${eyebrow(playDate(today) + ' · UTC')}
-    <h2>${say('Daily challenge', 'Tantangan harian')}</h2>
-    <p>${say('Answer three questions for 10 XP, plus 5 XP per correct answer. Only your first completed round each day (UTC) counts.', 'Jawab tiga soal untuk mendapat 10 XP, ditambah 5 XP per jawaban benar. Hanya ronde pertama yang kamu selesaikan tiap hari (UTC) yang dihitung.')}</p></div>
-    <div><strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${today - day > 1 ? 0 : streak}</strong>
-    <button class="solid" id="playDaily">${day >= today ? say('Replay · practice only', 'Ulangi · hanya latihan') : say('Start daily challenge', 'Mulai tantangan harian')} →</button></div>
+    <h2>${title}</h2><p>${rules}</p></div>
+    <div class="dailyStart"><strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${today - day > 1 ? 0 : streak}</strong>
+    <button class="solid" id="playDaily">${replay ? say('Replay · practice only', 'Ulangi · hanya latihan') : say('Start daily challenge', 'Mulai tantangan harian')} →</button></div>
   </section>
   <div class="playGames">
   <section class="playPractice">
-    <h2>${say('Play solo or with a friend', 'Main sendiri atau bersama teman')}</h2>
-    <p>${say('Choose a game. Share the code during the round to give a friend the same three questions.', 'Pilih permainan. Bagikan kode saat bermain agar temanmu mendapat tiga soal yang sama.')}</p>
+    <h2>${say('Practice round', 'Ronde latihan')}</h2>
+    <p>${say('Pick a game, then a difficulty. Share your code during the round so a friend can try the same 3 questions.', 'Pilih permainan dan tingkat kesulitan. Saat bermain, bagikan kode agar temanmu bisa mencoba 3 soal yang sama.')}</p>
     <div class="playModes" role="group" aria-label="${say('Game', 'Permainan')}">
-      <button id="playWorld" data-game="map" aria-pressed="false" aria-controls="practiceOptions">${say('Map game', 'Permainan peta')}</button>
-      <button id="playShapes" data-game="outline" aria-pressed="false" aria-controls="practiceOptions">${say('Outlines', 'Bentuk negara')}</button>
+      <button id="playWorld" data-game="map" aria-pressed="false" aria-controls="practiceOptions"><svg viewBox="0 0 260 168" aria-hidden="true">${playMap(byID.get('IND'))}</svg>${say('Map game', 'Permainan peta')}</button>
+      <button id="playShapes" data-game="outline" aria-pressed="false" aria-controls="practiceOptions"><svg viewBox="0 0 260 168" aria-hidden="true">${studyOutline(byID.get('AUS'))}</svg>${say('Outlines', 'Bentuk negara')}</button>
     </div>
     <div id="practiceOptions" hidden>
       <strong id="levelLabel">${say('Difficulty', 'Tingkat kesulitan')}</strong>
@@ -76,14 +89,15 @@ function renderPlayPage(panel) {
       <button id="startPractice" class="solid">${say('Start practice', 'Mulai latihan')} →</button>
     </div>
     <details id="playJoin"><summary>${say('Enter a challenge code', 'Masukkan kode tantangan')}</summary>
-      <textarea id="playInput" rows="2" aria-label="${say('Challenge code', 'Kode tantangan')}" spellcheck="false" autocapitalize="off"></textarea>
-      <button class="pill" id="playApply">${say('Play challenge', 'Mainkan tantangan')}</button><p id="playError" role="alert"></p></details>
+      <textarea id="playInput" rows="2" autocomplete="off" aria-describedby="playError" aria-label="${say('Challenge code', 'Kode tantangan')}" spellcheck="false" autocapitalize="off"></textarea>
+      <p id="playError" role="alert"></p>
+      <button class="pill" id="playApply">${say('Play challenge', 'Mainkan tantangan')}</button></details>
   </section>
   <section class="playQuick">
     <h2>${say('Quick games', 'Permainan singkat')}</h2>
-    <button id="quiz" class="pick">${say('Quiz', 'Kuis')} →<small>${say('Compare two places using atlas data.', 'Bandingkan dua tempat dengan data atlas.')}</small></button>
-    <button id="guessCountry" class="pick">${say('Guess the country', 'Tebak negara')} →<small>${say('Use the outline and a city clue.', 'Gunakan bentuk negara dan petunjuk kota.')}</small></button>
-    <button id="mapChallenge" class="pick">${say('Map challenge', 'Tantangan peta')} →<small>${say('Find a country on the globe.', 'Cari negara di bola dunia.')}</small></button>
+    <button id="quiz" class="sug"><span>${say('Quiz', 'Kuis')}<small>${say('Which of two places ranks higher?', 'Mana yang angkanya lebih besar?')}</small></span><b aria-hidden="true">→</b></button>
+    <button id="guessCountry" class="sug"><span>${say('Guess the country', 'Tebak negara')}<small>${say('Look at its shape and one city name.', 'Lihat bentuknya dan nama salah satu kotanya.')}</small></span><b aria-hidden="true">→</b></button>
+    <button id="mapChallenge" class="sug"><span>${say('Map challenge', 'Tantangan peta')}<small>${say('Find a city’s country on the globe.', 'Cari negara tempat kota itu berada.')}</small></span><b aria-hidden="true">→</b></button>
   </section>
   </div></div>`
   // The atlas already delegates #quiz to quiz().
@@ -137,6 +151,7 @@ function renderPlayPage(panel) {
   panel.querySelector('#playJoin').open = !!practiceDraft.code
   input.oninput = () => {
     practiceDraft.code = input.value
+    input.removeAttribute('aria-invalid')
     error.textContent = ''
   }
   panel.querySelector('#playApply').onclick = () => {
@@ -144,11 +159,15 @@ function renderPlayPage(panel) {
     if (challenge) {
       practiceDraft.code = ''
       playRound(challenge)
-    } else
+    } else {
+      input.setAttribute('aria-invalid', 'true')
       error.textContent = say(
         'Invalid code. Paste the entire #challenge= code.',
         'Kode tidak valid. Tempel seluruh kode #challenge=.',
       )
+      input.focus()
+      error.scrollIntoView({ block: 'nearest' })
+    }
   }
 }
 function playMap(p) {
@@ -164,7 +183,7 @@ function playMap(p) {
     ])
   const path = d3.geoPath(projection)
   const land = path({ type: 'FeatureCollection', features: places.map((item) => item.f) })
-  return `<path d="${land}" stroke="#1c414a" stroke-width="0.7" fill="#759891"/><path d="${path(p.f)}" fill="currentColor" stroke="#fff" stroke-width="1.3"/>`
+  return `<path d="${land}" stroke="#fff" stroke-width="0.7" fill="#a8cec1"/><path d="${path(p.f)}" fill="currentColor" stroke="#fff" stroke-width="1.3"/>`
 }
 function playRound(game, index = 0, score = 0) {
   if (!studyRead) readStudy()
@@ -177,7 +196,8 @@ function playRound(game, index = 0, score = 0) {
     daily ? say('Daily challenge', 'Tantangan harian') : say('Practice', 'Latihan'),
     `<section class="study playQuestion">
   ${eyebrow(`${index + 1} / 3 · ${daily ? playDate(game.day) + ' UTC' : say('Level', 'Tingkat') + ' ' + game.level}`)}
-  <h3 tabindex="-1">${map ? say('Which country is highlighted?', 'Negara mana yang disorot?') : say('Whose outline is this?', 'Ini bentuk negara mana?')}</h3>
+  <progress max="3" value="${index + 1}" aria-label="${say('Question', 'Soal')}"></progress>
+  <h3 tabindex="-1">${map ? say('Which country is highlighted?', 'Negara mana yang disorot?') : say('Which country has this shape?', 'Ini bentuk negara mana?')}</h3>
   <svg id="${map ? 'playMap' : 'playOutline'}" viewBox="0 0 260 168" aria-hidden="true">${map ? playMap(p) : studyOutline(p)}</svg>
   <small>Natural Earth · ${say('Generalized borders', 'Batas disederhanakan')}</small>
   ${game.level === 1 ? hint : `<details id="playHint"><summary>${say('Show city clue', 'Lihat petunjuk kota')}</summary>${hint}</details>`}
@@ -193,6 +213,12 @@ function playRound(game, index = 0, score = 0) {
     button.onclick = () => {
       buttons.forEach((el) => (el.disabled = true))
       const correct = button.dataset.answer === p.id
+      for (const el of buttons) {
+        if (el.dataset.answer === p.id) {
+          el.classList.add('rightAnswer')
+          el.prepend('✓ ')
+        } else if (el === button) el.classList.add('wrongAnswer')
+      }
       if (correct) {
         score++
         stampPlace(p)
@@ -203,7 +229,7 @@ function playRound(game, index = 0, score = 0) {
       const xp = last ? finishPlay(game, score) : 0
       if (correct || xp) saveProgress()
       const feedback = $('#playFeedback')
-      feedback.innerHTML = `<strong>${correct ? say('Correct!', 'Benar!') : say('Answer:', 'Jawaban:')} ${pretty(p)} · ${city}</strong>
+      feedback.innerHTML = `${correct ? '' : `<small>${say('Your pick', 'Pilihanmu')}: ${pretty(byID.get(button.dataset.answer))}</small>`}<strong>${correct ? say('Correct!', 'Benar!') : say('Answer:', 'Jawaban:')} ${pretty(p)} · ${city}</strong>
     <button id="playNext" class="solid">${last ? say('Results', 'Hasil') : say('Next question', 'Pertanyaan berikutnya')} →</button>`
       $('#playNext').onclick = () =>
         last ? playResults(game, score, xp) : playRound(game, index + 1, score)
@@ -265,9 +291,17 @@ function offerStamp(p) {
 }
 function passport() {
   const { stamps } = studyState.play
-  return `<details id="passport"><summary>${say('Exploration passport', 'Paspor eksplorasi')} · ${stamps.length} / ${places.length}</summary>
-  <p>${say('Answer a geography question correctly or stamp a place from its profile. Choose a stamp to revisit.', 'Jawab soal geografi dengan benar atau ambil stempel di profil suatu tempat. Pilih stempel untuk berkunjung lagi.')}</p>
-  <div class="btns">${join(stamps.map((id) => `<button class="pill" data-view="#topic=population&amp;country=${esc(id)}&amp;profile=1">${pretty(byID.get(id))}</button>`))}</div></details>`
+  const title = say('Exploration passport', 'Paspor eksplorasi')
+  const hint = stamps.length
+    ? say('Choose a stamp to revisit a place.', 'Pilih stempel untuk membuka profilnya lagi.')
+    : say(
+        'Collect your first stamp on a country profile or by answering a map or outline question correctly.',
+        'Ambil stempel pertamamu di profil negara atau jawab soal peta atau bentuk negara dengan benar.',
+      )
+  return `<details id="passport"><summary>${title} · ${stamps.length} / ${places.length}
+    <progress aria-label="${title}" value="${stamps.length}" max="${places.length}"></progress></summary>
+    <p>${hint}</p>
+    <div class="btns">${join(stamps.map((id) => `<button class="pill" data-view="#topic=population&amp;country=${esc(id)}&amp;profile=1">${pretty(byID.get(id))}</button>`))}</div></details>`
 }
 
 function offerChallenge({ mode, level, seed }) {
@@ -275,7 +309,7 @@ function offerChallenge({ mode, level, seed }) {
   $('#playBack').insertAdjacentHTML(
     'beforebegin',
     `<details id="playShare"><summary>${say('Challenge a friend', 'Tantang teman')}</summary>
-  <p>${say('Send this code to a friend. Enter it under Play to try the same questions. No scores or answers are included.', 'Kirim kode ini ke teman. Masukkan kode di menu Main untuk mencoba soal yang sama. Skor dan jawaban tidak disertakan.')}</p>
+  <p>${say('Your friend can paste this code in Play for the same questions. Your score and answers stay private.', 'Temanmu bisa menempelkan kode ini di menu Main untuk mencoba soal yang sama. Skor dan jawabanmu tidak ikut dibagikan.')}</p>
   <textarea rows="2" id="playCode" aria-label="${say('Challenge code', 'Kode tantangan')}" readonly></textarea>
   <button id="playCopy" class="pill">${say('Copy code', 'Salin kode')}</button><small id="playStatus" role="status"></small></details>`,
   )

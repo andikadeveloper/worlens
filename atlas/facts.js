@@ -193,11 +193,20 @@ function explainOther(kind, p) {
   updateScenario()
 }
 function reportMetric(p) {
-  if (!has(p)) return missing(p)
+  if (!has(p))
+    return sample && b
+      ? `<div class="measure"><h3>${pretty(p)}</h3>${missing(p)}</div>`
+      : missing(p)
   const v = num(p)
+  if (sample && !b) return singleMetric(p, v)
   return `<div class="measure">${b ? `<h3>${pretty(p)}</h3>` : ''}${why('value', p, `<span class="amount">${Math.abs(v) > 1e11 || b ? short(v) : nf(v)}</span><span class="subtle">${esc(m.unit)}</span>`, 'What does it mean?')}${shares() && v >= 0 ? why('share', p, fraction(v, num(null)) + ' of world', 'How?') : ''}${prior(p).length ? why('change', p, changeOf(p) + ' since ' + esc(prior(p)[0]), 'Why?') : ''}${m.rankable === false ? `<small>${esc(m.scope)}</small>` : why('rank', p, '#' + (listed.findIndex((q) => num(q) === v) + 1) + ' of ' + listed.length + ' listed')}</div>`
 }
 function conflictBody(p) {
   let events = m.events[period].filter((t) => !p || t.names.includes(p.n))
-  return `<p class="summary">${esc(m.definition)} Linked countries identify the government side, not every participant or the location of fighting. This is not a live map.</p>${p && !events.length ? missing(p) : ''}${p?.id === 'UKR' && catalog['ukraine-war'] ? card('ukraine-war', 'Ukraine · origins, impact & involvement →') : ''}${p ? join(events.map((t) => `<article class="entry">${eyebrow((t.war ? 'War' : 'Armed conflict') + ' · #' + t.id)}<h3>${esc(t.issue)}</h3><small>UCDP issue and party labels · not the extent of fighting</small><p>${esc(t.a)} ↔ ${esc(t.b)}</p><small>First recorded onset: ${esc(t.start)}. Activity can be intermittent.</small>${refs([{ label: m.source, url: m.url }])}</article>`)) : ''}<div class="btns">${join(['battle-deaths', 'unhcr-idps', 'unhcr-refugees'].map((k) => card(k)))}</div>`
+  const count = events.length
+  const lead =
+    sample && p
+      ? `<div class="lede">${count ? `<strong>${count} ${say(count === 1 ? 'government-side link' : 'government-side links', 'keterkaitan pihak pemerintah')}</strong>` : missing(p)}</div>`
+      : ''
+  return `${lead}<p class="summary">${esc(m.definition)} Linked countries identify the government side, not every participant or the location of fighting. This is not a live map.</p>${!sample && p && !count ? missing(p) : ''}${p?.id === 'UKR' && catalog['ukraine-war'] ? card('ukraine-war', 'Ukraine · origins, impact & involvement →') : ''}${p ? join(events.map((t) => `<article class="entry">${eyebrow((t.war ? 'War' : 'Armed conflict') + ' · #' + t.id)}<h3>${esc(t.issue)}</h3><small>UCDP issue and party labels · not the extent of fighting</small><p>${esc(t.a)} ↔ ${esc(t.b)}</p><small>First recorded onset: ${esc(t.start)}. Activity can be intermittent.</small>${refs([{ label: m.source, url: m.url }])}</article>`)) : ''}<div class="btns">${join(['battle-deaths', 'unhcr-idps', 'unhcr-refugees'].map((k) => card(k)))}</div>`
 }

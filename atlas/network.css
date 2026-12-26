@@ -6,13 +6,20 @@
 .netTabs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(106px, 1fr));
-  gap: 5px;
+  gap: 8px;
 }
 .netTabs button {
   border: 1px solid var(--line);
   border-radius: 9px;
-  font-size: 12px;
-  padding: 4px;
+  font-size: 13px;
+  padding: 6px 4px;
+  min-height: 48px;
+}
+.netTabs button[aria-pressed='false'] {
+  color: var(--muted);
+}
+.netTabs button[aria-pressed='false'] b {
+  color: var(--ink);
 }
 .netTabs b {
   display: block;
@@ -28,10 +35,8 @@
   justify-content: space-evenly;
   gap: 4px;
   font-size: 14px;
-  color: var(--copper);
-}
-.netSteps b {
-  flex: 1;
+  color: var(--green);
+  margin-block: 4px;
 }
 
 .netPanel p {
@@ -40,8 +45,8 @@
 .netInputs,
 .netGap {
   border-radius: 12px;
-  background: #edf2eb;
-  padding: 10px;
+  background: var(--wash);
+  padding: 14px;
   font-size: 14px;
 }
 .netControl {
@@ -51,18 +56,21 @@
   align-items: end;
 }
 .netControl label {
-  margin: 2px 0;
+  margin: 4px 0;
   font-size: 13px;
 }
 .netControl input {
-  padding: 6px;
+  padding: 6px 8px;
+  margin-top: 4px;
 }
 .netPicker {
   position: relative;
   display: flex;
   align-items: center;
-  background: white;
+  background: var(--paper);
   min-height: 44px;
+  margin-top: 4px;
+  font-weight: 500;
   border: 1px solid var(--line);
   padding: 5px 22px 5px 8px;
   font-size: 14px;
@@ -84,23 +92,28 @@
   opacity: 0;
 }
 .netPicker:focus-within {
-  outline: 3px solid #bb6129;
+  outline: 3px solid var(--copper);
+  outline-offset: 1px;
 }
 #netSum {
   border-top: 1px solid var(--line);
-  margin-top: 5px;
-  padding-top: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
   color: var(--copper);
 }
+#netSum:has(b) {
+  color: var(--muted);
+}
 #netSum b {
-  display: block;
-  font-size: 18px;
+  color: var(--ink);
+  font-size: 19px;
+  letter-spacing: -0.02em;
 }
 #netGraph {
   margin-block: 10px;
 }
 .netWeb {
-  background: #173d3e;
+  background: var(--ink);
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) minmax(112px, auto);
   align-items: stretch;
@@ -113,6 +126,9 @@
   width: 100%;
   height: 100%;
   min-width: 0;
+  min-height: 0;
+  max-height: 192px;
+  align-self: center;
 }
 .netWeb > div {
   display: grid;
@@ -141,8 +157,12 @@
 }
 .netWeb button:hover,
 .netWeb button[aria-pressed='true'] {
-  color: #143738;
+  color: var(--ink);
   background: #ffdfaa;
+}
+.netWeb button:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 0;
 }
 .netObserved {
   margin: 12px 0;
@@ -159,6 +179,7 @@
 #netList,
 #netOthers {
   max-height: 12.5rem;
+  margin-top: 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow-y: auto;
@@ -178,13 +199,20 @@
   outline-offset: -3px;
 }
 #netList button[aria-pressed='true'] {
-  background: #d8f1eb;
+  background: var(--wash);
   color: var(--green);
+  box-shadow: inset 4px 0 var(--green);
 }
 #netList button {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 3px;
+  gap: 4px 8px;
+  color: var(--ink);
+  padding: 10px 12px;
+}
+#netList .bar {
+  background: var(--line);
+  height: 5px;
 }
 #netList small,
 #netList .bar {
@@ -203,14 +231,14 @@
     font-size: 13px;
   }
   .netInputs {
-    padding: 8px;
+    padding: 10px;
   }
   .netWeb {
     grid-template-columns: 34px minmax(0, 1fr) minmax(96px, auto);
     font-size: 13px;
   }
   .netWeb button {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 
@@ -221,14 +249,21 @@
   flex: 0 1 auto;
   overflow-wrap: normal;
 }
-.netPanel .kicker {
-  margin: 2px 0;
+#netModel .kicker {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
-.netWeb svg {
-  height: 100%;
-  min-height: 0;
-  max-height: 192px;
-  align-self: center;
+#netGraph .hint {
+  margin-block: 8px;
+}
+#netGraph .hint:first-child {
+  margin-top: 0;
+}
+.netPanel #netResults > label {
+  display: block;
+  margin-top: 14px;
 }
 @media (min-width: 780px) {
   #modal:has(.netPanel) {
@@ -243,7 +278,7 @@
   #netResults:not([hidden]) {
     display: contents;
   }
-  #netResults > label {
+  .netPanel #netResults > label {
     grid-column: 1;
     margin: 0;
   }
@@ -271,7 +306,7 @@
   }
   .netSteps {
     max-width: 480px;
-    margin: auto;
+    margin-inline: auto;
   }
   .netSteps b {
     font-size: 16px;
@@ -291,6 +326,7 @@
   }
   .netTabs {
     grid-template-columns: 1fr 1fr;
+    gap: 6px;
   }
   .netTabs button {
     line-height: 1.15;

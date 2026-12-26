@@ -1,24 +1,3 @@
-#discover {
-  grid-column: 2;
-  grid-row: 1;
-  min-width: 0;
-}
-.landing .left {
-  grid-column: 1;
-  grid-row: 1/3;
-}
-.landing .right {
-  grid-column: 2;
-  grid-row: 2;
-}
-.landing .main {
-  row-gap: 24px;
-}
-#discover h2 {
-  font-size: clamp(29px, 3vw, 40px);
-  margin: 7px 0 18px;
-  text-wrap: balance;
-}
 .choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -151,36 +130,6 @@
   background: var(--green);
   border-radius: 8px;
 }
-@media (max-width: 800px) {
-  .landing .main {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    align-items: stretch;
-  }
-  .landing #discover {
-    display: contents;
-  }
-  .landing .left {
-    order: 1;
-  }
-  .landing .right {
-    order: 3;
-  }
-  #discover .lessons,
-  #discover .toolkit {
-    order: 2;
-  }
-  #discover h2 {
-    margin: -9px 0 0;
-  }
-  #discover .choices + .split {
-    margin: -11px 0;
-  }
-  .landing .left {
-    width: 100%;
-  }
-}
 #neighbors {
   margin: 24px 0;
 }
@@ -208,52 +157,6 @@
 .assumptions select {
   width: 100%;
   display: block;
-}
-.frontStory {
-  padding: 10px 0 20px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 20px;
-}
-#askPopulation {
-  display: block;
-  text-align: left;
-  width: 100%;
-
-  font: normal clamp(31px, 3.2vw, 49px)/1.07 var(--serif);
-  letter-spacing: -0.03em;
-  color: var(--ink);
-  margin-top: 10px;
-  padding: 0;
-  text-wrap: pretty;
-}
-#askPopulation b {
-  font: normal 0.85em Arial;
-  color: var(--copper);
-}
-#askPopulation:hover {
-  color: var(--green);
-}
-#discover h2 {
-  font-size: 23px;
-}
-@media (max-width: 800px) {
-  .frontStory {
-    margin: 0;
-    padding: 0;
-  }
-  #askPopulation {
-    font-size: clamp(24px, 6.6vw, 31px);
-  }
-  .landing #discover > *:not(.frontStory) {
-    order: 2;
-  }
-  .landing #discover h2 {
-    margin-top: 6px;
-  }
-  #discover .choices button,
-  #discover .plain {
-    min-height: 44px;
-  }
 }
 @media (max-width: 350px) {
   html:lang(en) header .tool #find,

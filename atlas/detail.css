@@ -1,31 +1,216 @@
+/* Only the topic and country reader has this toolbar. Landing, stories and
+   classroom slides reuse #reader, but have their own layout. */
+#reader:has(> .toolkit) {
+  container: reading / inline-size;
+  font-variant-numeric: tabular-nums;
+}
+#reader:has(> .toolkit) :is(button, select, summary) {
+  min-width: 44px;
+  min-height: 44px;
+}
+#reader .readerTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+#reader .readerTitle small {
+  max-width: 45%;
+  flex: none;
+  text-align: right;
+  margin-left: auto;
+  text-wrap: balance;
+}
+#reader .readerTitle h2 {
+  font: 700 clamp(17px, 5cqi, 23px)/1.2 var(--serif);
+  letter-spacing: -0.025em;
+  margin: 0;
+  text-wrap: pretty;
+}
+#reader .readerTitle .back {
+  margin: -8px -6px -8px -12px;
+  padding: 0;
+  border: 0;
+  font-size: 22px;
+  text-align: center;
+}
+#reader .readerTitle .back::before {
+  content: '←';
+}
+#reader .note {
+  display: block;
+  color: var(--muted);
+  font: 450 13px/1.4 var(--sans);
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  border: 0;
+}
+#reader > #stats,
+#reader .readerContext #stats {
+  display: flex;
+  text-align: left;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0 14px;
+  border: 0;
+  padding: 0;
+  margin: 4px 0 0;
+}
+#reader #stats > div {
+  flex: none;
+  max-width: 100%;
+  width: auto;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+#reader #stats button {
+  font: 600 14px/1.3 var(--sans);
+  padding: 0;
+  text-align: left;
+  color: var(--green);
+  width: auto;
+}
+#reader #stats strong {
+  font: inherit;
+  display: inline;
+  padding: 0;
+  text-decoration: none;
+  color: inherit;
+  letter-spacing: inherit;
+}
+#reader #stats .statlink strong {
+  margin-right: 0.25em;
+}
+#reader > #stats > div:first-child button {
+  color: var(--ink);
+  font-size: clamp(17px, 5.2cqi, 24px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+#reader > #stats > div:first-child button :is(.linktext, strong) {
+  color: inherit;
+}
+#reader > #stats > div:first-child :is([data-why='value'], [data-explain='volume']),
+#reader .lede .amount,
+#reader > .measure .amount {
+  font-size: clamp(32px, 9.5cqi, 44px);
+  letter-spacing: -0.045em;
+  line-height: 1.16;
+}
+#reader > #stats .note {
+  flex: 0 0 100%;
+  margin: 2px 0 0;
+}
+#reader > #stats .note + div {
+  width: 100%;
+  padding-top: 4px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+#reader > #stats .note + div button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+#reader > #stats .note + div button::after {
+  content: '→';
+  margin-left: auto;
+  color: var(--green);
+  font-size: 20px;
+}
+#reader > #stats + .hint {
+  color: var(--muted);
+  font-size: 15px;
+  margin: 0;
+}
+#reader:has(> .toolkit) > .story,
+#reader:has(> .toolkit) > .summary,
+#reader #takeaway h3 {
+  font: 550 clamp(15px, 4.5cqi, 18px)/1.45 var(--serif);
+  letter-spacing: -0.012em;
+  margin: 8px 0;
+  text-wrap: pretty;
+}
+#reader #takeaway {
+  font-size: 14px;
+  padding: 0;
+}
+#reader .readerContext {
+  margin-top: 16px;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+#reader .readerContext h3 {
+  margin: 0;
+}
+#reader .readerContext #stats button {
+  font-weight: 500;
+  color: var(--ink);
+}
+#reader .readerContext #stats strong {
+  font-weight: 700;
+}
+#reader .readerContext .hint {
+  margin: 6px 0 0;
+}
 #reader .toolkit {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 4px 8px;
-  padding: 4px 0 8px;
-  margin-bottom: 4px;
+  gap: 10px;
+  padding: 0;
+  margin: 14px 0;
+  border: 0;
   container-type: inline-size;
 }
 #reader .toolkit button,
 #viewActions > summary {
-  min-height: 44px;
-  font-size: 13px;
+  font-size: 14px;
   scroll-margin-block: 82px;
 }
+#reader .toolkit > button,
+#reader:has(> .toolkit) #viewActions > summary {
+  border: 1px solid #c4d5d2;
+  border-radius: 8px;
+  padding: 5px 12px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+#reader .toolkit > :is(#compare, #notes) {
+  flex: 1;
+}
+#reader .toolkit > .solid {
+  border-color: var(--green);
+}
+#reader div.readerPath #notes {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  color: var(--ink);
+  border-block: 1px solid var(--line);
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 650;
+}
+#reader div.readerPath #notes::after {
+  content: '›';
+  font-size: 22px;
+  color: var(--green);
+}
 #viewActions {
-  flex: 1 1 0;
+  flex: 0 0 44px;
   min-width: 0;
   margin: 0;
   border: 0;
-}
-#viewActions > summary {
-  width: fit-content;
-  max-width: 100%;
-  margin-left: auto;
-  padding: 12px 0;
-  line-height: 20px;
-  font-weight: 600;
 }
 /* Expand across the reader without shifting the primary buttons. */
 #viewActions .btns {
@@ -34,7 +219,7 @@
   margin-top: 6px;
   padding: 4px 8px;
   background: var(--wash);
-  border-radius: 10px;
+  border-radius: 8px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
   gap: 4px;
@@ -45,22 +230,377 @@
   border-radius: 6px;
 }
 #viewActions button:hover {
-  background: #dce9df;
+  background: var(--paper);
 }
-#reader .toolkit + .split #notes {
+#reader:has(> .toolkit) summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 2px 5px 0;
+  list-style: none;
+  min-height: 44px;
+  font-weight: 600;
+  line-height: 1.35;
+  scroll-margin-block: 82px;
+}
+#reader:has(> .toolkit) summary::-webkit-details-marker {
+  display: none;
+}
+#reader:has(> .toolkit) summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  margin: 0 2px 4px 0;
+}
+#reader:has(> .toolkit) details[open] > summary::after {
+  transform: rotate(225deg);
+  margin-block: 4px 0;
+}
+#reader:has(> .toolkit) #viewActions > summary {
+  justify-content: center;
+  padding: 0;
+  gap: 0;
+  font-size: 0;
+}
+#reader:has(> .toolkit) #viewActions > summary::after {
+  content: '•••';
+  font-size: 14px;
+  letter-spacing: 1px;
+  width: auto;
+  height: auto;
+  transform: none;
+  border: 0;
+  margin: 0;
+}
+#viewActions[open] > summary {
+  background: var(--wash);
+}
+@container reading (max-width: 330px) {
+  #reader .toolkit {
+    gap: 6px;
+  }
+  #reader .toolkit > button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+
+/* A common baseline for both series, even with multi-line place names. */
+#reader .pair {
+  column-gap: 16px;
+  row-gap: 0;
+  margin: 14px 0 4px;
+}
+#reader .pair > div {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+}
+#reader .pair :is(.name, h3) {
+  font: 700 clamp(15px, 4cqi, 18px)/1.25 var(--serif);
+  align-self: end;
+  margin: 0 0 4px;
+  color: var(--green);
+  letter-spacing: -0.02em;
+}
+#reader .pair > div + div :is(.name, h3) {
+  color: var(--copper);
+}
+#reader .pair .summary {
+  grid-row: 2 / -1;
+  align-self: start;
+  font-size: 14px;
+  margin: 4px 0;
+}
+#reader .pair .morefacts {
+  display: contents;
+}
+#reader .pair .fact {
+  margin: 0;
+  padding: 4px 0;
+  min-width: 0;
+  font-size: 13px;
+}
+#reader .pair [data-why='rank'],
+#reader .pair .rank {
+  grid-row: 5;
+}
+#reader .pair [data-why='change'],
+#reader .pair [data-explain='change'] {
+  grid-row: 4;
+}
+#reader .pair .amount {
+  font-size: clamp(18px, 6.1cqi, 30px);
+}
+#reader .pair .ask {
+  display: block;
+  margin: 3px 0;
+  font-size: 12px;
+}
+#reader :is([data-why='gap'], [data-explain='gap']) {
+  border-top: 1px solid var(--line);
+  width: 100%;
+  padding: 10px 0 4px;
+  color: var(--ink);
+  margin: 0;
+}
+#reader .lede {
+  margin: 4px 0 0;
+}
+#reader .lede > strong {
+  display: block;
+  margin: 10px 0 6px;
+  font-size: clamp(20px, 6cqi, 26px);
+  letter-spacing: -0.03em;
+}
+#reader .lede > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+#reader .lede .morefacts {
+  display: contents;
+}
+#reader .lede .fact {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+  min-width: 0;
+  text-align: left;
+}
+#reader .lede .fact:first-child:not(.morefacts *) {
+  width: 100%;
+}
+#reader .lede .note {
+  flex-basis: 100%;
+  padding-bottom: 14px;
+  margin: 2px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+#reader .lede .fact:not(:first-child),
+#reader .lede .morefacts .fact {
+  flex: 0 1 auto;
+  max-width: 48%;
+  display: flex;
+  align-items: flex-start;
+}
+#reader .lede .measure:has([data-why='share']):has([data-why='change']) .fact:not(:first-child),
+#reader .lede .morefacts .fact,
+#reader .lede .rank {
+  max-width: calc((100% - 16px) / 3);
+}
+#reader .lede .fact .linktext b {
+  display: inline-block;
+  width: 100%;
+  font-size: clamp(17px, 5.5cqi, 22px);
+  color: var(--ink);
+  letter-spacing: -0.035em;
+  font-weight: 650;
+  margin-bottom: 4px;
+  text-decoration: none;
+}
+#reader:has(> .toolkit) .lede .fact .linktext:has(b) {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+  text-decoration: none;
+}
+#reader .lede .amount {
+  display: inline;
+}
+#reader .lede .amount.lengthy {
+  font-size: clamp(21px, 7cqi, 32px);
+}
+#reader .lede .subtle {
+  font: 600 clamp(17px, 5cqi, 24px)/1.2 var(--serif);
+  color: var(--ink);
+  letter-spacing: -0.03em;
+}
+#reader .lede .measure .amount:not(.lengthy) + .subtle {
+  margin-left: 0.15em;
+  font-size: clamp(24px, 8cqi, 36px);
+  font-weight: 700;
+}
+#reader .lede [data-explain] .amount + .subtle {
+  margin-left: 0.25em;
+}
+#reader .readerTitle + .split:has(#measure) {
+  margin-block: 6px;
+}
+#reader .readerTitle + .split:has(#measure) small {
+  font-weight: 550;
+}
+#reader .pair .subtle {
+  display: block;
+  margin-top: 4px;
+}
+#reader .lede .ask {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#reader:has(> .toolkit) .trend {
+  margin: 16px 0;
+}
+#reader:has(> .toolkit) div.trend {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+#reader:has(> .toolkit) .trend circle[r='5'] {
+  stroke: var(--paper);
+  stroke-width: 1.5;
+}
+#reader:has(> .toolkit) .trend .kicker,
+#reader:has(> .toolkit) .section .kicker {
+  font: 600 14px/1.35 var(--serif);
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+  margin-bottom: 6px;
+}
+#reader:has(> .toolkit) .trend svg > path:not([stroke-width]) {
+  stroke: var(--line);
+  stroke-dasharray: 3 3;
+}
+#reader:has(> .toolkit) .trend .split > small:last-child {
   text-align: right;
 }
-@container (max-width: 355px) {
-  #reader .toolkit :is(#compare, #watch) {
-    padding-inline: 5px;
-    font-size: 12px;
+#reader .trend .seriesKey {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  margin-top: 6px;
+}
+#reader .seriesKey b {
+  color: var(--green);
+  text-align: center;
+}
+#reader .seriesKey b:last-of-type {
+  color: var(--copper);
+}
+#reader .seriesKey b + span {
+  text-align: right;
+}
+#reader:has(> .toolkit) .trend td {
+  padding-block: 0;
+}
+#reader:has(> .toolkit) :is(.trend, .section) tr.on {
+  background: var(--wash);
+  color: var(--green);
+  font-weight: 700;
+}
+
+/* Ranking bars sit in a common track. Unranked rows keep their full label. */
+#reader:has(> .toolkit) #list {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#reader:has(> .toolkit) :is(#list h2, h3:not(.pair *, #takeaway *)) {
+  font: 700 17px/1.28 var(--serif);
+  letter-spacing: -0.02em;
+}
+#reader:has(> .toolkit) :is(#measure, #filter) {
+  flex: none;
+  min-height: 44px;
+  font-size: 13px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  padding-inline: 8px;
+  color: var(--ink);
+  background: var(--paper);
+}
+#reader:has(> .toolkit) .searchline {
+  flex-wrap: wrap;
+  margin-block: 8px;
+}
+#reader:has(> .toolkit) .searchline > :last-child {
+  flex: 1 1 76px;
+  text-align: right;
+}
+#reader:has(> .toolkit) #rows .row {
+  grid-template-columns: 2.8ch minmax(0, 1fr) auto;
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  gap: 7px;
+  font-size: clamp(14px, 3.5cqi, 15px);
+  font-weight: 500;
+  line-height: 1.35;
+}
+#reader:has(> .toolkit) #rows .row em {
+  display: none;
+}
+#reader:has(> .toolkit) #rows .row strong {
+  font-size: inherit;
+  font-weight: 600;
+  max-width: 32cqi;
+}
+#reader:has(> .toolkit) #rows .row:has(.bar) {
+  grid-template-columns: 2.8ch minmax(0, 1fr) 9ch;
+}
+#reader:has(> .toolkit) #rows .row > span:has(.bar) {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+#reader:has(> .toolkit) #rows .bar {
+  margin: 0;
+  height: 5px;
+  background: var(--wash);
+}
+#reader:has(> .toolkit) #rows .bar i,
+#reader #takeaway .bar i {
+  background: #45ac95;
+}
+#reader:has(> .toolkit) #rows .row:hover .bar i {
+  background: var(--green);
+}
+#reader:has(> .toolkit) #expand {
+  width: fit-content;
+  padding-inline: 0;
+  background: none;
+  border: none;
+  font-size: 14px;
+}
+@container reading (max-width: 370px) {
+  #reader:has(> .toolkit) #rows .row > span:has(.bar) {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
   }
-  #viewActions > summary {
-    text-align: right;
-    padding: 4px 0;
-    font-size: 12px;
-    line-height: 18px;
-  }
+}
+
+#reader #landscape #standout {
+  padding: 12px 0;
+  border-color: var(--line);
+  margin-top: 12px;
+}
+#reader #standout b {
+  font: 700 clamp(18px, 5cqi, 24px)/1.35 var(--serif);
+  color: var(--ink);
+  letter-spacing: -0.03em;
+}
+#reader .keyrow b {
+  font: 600 17px var(--serif);
+}
+#reader .keyrow {
+  padding-block: 8px;
+  color: var(--ink);
+}
+#reader .keyrow small {
+  margin: 0;
 }
 .readerSteps {
   border-top: 1px solid var(--line);
@@ -76,8 +616,8 @@
 .readerSteps #continueTrip {
   border: none;
   background: var(--wash);
-  border-radius: 10px;
+  border-radius: 8px;
 }
 .readerSteps #continueTrip:hover {
-  background: #dce9df;
+  background: var(--line);
 }

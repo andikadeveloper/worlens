@@ -14,6 +14,10 @@ atlas/indicators.json
 atlas/places.json
 atlas/language.js
 atlas/language.css
+docs/README.md
+docs/event-packs.md
+docs/nickel.svg
+tests/hubs.spec.ts
 docs/flows.md
 docs/indicators.md
 docs/places.md
@@ -74,6 +78,8 @@ atlas/discover.css
 atlas/discover.js
 atlas/navigation.js
 atlas/navigation.css
+atlas/workspace.css
+tests/atlas-layout.spec.ts
 tests/navigation.spec.ts
 atlas/detail.css
 atlas/detail.js

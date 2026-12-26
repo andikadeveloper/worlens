@@ -40,7 +40,7 @@ test('saved views reject blank fields and require year and measure', async ({ pa
   // Encoded parameter names still denote year and measure after parsing.
   await page.fill('#viewcode', 'Oil#%79ear=2023&%6Deasure=output&country=IDN')
   await page.click('#apply')
-  await expect(page.locator('#year2023')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#period')).toHaveValue('2023')
   await expect(page.locator('#reader')).toContainText('Indonesia')
 })
 
@@ -138,3 +138,139 @@ for (const width of [320, 390, 1440]) {
     })
   })
 }
+
+test('Country finder explains name, city and code matches without ranking them', async ({
+  page,
+}) => {
+  await page.goto('/explore/?lang=en')
+  await page.click('#find')
+  const query = page.locator('#query')
+  const results = page.locator('#content')
+  await expect(query).toHaveAccessibleName('Country, city or code', { timeout: 1500 })
+  await expect(results.locator('[data-id]')).toHaveCount(239)
+  await expect(results.locator('.bar')).toHaveCount(0)
+  await expect(results.locator('#pick-ALA strong')).toHaveText('No data')
+  await query.fill('ind')
+  await expect(results.getByRole('status')).toContainText('5 places')
+  await expect(
+    results.locator('[data-id]').evaluateAll((rows) => rows.map((r) => r.id)),
+  ).resolves.toEqual(['pick-IND', 'pick-IOA', 'pick-IDN', 'pick-IOT', 'pick-NAM'])
+  await expect(results.getByRole('heading', { name: 'City match' })).toBeVisible()
+  await expect(results.locator('#pick-NAM')).toContainText('NAM · Windhoek')
+  await expect(results.locator('#pick-IDN svg[aria-hidden=true] path').first()).toHaveAttribute(
+    'd',
+    /^M.{30}/,
+  )
+  await query.fill('Jakarta')
+  await expect(results.getByRole('status')).toContainText('1 place')
+  await expect(results.getByRole('status')).not.toContainText('1 places')
+  await expect(results.locator('#pick-IDN')).toContainText('IDN · Jakarta')
+  await query.fill('UK')
+  await expect(results.locator('[data-id]').first()).toHaveId('pick-GBR')
+  await expect(results.locator('#pick-GBR')).toContainText('UK')
+  await query.fill('UAE')
+  await expect(results.locator('[data-id]').first()).toHaveId('pick-ARE')
+  await query.fill('IDN')
+  await expect(results.getByRole('heading', { name: 'Code match' })).toBeVisible()
+  await query.press('Enter')
+  await expect(page).toHaveURL(/country=IDN/)
+  await page.goBack()
+  await expect(page.locator('#find')).toBeFocused()
+})
+
+test('Topic finder keeps direct aliases, current topic and all subjects accessible', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/explore/?lang=en')
+  await page.click('#topics')
+  const query = page.locator('#query')
+  const list = page.locator('#content')
+  await expect(query).toHaveAttribute('placeholder', 'Search all 52 topics', { timeout: 1500 })
+  await expect(list.locator('.quickTopics button')).toHaveText([
+    'Population',
+    'Oil',
+    'Wars',
+    'GDP',
+    'Nickel',
+    'Earthquakes',
+    'Shipping routes',
+  ])
+  const box = await query.boundingBox()
+  const subjects = list.locator('[data-group]')
+  await expect(subjects).toHaveCount(9)
+  const ids = new Set<string>()
+  for (const subject of await subjects.all()) {
+    await subject.click()
+    await expect(query).toBeFocused()
+    for (const id of await list
+      .locator('[data-topic]')
+      .evaluateAll((items) => items.map((el) => el.getAttribute('data-topic')!)))
+      ids.add(id)
+    await page.click('#alltopics')
+    await expect(query).toBeFocused()
+  }
+  expect(ids.size).toBe(52)
+  await query.fill('population')
+  await expect(list.locator('[aria-current=true]')).toHaveAttribute('data-topic', 'population')
+  await query.fill('zztopic')
+  expect(await query.boundingBox()).toEqual(box)
+  await list.getByRole('button', { name: 'Clear search' }).click()
+  await expect(query).toBeFocused()
+  await expect(subjects).toHaveCount(9)
+  await query.fill('oil')
+  await query.press('Enter')
+  await expect(page).toHaveURL(/topic=oil&/)
+  await page.click('#language')
+  await page.click('#topics')
+  await expect(query).toHaveAccessibleName('Cari di 52 topik')
+  await query.fill('minyak')
+  await query.press('ArrowDown')
+  await expect(list.locator('[data-topic=oil]')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#topics')).toBeFocused()
+})
+
+test('Directory and comparison finder preserve city context, oil units, missing and zero', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/explore/?lang=id#topic=oil&year=2025&country=IDN')
+  await page.click('#find')
+  const query = page.locator('#query')
+  const list = page.locator('#content')
+  await expect(list.getByRole('status')).toContainText('Barel/hari · 2025')
+  await expect(list.locator('#pick-IDN strong')).toHaveText('581.668')
+  await expect(list.locator('#pick-AFG strong')).toHaveText('0')
+  await expect(list.locator('#pick-ALA strong')).toHaveText('Tanpa data')
+  await expect(list.locator('.bar')).toHaveCount(0)
+  await page.click('#close')
+  await page.click('#compare')
+  await expect(list.locator('#pick-IDN, #pick-ALA, .bar')).toHaveCount(0)
+  await expect(list.locator('#pick-AFG strong')).toHaveText('0')
+  await query.fill('Cape Town')
+  await expect(list.getByRole('status')).toContainText('1 wilayah')
+  await expect(list.locator('#pick-ZAF small')).toHaveText('ZAF · Cape Town', { timeout: 1500 })
+  await query.press('Escape')
+  await expect(page.locator('#compare')).toBeFocused()
+  await page.click('#topics')
+  await page.click('#directory')
+  await expect(list.getByRole('status')).toContainText('Profil')
+  await expect(list.locator('#pick-ALA strong')).toContainText('°')
+  await expect(list.locator('.bar')).toHaveCount(0)
+  await query.fill('jakarta')
+  await expect(list).toContainText('Kota yang cocok')
+  await query.press('Enter')
+  await expect(page.locator('#resume')).toBeVisible()
+})
+
+test('Topic finder uses singular coverage for a one-country series', async ({ page }) => {
+  await page.goto('/explore/?lang=en')
+  await page.click('#topics')
+  await page.fill('#query', 'oil-price')
+  await expect(page.locator('#content [data-topic=oil-price]')).toContainText(
+    '1 place across periods',
+    { timeout: 1500 },
+  )
+  await expect(page.locator('#content [role=status]')).toContainText('1 result')
+})

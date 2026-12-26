@@ -20,7 +20,9 @@ const $ = (q) => document.querySelector(q),
   fixed = (v, n = 1) => (isIndonesian() ? v.toFixed(n).replace('.', ',') : v.toFixed(n)),
   percent = (v, n = 2) =>
     v > 0 && v < 10 ** -n ? '<' + fixed(10 ** -n, n) + '%' : fixed(v, n) + '%',
-  tone = ['#8c979e', '#486e6d', '#abd5b9', '#f0d998', '#ee9c4d', '#d5532e']
+  tone = sample
+    ? ['#a6afb4', '#d89446', '#d6e7c2', '#9ed8b2', '#42af92', '#05655d']
+    : ['#8c979e', '#486e6d', '#abd5b9', '#f0d998', '#ee9c4d', '#d5532e']
 let m = catalog.oil,
   period = '2025',
   profile = false,
@@ -68,8 +70,9 @@ function oilRender() {
     producers.map((p) => [p.id, producers.findIndex((q) => value(q) === value(p)) + 1]),
   )
   $('#when').textContent = y
-  for (const btn of $('#years').children)
+  for (const btn of document.querySelectorAll('#years [data-year]'))
     btn.setAttribute('aria-pressed', +btn.dataset.year === year)
+  if (sample) $('#legend').classList.remove('warKey')
   $('#legend').innerHTML =
     `<b>${mode === 'share' ? 'Share of world output (%)' : 'Million barrels per day'} · ${y}</b>` +
     ['No data', 'Zero', '&lt;0.1', '0.1–&lt;1', '1–&lt;5', '5+']

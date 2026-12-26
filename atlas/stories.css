@@ -15,32 +15,42 @@
   width: 100%;
   height: 7px;
   accent-color: var(--green);
-  margin-top: -12px;
+  margin-top: -8px;
 }
 #storyPanel .kicker {
-  color: var(--copper);
+  color: var(--green);
 }
 #storyPanel h2 {
-  font-size: clamp(26px, 3vw, 39px);
+  margin: 0;
+  font-size: clamp(26px, 2.8vw, 36px);
+  letter-spacing: -0.04em;
+  font-weight: 700;
   text-wrap: balance;
 }
 #storyResult {
   display: grid;
-  gap: 12px;
-  padding: 16px;
+  gap: 16px;
+  padding: clamp(14px, 2vw, 24px);
   background: var(--wash);
-  border-radius: 12px;
+  border-radius: 8px;
 }
 .storyReading {
   display: grid;
   gap: 4px;
 }
 .storyReading strong {
-  font: 24px/1.1 var(--serif);
+  font: 700 clamp(24px, 2.2vw, 32px)/1.15 var(--serif);
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.storyReading strong small {
+  font-weight: 500;
+  letter-spacing: normal;
 }
 .storyReading .bar {
-  height: 9px;
-  background: #d1dfd7;
+  height: 7px;
+  margin-top: 4px;
+  background: var(--line);
 }
 .storyReading i {
   display: block;
@@ -49,13 +59,14 @@
   background: var(--green);
 }
 .storyReading + .storyReading i {
-  background: var(--copper);
+  background: #42a28b;
 }
 #storyPanel nav button {
   min-height: 46px;
 }
 #storyPanel summary {
-  padding-block: 10px;
+  min-height: 44px;
+  padding-block: 12px;
   font-size: 14px;
 }
 .main:has(#storyPanel) .title h1 {
@@ -91,10 +102,7 @@
   #storyPanel .pill,
   #storyPanel .solid {
     padding-inline: 10px;
-    font-size: 13px;
-  }
-  #storyPanel progress {
-    margin-top: -9px;
+    font-size: 14px;
   }
 }
 
@@ -123,6 +131,36 @@
   width: 100%;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 8px;
   min-height: 44px;
+}
+#storyPanel a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  text-underline-offset: 3px;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#storyPanel :is(.plain, summary) {
+  font-weight: 600;
+}
+#storyPanel .btns {
+  margin: 0;
+}
+#storyPanel [data-story-choice] {
+  flex: 1 1 108px;
+}
+#storyPanel details {
+  margin: 0;
+  padding: 0;
+}
+#storyPanel > small {
+  color: var(--muted);
+  line-height: 1.45;
+}
+#storyPanel #storyShare {
+  background: var(--paper);
+  color: var(--ink);
 }

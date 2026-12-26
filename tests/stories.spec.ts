@@ -238,7 +238,8 @@ test('direct links accept only the closed story and step vocabulary', async ({ p
     'story=china%3Csvg%3E',
   ]) {
     await page.goto('/explore/#' + fragment)
-    await expect(page.locator('#year2025')).toBeVisible()
+    await expect(page.locator('#period')).toBeVisible()
+    await expect(page.locator('#period')).toHaveValue('2025')
     await expect(page.locator('#storyPanel')).toHaveCount(0)
   }
   await page.goto('/explore/#story=hormuz&step=2')

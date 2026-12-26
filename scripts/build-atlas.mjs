@@ -56,13 +56,20 @@ export function buildAtlas(trustedSnapshot, reporting = false) {
   const extras = sample
     ? ['stories', 'eras', 'play', 'network', 'classroom', 'detail', 'navigation']
     : []
+  // Bundle the Latin variable font with the reader, including its redistribution notice.
+  const face = load.resolve('@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2')
+  const typography = sample
+    ? `@font-face{font-family:'DM Sans';font-weight:100 1000;font-display:swap;src:url(data:font/woff2;base64,${readFileSync(face).toString('base64')}) format('woff2')}`
+    : ''
   const data = sample ? gzipSync(JSON.stringify(demo())) : trustedSnapshot
   if (!Buffer.isBuffer(data) || data.length < 2 || data.readUInt16BE() !== 0x1f8b)
     throw Error('Expected gzip snapshot')
   const parts = {
     LIBRARIES: vendors.map(([name, dir]) => read(dir, `dist/${name}.min.js`)).join('\n;\n'),
     NOTICES: escapeText(
-      notices.map(([name, dir]) => name + '\n' + read(dir, 'LICENSE')).join('\n\n'),
+      (sample ? [...notices, ['DM Sans', root(face)]] : notices)
+        .map(([name, dir]) => name + '\n' + read(dir, 'LICENSE'))
+        .join('\n\n'),
     ),
     LOGOMARK: source('imprint.svg'),
     ATLASDATA: data.toString('base64'),
@@ -83,7 +90,8 @@ export function buildAtlas(trustedSnapshot, reporting = false) {
       source('language.css') +
       '\n' +
       source('time.css') +
-      extras.map((name) => '\n' + source(name + '.css')).join(''),
+      extras.map((name) => '\n' + source(name + '.css')).join('') +
+      (sample ? '\n' + typography + '\n' + source('workspace.css') : ''),
     APPCODE:
       `const sample = ${sample}, reportingEnabled = ${!sample && reporting === true};\n` +
       modules

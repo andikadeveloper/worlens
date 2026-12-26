@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="200" viewBox="0 0 720 200" role="img" aria-labelledby="heading description">
+  <title id="heading">Share of world nickel mine production, 2025</title>
+  <desc id="description">USGS estimates. Indonesia: 2,600,000 tonnes, or 66.67%. Philippines: 270,000 tonnes, or 6.92%. Both bars use the rounded world total of 3,900,000 tonnes.</desc>
+  <rect width="720" height="200" rx="12" fill="#f3f7f6"/>
+  <g font-family="Arial, sans-serif" font-size="20" fill="#142d2d">
+    <text x="24" y="36" font-weight="bold">Nickel mine production</text>
+    <text x="696" y="36" text-anchor="end" font-size="17">USGS · 2025 estimates</text>
+    <text x="24" y="86">Indonesia</text>
+    <text x="24" y="130">Philippines</text>
+    <g fill="#d5e5e0">
+      <rect x="158" y="72" width="300" height="12" rx="4"/>
+      <rect x="158" y="116" width="300" height="12" rx="4"/>
+    </g>
+    <g fill="#08685a">
+      <rect x="158" y="72" width="200" height="12" rx="4"/>
+      <rect x="158" y="116" width="20.77" height="12" rx="4"/>
+    </g>
+    <g text-anchor="end">
+      <text x="558" y="86" font-weight="bold">66.67%</text>
+      <text x="558" y="130" font-weight="bold">6.92%</text>
+      <text x="696" y="86">2,600,000 t</text>
+      <text x="696" y="130">270,000 t</text>
+    </g>
+    <text x="24" y="175" font-size="17" fill="#465b58">Each bar shows a share of the world total: 3,900,000 tonnes of nickel.</text>
+  </g>
+</svg>

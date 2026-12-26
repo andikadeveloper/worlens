@@ -432,8 +432,7 @@ function storyMap(frame) {
   listed = places.filter((p) => has(p))
   activeStory.camera = frame.camera
   $('.left .kicker').textContent = say('On the globe', 'Pada globe')
-  $('.title h1').textContent = say(m.title, idLabel(m.title))
-  $('#when').textContent = period
+  mapHeading(true)
   $('#years').replaceChildren()
   $('#stats').replaceChildren()
   $('.left .note').textContent = onRoutes()
