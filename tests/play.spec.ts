@@ -49,7 +49,14 @@ async function finish(page: Page, reason = '') {
   await expect(page.locator('#playCode')).toHaveValue(
     /^#challenge=1\.(mix|outline|map)\.[123]\.\d{6}$/,
   )
+  // Closing queues a second Play render. Let it finish before advancing the UTC clock.
+  const dialog = page.locator('dialog')
+  await dialog.evaluate((el) => {
+    el.setAttribute('data-round-closing', '')
+    el.addEventListener('close', () => el.removeAttribute('data-round-closing'), { once: true })
+  })
   await page.click('#playBack')
+  await expect(dialog).not.toHaveAttribute('data-round-closing')
   return clues
 }
 
