@@ -5,6 +5,30 @@ import { fileURLToPath } from 'node:url'
 const allowed = new Set(
   `.github/dependabot.yml
 .github/workflows/verify.yml
+.github/workflows/pages.yml
+atlas/battle-deaths.json
+atlas/conflict.json
+atlas/discover.css
+atlas/discover.js
+atlas/learn.js
+atlas/resources.json
+atlas/wdi.json
+docs/conflict.md
+docs/pages.md
+docs/resources.md
+docs/wdi.md
+scripts/check-pages.mjs
+scripts/package-pages.mjs
+scripts/publish-index.mjs
+scripts/refresh-conflict.py
+scripts/refresh-wdi.py
+scripts/resources.py
+tests/directory.test.ts
+tests/discover.spec.ts
+tests/pages.test.ts
+tests/resources.test.ts
+tests/test_conflict.py
+tests/test_wdi.py
 .gitignore
 .prettierignore
 .prettierrc.json
@@ -76,10 +100,21 @@ export function checkEntry(name, mode, bytes) {
   if (mode !== '100644') throw Error(`unexpected mode: ${name}`)
   if (bytes.includes(0)) throw Error(`binary content: ${name}`)
   new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  const packs = {
+    'atlas/resources.json': '3045641c281ce1b4424c3e23ce5837f1a44415323d8dd6bb711942de323f4d19',
+    'atlas/wdi.json': 'fc71574dde20043aead1c7780c37dfd8f0496589ea78c126d8ec04feb024a915',
+    'atlas/conflict.json': 'b7aa875c56978357ee33d65ec71895f2b1ea31426cee0374dd90c106ea1c5f6d',
+    'atlas/battle-deaths.json': '62011d1f2f4c3ff0b720d669002e1005d19e670f60a7b0c9482d3e4f694f7dd3',
+  }
+  if (
+    Object.hasOwn(packs, name) &&
+    createHash('sha256').update(bytes).digest('hex') !== packs[name]
+  )
+    throw Error('public pack digest changed; verify scope and rights first')
   if (
     name === 'atlas/crude.json' &&
     createHash('sha256').update(bytes).digest('hex') !==
-      '85e8cac07e449efc9cd3756eba80121686fd8a87a032e6fbd73146a9e5691b44'
+      'c5f181cc060c9238de83b05d2ba959d564412a3f3692962a8398704c9b5af820'
   )
     throw Error('Oil demo digest changed; verify provenance before staging')
   if (

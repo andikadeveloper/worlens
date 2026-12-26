@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "next dev --webpack --hostname 127.0.0.1",
-    "build": "next build --webpack && node scripts/build-atlas.mjs",
+    "build": "next build --webpack && node scripts/build-atlas.mjs && node scripts/publish-index.mjs",
     "start": "node scripts/serve.mjs",
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",

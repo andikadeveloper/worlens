@@ -91,6 +91,7 @@ const featured = ['oil', 'wars', 'population', 'gdp', 'nickel'],
       'gdp',
       'gdp-per-capita',
       'gdp-growth',
+      'gdp-deflator',
       'manufacturing-share',
       'inflation',
       'government-debt',
@@ -103,6 +104,8 @@ const featured = ['oil', 'wars', 'population', 'gdp', 'nickel'],
       'international-migrants',
       'life-expectancy',
       'population-growth',
+      'population-density',
+      'net-migration',
     ],
     ['trade', 'partners', 'imports', 'exports', 'trade-balance'],
     [
@@ -172,7 +175,7 @@ function showTopics() {
     .sort((a, b) => a.title.localeCompare(b.title))
   content.innerHTML =
     !term && !facet
-      ? `${eyebrow('Start here')}${sample ? card('earthquakes') + card('routes') : ''}<div class="btns">${join(featured.map((k, i) => card(k, ['Oil', 'War & conflict', 'Population', 'GDP', 'Nickel'][i])))}</div><button id="directory" class="sug">Explore country profiles <b>→</b></button>${eyebrow('Browse by subject')}<div class="shelf">${join(
+      ? `${eyebrow('Start here')}${sample ? `<div class="btns">${card('earthquakes') + card('routes')}</div>` : ''}<div class="btns">${join(featured.map((k, i) => card(k, ['Oil', 'War & conflict', 'Population', 'GDP', 'Nickel'][i])))}</div><button id="directory" class="sug">Explore country profiles <b>→</b></button>${eyebrow('Browse by subject')}<div class="shelf">${join(
           Object.entries(groups)
             .filter(([k]) => all.some((t) => t.group === k))
             .map(([k, t]) => `<button data-group="${k}">${esc(t)} <span>›</span></button>`),
@@ -401,8 +404,7 @@ function profileBody(p) {
     'partners',
     'history',
   ]
-  if (sample)
-    return `<div class="split"><button class="back" id="resume">← ${esc(m.title)}</button><button class="plain" id="save">Save view</button></div>${eyebrow('Map profile · Community demo')}<h2>${pretty(p)}</h2><p>${esc(c.profile.insight)}</p>${refs(c.profile.sources)}<h3>In this sample</h3><div class="btns">${join(all.filter((t) => data(p, t)).map((t) => card(t.id))) || 'No associated records in the demo.'}</div>${footer()}`
+  if (sample) return placeOverview(p, quick)
   const sentences = Array.from(
     new Intl.Segmenter('en', { granularity: 'sentence' }).segment(c.profile.insight),
     (s) => s.segment,
