@@ -48,5 +48,8 @@ THIS SOFTWARE.
 
 ## Learning examples
 
+- The World Bank: World Development Indicators, December 2026 vintage. Worlens selected, matched and reformatted GDP, population, fertility and life expectancy observations and two Chinese manufacturing value added readings. See the [time series credits](docs/eras.md) and [story sources](docs/stories.md) for providers, calculations and classification dates. Preserve the acknowledgment, changes, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and [World Bank dataset terms](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets), including dispute resolution and downstream acknowledgment. No endorsement implied.
+- Source: U.S. Energy Information Administration, International Energy Statistics, December 2026 extract. The historical crude rankings use selected EIA-credited production observations, excluding IEA-credited records. See the [source checks](docs/eras.md).
+
 - The Hormuz exercise uses a single historical EIA estimate from [World Oil Transit Chokepoints, table 3](https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints), based on Vortexa tanker tracking. The first-half 2025 average was 20.9 million barrels of oil per day. No tracking records are included. Days closed and rerouted shares are hypothetical.
 - The [USGS Minerals Yearbook, Indonesia 2024](https://pubs.usgs.gov/myb/vol3/2024/myb3-2024-indonesia.pdf) describes processing demand behind higher nickel output in 2024. The example does not attribute the next year's market share to a single cause.

@@ -1,0 +1,238 @@
+.inClass .tool > :not(#language),
+.inClass .left :is(#tip, .guide, #years, #stats, .note),
+.classEditing .left {
+  display: none;
+}
+.classEditing .main {
+  display: block;
+  max-width: 980px;
+}
+#classDesk {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.classColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 30px;
+  align-items: start;
+}
+.classFields {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--wash);
+}
+.classFields label {
+  font-size: 13px;
+  font-weight: bold;
+  min-width: 0;
+}
+.classPicker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 10px;
+  margin-top: 4px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--green);
+}
+.classPicker::after {
+  content: '▾';
+}
+.classPicker:focus-within {
+  outline: 3px solid #bb6129;
+}
+.classPicker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+}
+#classChoiceText {
+  font: 18px/1.3 var(--serif);
+  margin: 4px 0;
+}
+#classList {
+  padding-left: 24px;
+  margin: 6px 0 16px;
+}
+#classList li {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+#classList li::marker {
+  color: var(--copper);
+}
+#classList li > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#classList .btns {
+  flex: none;
+  gap: 0;
+  margin: 0;
+}
+#classList button {
+  font-size: 20px;
+  padding: 0;
+  width: 44px;
+}
+#classQuestion {
+  font-size: clamp(25px, 3vw, 42px);
+  text-wrap: balance;
+}
+#classDesk .btns {
+  flex-wrap: wrap;
+  margin: 0;
+}
+.classEvidence {
+  padding: 18px;
+  border-left: 3px solid var(--copper);
+  background: #f7ecd9;
+  border-radius: 0 10px 10px 0;
+  margin-bottom: 8px;
+}
+.classDiscuss {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #d6c6ab;
+}
+.classFigure {
+  margin: 10px 0;
+}
+.classFigure strong {
+  display: block;
+  font: clamp(22px, 2.4vw, 36px)/1.2 var(--serif);
+}
+@media (max-width: 800px) {
+  .classColumns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .classFields {
+    padding: 12px;
+  }
+  .classEditing .right {
+    margin: 0;
+  }
+  #classDesk {
+    gap: 7px;
+  }
+  .classEvidence {
+    padding: 12px;
+  }
+}
+
+.classImport {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.classImport label {
+  flex: 1 1 235px;
+}
+.classImport input,
+.classSharing textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  font: 15px/1.5 monospace;
+  color: var(--ink);
+  background: white;
+  resize: vertical;
+}
+.classSharing {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#classError,
+#classInputError {
+  color: var(--copper);
+}
+
+#classArt {
+  border-radius: 0;
+  width: 100%;
+  height: auto;
+  touch-action: auto;
+  cursor: default;
+}
+#classDownload {
+  text-align: center;
+  text-decoration: none;
+}
+#classProject {
+  justify-self: start;
+}
+#classSheet {
+  display: none;
+}
+@media print {
+  .classEditing header,
+  .classEditing .edition,
+  .classEditing:has(#classSheet) #classDesk,
+  .classEditing #reader > .source-language {
+    display: none;
+  }
+  .classEditing .main {
+    display: block;
+    padding: 0;
+    max-width: none;
+  }
+  .classEditing .right {
+    margin: 0;
+  }
+  #classSheet {
+    display: block;
+    color: black;
+    font-size: 12pt;
+  }
+  #classSheet h1 {
+    font-size: 20pt;
+    margin-bottom: 8pt;
+  }
+  #classSheet li {
+    padding: 8pt 0;
+    break-inside: avoid;
+    border-top: 1px solid #999;
+  }
+  #classSheet .classWrite {
+    height: 42pt;
+    border-bottom: 1px dotted #999;
+  }
+  #classSheet .classEvidence {
+    padding: 5pt 10pt;
+    margin: 5pt 0;
+    border-color: black;
+  }
+  #classSheet .classFigure {
+    margin: 4pt 0;
+  }
+  #classSheet .classFigure strong {
+    font-size: 14pt;
+  }
+  #classSheet a::after {
+    content: ' · ' attr(href);
+  }
+}

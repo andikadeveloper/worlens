@@ -6,11 +6,13 @@ Choose a subject, turn the globe and select a country or territory. See how its 
 
 ## Try a journey
 
-Compare India and China from the opening question, or choose **Indonesia’s nickel** for a five-stop tour. Start with nickel, change a production assumption, then follow coal and oil to population and GDP. Try a detour in the oil view or download a PNG of a dated fact. Open a place profile for a local path through its available figures. See [calculations and evidence](docs/journeys.md).
+Use **Explore** to pick a topic, **Learn** for a guided session or **Play** for a challenge. The opening population question changes each day at midnight UTC when you reopen the atlas. Try **Surprise me** for a random place with a dated reading, or choose **Indonesia’s nickel** for a five-stop tour. Start with nickel, change a production assumption, then follow coal and oil to population and GDP. Try a detour in the oil view or download a PNG of a dated fact. Open a place profile for a local path through its available figures. See [calculations and evidence](docs/journeys.md).
 
 Try [Through time](docs/time.md) to compare years while the globe changes. The borders stay fixed. In [Explore trade](docs/chains.md), compare other recorded suppliers to the same buyer, then share a hypothetical cut and replacement. Recorded sales tell you nothing about spare capacity.
 
 [Learning paths](docs/study.md) offers geography games, weekly comparisons and downloadable stories. Progress stays in this tab unless you opt in to saving it on this device. Use the [offline guide](docs/offline.md) to install the public atlas and check for updates.
+
+Open [Globe stories](docs/stories.md) for five guided comparisons. Try [Rankings through the decades](docs/eras.md) for dated snapshots from 1960 to 2025, and [Connected world](docs/chains.md) to compare the effect of two hypothetical supplier cuts. In [Classroom](docs/classroom.md), prepare a lesson, print a worksheet or download a square fact image. **Play** includes daily rounds, friend challenges and a passport. A challenge link shares the questions, not your score.
 
 ## Topic atlas
 
@@ -25,7 +27,7 @@ Read the source and update notes for [World Bank indicators](docs/wdi.md), [ener
 - Try **Energy → Indonesia → Compare**. See how many tank fills a day's output might represent under illustrative refinery and driving assumptions. They are not actual petrol deliveries.
 - **Daily discovery** rotates through dated observations using the UTC date at page load. **Take a quiz** draws each question from two same-year readings. Source links and a comparison follow each answer.
 - **Watch** saves up to 40 views in browser storage. **Watchlist** lets you reopen or clear them. The activity counts stay in memory until reload. No accounts, tracking pixels or analytics calls. Other pages on the same origin can access local storage. Shared links include the selected view, not your watchlist. Hosting and external sources can log normal web requests.
-- The [public API](https://andikadeveloper.github.io/worlens/api/v1/) serves free, versioned static JSON. The index includes per-place JSON, yearly coverage, series paths, units and sources. Six topic pages offer [maps you can embed](docs/pages.md#sharing-and-reuse). Keep each provider's attribution and check its terms. Estimates and historical records are not live alerts.
+- The [public API](https://andikadeveloper.github.io/worlens/api/v1/) serves free, versioned static JSON. See the [developer guide](docs/pages.md#reading-guides-and-local-feedback) for the code example location, bilingual article links and optional in-tab feedback. The index includes per-place JSON, yearly coverage, series paths, units and sources. Six topic pages offer [maps you can embed](docs/pages.md#sharing-and-reuse). Keep each provider's attribution and check its terms. Estimates and historical records are not live alerts.
 
 After `pnpm build` and `pnpm start`, open [Explore topics](http://127.0.0.1:3000/explore/). The separate local [event globe](http://127.0.0.1:3000/) accepts optional event packs and includes 18 selected earthquakes linked to 11 places in 2023–24. Markers open places, not epicenters. Try **Find a country → IDN** and filter for `Tanimbar`.
 

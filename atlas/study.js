@@ -19,6 +19,7 @@ const studyTracks = {
 function blankStudy() {
   return {
     interest: null,
+    play: { day: null, streak: 0, xp: 0, stamps: [] },
     mapped: false,
     guessed: false,
     finished: false,
@@ -66,9 +67,28 @@ function studyComparison({ k, t, year, pair, values }) {
   const unit = studyUnit(k)
   return `<strong>${studyLabel(k)} · ${esc(year)}</strong>${join(pair.map((p, i) => `<p>${pretty(p)} · ${esc(k === 'oil' ? amount(values[i]) : nf(values[i], 0))} ${unit}</p><div class="bar"><i style="width:${(100 * values[i]) / Math.max(...values)}%"></i></div>`))}<small>${link(t.url, t.source)}</small><button class="plain" data-view="#topic=${k}&amp;year=${esc(year)}&amp;country=${pair[0].id}&amp;vs=${pair[1].id}">${say('Compare in atlas', 'Bandingkan di atlas')} →</button>`
 }
-function showStudy() {
+// Read-only handoff for home recommendations. No inferred interests or live state references.
+function studyResume() {
+  if (!sample) return null
   if (!studyRead) readStudy()
-  const k = studyState.interest
+  const interest = studyState.interest
+  if (!interest) return null
+  const step = studyState.steps[interest],
+    total = studyTracks[interest].length
+  const next = (step % total) + 1
+  return {
+    interest,
+    label: studyLabel(interest),
+    step,
+    total,
+    next,
+    pair: [...studyTracks[interest][next - 1]],
+  }
+}
+function showStudy() {
+  if (!sample) return
+  const path = studyResume(),
+    k = path?.interest
   dialog(
     'study',
     say('Learning paths', 'Jalur belajar'),
@@ -88,7 +108,7 @@ function showStudy() {
   $('#studyWeek').onclick = studyWeek
   $('#studyRound')?.remove()
   renderProgress()
-  if (k) studyQuestion(k, studyState.steps[k] % 3)
+  if (k) studyQuestion(k, path.next - 1)
 }
 function studyQuestion(k, index) {
   const box = $('#studyPath'),
@@ -124,7 +144,8 @@ function studyQuestion(k, index) {
 }
 const studyKey = 'worlens.study.1'
 let studyRead = false,
-  studySaved = false,
+  studyGeneration = null,
+  studyCopy = null,
   studyPending = false,
   studyWarning = false
 function readStudy() {
@@ -156,22 +177,50 @@ function readStudy() {
     }
     // Older saves recorded completion only in the step count.
     fresh.finished = s.finished === true || Object.values(fresh.steps).includes(3)
+    if (s.play !== undefined) {
+      const { day, streak, xp, stamps } = s.play || {}
+      if (
+        !Number.isInteger(streak) ||
+        streak < 0 ||
+        streak > 1000000 ||
+        !Number.isInteger(xp) ||
+        xp < 10 * streak ||
+        xp > 25000000 ||
+        xp % 5 ||
+        (day === null
+          ? streak !== 0 || xp !== 0
+          : !Number.isInteger(day) || day < 0 || day > 999999 || !streak) ||
+        !Array.isArray(stamps) ||
+        stamps.length > places.length ||
+        new Set(stamps).size !== stamps.length ||
+        !stamps.every((id) => byID.has(id))
+      )
+        return
+      fresh.play = { day, streak, xp, stamps }
+      // Older copies are readable, but never authorize saving the expanded record.
+      if (
+        typeof s.generation === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(s.generation)
+      )
+        studyGeneration = s.generation
+    }
+    studyCopy = raw
     studyState = fresh
-    studySaved = true
   } catch {
     studyWarning = true
   }
 }
 // A stale tab must not recreate a saved copy after another tab revoked consent.
 window.addEventListener('storage', (e) => {
-  if (studySaved && (e.key === studyKey || e.key === null) && e.newValue === null) {
-    studySaved = false
+  if (studyCopy && (e.key === studyKey || e.key === null) && e.newValue !== studyCopy) {
+    studyGeneration = null
+    studyCopy = null
     if ($('#studyProgress')) renderProgress()
   }
 })
 async function saveProgress(action = 'update') {
   const update = action === 'update'
-  if (studyPending || (update && !studySaved)) return
+  if (studyPending || (update && !studyGeneration)) return
   if (!update) {
     studyPending = true
     $('#saveStudy').disabled = $('#resetStudy').disabled = true
@@ -181,28 +230,53 @@ async function saveProgress(action = 'update') {
     await navigator.locks.request(studyKey, () => {
       if (action === 'remove') {
         window.localStorage.removeItem(studyKey)
-        studySaved = false
-      } else if (update && (!studySaved || !window.localStorage.getItem(studyKey))) {
-        studySaved = false
+        studyGeneration = null
+      } else if (
+        update &&
+        (!studyGeneration || window.localStorage.getItem(studyKey) !== studyCopy)
+      ) {
+        studyGeneration = null
       } else {
-        window.localStorage.setItem(studyKey, JSON.stringify({ enabled: true, ...studyState }))
-        studySaved = true
+        // Even identical progress after reset must differ from a stale tab's copy.
+        const generation = update ? studyGeneration : window.crypto.randomUUID()
+        const copy = JSON.stringify({ enabled: true, generation, ...studyState })
+        window.localStorage.setItem(studyKey, copy)
+        studyCopy = copy
+        studyGeneration = generation
       }
       studyWarning = false
     })
   } catch {
     studyWarning = true
-    studySaved = false
+    studyGeneration = null
   }
+  if (!studyGeneration) studyCopy = null
   if (!update) studyPending = false
-  if ((!update || !studySaved) && $('#studyProgress')) renderProgress()
+  if ((!update || !studyGeneration) && $('#studyProgress')) renderProgress()
 }
 function renderProgress() {
   const done = studyState.finished
+  const studySaved = studyGeneration !== null
+  const status = studyWarning
+    ? say(
+        'Storage unavailable. Changes last only in this tab. Older saves may remain.',
+        'Penyimpanan tidak tersedia. Perubahan hanya berlaku di tab ini. Data lama mungkin masih tersimpan.',
+      )
+    : studySaved
+      ? say('Saved in this browser profile.', 'Tersimpan di profil peramban ini.')
+      : studyCopy
+        ? say(
+            'Your older save is unchanged. New progress stays in this tab. Save again to include games, or reset to delete the old copy.',
+            'Data lama tetap tersimpan. Kemajuan baru hanya berlaku di tab ini. Simpan lagi untuk menyertakan permainan, atau hapus kemajuan untuk menghapus data lama.',
+          )
+        : say(
+            'This tab only. Reloading clears your progress.',
+            'Hanya di tab ini. Memuat ulang akan menghapus kemajuanmu.',
+          )
   $('#studyProgress').innerHTML =
     `${eyebrow(say('Achievements', 'Pencapaian'))}<div id="studyBadges" role="status">${done ? '✓' : '○'} ${say('Path finisher · answer all three questions in one path', 'Penuntas jalur · jawab ketiga pertanyaan dalam satu jalur')}<br>${studyState.mapped ? '✓' : '○'} ${say('Navigator · locate a country', 'Navigator · temukan satu negara')}<br>${studyState.guessed ? '✓' : '○'} ${say('Detective · guess a country correctly', 'Detektif · tebak satu negara dengan benar')}</div>
- <small role="status">${studyWarning ? say('Storage unavailable. Changes last only in this tab. Older saves may remain.', 'Penyimpanan tidak tersedia. Perubahan hanya berlaku di tab ini. Data lama mungkin masih tersimpan.') : studySaved ? say('Saved in this browser profile.', 'Tersimpan di profil peramban ini.') : say('This tab only. Reloading clears your progress.', 'Hanya di tab ini. Memuat ulang akan menghapus kemajuanmu.')}</small>
- <small>${say('Saving lets anyone using this browser see your interest, steps and badges.', 'Jika disimpan, pengguna peramban ini bisa melihat minat, langkah, dan lencanamu.')}</small>
+ <small role="status">${status}</small>
+ <small>${say('Anyone using this browser can see saved interests, steps, badges, XP, streak, last challenge day and passport stamps.', 'Pengguna peramban ini bisa melihat minat, langkah, lencana, XP, hari beruntun, tanggal tantangan terakhir, dan stempel paspor yang disimpan.')}</small>
  <div class="btns"><button id="saveStudy" class="pill" aria-pressed="${studySaved}">${studySaved ? say('Stop saving & remove saved copy', 'Berhenti dan hapus salinan') : say('Save progress on this device', 'Simpan kemajuan di perangkat ini')}</button><button class="plain" id="resetStudy">${say('Reset learning & stop saving', 'Hapus kemajuan dan hentikan penyimpanan')}</button></div>`
   $('#saveStudy').disabled = $('#resetStudy').disabled = studyPending
   $('#saveStudy').onclick = async () => {
@@ -211,18 +285,33 @@ function renderProgress() {
   }
   $('#resetStudy').onclick = async () => {
     studyState = blankStudy()
-    showStudy()
+    if (dialogMode === 'play') showPlay()
+    else showStudy()
     await saveProgress('remove')
     $('#resetStudy')?.focus()
   }
 }
 // Only a live round consumes globe picks; navigation rebuilds the reader and ends play.
+// Additional regional practice uses the same city and nearby options in either format.
+const studyExtra = [
+  ['KEN', 35, 0, ['UGA', 'KEN', 'TZA']],
+  ['ESP', -2, 39, ['PRT', 'FRA', 'ESP']],
+  ['IDN', 118, -4, ['IDN', 'MYS', 'PHL']],
+  ['PER', -70, -10, ['COL', 'CHL', 'PER']],
+  ['EGY', 30, 25, ['EGY', 'SDN', 'LBY']],
+  ['POL', 19, 51, ['DEU', 'POL', 'CZE']],
+  ['THA', 103, 14, ['KHM', 'VNM', 'THA']],
+  ['CAN', -104, 51, ['CAN', 'USA', 'MEX']],
+  ['MDG', 43, -19, ['MOZ', 'MDG', 'ZMB']],
+  ['NZL', 168, -38, ['AUS', 'NZL', 'PNG']],
+]
 const studyRegions = [
   ['IND', 79, 22, ['CHN', 'IND', 'PAK']],
   ['BRA', -52, -13, ['BRA', 'ARG', 'PER']],
   ['AUS', 127, -9, ['IDN', 'NZL', 'AUS']],
   ['NGA', 20, 8, ['NGA', 'GHA', 'CMR']],
   ['MEX', -95, 31, ['USA', 'MEX', 'CAN']],
+  ...studyExtra,
 ]
 function studyMap(index) {
   modal.close()
@@ -259,6 +348,7 @@ function studyPick(p) {
     ? `✓ ${pretty(p)} · <button class="plain" id="nextMap">${say('Next country', 'Negara berikutnya')} →</button>`
     : `${pretty(p)} · ${say('Try again', 'Coba lagi')}`
   if (correct) {
+    stampPlace(p)
     studyState.mapped = true
     saveProgress()
     round.querySelector('details').remove()
@@ -275,14 +365,13 @@ const studyMysteries = [
   ['JPN', ['PHL', 'JPN', 'NZL']],
   ['ITA', ['ITA', 'GRC', 'ESP']],
   ['ARG', ['CHL', 'NOR', 'ARG']],
+  ...studyExtra.map(([id, , , choices]) => [id, choices]),
 ]
 function studyBack() {
   return `<button class="plain" id="backStudy">← ${say('Learning paths', 'Jalur belajar')}</button>`
 }
-function studyGuess(index) {
-  const [id, options] = studyMysteries[index],
-    p = byID.get(id),
-    [x, y] = d3.geoCentroid(p.f)
+function studyOutline(p) {
+  const [x, y] = d3.geoCentroid(p.f)
   const projection = d3
     .geoOrthographic()
     .rotate([-x, -y])
@@ -293,11 +382,16 @@ function studyGuess(index) {
       ],
       p.f,
     )
+  return `<path fill="currentColor" d="${d3.geoPath(projection)(p.f)}"/>`
+}
+function studyGuess(index) {
+  const [id, options] = studyMysteries[index],
+    p = byID.get(id)
   dialog(
     'study',
     say('Guess the country', 'Tebak negara'),
     `<section class="study">
- <svg id="studyShape" aria-hidden="true" viewBox="0 0 260 168"><path fill="currentColor" d="${d3.geoPath(projection)(p.f)}"/></svg>
+ <svg id="studyShape" aria-hidden="true" viewBox="0 0 260 168">${studyOutline(p)}</svg>
  <small>Natural Earth · ${say('Generalized outline', 'Garis batas yang disederhanakan')}</small>
  <div id="studyClue">${say('City clue', 'Petunjuk kota')}: ${esc(profiles[p.n].cities[0])}</div>
  <div class="btns">${join(options.map((code) => `<button class="pill" data-guess="${code}">${pretty(byID.get(code))}</button>`))}</div>
@@ -310,6 +404,7 @@ function studyGuess(index) {
       choices.forEach((b) => (b.disabled = true))
       const correct = el.dataset.guess === id
       if (correct) {
+        stampPlace(p)
         studyState.guessed = true
         saveProgress()
       }

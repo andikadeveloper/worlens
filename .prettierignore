@@ -8,6 +8,7 @@ test-results
 packs
 pages
 atlas/wdi.json
+atlas/eras.json
 atlas/resources.json
 atlas/conflict.json
 atlas/battle-deaths.json

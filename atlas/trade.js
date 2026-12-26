@@ -3,9 +3,9 @@ function tradeEntry() {
   if (!sample) return
   const title = say('Explore trade', 'Jelajahi perdagangan') + ' · 2024 →'
   if (landing)
-    $('#tour').insertAdjacentHTML(
+    $('#daily').insertAdjacentHTML(
       'afterend',
-      `<button id="connections" class="plain">${title}</button>`,
+      `<button id="connections" class="plain">${title}</button><button id="network" class="plain">${say('Connected world · Supply scenarios', 'Dunia terhubung · Skenario pasokan')} →</button>`,
     )
   else if (a && !b) {
     const entry = $('#continueTrip') || $('#background') || reader.querySelector('.lede')
@@ -175,6 +175,7 @@ function showPair(body, f, [from, to, v], peer, follow, initial) {
  <div class="bar"><i style="width:${(100 * v) / den}%"></i></div>
  <details><summary>${say('Check both shares', 'Periksa kedua persentase')}</summary><p>${say('Imports', 'Impor')} · ${pretty(y)}<br>${n(v, 0)} ÷ ${n(den, 0)} ≈ ${pct}</p><p>${say('Exports', 'Ekspor')} · ${pretty(x)}<br>${n(v, 0)} ÷ ${n(total, 0)} ≈ ${sales}</p><p>${say('Totals include partners outside this map.', 'Total mencakup mitra di luar peta ini.')}</p></details></div>
  <p class="hint">${say('Trade value, not physical dependence. Lines connect partners, not shipping routes.', 'Nilai perdagangan, bukan ketergantungan fisik. Garis menghubungkan mitra, bukan jalur kapal yang sebenarnya.')} ${link(f.url, f.source)}</p>
+ <button id="tradeNetwork" class="pill">${say('New scenario · two sellers, many buyers', 'Skenario baru · dua penjual, banyak pembeli')} →</button>
  ${supplyList(others, y)}${others.length ? `<div class="supplierActions"><button id="seeLinks" class="plain">${say('See both links ↑', 'Lihat kedua hubungan ↑')}</button><button id="studySupplier" class="plain"></button></div>` : ''}
  <section class="tradeScenario">
  ${eyebrow(say('Scenario · not a forecast', 'Skenario · bukan prediksi'))}
@@ -193,6 +194,12 @@ function showPair(body, f, [from, to, v], peer, follow, initial) {
     linkBox = $('#tradeLink'),
     url = $('#tradeUrl')
   let selected
+  $('#tradeNetwork').onclick = () =>
+    showNetwork({
+      id: f.id,
+      pair: selected ? [from, selected[0]] : [from],
+      buyer: to,
+    })
   function calculate() {
     linkBox.hidden = true
     url.value = ''

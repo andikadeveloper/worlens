@@ -18,6 +18,7 @@ test('small phone navigation keeps the wordmark clear of Topics', async ({ page 
 })
 test('The opening question reaches the answer and returns to the same prompt', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
+  await page.clock.setFixedTime(new Date('2026-01-04T12:00Z'))
   await page.goto('/explore/?lang=id')
   await expect(page.locator('#tour')).toContainText('nikel', { timeout: 2000 })
   await expect(page.locator('#tour')).toBeInViewport({ ratio: 1 })

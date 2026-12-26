@@ -1,0 +1,128 @@
+#stories {
+  width: 100%;
+  text-align: left;
+}
+#storyPanel {
+  display: grid;
+  gap: 12px;
+  font-size: 16px;
+}
+#storyPanel > .split:first-child {
+  font-size: 13px;
+  font-weight: bold;
+}
+#storyPanel progress {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--green);
+  margin-top: -12px;
+}
+#storyPanel .kicker {
+  color: var(--copper);
+}
+#storyPanel h2 {
+  font-size: clamp(26px, 3vw, 39px);
+  text-wrap: balance;
+}
+#storyResult {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--wash);
+  border-radius: 12px;
+}
+.storyReading {
+  display: grid;
+  gap: 4px;
+}
+.storyReading strong {
+  font: 24px/1.1 var(--serif);
+}
+.storyReading .bar {
+  height: 9px;
+  background: #d1dfd7;
+}
+.storyReading i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--green);
+}
+.storyReading + .storyReading i {
+  background: var(--copper);
+}
+#storyPanel nav button {
+  min-height: 46px;
+}
+#storyPanel summary {
+  padding-block: 10px;
+  font-size: 14px;
+}
+.main:has(#storyPanel) .title h1 {
+  font-size: clamp(20px, 2.4vw, 32px);
+}
+@media (max-width: 800px) {
+  .main:has(#storyPanel) {
+    padding-top: 7px;
+  }
+  .main:has(#storyPanel) .left .kicker,
+  .main:has(#storyPanel) .note,
+  .main:has(#storyPanel) .guide {
+    display: none;
+  }
+  .main:has(#storyPanel) .left .map {
+    margin: 2px auto;
+  }
+  .main:has(#storyPanel) .map canvas {
+    width: min(54%, 28vh, 215px);
+  }
+  .main:has(#storyPanel) .zoom {
+    display: flex;
+    flex-direction: column;
+    right: 4px;
+  }
+  .main:has(#storyPanel) #reader {
+    margin-top: 0;
+  }
+  #storyPanel {
+    gap: 9px;
+    font-size: 15px;
+  }
+  #storyPanel .pill,
+  #storyPanel .solid {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  #storyPanel progress {
+    margin-top: -9px;
+  }
+}
+
+.main:has(#storyPanel) #when {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* Pin just the interactive map, leaving room for the experiment and keyboard. */
+@media (max-width: 800px) and (min-height: 520px) {
+  .main:has(#storyChoice1) .left {
+    display: contents;
+  }
+  .main:has(#storyChoice1) .left .map {
+    position: sticky;
+    top: 58px;
+    z-index: 2;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  #storyPanel :is(button, a, summary) {
+    scroll-margin-block: calc(28vh + 70px) 15px;
+  }
+}
+#storyShare {
+  font: inherit;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-height: 44px;
+}

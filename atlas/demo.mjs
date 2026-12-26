@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { geoCentroid } from 'd3-geo'
 import { feature } from 'topojson-client'
+import eras from './eras.json' with { type: 'json' }
 import oil from './crude.json' with { type: 'json' }
 import indicators from './wdi.json' with { type: 'json' }
 import extension from './indicators.json' with { type: 'json' }
@@ -261,5 +262,18 @@ export function demo() {
       pairs.add(from + to)
     }
   }
-  return [topology, oil.world, profiles, catalog, passages, sources, flows]
+  for (const track of Object.values(eras)) {
+    if (
+      !/^[A-Z0-9.-]+$/.test(track.code) ||
+      track.years.some((y, i) => !Number.isInteger(y) || (i && y <= track.years[i - 1])) ||
+      Object.entries(track.rows).some(
+        ([code, row]) =>
+          !codes.has(code) ||
+          row.length !== track.years.length ||
+          row.some((v) => v !== null && (!Number.isFinite(v) || v < 0)),
+      )
+    )
+      throw Error('Invalid historical track')
+  }
+  return [topology, oil.world, profiles, catalog, passages, sources, flows, eras]
 }

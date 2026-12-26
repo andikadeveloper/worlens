@@ -26,6 +26,27 @@ atlas/study.css
 atlas/study.js
 atlas/time.css
 atlas/time.js
+atlas/eras.js
+atlas/eras.css
+atlas/eras.json
+docs/eras.md
+scripts/eras.py
+tests/eras.spec.ts
+tests/test_eras.py
+atlas/stories.js
+atlas/stories.css
+docs/stories.md
+tests/stories.spec.ts
+atlas/play.js
+atlas/play.css
+tests/play.spec.ts
+atlas/network.js
+atlas/network.css
+tests/network.spec.ts
+atlas/classroom.js
+atlas/classroom.css
+docs/classroom.md
+tests/classroom.spec.ts
 docs/chains.md
 docs/offline.md
 docs/study.md
@@ -61,6 +82,8 @@ docs/wdi.md
 scripts/check-pages.mjs
 scripts/package-pages.mjs
 scripts/publish-index.mjs
+scripts/reading.mjs
+tests/home.spec.ts
 scripts/refresh-conflict.py
 scripts/refresh-wdi.py
 scripts/resources.py
@@ -142,6 +165,7 @@ export function checkEntry(name, mode, bytes) {
   if (bytes.includes(0)) throw Error(`binary content: ${name}`)
   new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   const packs = {
+    'atlas/eras.json': '3212bc284e85812bb46b4371a07073526eb3bc97e527ce721ee2958e6dccb142',
     'atlas/flows.json': '1339a421d4c94cdc5140317aecee88b47b391284be5ae85af73d2b582ccbdffd',
     'atlas/indicators.json': 'fa8932f3bbb12448514173981ceed95180dfff86f352f0fdc401871b7489875f',
     'atlas/places.json': '92e3ef98b5fd3d5b5f058bbf4f35e9b796add50191398052e023a18bc5fab8f0',
