@@ -10,12 +10,12 @@
   },
   "scripts": {
     "dev": "next dev --webpack --hostname 127.0.0.1",
-    "build": "next build --webpack",
+    "build": "next build --webpack && node scripts/build-atlas.mjs",
     "start": "node scripts/serve.mjs",
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --max-warnings=0",
+    "lint": "eslint . --max-warnings=0 && node scripts/lint-atlas.mjs",
     "format:check": "prettier --check .",
     "check:source": "node scripts/check-source.mjs"
   },

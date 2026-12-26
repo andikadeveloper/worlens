@@ -1,0 +1,418 @@
+const groups = {
+  Geopolitics: 'Geopolitics',
+  Energy: 'Energy',
+  Economy: 'Economy',
+  Resources: 'Natural resources',
+  Food: 'Food & agriculture',
+  People: 'People & society',
+  Environment: 'Environment',
+  Technology: 'Technology & infrastructure',
+  Health: 'Health',
+  History: 'History',
+}
+const all = Object.values(catalog),
+  byName = new Map(places.map((p) => [p.n, p])),
+  oil = () => m.id === 'oil',
+  records = () => m.kind === 'text',
+  war = () => m.kind === 'conflict',
+  onRoutes = () => m.id === 'routes',
+  tradeMap = () => m.id === 'partners',
+  data = (p, t = m) => (p ? t.rows[p.n] : t.world),
+  num = (p, y = period, t = m) => data(p, t)?.[y],
+  has = (p, y = period, t = m) =>
+    t.kind === 'text' ? !!data(p, t) : Number.isFinite(num(p, y, t)),
+  shares = () => !!m.additive && num(null) > 0,
+  canPair = () => m.rankable !== false && !profile && !records() && !war() && listed.length > 1,
+  shown = (p, y = period) =>
+    mode === 'share' && p
+      ? num(null, y) > 0
+        ? (100 * num(p, y)) / num(null, y)
+        : null
+      : num(p, y),
+  units = () => (mode === 'share' ? '% of world' : m.unit)
+const nf = (x, precision = 3) =>
+    !Number.isFinite(x)
+      ? '—'
+      : x !== 0 && Math.abs(x) < 10 ** -precision
+        ? x.toPrecision(3)
+        : fmt(x, precision),
+  short = (x) =>
+    !Number.isFinite(x)
+      ? '—'
+      : Math.abs(x) < 10000
+        ? nf(x, 2)
+        : x.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 2 }),
+  cell = (p) =>
+    !has(p)
+      ? 'No data'
+      : records()
+        ? data(p).label || 'Read →'
+        : short(shown(p)) + (units() === '%' || mode === 'share' ? '%' : ''),
+  join = (a) => a.join(''),
+  link = (u, n) =>
+    typeof u === 'string' && /^https:\/\//.test(u)
+      ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a>`
+      : esc(n || ''),
+  refs = (r) => `<div class="refs">${join((r || []).map((t) => link(t.url, t.label)))}</div>`,
+  card = (k, t, style = 'pill') =>
+    catalog[k]
+      ? `<button class="${style}" data-topic="${esc(k)}">${esc(t || catalog[k].title)}</button>`
+      : '',
+  placeLink = (n, id) =>
+    byName.has(n)
+      ? `<button class="plain" ${id ? `id="${esc(id)}" ` : ''}data-id="${byName.get(n).id}">${pretty(byName.get(n))} →</button>`
+      : esc(n),
+  eyebrow = (t) => `<p class="kicker">${esc(t)}</p>`
+const featured = ['oil', 'wars', 'population', 'gdp', 'nickel'],
+  family = [
+    [
+      'oil',
+      'oil-reserves',
+      'liquids-use',
+      'liquids-supply',
+      'oil-exports',
+      'oil-imports',
+      'routes',
+      'oil-price',
+      'oil-exposure',
+      'gasoline',
+    ],
+    [
+      'wars',
+      'state-conflicts',
+      'battle-deaths',
+      'ukraine-war',
+      'unhcr-idps',
+      'unhcr-refugees',
+      'crises',
+      'conflicts',
+    ],
+    [
+      'gdp',
+      'gdp-per-capita',
+      'gdp-growth',
+      'manufacturing-share',
+      'inflation',
+      'government-debt',
+      'unemployment',
+    ],
+    [
+      'population',
+      'birth-rate',
+      'death-rate',
+      'international-migrants',
+      'life-expectancy',
+      'population-growth',
+    ],
+    ['trade', 'partners', 'imports', 'exports', 'trade-balance'],
+    [
+      'electricity',
+      'electricity-use',
+      'renewables',
+      'solar',
+      'wind',
+      'nuclear',
+      'electricity-access',
+    ],
+    ['history', 'borders', 'civilizations', 'independence'],
+  ]
+let listed = [],
+  facet = '',
+  cut = [],
+  remember = {}
+const cluster = () =>
+  family.find((l) => l.includes(m.id)) ||
+  [
+    ...new Set(
+      [
+        ...all.filter((t) => m.resource && t.resource === m.resource),
+        ...all
+          .filter((t) => t.group === m.group && t.id !== m.id)
+          .sort((a, b) => Object.keys(b.rows).length - Object.keys(a.rows).length),
+      ].map((t) => t.id),
+    ),
+  ].slice(0, 6)
+function related() {
+  return `<div class="section">${eyebrow('Explore next')}<div class="btns">${join(
+    cluster()
+      .filter((k) => k !== m.id)
+      .map((k) => card(k)),
+  )}</div></div>`
+}
+function showTopics() {
+  let term = normal(q.value)
+  const found = all
+    .filter(
+      (t) =>
+        (!facet || t.group === facet) &&
+        (!term ||
+          normal(
+            [
+              t.id.replaceAll('-', ' '),
+              t.title,
+              t.group,
+              groups[t.group],
+              t.definition,
+              t.id.includes('enrollment') ? 'education school' : '',
+              t.id.startsWith('air-') ? 'aviation transportation flights' : '',
+              t.id.startsWith('rail-') ? 'transportation trains' : '',
+              t.id === 'pm25-exposure' ? 'air quality pollution' : '',
+              t.id === 'ai-factories' ? 'AI infrastructure' : '',
+              t.id === 'military-forces' ? 'military power' : '',
+              t.id === 'mpox-outbreaks' ? 'disease outbreaks' : '',
+              t.id === 'temperature' ? 'climate change' : '',
+              t.id === 'food-insecurity' ? 'food security' : '',
+              t.id === 'health-service-access' ? 'healthcare access' : '',
+              t.id === 'water-stress' ? 'fresh water' : '',
+              t.id === 'currencies' ? 'currency' : '',
+              t.id === 'oil-exposure' ? 'oil dependencies' : '',
+            ].join(' '),
+          ).includes(term)),
+    )
+    .sort((a, b) => a.title.localeCompare(b.title))
+  content.innerHTML =
+    !term && !facet
+      ? `${eyebrow('Start here')}${sample ? card('earthquakes') + card('routes') : ''}<div class="btns">${join(featured.map((k, i) => card(k, ['Oil', 'War & conflict', 'Population', 'GDP', 'Nickel'][i])))}</div><button id="directory" class="sug">Explore country profiles <b>→</b></button>${eyebrow('Browse by subject')}<div class="shelf">${join(
+          Object.entries(groups)
+            .filter(([k]) => all.some((t) => t.group === k))
+            .map(([k, t]) => `<button data-group="${k}">${esc(t)} <span>›</span></button>`),
+        )}</div>`
+      : `<button id="alltopics" class="plain">← All subjects</button>${eyebrow((groups[facet] || 'Search') + ' · ' + found.length + ' results')}${found.length ? join(found.map((t) => `<button class="pick" data-topic="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(t.source)} · ${esc(t.years.at(-1))} · ${Object.keys(t.rows).length ? Object.keys(t.rows).length + ' places across periods' : 'reference only'}</small></button>`)) : 'No matching topics.'}`
+  modal.scrollTop = 0
+}
+function overlay() {
+  if (profile || (!onRoutes() && !tradeMap())) return
+  const drawLine = (coords, color, width) => {
+    ctx.beginPath()
+    d3.geoPath(proj, ctx)({ type: 'LineString', coordinates: coords })
+    ctx.lineWidth = width
+    ctx.strokeStyle = color
+    ctx.stroke()
+  }
+  if (onRoutes()) {
+    if (!passage) return
+    const t = [passage.lng, passage.lat]
+    for (let role of ['origins', 'destinations'])
+      for (let n of passage[role]) {
+        const p = byName.get(n)
+        if (p) drawLine([t, d3.geoCentroid(p.f)], role === 'origins' ? '#ffcd55' : '#7fe4cf', 1.7)
+      }
+    drawLine(
+      passage.path.map(([y, x]) => [x, y]),
+      '#fff',
+      4,
+    )
+  } else if (a)
+    for (const e of profiles[a.n].trade?.[flowDir] || []) {
+      const p = byName.get(e.country)
+      if (p) drawLine([d3.geoCentroid(p.f), d3.geoCentroid(a.f)], '#ffcd55', 1 + e.share / 8)
+    }
+}
+function mapKey() {
+  let labels = [],
+    subtitle = units(),
+    values = listed
+      .map((p) => shown(p))
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b)
+  cut = []
+  if (profile) {
+    labels = ['Other places', 'Selected']
+    shading = (p) => (p === a ? 3 : 0)
+    labels = ['Other places', '', '', 'Selected']
+    subtitle = 'Country profile'
+  } else if (onRoutes() && !passage) {
+    subtitle = 'No linked passage'
+    shading = () => 0
+  } else if (onRoutes()) {
+    subtitle = passage.title + ' · illustrative links'
+    labels = ['Other', '', 'Destination', 'Origin', 'Coast']
+    shading = (p) =>
+      passage.coasts.includes(p.n)
+        ? 4
+        : passage.origins.includes(p.n)
+          ? 3
+          : passage.destinations.includes(p.n)
+            ? 2
+            : 0
+  } else if (tradeMap() && a) {
+    subtitle = flowDir === 'buyers' ? 'Export buyers' : 'Import suppliers'
+    labels = ['Other', '', '', 'Linked partner']
+    shading = (p) => (profiles[a.n].trade?.[flowDir]?.some((e) => e.country === p.n) ? 3 : 0)
+  } else if (m.id === 'crises') {
+    subtitle = 'Highest assessed severity · not national safety'
+    labels = ['Not listed', 'No score', 'Low', 'Medium', 'High', 'Very High']
+    shading = (p) => {
+      const row = data(p)
+      return row
+        ? Math.max(1, ...(row.notes || []).map((note) => labels.indexOf(note.severity)))
+        : 0
+    }
+  } else if (m.rankable === false || records() || war()) {
+    subtitle = war() ? 'Government-side links · not fighting locations' : 'Cited records'
+    labels = ['Not listed', '', '', '', war() ? 'Named in a record' : 'Listed']
+    shading = (p) => (has(p) ? 4 : 0)
+  } else if (!values.length) {
+    subtitle = 'No mapped observations for this period'
+    shading = () => 0
+  } else {
+    let vs = [...new Set(values.filter((v) => v !== 0))]
+    cut = [
+      ...new Set(
+        [0.25, 0.5, 0.75]
+          .map((x) => vs[Math.floor(x * vs.length)])
+          .filter((x) => x != null && x > vs[0]),
+      ),
+    ]
+    labels = [
+      'No data',
+      ...(values.includes(0) ? ['Zero'] : ['']),
+      ...(vs.length
+        ? [cut.length ? 'Below ' + short(cut[0]) : 'Reported', ...cut.map((x) => '≥ ' + short(x))]
+        : []),
+    ]
+    shading = (p) =>
+      !has(p) ? 0 : shown(p) === 0 ? 1 : 2 + cut.filter((n) => shown(p) >= n).length
+  }
+  $('#legend').innerHTML =
+    `<b>${esc(subtitle)}${profile ? '' : ' · ' + esc(period)}</b>` +
+    join(labels.map((l, i) => (l ? `<span><i style="--tone:${tone[i]}"></i>${esc(l)}</span>` : '')))
+}
+const storyLine = (h) =>
+  `<article class="entry"><small>${esc(h.period)} · ${esc(h.category)}</small><h3>${esc(h.title)}</h3><p>${esc(h.summary)}</p>${refs(h.sources)}</article>`
+function partnerRows(t) {
+  return !t
+    ? ''
+    : join(
+        ['buyers', 'suppliers'].map((key) =>
+          t[key]?.length
+            ? `<h3>${key === 'buyers' ? 'Export buyers' : 'Import suppliers'}</h3>${join(t[key].map((e) => `<div class="split">${placeLink(e.country)}<span>${esc(e.share)}% · ${esc(e.year)}</span></div>`))}`
+            : '',
+        ),
+      ) + link(t.url, t.source)
+}
+function routesView() {
+  if (!passage) return a ? missing(a) : '<p>No passages listed.</p>'
+  const r = passage,
+    flow = r.flow.filter((t) => Number.isFinite(t.oil) && t.oil >= 0),
+    peak = Math.max(...flow.map((t) => t.oil), 0)
+  return `<label>Passage ${select(
+    'passage',
+    linkedPassages(a).map((t) => [t.id, t.title]),
+    r.id,
+    'Passage',
+  )}</label><p class="story">${esc(r.fact)}</p>${flow.length ? eyebrow('Million barrels / day · all oil') + join(flow.map((t) => `<div class="routebar"><small>${esc(t.period)}</small><span class="bar"><i style="width:${peak ? (t.oil / peak) * 100 : 0}%"></i></span><b>${nf(t.oil)}</b></div>`)) : '<p>No comparable flow series.</p>'}<p>${esc(m.definition)}</p><details><summary>Who uses it? What if it closes?</summary>${join(['origins', 'destinations', 'coasts'].map((k) => eyebrow(k) + join(r[k].map((n, i) => placeLink(n, `passage-${r.id}-${k}-${i}`)))))}<p>${esc(r.impact)}</p><p>${esc(r.buffer)}</p>${link(m.url, m.source)}</details>`
+}
+function contextRows(p) {
+  const d = data(p),
+    c = profiles[p.n]
+  if (!d || (onRoutes() && !passage)) return missing(p)
+  if (onRoutes())
+    return (
+      `<p>Selected links for ${pretty(p)}:</p><div class="btns">${join(linkedPassages(p).map((r) => `<button class="pill" data-route="${esc(r.id)}">${esc(r.title)}</button>`))}</div>` +
+      routesView()
+    )
+  if (tradeMap())
+    return (
+      `<p>${esc(m.definition)}</p>${select(
+        'direction',
+        [
+          ['buyers', 'Export buyers'],
+          ['suppliers', 'Import suppliers'],
+        ],
+        flowDir,
+        'Map direction',
+      )}` + partnerRows(c.trade)
+    )
+  if (d.milestones)
+    return `<p>${esc(m.definition)}</p>` + join(d.milestones.map((i) => storyLine(c.history[i])))
+  return (
+    `<p class="story">${esc(d.text || d.label || m.title)}</p>${d.url ? link(d.url, m.source) : ''}` +
+    join(
+      (d.notes || []).map(
+        (t) =>
+          `<article class="entry"><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p>${link(t.url, t.source)}</article>`,
+      ),
+    )
+  )
+}
+function contextExtras(p) {
+  let c = profiles[p.n],
+    t = c.topics.find((x) => x.id === m.resource || x.id === m.id)
+  return (
+    (t && period === m.years.at(-1)
+      ? `<details><summary>${esc(t.title)} · why it matters</summary><p>${esc(t.fact)}</p><p>${esc(t.impact)}</p><p>${esc(t.buffer)}</p>${refs(t.sources)}</details>`
+      : '') +
+    (c.history.length && !records() && m.group !== 'History'
+      ? `<details><summary>Historical context · ${pretty(p)}</summary>${join(
+          c.history
+            .filter((x) => x.featured)
+            .slice(-3)
+            .map(storyLine),
+        )}${card('history', 'Full history →')}</details>`
+      : '')
+  )
+}
+function identity(p) {
+  const keys = [
+    'capitals',
+    'currencies',
+    'languages',
+    'political-systems',
+    'religions',
+    'archive-independence',
+    'national-holidays',
+    'world-heritage',
+    'name-origins',
+    'historical-land-boundaries',
+    'military-forces',
+    'voting-rights',
+  ]
+  const topics = keys.filter((k) => catalog[k] && data(p, catalog[k]))
+  if (!topics.length) return ''
+  return `<div class="identity">${join(
+    topics
+      .filter((k) => k === 'currencies' || k === 'capitals')
+      .map((k) => {
+        const t = catalog[k],
+          entry = data(p, t)
+        return `<button class="keyrow" data-topic="${esc(k)}"><span>${k === 'capitals' ? 'Capital / seat' : 'Currency'}<small>Source snapshot ↗</small></span><b>${esc(k === 'capitals' ? entry.text.split(' · ')[0] || entry.text : entry.text)} ›</b></button>`
+      }),
+  )}<div class="btns">${join(
+    topics
+      .filter((k) => !['capitals', 'currencies'].includes(k))
+      .slice(0, 5)
+      .map((k) => card(k, k === 'archive-independence' ? 'State formation' : undefined)),
+  )}</div></div>`
+}
+function profileBody(p) {
+  let c = profiles[p.n],
+    t = c.trade
+  const quick = [
+    'population',
+    'gdp',
+    'life-expectancy',
+    'gdp-per-capita',
+    'electricity-access',
+    'internet-use',
+    'oil',
+    'nickel',
+    'rice',
+    'partners',
+    'history',
+  ]
+  if (sample)
+    return `<div class="split"><button class="back" id="resume">← ${esc(m.title)}</button><button class="plain" id="save">Save view</button></div>${eyebrow('Map profile · Community demo')}<h2>${pretty(p)}</h2><p>${esc(c.profile.insight)}</p>${refs(c.profile.sources)}<h3>In this sample</h3><div class="btns">${join(all.filter((t) => data(p, t)).map((t) => card(t.id))) || 'No associated records in the demo.'}</div>${footer()}`
+  const sentences = Array.from(
+    new Intl.Segmenter('en', { granularity: 'sentence' }).segment(c.profile.insight),
+    (s) => s.segment,
+  )
+  return `<div class="split"><button class="back" id="resume">← ${esc(m.title)}</button><button class="plain" id="save">Save view</button></div>${eyebrow('Country profile · ' + c.region)}<h2>${pretty(p)}</h2><p class="intro">${esc(sentences[0])}</p><details><summary>Geography & everyday life</summary><p>${esc(sentences.slice(1).join(''))}</p>${c.cities.length ? `<small>Selected places · ${esc(c.cities.join(' · '))}</small>` : ''}${refs(c.profile.sources)}</details>${identity(p)}<div class="section"><h3>At a glance</h3>${join(
+    quick.map((k) => {
+      const t = catalog[k]
+      if (!t || t.kind === 'text' || !data(p, t)) return ''
+      const y = t.years.findLast((y) => has(p, y, t))
+      return `<button class="keyrow" data-topic="${esc(k)}" data-period="${esc(y)}"><span>${esc(t.title)}<small>${esc(y)} · ${esc(t.unit)}</small></span><b>${short(num(p, y, t))} ›</b></button>`
+    }),
+  )}<div class="btns">${join(['oil', 'nickel', 'wars', 'partners', 'history'].filter((k) => catalog[k] && data(p, catalog[k]) && !quick.slice(0, 8).includes(k)).map((k) => card(k)))}</div></div>${c.topics.length ? `<details><summary>Why ${pretty(p)} matters</summary>${join(c.topics.map((x) => `<h3>${esc(x.title)}</h3><p>${esc(x.fact)}</p><p>${esc(x.impact)}</p>${refs(x.sources)}`))}</details>` : ''}${t ? `<details><summary>Resources & trade</summary><p>${esc(t.resources.join(', '))}</p>${partnerRows(t)}${card('partners', 'Map connections')}</details>` : ''}<details><summary>Leadership · dated records</summary>${join(c.leaders.map((l) => `<p>${esc(l.roleTitle)} · ${link(l.sourceUrl, l.personName)}<br>Verified ${esc(l.verifiedAt.slice(0, 10))}</p>`)) || 'No verified entries in this snapshot.'}</details><details><summary>History · ${c.history.length} milestones</summary>${join(c.history.map(storyLine))}</details><details><summary>Geography & sources</summary>${refs(c.profile.sources)}${join(c.statistics.indicators.filter((s) => s.value != null).map((s) => `<p>${link(s.sourceUrl, s.label)} · ${esc(s.year)}<br>${esc(s.provider || '')}${link(s.licenseUrl, 'Terms')}</p>`))}</details>${footer()}`
+}

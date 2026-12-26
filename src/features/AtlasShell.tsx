@@ -164,6 +164,7 @@ export default function AtlasShell() {
         </section>
         <section ref={pane} className="brief" aria-label="Events">
           <div className="tag">{pack === demo ? 'Demo · not live' : 'Local pack · not live'}</div>
+          {process.env.NODE_ENV === 'production' && <a href="/explore/">Explore topics →</a>}
           {selected && (
             <button className="back" aria-label="World Brief" onClick={() => choose()}>
               ← World Brief

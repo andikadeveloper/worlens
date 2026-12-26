@@ -7,7 +7,10 @@ test('distribution inventory rejects extra files, links and changes to demo byte
   const { checkEntry } = await import(entry)
   const buf = Buffer.from('anything')
   assert.throws(() => checkEntry('src/lib/demo.json', '100644', buf), /demo digest/)
+  assert.throws(() => checkEntry('atlas/crude.json', '100644', buf), /Oil demo digest/)
   for (const name of [
+    'atlas/snapshot.gz',
+    'atlas/private.json',
     'private/notes.md',
     'src/lib/people.json',
     '.env',
