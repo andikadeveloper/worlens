@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Worlens Meridian">
-  <g fill="none" stroke="#183735" stroke-width="3.6" transform="rotate(28 32 32)">
-    <circle cx="32" cy="32" r="27.5"/>
-    <ellipse cx="32" cy="32" rx="12.5" ry="27.5"/>
-    <path d="M5 32h54M10 15Q32 23 54 15M10 49Q32 41 54 49"/>
-  </g>
-  <circle cx="52" cy="13" r="7" fill="#183735" stroke="#f9f8f3" stroke-width="3"/>
-</svg>
