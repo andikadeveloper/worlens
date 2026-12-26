@@ -1,6 +1,6 @@
 # Classroom / Ruang kelas
 
-Open **Classroom** on the Community Edition home page, or append `#classroom` to the atlas address. The same lesson works in English and Indonesian. Use **ID** or **EN** to switch languages.
+Open **Classroom** under **Learn**, or append `#classroom` to the atlas address. The same lesson works in English and Indonesian. Use **ID** or **EN** to switch languages.
 
 ## Run a lesson
 
@@ -26,7 +26,7 @@ Draft edits stay in memory. The browser can retain URLs and the current presenta
 
 ## Square fact images
 
-Choose **Share fact PNG** after revealing a question, or **Square fact PNG** from a supported country or comparison in amount mode. The local 1200 × 1200 image uses the same readings as the answer. It includes a place locator, year, units, scope and publisher link as text. Paired bars start at zero and use the larger reading as their common maximum; they are not world shares. The caption below the preview can be copied as alternative text. No image is posted automatically. The original landscape fact card remains available where supported.
+Choose **Share fact PNG** after revealing a question, or **More actions → Square fact PNG** from a supported country or comparison in amount mode. The local 1200 × 1200 image uses the same readings as the answer. It includes a place locator, year, units, scope and publisher link as text. Paired bars start at zero and use the larger reading as their common maximum; they are not world shares. The caption below the preview can be copied as alternative text. No image is posted automatically. The original landscape fact card remains available where supported.
 
 - [World Bank WDI](wdi.md): population is an estimate of midyear residents. GDP is in current US dollars, not inflation-adjusted or per capita. The image cites the indicator code and CC BY 4.0.
 - [Energy and minerals](resources.md): EIA daily crude output includes lease condensate; multiply thousand barrels/day by 1,000. Coal estimates convert thousand metric tons to tonnes the same way. USGS nickel is metal content, not ore mass. All 2025 nickel readings and China in 2024 are estimates. In a pair each flag belongs to its own place.

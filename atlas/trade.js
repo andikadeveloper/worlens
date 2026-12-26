@@ -2,12 +2,7 @@
 function tradeEntry() {
   if (!sample) return
   const title = say('Explore trade', 'Jelajahi perdagangan') + ' · 2024 →'
-  if (landing)
-    $('#daily').insertAdjacentHTML(
-      'afterend',
-      `<button id="connections" class="plain">${title}</button><button id="network" class="plain">${say('Connected world · Supply scenarios', 'Dunia terhubung · Skenario pasokan')} →</button>`,
-    )
-  else if (a && !b) {
+  if (a && !b) {
     const entry = $('#continueTrip') || $('#background') || reader.querySelector('.lede')
     if (entry)
       entry.insertAdjacentHTML('beforebegin', `<button id="trade" class="plain">${title}</button>`)

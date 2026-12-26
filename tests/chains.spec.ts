@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 async function trade(page: Page, lang = 'en') {
   await page.goto('/explore/?lang=' + lang)
+  await page.click('#connectionsGroup > summary')
   await page.click('#connections')
   await page.selectOption('#tradeProduct', 'ferronickel')
   await page.selectOption('#tradePeer', 'CHN')
@@ -83,6 +84,7 @@ test('explicit share emits only scenario fields, no local state or query, and in
   page,
 }) => {
   await page.goto('/explore/?lang=id&unrelated=private')
+  await page.click('#connectionsGroup > summary')
   await page.click('#connections')
   await page.selectOption('#tradeSide', 'in')
   await page.selectOption('#tradePlace', 'CHN')
@@ -112,6 +114,7 @@ test('explicit share emits only scenario fields, no local state or query, and in
 })
 test('offline share exposes a portable fragment and never a local path', async ({ page }) => {
   await page.goto(pathToFileURL('out/explore/index.html').href)
+  await page.click('#connectionsGroup > summary')
   await page.click('#connections')
   await page.selectOption('#tradeProduct', 'ferronickel')
   await page.click('#shareTrade')

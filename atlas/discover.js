@@ -1,18 +1,6 @@
 // The public landing page and the map use the same catalog and selection code.
 let landing = false
 const welcome = catalog.population || catalog.oil
-const topicsHome = [
-  [
-    'population',
-    'Population',
-    'M5 19v-3a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v3M7 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M16 5a3 3 0 0 1 0 6m1 2q4 0 4 6',
-  ],
-  ['gdp', 'Economy', 'M3 19h18M5 15v-3m6 3V9m6 6V5M4 8l6-4 3 1 5-3'],
-  ['oil', 'Energy', 'M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0C19 10 14 6 12 2ZM9 14q0 3 3 3'],
-  ['wars', 'War & conflict', 'M12 3 3 7l1 7q2 5 8 8 6-3 8-8l1-7ZM12 7v5m0 4v.1'],
-  ['nickel', 'Minerals', 'M3 10 8 4h8l5 6-9 11ZM3 10h18M8 4l4 17 4-17'],
-  ['routes', 'Sea routes', 'M3 18q3-3 6 0t6 0 6 0M6 14 4 10l8-3 8 3-2 4M9 8V4h6v4'],
-]
 const today = Math.floor(Date.now() / 86400000)
 function dailyPick() {
   const pool = [
@@ -56,23 +44,6 @@ function updateSuggestions() {
       ? `<button id="suggestedPair" class="sug" data-view="#topic=${k}&amp;year=${esc(next.year)}&amp;country=${next.pair[0].id}&amp;vs=${next.pair[1].id}">${say('Based on your interest in', 'Sesuai minatmu pada')} ${studyLabel(k)} · ${pretty(next.pair[0])} / ${pretty(next.pair[1])} →</button>`
       : '')
   box.hidden = !box.childElementCount
-}
-function learnMenu() {
-  dialog(
-    'learning',
-    say('Learn', 'Belajar'),
-    `<section class="lessons">${join(
-      [
-        ['learnStories', 'Globe stories', 'Cerita di globe'],
-        ['startPath', 'Learning paths', 'Jalur belajar'],
-        ['learnEras', 'Rankings through the decades', 'Peringkat lintas dekade'],
-        ['learnNetwork', 'Connected world', 'Dunia terhubung'],
-        ['weekly', 'Weekly world digest', 'Ringkasan dunia mingguan'],
-        ['quickQuiz', 'Take a quiz', 'Ikuti kuis'],
-        ['learnClass', 'Classroom', 'Ruang kelas'],
-      ].map(([key, en, id]) => `<button id="${key}" class="sug">${say(en, id)} <b>→</b></button>`),
-    )}</section>`,
-  )
 }
 function surprise() {
   const pick = (pool) => pool[Math.floor(Math.random() * pool.length)]
@@ -134,7 +105,7 @@ function todaysPair() {
 function openingPair() {
   const [left, right, en, id] = todaysPair()
   const year = catalog.population.years.at(-1)
-  return `${eyebrow(say('Population', 'Jumlah penduduk') + ' · ' + esc(year))}<button id="askPopulation" data-view="#topic=population&amp;country=${left}&amp;vs=${right}&amp;year=${esc(year)}">${say(en, id)} <b>→</b></button>`
+  return `${eyebrow(say('Today’s question', 'Pertanyaan hari ini') + ' · ' + esc(year))}<button id="askPopulation" data-view="#topic=population&amp;country=${left}&amp;vs=${right}&amp;year=${esc(year)}">${say(en, id)} <b>→</b></button>`
 }
 function discover() {
   const box = $('#discover')
@@ -144,8 +115,7 @@ function discover() {
     box.replaceChildren()
     return
   }
-  box.innerHTML = `<div class="frontStory"><nav id="paths" aria-label="${say('Start here', 'Mulai di sini')}"><button id="explore">${say('Explore', 'Jelajahi')}</button><button id="learn">${say('Learn', 'Belajar')}</button><button id="play">${say('Play', 'Main')}</button></nav>${openingPair()}<div class="frontLinks"><button class="plain" id="tour" data-view="#topic=nickel&amp;year=2025&amp;country=IDN">${say('Indonesia’s nickel', 'Tur nikel Indonesia')} →</button><button id="surprise" class="plain">${say('Surprise me', 'Topik acak')} ↗</button></div></div><section id="suggestions" class="lessons" hidden></section><h2>What do you want to explore?</h2><div class="choices">${join(topicsHome.filter(([k]) => catalog[k]).map(([k, label, path]) => `<button data-topic="${k}" data-period="${esc(catalog[k].years.at(-1))}"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="${path}"/></svg>${label}</button>`))}</div><div class="split"><button id="browse" class="plain">All ${all.length} topics →</button><button id="profiles" class="plain">${places.length} place profiles →</button></div>${dailyPick()}`
-  updateSuggestions()
+  box.innerHTML = `<div class="frontStory">${openingPair()}</div>`
 }
 function visit(hash, focusId) {
   if (hash !== '#home' && !parse(hash)) return
@@ -189,14 +159,8 @@ function storeViews() {
 }
 function tools() {
   if (!sample) return
-  if (!landing) {
-    visited.add(m.id)
-    lastView = route()
-  }
-  const saved = watchlist.includes(route())
-  const buttons = `<nav class="btns toolkit" aria-label="My atlas">${landing ? '' : `<button id="watch" class="pill" aria-pressed="${saved}">${saved ? '★ Saved' : '☆ Watch'}</button>`}<button id="library" class="plain">Watchlist (${watchlist.length})</button><button id="shareview" class="plain">Share</button>${location.protocol !== 'file:' && $('link[rel=canonical]') ? '<a href="./api/v1/">Data &amp; API</a>' : ''}${!landing && commonYears().length > 1 ? '<button id="interval" class="plain">Compare years</button>' : ''}</nav>`
-  if (landing) $('#discover').insertAdjacentHTML('beforeend', buttons)
-  else reader.insertAdjacentHTML('afterbegin', buttons)
+  visited.add(m.id)
+  lastView = route()
 }
 // Optional, coarse counters. No persistence, visitor identity, event log or submission.
 let usage = null
@@ -206,19 +170,20 @@ function activityPanel() {
     : ''
   return `<section id="usage" class="section">${eyebrow(say('Optional usage summary', 'Ringkasan penggunaan opsional'))}<small>${say('Count home shortcuts in this tab for manual feedback. No personal details or automatic submission. Reload to clear.', 'Hitung penggunaan pintasan beranda di tab ini untuk masukan manual. Tanpa data pribadi atau pengiriman otomatis. Muat ulang untuk menghapus.')}</small>${counts}<div><button id="countActivity" class="plain" aria-pressed="${!!usage}">${usage ? say('Stop and erase counts', 'Hentikan dan hapus hitungan') : say('Start counting', 'Mulai menghitung')}</button></div></section>`
 }
-function showLibrary() {
-  dialog(
-    'info',
-    'Your watchlist',
+function libraryBody() {
+  return (
     `<p>${transient ? 'Storage unavailable. Changes last only in this tab.' : 'Views you save stay in this browser. Anyone using this browser profile can see them.'}</p>` +
-      (join(
-        watchlist.map((v, i) => {
-          const { t, x, z, y, u } = parse(v)
-          return `<div class="split"><button class="pick" data-view="${esc(v)}"><b>${x ? pretty(x) : 'World'}${z ? ' & ' + pretty(z) : ''}</b><small>${u.has('profile') ? 'Profile · ' : ''}${esc(t.title)} · ${esc(y)}${u.has('route') ? ' · ' + esc(u.get('route')) : ''}</small></button><button class="plain" aria-label="Remove view ${i + 1}" data-remove="${i}">Remove</button></div>`
-        }),
-      ) || '<p>Open a topic or place and choose ☆ Watch to save it here.</p>') +
-      `<div class="section">${eyebrow('This tab only')}<p>${visited.size} topics opened · ${rightAnswers} correct out of ${answers} quiz answers.</p><small>These counts reset on reload. Worlens sends no activity or watchlist data to a server.</small></div><button id="forget" class="plain">Clear watchlist and activity</button>${activityPanel()}`,
+    (join(
+      watchlist.map((v, i) => {
+        const { t, x, z, y, u } = parse(v)
+        return `<div class="split"><button class="pick" data-view="${esc(v)}"><b>${x ? pretty(x) : 'World'}${z ? ' & ' + pretty(z) : ''}</b><small>${u.has('profile') ? 'Profile · ' : ''}${esc(t.title)} · ${esc(y)}${u.has('route') ? ' · ' + esc(u.get('route')) : ''}</small></button><button class="plain" aria-label="Remove view ${i + 1}" data-remove="${i}">Remove</button></div>`
+      }),
+    ) || '<p>Open a topic or place and choose ☆ Watch to save it here.</p>') +
+    `<div class="section">${eyebrow('This tab only')}<p>${visited.size} topics opened · ${rightAnswers} correct out of ${answers} quiz answers.</p><small>These counts reset on reload. Worlens sends no activity or watchlist data to a server.</small></div><button id="forget" class="plain">Clear watchlist and activity</button>${activityPanel()}`
   )
+}
+function showLibrary() {
+  dialog('info', 'Your watchlist', libraryBody())
 }
 function toggleView() {
   const v = route(),
@@ -239,8 +204,11 @@ function showLibraryWithLimit() {
   )
 }
 function refreshTools() {
-  $('.toolkit')?.remove()
-  tools()
+  const watch = reader.querySelector('#watch')
+  if (!watch) return
+  const saved = watchlist.includes(route())
+  watch.setAttribute('aria-pressed', String(saved))
+  watch.textContent = saved ? '★ Saved' : '☆ Watch'
 }
 function shareView() {
   if (location.protocol === 'file:') return saved(true)

@@ -62,7 +62,7 @@ Repeat the browser checks. The fallback lacks the expanded API and landing pages
 
 ## Sharing and reuse
 
-On the homepage, try the population comparison of the day, or start the Indonesia tour. **Share** copies a view without the watchlist. Inside a production, population, Hormuz or detour experiment, use **Share scenario** instead. It includes the numeric assumptions. If you change a field, create another link. In the standalone file, use **Get scenario code** and paste the code into **Open saved view** in the same edition. A link contains a selection, not an archived copy of a dataset. Later editions may revise observations.
+On the homepage, try the population comparison of the day, or start the Indonesia tour via **Topics → Nickel → Indonesia**. **More actions → Share** copies a view without the watchlist. Inside a production, population, Hormuz or detour experiment, use **Share scenario** instead. It includes the numeric assumptions. If you change a field, create another link. In the standalone file, use **Get scenario code** and paste the code into **Open saved view** in the same edition. A link contains a selection, not an archived copy of a dataset. Later editions may revise observations.
 
 For a lesson, open the static topic page for oil, population, GDP, nickel, coal or renewable electricity and expand **Embed this map**. Copy the iframe as written. The map uses no scripts. Its links open a place in a new tab; keep the sandbox and attribution. If your site blocks frames or pop-ups, link directly to the topic page. Positive values are grouped at the approximate quartiles of the available positive readings (thresholds rounded to three significant digits). Zero and missing are separate. See the topic definition before comparing units.
 
@@ -72,9 +72,9 @@ In `api/v1/index.json`, resolve each `places[].path` and `topics[].embed` agains
 
 **Data & API** links to `read/api/` and five bilingual articles under `read/`. They work without JavaScript and are listed in the sitemap. Each article links to the corresponding globe story. The pages need a connection and are outside the installed reader cache. Recheck all numerical examples against the source vintage whenever updating data.
 
-The home page remembers the last ordinary atlas view in this tab, not a simulator’s inputs. Clear it with **Watchlist → Clear watchlist and activity**. Learning suggestions use only the selected path and its cursor. Saving progress is optional. Shared profiles and other applications on the same origin can see saved data.
+**My World** remembers the last ordinary atlas view in this tab, not a simulator’s inputs. Clear it with **My World → Clear watchlist and activity**. Learning suggestions use only the selected path and its cursor. Saving progress is optional. Shared profiles and other applications on the same origin can see saved data.
 
-For a voluntary usability session choose **Watchlist → Start counting**. The four counters record presses of the home shortcuts in memory, not visits, identities, locations, answers or completed tasks. Readers can report the totals themselves. Stop and erase, clear activity or reload to remove them. There is no analytics endpoint or automated submission. A hosting provider can still log ordinary HTTP requests.
+For a voluntary usability session choose **My World → Start counting**. The four counters record presses of Explore, Learn, Play and Surprise me on the opening screen only in memory, not visits, identities, locations, answers or completed tasks. Readers can report the totals themselves. Stop and erase, clear activity or reload to remove them. There is no analytics endpoint or automated submission. A hosting provider can still log ordinary HTTP requests.
 
 ## Moving to an owned domain
 

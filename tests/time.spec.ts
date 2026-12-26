@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test'
 
-test('home opens a dated time view; stepping changes globe, key, reader and shareable year together', async ({
+test('Learn opens a dated time view; stepping changes globe, key, reader and shareable year together', async ({
   page,
 }) => {
   await page.goto('/explore/')
-  await expect(page.locator('#daily')).toBeVisible()
+  await page.click('#learn')
   await expect(page.locator('#timeEntry')).toBeVisible({ timeout: 1200 })
   await page.click('#timeEntry')
   await expect(page.locator('#year2024')).toHaveAttribute('aria-pressed', 'true')
@@ -90,6 +90,7 @@ test('before and after follow a pinned year and both countries, including estima
   await expect(page).toHaveURL(/time=2025/)
   await page.click('#year2024')
   await expect(idn).toContainText(/2024.*2025.*\+4.4/)
+  await page.click('#viewActions > summary')
   await page.click('#save')
   await expect(page.locator('#viewcode')).toHaveValue(/year=2024.*time=2025/)
 })
@@ -250,6 +251,7 @@ test('qualifies mixed-source series; non-series and bad saved time codes cannot 
   await page.goto('/explore/#topic=routes')
   await expect(page.locator('#passage')).toBeVisible()
   await expect(page.locator('#timeOpen')).toHaveCount(0)
+  await page.click('#viewActions > summary')
   await page.click('#restore')
   for (const item of [
     'topic=routes&year=2026&time=2026',

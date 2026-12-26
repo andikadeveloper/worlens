@@ -43,6 +43,7 @@ test('nickel estimates follow the country and year in the takeaway and exported 
     await page.goto(`/explore/#topic=nickel&country=${country}&year=${year}`)
     const reading = await page.locator('#takeaway > span').innerText()
     expect.soft(reading.includes('(estimate)'), `${country} ${year} takeaway`).toBe(estimated)
+    await page.click('#viewActions > summary')
     await page.click('#factCard')
     const card = page.locator('#cardArt')
     for (const attr of ['aria-label', 'data-drawn']) {
@@ -67,7 +68,9 @@ test('guided trip covers five real readings and two coastal alternatives', async
   await expect(page.locator('.edition')).toContainText('Community Edition · Historical data', {
     timeout: 2100,
   })
-  await page.click('#tour')
+  await page.click('#topics')
+  await page.click('#content [data-topic=nickel]')
+  await page.click('#row-IDN')
   for (const key of ['nickel', 'coal', 'oil', 'population', 'gdp']) {
     await expect(page.locator('#takeaway')).toBeVisible()
     await expect(page).toHaveURL(new RegExp('#topic=' + key + '&.*country=IDN'))
@@ -94,6 +97,7 @@ test('a fact card downloads a local PNG without sharing saved views or scenarios
   page,
 }) => {
   await page.goto('/explore/#topic=nickel&year=2025&country=IDN')
+  await page.click('#viewActions > summary')
   await expect(page.locator('#factCard')).toBeVisible({ timeout: 2000 })
   await page.click('#factCard')
   await expect(page.locator('#cardArt')).toHaveAttribute(

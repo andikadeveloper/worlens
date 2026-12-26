@@ -202,7 +202,7 @@ function showEras() {
     jump = $('#eraJump'),
     events = eraEvents()
   follow.value = a?.id || 'IDN'
-  if (!landing && Object.hasOwn(measures, m.id)) measure.value = m.id
+  if (!section && !landing && Object.hasOwn(measures, m.id)) measure.value = m.id
   const play = $('#eraPlay'),
     prev = $('#eraPrev'),
     next = $('#eraNext')
