@@ -1,0 +1,253 @@
+let timeBase = ''
+function timeEligible(t) {
+  return (
+    sample &&
+    !t.kind &&
+    t.rankable !== false &&
+    Object.keys(t.rows).length > 1 &&
+    t.years.length > 1 &&
+    t.years.every((y) => /^\d{4}$/.test(y))
+  )
+}
+function timeEntry() {
+  return `<button class="sug" id="timeEntry" data-view="#topic=nickel&amp;country=IDN&amp;year=2024&amp;time=2024">${say('Through time · Indonesia’s nickel', 'Lintas waktu · Nikel Indonesia')} <b>→</b></button>`
+}
+let timeTimer = null,
+  timeTick = false
+function timePlayLabel() {
+  const btn = $('#timePlay')
+  if (btn) btn.textContent = timeTimer ? say('Pause', 'Jeda') : say('Play', 'Putar')
+}
+function pauseTime() {
+  if (!timeTimer) return
+  window.clearInterval(timeTimer)
+  timeTimer = null
+  timePlayLabel()
+}
+function timeSeek(index, automatic = false) {
+  if (!automatic) pauseTime()
+  const y = m.years[index]
+  if (!y || y === period) return
+  period = y
+  timeTick = automatic
+  try {
+    redraw(document.activeElement.id)
+  } finally {
+    timeTick = false
+  }
+}
+function toggleTime() {
+  if (timeTimer) return pauseTime()
+  if (period === m.years.at(-1)) timeSeek(0)
+  timeTimer = window.setInterval(() => {
+    if (modal.open || document.hidden) return pauseTime()
+    timeSeek(m.years.indexOf(period) + 1, true)
+  }, 1800)
+  timePlayLabel()
+}
+document.addEventListener('visibilitychange', pauseTime)
+window.addEventListener('pagehide', pauseTime)
+for (const event of ['pointerdown', 'keydown', 'focusin'])
+  document.addEventListener(
+    event,
+    (e) => {
+      if (e.target.id !== 'timePlay') pauseTime()
+    },
+    true,
+  )
+function renderTime() {
+  if (!timeTick || period === m.years.at(-1)) pauseTime()
+  if (profile || landing) timeBase = ''
+  document.body.classList.toggle('time-active', !!timeBase)
+  $('#timeOpen')?.remove()
+  if (!timeBase) {
+    $('#timePanel')?.remove()
+    if (!profile && !landing && timeEligible(m)) {
+      $('#years').insertAdjacentHTML(
+        'afterend',
+        `<button id="timeOpen" class="plain">${say('Play through time', 'Putar lintas waktu')} →</button>`,
+      )
+      $('#timeOpen').onclick = () => {
+        timeBase = m.years[0]
+        redraw('timePlay')
+      }
+    }
+    return
+  }
+  const i = m.years.indexOf(period),
+    key = m.id + document.documentElement.lang
+  if ($('#timePanel')?.dataset.track !== key) {
+    $('#timePanel')?.remove()
+    $('#years').insertAdjacentHTML(
+      'afterend',
+      `<section id="timePanel" data-track="${esc(key)}">
+    <div id="timeFrame" role="status"></div>
+    <div class="time-controls">
+      <button id="timeRewind" aria-label="${say('Rewind', 'Ke awal')}">⇤</button>
+      <button id="timePrev" aria-label="${say('Step back', 'Mundur satu periode')}">‹</button>
+      <button id="timePlay" class="solid"></button>
+      <button id="timeNext" aria-label="${say('Step forward', 'Maju satu periode')}">›</button>
+      <button id="timeClose" aria-label="${say('Close playback', 'Tutup pemutaran')}">×</button>
+    </div>
+    <div class="time-scale">${m.years[0]} <input id="timeScrub" type="range" min="0" max="${m.years.length - 1}" step="1" aria-label="${say('Playback year', 'Tahun pemutaran')}"> ${m.years.at(-1)}</div>
+    ${timeGaps()}
+    <small>${say('Modern boundaries', 'Batas wilayah masa kini')} · Natural Earth</small></section>`,
+    )
+    $('#timeRewind').onclick = () => timeSeek(0)
+    $('#timePrev').onclick = () => timeSeek(m.years.indexOf(period) - 1)
+    $('#timeNext').onclick = () => timeSeek(m.years.indexOf(period) + 1)
+    $('#timeScrub').oninput = (e) => timeSeek(e.target.valueAsNumber)
+    $('#timePlay').onclick = toggleTime
+    $('#timeClose').onclick = () => {
+      timeBase = ''
+      redraw('timeOpen')
+    }
+  }
+  $('#timeScrub').value = i
+  $('#timeScrub').setAttribute('aria-valuetext', period)
+  $('#timePrev').disabled = i === 0
+  $('#timeNext').disabled = i === m.years.length - 1
+  timePlayLabel()
+  timeComparison()
+  timeFrame()
+}
+
+// Flags follow the public series definitions, including the USGS country exceptions.
+function timeEstimate(p, y) {
+  if (m.source !== 'USGS') return m.definition.startsWith('Estimated ')
+  if (y === '2025') return true
+  if (y !== '2024') return false
+  if (m.id === 'nickel') return p?.id === 'CHN'
+  if (m.id === 'gold') return ['BRA', 'CAN', 'IDN', 'KAZ', 'RUS'].includes(p?.id)
+  return m.id === 'lithium' && !['ARG', 'CHL'].includes(p?.id)
+}
+function timeUnit(p) {
+  if (mode === 'share' && p) return say('world share', 'pangsa dunia')
+  if (m.unit === 'points') return say('points', 'poin')
+  return say(m.unit, idLabel(m.unit))
+}
+function timePair(p) {
+  const dates = [...new Set([timeBase, period])].sort(),
+    share = mode === 'share' && !!p,
+    pct = share || m.unit === '%',
+    unit = timeUnit(p),
+    values = dates.map((y) => (has(p, y) ? shown(p, y) : null)),
+    missing = say('No observation', 'Tidak ada data'),
+    readings = dates.map((y, i) => {
+      const v = values[i],
+        est = timeEstimate(p, y) || (share && timeEstimate(null, y))
+      return `<div class="time-reading"><span>${dates.length === 1 ? say('Selected', 'Pilihan') : i ? say('After', 'Sesudah') : say('Before', 'Sebelum')} · ${y}</span><strong>${Number.isFinite(v) ? localNumber(v, pct ? 2 : 3) + (pct ? '%' : '') : missing}</strong>${Number.isFinite(v) && est ? `<small>${say('estimate', 'estimasi')}</small>` : ''}</div>`
+    })
+  let change = ''
+  if (dates.length === 2 && values.every(Number.isFinite)) {
+    const diff = values[1] - values[0]
+    change = `<b>${diff > 0 ? '+' : ''}${localNumber(diff, pct ? 2 : 3)} ${esc(pct ? say('percentage points', 'poin persentase') : unit)}</b>`
+  }
+  return `<div id="time-${p?.id || 'world'}" class="time-pair"><b>${p ? pretty(p) : say('World', 'Dunia')} · ${esc(unit)}</b><div class="time-dates">${join(readings)}</div>${change}${timeMissing(p, dates)}</div>`
+}
+function timeComparison() {
+  const baseLabel = say('Compare with', 'Bandingkan dengan')
+  reader.insertAdjacentHTML(
+    'afterbegin',
+    `<section id="timeCompare">
+    <div class="split"><h3>${say('Through time', 'Lintas waktu')}</h3><label>${baseLabel} ${select(
+      'timeAnchor',
+      m.years.map((y) => [y, y]),
+      timeBase,
+      baseLabel,
+    )}</label></div>
+    ${timePair(a)}${b ? timePair(b) : ''}
+    <div id="timeContext">${timeContext()}</div>
+    <small>${link(m.url, m.source)}${m.scope?.includes('Includes estimates') || m.credit?.includes('staff estimates') ? say(' · Series includes estimates.', ' · Seri mencakup estimasi.') : ''}</small>
+    ${timeChapters()}
+  </section>`,
+  )
+  $('#timeAnchor').onchange = (e) => {
+    timeBase = e.target.value
+    redraw('timeAnchor')
+  }
+}
+
+function timeGaps() {
+  const gaps = []
+  for (let i = 1; i < m.years.length; i++) {
+    const from = Number(m.years[i - 1]) + 1,
+      to = Number(m.years[i]) - 1
+    if (from <= to) gaps.push(from === to ? from : `${from}–${to}`)
+  }
+  return gaps.length
+    ? `<small>${say('Years without data in this series', 'Tahun tanpa data dalam seri ini')}: ${gaps.join(', ')}.</small>`
+    : ''
+}
+function timeMissing(p, dates) {
+  const gaps = m.years.filter((y) => y > dates[0] && y < dates[1] && !has(p, y))
+  return gaps.length
+    ? `<small>${say('Missing between readings', 'Tahun tanpa data di antara kedua angka')}: ${gaps.join(', ')}.</small>`
+    : ''
+}
+function timeFrame() {
+  const points = b ? [a, b] : [a]
+  const lines = points.map((p) => {
+    const v = shown(p)
+    const share = mode === 'share' && !!p
+    const unit = m.unit === '%' ? '%' : (share ? '% · ' : ' ') + timeUnit(p)
+    const value = /^(thousand|million) /.test(m.unit) || share ? localNumber(v ?? 0, 2) : short(v)
+    const estimate = timeEstimate(p, period) || (share && timeEstimate(null, period))
+    const reading =
+      has(p) && Number.isFinite(v)
+        ? value + unit + (estimate ? say(' · estimate', ' · estimasi') : '')
+        : say('No observation', 'Tidak ada data')
+    return `<span>${p ? pretty(p) : say('World', 'Dunia')} · ${esc(reading)}</span>`
+  })
+  $('#timeFrame').innerHTML =
+    `<strong>${period}</strong><div><b>${esc(say(m.title, idLabel(m.title)))}</b>${join(lines)}</div>`
+}
+
+function timeContext() {
+  if (
+    m.id === 'nickel' &&
+    a?.id === 'IDN' &&
+    ['2024', '2025'].includes(period) &&
+    has(a) &&
+    num(null) > 0
+  ) {
+    const share = localNumber((100 * num(a)) / num(null), 1) + '%'
+    return `<p>${say('Indonesia ranked second in nickel mining in 2017, with 16% of world output. In 2018 it led with 25%.', 'Pada 2017, Indonesia menempati urutan kedua dalam produksi tambang nikel dunia dengan pangsa 16%. Pada 2018, Indonesia memimpin dengan pangsa 25%.')} ${link('https://pubs.usgs.gov/myb/vol3/2017-18/myb3-2017-18-indonesia.pdf', 'USGS · 2017–18')}</p><p>${period}${timeEstimate(a, period) ? say(' estimate', ' (estimasi)') : ''} · ${say(`Indonesia’s share was about ${share}, calculated from the rounded world total.`, `Pangsa Indonesia sekitar ${share}, dihitung dari total dunia yang dibulatkan.`)}</p>`
+  }
+  if (m.id === 'gdp') {
+    const crossed =
+      a?.id === 'IDN' &&
+      period === '2017' &&
+      has(a, '2016') &&
+      has(a) &&
+      num(a, '2016') < 1e12 &&
+      num(a) > 1e12
+    return `<p>${crossed ? say('Indonesia’s GDP rose above USD 1 trillion between 2016 and 2017. ', 'PDB Indonesia melampaui 1 triliun USD antara 2016 dan 2017. ') : ''}${say('GDP in current US dollars reflects prices and exchange rates as well as output. This is not a measure of real growth.', 'PDB dalam dolar AS berlaku mencerminkan harga, kurs, dan produksi. Ini bukan ukuran pertumbuhan riil.')}</p>`
+  }
+  if (m.id === 'population') {
+    if (['SSD', 'SDN'].includes(a?.id))
+      return `<p>${say('Map history · South Sudan separated from Sudan on 9 July 2011. Both appear separately throughout this series. The globe does not reconstruct past borders.', 'Riwayat peta · Sudan Selatan berpisah dari Sudan pada 9 Juli 2011. Keduanya ditampilkan terpisah di sepanjang seri ini. Globe tidak menggambarkan batas wilayah masa lalu.')} ${link('https://press.un.org/en/2011/sc10318.doc.htm', say('UN · 2011', 'PBB · 2011'))}</p>`
+    if (!a && period === '2023' && num(null, '2022') < 8e9 && num(null) >= 8e9)
+      return `<p>${say('The world midyear estimate passed 8 billion between the 2022 and 2023 observations. These annual estimates cannot give an exact date.', 'Estimasi penduduk dunia pada pertengahan tahun melewati 8 miliar antara pengamatan 2022 dan 2023. Angka tahunan ini tidak menentukan tanggal pastinya.')}</p>`
+  }
+  return ''
+}
+function timeChapters() {
+  const chapters = [
+    ['Nickel', 'nickel', 'IDN', say('Nickel · Indonesia', 'Nikel · Indonesia')],
+    ['Economy', 'gdp', 'IDN', say('GDP · Indonesia', 'PDB · Indonesia')],
+    ['People', 'population', 'SSD', say('Population · South Sudan', 'Penduduk · Sudan Selatan')],
+    ['World', 'population', null, say('World population', 'Penduduk dunia')],
+  ]
+  return `<div class="btns">${join(
+    chapters.map(([id, k, code, label]) => {
+      const year = catalog[k]?.years[0]
+      if (!year || (m.id === k && (a?.id || null) === code && !b)) return ''
+      return `<button class="plain" id="time${id}" data-view="#topic=${k}&amp;year=${year}&amp;time=${year}${code ? '&amp;country=' + code : ''}">${label} →</button>`
+    }),
+  )}</div>`
+}
+// Pool readings across dates so a colour cannot change just because its cut moved.
+function timeScale() {
+  return m.years.flatMap((y) => places.filter((p) => has(p, y)).map((p) => shown(p, y)))
+}

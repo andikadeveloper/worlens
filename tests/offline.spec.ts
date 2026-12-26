@@ -1,0 +1,235 @@
+import { test, expect } from '@playwright/test'
+import { serviceWorker } from '../scripts/offline.mjs'
+import { createServer } from 'node:http'
+import { existsSync, readFileSync } from 'node:fs'
+
+// Unlike /explore/ the actual Pages bundle lives below the project prefix.
+// Local pnpm build alone doesn't package it. CI always packages before e2e.
+test.skip(
+  !process.env.CI && !existsSync('pages/index.html'),
+  'Run node scripts/package-pages.mjs first',
+)
+const types: Record<string, string> = {
+  'index.html': 'text/html; charset=utf-8',
+  'manifest.webmanifest': 'application/manifest+json',
+  'icon-192.png': 'image/png',
+  'icon-512.png': 'image/png',
+  'sw.js': 'text/javascript',
+  LICENSE: 'text/plain; charset=utf-8',
+  NOTICE: 'text/plain; charset=utf-8',
+  'THIRD_PARTY_NOTICES.md': 'text/plain; charset=utf-8',
+}
+
+async function serve(
+  check: (root: string, files: Record<string, Buffer>, cookies: string[]) => Promise<void>,
+) {
+  const files = Object.fromEntries(
+    Object.keys(types).map((name) => [name, readFileSync(`pages/${name}`)]),
+  )
+  const cookies: string[] = []
+  const server = createServer((req, res) => {
+    const path = new URL(req.url!, 'http://127.0.0.1').pathname
+    const name = path.slice('/worlens/'.length) || 'index.html'
+    if (!path.startsWith('/worlens/') || !Object.hasOwn(types, name) || !Object.hasOwn(files, name))
+      return res.writeHead(404).end()
+    if (name === 'NOTICE') cookies.push(req.headers.cookie || '')
+    res
+      .writeHead(200, { 'Content-Type': types[name], 'Cache-Control': 'no-store' })
+      .end(files[name])
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  try {
+    const addr = server.address()
+    if (!addr || typeof addr === 'string') throw Error('Expected TCP')
+    const root = `http://127.0.0.1:${addr.port}/worlens/`
+    await check(root, files, cookies)
+  } finally {
+    server.closeAllConnections()
+    server.close()
+  }
+}
+
+test('installable Pages reader restores a shared comparison offline, not arbitrary URLs', async ({
+  page,
+  context,
+}) => {
+  await serve(async (root, _, cookies) => {
+    await context.addCookies([{ name: 'test', value: 'cookie', url: root }])
+    const errors: string[] = []
+    page.on('pageerror', (err) => errors.push(err.message))
+    page.on('console', (message) => {
+      if (/Content Security Policy/i.test(message.text())) errors.push(message.text())
+    })
+    await page.goto(root)
+    const panel = page.locator('#offline')
+    await panel.locator('summary').click({ timeout: 3000 })
+    await expect(panel.getByRole('status')).toHaveText('Ready offline')
+    expect(cookies).toEqual([''])
+    const cdp = await context.newCDPSession(page)
+    const manifest = await cdp.send('Page.getAppManifest')
+    expect(manifest.url).toBe(root + 'manifest.webmanifest')
+    expect(manifest.manifest?.id).toBe(root)
+    expect(manifest.errors).toEqual([])
+    expect((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([])
+    expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(
+      root + 'sw.js',
+    )
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+    await page.setViewportSize({ width: 320, height: 568 })
+    const view = root + '?lang=id#topic=oil&country=IDN&vs=MYS&year=2024'
+    expect((await page.goto(view))?.fromServiceWorker()).toBe(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+    await expect(page.locator('#reader .pair')).toBeVisible()
+    await expect(page.locator('#reader')).toContainText('Malaysia')
+    await expect(page.locator('#year2024')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('#find')).toContainText('Cari negara')
+    await panel.locator('summary').click()
+    await expect(panel.getByRole('status')).toHaveText('Siap digunakan luring')
+    // Request interception and navigator.onLine are separate Chromium controls.
+    await cdp.send('Network.overrideNetworkState', {
+      offline: true,
+      latency: 0,
+      downloadThroughput: 0,
+      uploadThroughput: 0,
+    })
+    await expect(panel.getByRole('button', { name: 'Periksa pembaruan' })).toBeDisabled({
+      timeout: 2000,
+    })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    await page.locator('#language').click()
+    await expect(panel.getByRole('status')).toHaveText('Ready offline')
+    await page.locator('#find').click()
+    await expect(page.locator('#query')).toBeVisible()
+    const paths = await page.evaluate(async () => {
+      const names = await caches.keys()
+      return (await (await caches.open(names[0])).keys()).map((request) => request.url).sort()
+    })
+    expect(paths).toEqual(
+      Object.keys(types)
+        .filter((n) => n !== 'sw.js')
+        .map((n) => root + (n === 'index.html' ? '' : n))
+        .sort(),
+    )
+    expect(errors).toEqual([])
+    for (const name of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md']) {
+      const doc = await page.goto(root + name)
+      expect(doc?.fromServiceWorker()).toBe(true)
+      expect(await doc?.text()).toBe(readFileSync(`pages/${name}`, 'utf8'))
+    }
+    for (const path of ['?other=1', 'NOTICE?lang=id', 'api/v1/oil.json', 'topic/oil/', '../']) {
+      const tab = await context.newPage()
+      await expect(tab.goto(root + path)).rejects.toThrow(/ERR_/)
+      await tab.close()
+    }
+  })
+})
+
+test('a rejected cache lookup falls back to the network without retrying a failed fetch', async ({
+  page,
+  context,
+}) => {
+  await serve(async (root, files) => {
+    await page.goto(root)
+    await expect(page.locator('#offline [role=status]')).toHaveText('Ready offline')
+    const [worker] = context.serviceWorkers()
+    const attempts = await worker.evaluateHandle(() => {
+      const urls: string[] = []
+      const network = self.fetch.bind(self)
+      caches.match = async (target) => {
+        if (String(target).endsWith('/NOTICE')) throw Error('Cache unavailable')
+        return undefined
+      }
+      self.fetch = async (request) => {
+        if (!(request instanceof Request)) throw Error('Expected the original request')
+        urls.push(request.url)
+        if (request.url.endsWith('/LICENSE')) throw Error('Network unavailable')
+        return network(request)
+      }
+      return urls
+    })
+    files.NOTICE = Buffer.from('Network copy')
+    const response = await page.goto(root + 'NOTICE')
+    expect(response?.fromServiceWorker()).toBe(true)
+    expect(await response?.text()).toBe('Network copy')
+    await expect(page.goto(root + 'LICENSE')).rejects.toThrow(/ERR_/)
+    expect(await attempts.jsonValue()).toEqual([root + 'NOTICE', root + 'LICENSE'])
+  })
+})
+
+test('a failed rollback while an update waits preserves the active offline copy', async ({
+  page,
+  context,
+}) => {
+  await serve(async (root, files) => {
+    await page.goto(root)
+    const status = page.locator('#offline [role=status]')
+    await expect(status).toHaveText('Ready offline')
+    const original = files['sw.js']
+    const notice = files.NOTICE
+    files.NOTICE = Buffer.concat([notice, Buffer.from('\n')])
+    files['sw.js'] = Buffer.from(serviceWorker(files))
+    const update = () =>
+      page.evaluate(async () => {
+        await (await navigator.serviceWorker.ready).update()
+      })
+    await update()
+    await expect(status).toContainText('Update ready')
+    const staged = await page.evaluate(() => caches.keys())
+    expect(staged).toHaveLength(2)
+
+    // A is active, B is waiting. Roll back the worker but still serve B's NOTICE.
+    files['sw.js'] = original
+    await update()
+    await expect(status).toContainText('Update failed')
+    await expect(status).toContainText('Close all tabs and reopen.')
+    await expect(status).not.toContainText('Try again')
+    await expect(page.locator('#offline button')).toBeDisabled()
+    await page.evaluate(() => (document.documentElement.lang = 'id'))
+    await expect(status).toContainText('Tutup semua tab dan buka kembali.')
+    expect(await page.evaluate(() => caches.keys())).toEqual(staged)
+    await context.setOffline(true)
+    expect(await (await page.goto(root + 'NOTICE'))?.text()).toBe(notice.toString())
+  })
+})
+
+test('stages complete updates only and removes stale caches for this scope only', async ({
+  page,
+  context,
+}) => {
+  await serve(async (root, files) => {
+    await page.goto(root)
+    const status = page.locator('#offline [role=status]')
+    await expect(status).toHaveText('Ready offline')
+    const original = await page.evaluate(async () => {
+      await caches.open('other-app')
+      return caches.keys()
+    })
+    expect(original).toHaveLength(2)
+    const notice = Buffer.concat([files.NOTICE, Buffer.from('\n')])
+    await page.locator('#offline summary').click()
+    const update = () =>
+      page.getByRole('button', { name: 'Check for updates' }).click({ timeout: 3000 })
+    await update()
+    await expect(status).toContainText('No update found')
+    files['sw.js'] = Buffer.from(serviceWorker({ ...files, NOTICE: notice }))
+    // Simulate deployment skew: the new worker is live, but its NOTICE is not.
+    await update()
+    await expect(status).toContainText('Update failed', { timeout: 4000 })
+    expect(await page.evaluate(() => caches.keys())).toEqual(original)
+    files.NOTICE = notice
+    await update()
+    await expect(status).toContainText('Update ready')
+    expect(await page.evaluate(() => caches.keys())).toHaveLength(3)
+    await page.close()
+    const reopened = await context.newPage()
+    await reopened.goto(root)
+    await expect(reopened.locator('#offline [role=status]')).toHaveText('Ready offline')
+    const updated = await reopened.evaluate(() => caches.keys())
+    expect(updated).toHaveLength(2)
+    expect(updated).toContain('other-app')
+    expect(updated).not.toContain(original[0])
+    await context.setOffline(true)
+    expect(await (await reopened.goto(root + 'NOTICE'))?.text()).toBe(notice.toString())
+  })
+})

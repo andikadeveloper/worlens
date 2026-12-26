@@ -1,0 +1,169 @@
+#timeEntry {
+  width: 100%;
+  text-align: left;
+}
+.time-active .left #legend {
+  display: flex;
+}
+.time-active .left {
+  position: relative;
+  top: 0;
+}
+.time-active .map #globe {
+  max-width: min(100%, 45vh);
+}
+#timeOpen {
+  display: block;
+  margin: auto;
+  font-size: 14px;
+}
+#timePanel,
+#timeCompare {
+  margin: 10px 0 15px;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  text-align: left;
+  background: #eef2e9;
+}
+#timePanel {
+  max-width: 490px;
+  margin-inline: auto;
+}
+#timePanel small,
+#timeCompare small {
+  display: block;
+  line-height: 1.4;
+}
+.time-controls,
+.time-scale,
+#timeFrame {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+.time-controls {
+  margin-top: 7px;
+}
+.time-controls button {
+  height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 24px;
+  padding: 0;
+  font-size: 23px;
+  background: #fff;
+}
+.time-controls button:hover {
+  background: #dce9df;
+}
+.time-controls #timePlay {
+  flex: 1;
+  background: var(--green);
+  font-size: 15px;
+}
+.time-controls #timePlay:hover {
+  background: var(--ink);
+}
+#timeFrame {
+  justify-content: flex-start;
+  gap: 12px;
+  line-height: 1.3;
+}
+#timeFrame strong {
+  white-space: nowrap;
+  flex: none;
+  font: clamp(25px, 7vw, 32px) var(--serif);
+  color: var(--copper);
+}
+#timeFrame span {
+  display: block;
+  font-size: 13px;
+}
+.time-scale {
+  font-size: 13px;
+}
+#timeScrub {
+  accent-color: var(--green);
+  cursor: pointer;
+  height: 36px;
+  flex: 1;
+}
+#timeCompare {
+  background: #f8eedf;
+  margin-top: 0;
+}
+#timeCompare .split {
+  flex-wrap: wrap;
+}
+#timeCompare label {
+  font-size: 13px;
+}
+#timeCompare select {
+  min-width: 82px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.time-pair {
+  margin: 10px 0 12px;
+  padding: 10px 0;
+  border-top: 1px solid #d6cbba;
+}
+.time-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 7px;
+  margin: 6px 0;
+}
+.time-reading {
+  background: var(--paper);
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+.time-reading span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.time-reading strong {
+  display: block;
+  font: 19px var(--serif);
+}
+.time-pair > b:last-child {
+  color: var(--green);
+}
+#timeContext p {
+  margin: 8px 0;
+}
+#timeCompare .btns {
+  margin-top: 8px;
+  border-top: 1px solid #d6cbba;
+  gap: 0 12px;
+}
+#timeCompare .plain {
+  min-height: 44px;
+  font-size: 13px;
+  text-align: left;
+}
+@media (max-width: 600px) {
+  #timePanel,
+  #timeCompare {
+    padding: 9px 10px;
+  }
+  #timePanel small {
+    font-size: 12px;
+  }
+  .time-controls {
+    gap: 4px;
+  }
+  .time-active.detail .map #globe {
+    width: min(68%, 28vh);
+  }
+  .time-active .map #globe {
+    max-width: min(100%, 36vh);
+  }
+  #timeCompare h3 {
+    font-size: 19px;
+  }
+}

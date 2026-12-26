@@ -1,0 +1,405 @@
+// Only the community atlas offers study paths. All values come from the reader's own series.
+const studyTracks = {
+  population: [
+    ['IND', 'CHN'],
+    ['NGA', 'BRA'],
+    ['CAN', 'MEX'],
+  ],
+  gdp: [
+    ['JPN', 'IDN'],
+    ['MEX', 'USA'],
+    ['AUS', 'ARG'],
+  ],
+  oil: [
+    ['IDN', 'BRA'],
+    ['SAU', 'CAN'],
+    ['DZA', 'NGA'],
+  ],
+}
+function blankStudy() {
+  return {
+    interest: null,
+    mapped: false,
+    guessed: false,
+    finished: false,
+    steps: { population: 0, gdp: 0, oil: 0 },
+  }
+}
+let studyState = blankStudy()
+function studyEntry() {
+  return `<button id="study" class="sug">${say('Learning paths', 'Jalur belajar')} <b>→</b></button>`
+}
+function studyLabel(k) {
+  return {
+    population: say('Population', 'Penduduk'),
+    oil: say('Oil production', 'Produksi minyak'),
+    gdp: say('GDP', 'PDB'),
+  }[k]
+}
+function studyPair(k, index) {
+  const t = catalog[k],
+    year = t.years.at(-1),
+    pair = studyTracks[k][index].map((id) => byID.get(id))
+  if (!pair.every((p) => p && has(p, year, t))) return null
+  const values = pair.map((p) => num(p, year, t))
+  if (values[0] === values[1]) return null
+  return { k, t, year, pair, values, winner: values[1] > values[0] ? pair[1] : pair[0] }
+}
+function studyUnit(k) {
+  return {
+    population: say('people', 'orang'),
+    oil: say('barrels/day', 'barel/hari'),
+    gdp: say('current USD', 'USD harga berlaku'),
+  }[k]
+}
+function studyTakeaway({ k, pair, winner, values }, index) {
+  if (index === 0) return studyLesson(k)[isIndonesian() ? 1 : 0]
+  const higher = Math.max(...values),
+    lower = Math.min(...values)
+  if (index === 1)
+    return `${say('Gap', 'Selisih')} ≈ ${nf((higher - lower) * (k === 'oil' ? 1000 : 1), 0)} ${studyUnit(k)}`
+  const ratio = localNumber(higher / lower, 2),
+    other = pair.find((p) => p !== winner)
+  return `${pretty(winner)} ≈ ${ratio} ${say('times', 'kali')} ${pretty(other)} · ${studyLabel(k)}`
+}
+function studyComparison({ k, t, year, pair, values }) {
+  const unit = studyUnit(k)
+  return `<strong>${studyLabel(k)} · ${esc(year)}</strong>${join(pair.map((p, i) => `<p>${pretty(p)} · ${esc(k === 'oil' ? amount(values[i]) : nf(values[i], 0))} ${unit}</p><div class="bar"><i style="width:${(100 * values[i]) / Math.max(...values)}%"></i></div>`))}<small>${link(t.url, t.source)}</small><button class="plain" data-view="#topic=${k}&amp;year=${esc(year)}&amp;country=${pair[0].id}&amp;vs=${pair[1].id}">${say('Compare in atlas', 'Bandingkan di atlas')} →</button>`
+}
+function showStudy() {
+  if (!studyRead) readStudy()
+  const k = studyState.interest
+  dialog(
+    'study',
+    say('Learning paths', 'Jalur belajar'),
+    `<section class="study"><h3>${say('What interests you?', 'Apa minatmu?')}</h3>
+ <div class="btns">${join(Object.keys(studyTracks).map((id) => `<button class="pill" data-interest="${id}" aria-pressed="${k === id}">${studyLabel(id)}</button>`))}</div>
+ <div id="studyPath"></div><div class="btns"><button class="pill" id="studyMap">${say('Map challenge', 'Tantangan peta')}</button><button class="pill" id="studyGuess">${say('Guess the country', 'Tebak negara')}</button><button class="pill" id="studyWeek">${say('Weekly world digest', 'Ringkasan dunia mingguan')}</button></div><div id="studyProgress"></div></section>`,
+  )
+  for (const el of content.querySelectorAll('[data-interest]'))
+    el.onclick = () => {
+      studyState.interest = el.dataset.interest
+      saveProgress()
+      showStudy()
+      $('[data-interest][aria-pressed=true]')?.focus()
+    }
+  $('#studyMap').onclick = () => studyMap(0)
+  $('#studyGuess').onclick = () => studyGuess(0)
+  $('#studyWeek').onclick = studyWeek
+  $('#studyRound')?.remove()
+  renderProgress()
+  if (k) studyQuestion(k, studyState.steps[k] % 3)
+}
+function studyQuestion(k, index) {
+  const box = $('#studyPath'),
+    row = studyPair(k, index)
+  if (!row) {
+    box.textContent = say('No comparable data', 'Tidak ada data pembanding')
+    return
+  }
+  const { pair, year, winner } = row
+  box.innerHTML = `${eyebrow(`${studyLabel(k)} · ${year} · ${index + 1} / 3`)}<h3>${say('Which had the higher reading?', 'Negara mana yang angkanya lebih tinggi?')}</h3><div class="btns">${join(pair.map((p) => `<button class="pill" data-try="${p.id}">${pretty(p)}</button>`))}</div><div id="studyResult" tabindex="-1" role="status"></div>`
+  const buttons = box.querySelectorAll('[data-try]')
+  for (const el of buttons)
+    el.onclick = () => {
+      buttons.forEach((b) => (b.disabled = true))
+      const correct = el.dataset.try === winner.id
+      answers++
+      if (correct) rightAnswers++
+      studyState.steps[k] = index + 1
+      if (index === 2) studyState.finished = true
+      saveProgress()
+      renderProgress()
+      $('#studyResult').innerHTML =
+        `<p><b>${correct ? say('Correct!', 'Benar!') : say('Higher reading:', 'Angka lebih tinggi:')} ${pretty(winner)}</b></p><div class="summary">${studyComparison(row)}<p>${studyTakeaway(row, index)}</p></div><button class="solid" id="studyNext">${index === 2 ? say('Play again', 'Main lagi') : say('Next question', 'Pertanyaan berikutnya')}</button>`
+      $('#studyNext').onclick = () => {
+        studyQuestion(k, (index + 1) % 3)
+        box.querySelector('[data-try]')?.focus()
+      }
+      const result = $('#studyResult')
+      result.focus({ preventScroll: true })
+      if (result.getBoundingClientRect().bottom > modal.getBoundingClientRect().bottom)
+        result.scrollIntoView({ block: 'start' })
+    }
+}
+const studyKey = 'worlens.study.1'
+let studyRead = false,
+  studySaved = false,
+  studyPending = false,
+  studyWarning = false
+function readStudy() {
+  studyRead = true
+  try {
+    if (!navigator.locks?.request) {
+      studyWarning = true
+      return
+    }
+    const raw = window.localStorage.getItem(studyKey)
+    if (!raw) return
+    const s = JSON.parse(raw),
+      fresh = blankStudy()
+    if (
+      s?.enabled !== true ||
+      !(
+        s.interest === null ||
+        (typeof s.interest === 'string' && Object.hasOwn(studyTracks, s.interest))
+      )
+    )
+      return
+    fresh.interest = s.interest
+    fresh.mapped = s.mapped === true
+    fresh.guessed = s.guessed === true
+    for (const id of Object.keys(studyTracks)) {
+      const n = s.steps?.[id]
+      if (!Number.isInteger(n) || n < 0 || n > 3) return
+      fresh.steps[id] = n
+    }
+    // Older saves recorded completion only in the step count.
+    fresh.finished = s.finished === true || Object.values(fresh.steps).includes(3)
+    studyState = fresh
+    studySaved = true
+  } catch {
+    studyWarning = true
+  }
+}
+// A stale tab must not recreate a saved copy after another tab revoked consent.
+window.addEventListener('storage', (e) => {
+  if (studySaved && (e.key === studyKey || e.key === null) && e.newValue === null) {
+    studySaved = false
+    if ($('#studyProgress')) renderProgress()
+  }
+})
+async function saveProgress(action = 'update') {
+  const update = action === 'update'
+  if (studyPending || (update && !studySaved)) return
+  if (!update) {
+    studyPending = true
+    $('#saveStudy').disabled = $('#resetStudy').disabled = true
+  }
+  try {
+    // Keep the consent check and write exclusive with respect to every tab's removal.
+    await navigator.locks.request(studyKey, () => {
+      if (action === 'remove') {
+        window.localStorage.removeItem(studyKey)
+        studySaved = false
+      } else if (update && (!studySaved || !window.localStorage.getItem(studyKey))) {
+        studySaved = false
+      } else {
+        window.localStorage.setItem(studyKey, JSON.stringify({ enabled: true, ...studyState }))
+        studySaved = true
+      }
+      studyWarning = false
+    })
+  } catch {
+    studyWarning = true
+    studySaved = false
+  }
+  if (!update) studyPending = false
+  if ((!update || !studySaved) && $('#studyProgress')) renderProgress()
+}
+function renderProgress() {
+  const done = studyState.finished
+  $('#studyProgress').innerHTML =
+    `${eyebrow(say('Achievements', 'Pencapaian'))}<div id="studyBadges" role="status">${done ? '✓' : '○'} ${say('Path finisher · answer all three questions in one path', 'Penuntas jalur · jawab ketiga pertanyaan dalam satu jalur')}<br>${studyState.mapped ? '✓' : '○'} ${say('Navigator · locate a country', 'Navigator · temukan satu negara')}<br>${studyState.guessed ? '✓' : '○'} ${say('Detective · guess a country correctly', 'Detektif · tebak satu negara dengan benar')}</div>
+ <small role="status">${studyWarning ? say('Storage unavailable. Changes last only in this tab. Older saves may remain.', 'Penyimpanan tidak tersedia. Perubahan hanya berlaku di tab ini. Data lama mungkin masih tersimpan.') : studySaved ? say('Saved in this browser profile.', 'Tersimpan di profil peramban ini.') : say('This tab only. Reloading clears your progress.', 'Hanya di tab ini. Memuat ulang akan menghapus kemajuanmu.')}</small>
+ <small>${say('Saving lets anyone using this browser see your interest, steps and badges.', 'Jika disimpan, pengguna peramban ini bisa melihat minat, langkah, dan lencanamu.')}</small>
+ <div class="btns"><button id="saveStudy" class="pill" aria-pressed="${studySaved}">${studySaved ? say('Stop saving & remove saved copy', 'Berhenti dan hapus salinan') : say('Save progress on this device', 'Simpan kemajuan di perangkat ini')}</button><button class="plain" id="resetStudy">${say('Reset learning & stop saving', 'Hapus kemajuan dan hentikan penyimpanan')}</button></div>`
+  $('#saveStudy').disabled = $('#resetStudy').disabled = studyPending
+  $('#saveStudy').onclick = async () => {
+    await saveProgress(studySaved ? 'remove' : 'enable')
+    $('#saveStudy')?.focus()
+  }
+  $('#resetStudy').onclick = async () => {
+    studyState = blankStudy()
+    showStudy()
+    await saveProgress('remove')
+    $('#resetStudy')?.focus()
+  }
+}
+// Only a live round consumes globe picks; navigation rebuilds the reader and ends play.
+const studyRegions = [
+  ['IND', 79, 22, ['CHN', 'IND', 'PAK']],
+  ['BRA', -52, -13, ['BRA', 'ARG', 'PER']],
+  ['AUS', 127, -9, ['IDN', 'NZL', 'AUS']],
+  ['NGA', 20, 8, ['NGA', 'GHA', 'CMR']],
+  ['MEX', -95, 31, ['USA', 'MEX', 'CAN']],
+]
+function studyMap(index) {
+  modal.close()
+  $('#studyRound')?.remove()
+  const [id, x, y, options] = studyRegions[index],
+    p = byID.get(id)
+  $('.left .map').insertAdjacentHTML(
+    'beforebegin',
+    `<section id="studyRound" data-round="${index}" tabindex="-1"><div class="split"><strong>${say('Tap the country containing', 'Ketuk negara tempat')} ${esc(profiles[p.n].cities[0])}${say('', ' berada')}</strong><button class="plain" id="stopMap">${say('Exit', 'Keluar')}</button></div>
+ <div id="studyHit" role="status"></div><details><summary>${say('Choose by name', 'Pilih nama negara')}</summary><div class="btns">${join(options.map((code) => `<button class="pill" data-pin="${code}">${pretty(byID.get(code))}</button>`))}</div></details></section>`,
+  )
+  const round = $('#studyRound')
+  for (const el of round.querySelectorAll('[data-pin]'))
+    el.onclick = () => studyPick(byID.get(el.dataset.pin))
+  $('#stopMap').onclick = () => {
+    round.remove()
+    showStudy()
+  }
+  lon = x
+  lat = y
+  zoom = 1.5
+  invalidate()
+  round.focus({ preventScroll: true })
+  round.scrollIntoView({ block: 'start' })
+}
+function studyPick(p) {
+  const round = $('#studyRound')
+  if (!round || !landing) return false
+  if ($('#nextMap')) return true
+  const index = Number(round.dataset.round),
+    correct = p.id === studyRegions[index][0]
+  round.querySelector('details').open = false
+  $('#studyHit').innerHTML = correct
+    ? `✓ ${pretty(p)} · <button class="plain" id="nextMap">${say('Next country', 'Negara berikutnya')} →</button>`
+    : `${pretty(p)} · ${say('Try again', 'Coba lagi')}`
+  if (correct) {
+    studyState.mapped = true
+    saveProgress()
+    round.querySelector('details').remove()
+    $('#nextMap').onclick = () => studyMap((index + 1) % studyRegions.length)
+    $('#nextMap').focus({ preventScroll: true })
+  } else round.focus({ preventScroll: true })
+  round.scrollIntoView({ block: 'start' })
+  return true
+}
+const studyMysteries = [
+  ['AUS', ['ZAF', 'AUS', 'ARG']],
+  ['BRA', ['IND', 'CHN', 'BRA']],
+  ['IND', ['IND', 'MEX', 'SAU']],
+  ['JPN', ['PHL', 'JPN', 'NZL']],
+  ['ITA', ['ITA', 'GRC', 'ESP']],
+  ['ARG', ['CHL', 'NOR', 'ARG']],
+]
+function studyBack() {
+  return `<button class="plain" id="backStudy">← ${say('Learning paths', 'Jalur belajar')}</button>`
+}
+function studyGuess(index) {
+  const [id, options] = studyMysteries[index],
+    p = byID.get(id),
+    [x, y] = d3.geoCentroid(p.f)
+  const projection = d3
+    .geoOrthographic()
+    .rotate([-x, -y])
+    .fitExtent(
+      [
+        [12, 12],
+        [248, 156],
+      ],
+      p.f,
+    )
+  dialog(
+    'study',
+    say('Guess the country', 'Tebak negara'),
+    `<section class="study">
+ <svg id="studyShape" aria-hidden="true" viewBox="0 0 260 168"><path fill="currentColor" d="${d3.geoPath(projection)(p.f)}"/></svg>
+ <small>Natural Earth · ${say('Generalized outline', 'Garis batas yang disederhanakan')}</small>
+ <div id="studyClue">${say('City clue', 'Petunjuk kota')}: ${esc(profiles[p.n].cities[0])}</div>
+ <div class="btns">${join(options.map((code) => `<button class="pill" data-guess="${code}">${pretty(byID.get(code))}</button>`))}</div>
+ <div role="status" id="studyReveal"></div>${studyBack()}</section>`,
+  )
+  $('#backStudy').onclick = showStudy
+  const choices = content.querySelectorAll('[data-guess]')
+  for (const el of choices)
+    el.onclick = () => {
+      choices.forEach((b) => (b.disabled = true))
+      const correct = el.dataset.guess === id
+      if (correct) {
+        studyState.guessed = true
+        saveProgress()
+      }
+      $('#studyReveal').innerHTML =
+        `<strong>${correct ? '✓' : say('Answer:', 'Jawaban:')} ${pretty(p)}</strong><div class="btns"><button class="solid" id="nextGuess">${say('Next outline', 'Bentuk berikutnya')}</button><button class="plain" data-view="#topic=population&amp;country=${id}&amp;profile=1">${say('See profile', 'Lihat profil')} →</button></div>`
+      $('#nextGuess').onclick = () => studyGuess((index + 1) % studyMysteries.length)
+      $('#nextGuess').focus()
+    }
+}
+function studyWeek() {
+  // The first Monday after the Unix epoch was January 5. This dates the selection only.
+  const week = Math.floor((Date.now() / 86400000 - 4) / 7)
+  const start = new Date((4 + week * 7) * 86400000).toISOString().slice(0, 10)
+  const rows = Object.keys(studyTracks)
+    .map((k, i) => studyPair(k, (week + i) % 3))
+    .filter(Boolean)
+  dialog(
+    'study',
+    say('Weekly world digest', 'Ringkasan dunia mingguan'),
+    `<section class="study">
+ <p>${say('Week of', 'Pekan mulai')} <time id="studyDate" datetime="${start}">${start}</time> (UTC). ${say('A rotating selection of historical data, not current news.', 'Pilihan data historis yang berganti setiap pekan, bukan berita terkini.')}</p>
+ ${join(rows.map((row, i) => `<article class="studyStory summary">${studyComparison(row)}<p>${studyLesson(row.k)[isIndonesian() ? 1 : 0]}</p><button class="pill" data-story-file="${i}">${say('Download story', 'Unduh cerita')} · EN + ID (SVG)</button></article>`))}${studyBack()}</section>`,
+  )
+  $('#backStudy').onclick = showStudy
+  for (const el of content.querySelectorAll('[data-story-file]'))
+    el.onclick = () => downloadStory(rows[Number(el.dataset.storyFile)])
+}
+function studyLesson(k) {
+  return {
+    population: [
+      'More residents need not mean greater density. Land area matters too.',
+      'Penduduk lebih banyak belum tentu lebih padat. Luas daratan juga berpengaruh.',
+    ],
+    gdp: [
+      'GDP measures total output, not income per person. Exchange rates affect this comparison.',
+      'PDB mengukur total produksi, bukan pendapatan per orang. Nilai tukar memengaruhi perbandingan ini.',
+    ],
+    oil: [
+      'This daily average includes lease condensate. Production is a flow, not a measure of reserves.',
+      'Rata-rata harian ini mencakup kondensat lapangan. Produksi bukan ukuran cadangan.',
+    ],
+  }[k]
+}
+// Write text and geometry only: no scripts, embedded resources, reader state or location.
+function studyGraphic({ k, t, year, pair, values }) {
+  const title = {
+    population: ['Population · people', 'Penduduk · orang'],
+    gdp: ['GDP · current USD', 'PDB · USD harga berlaku'],
+    oil: ['Oil production · barrels/day', 'Produksi minyak · barel/hari'],
+  }[k]
+  const line = (y, size, s, color = '#183735') =>
+    `<text x="52" y="${y}" fill="${color}" font-size="${size}">${esc(s)}</text>`
+  function wrap(text, y, size, limit) {
+    const lines = ['']
+    for (const word of text.split(' ')) {
+      const next = (lines.at(-1) + ' ' + word).trim()
+      if (next.length > limit) lines.push(word)
+      else lines[lines.length - 1] = next
+    }
+    return join(lines.map((s, i) => line(y + i * (size + 6), size, s)))
+  }
+  const bars = pair.map((p, i) => {
+    const top = 290 + i * 184
+    const value = values[i] * (k === 'oil' ? 1000 : 1)
+    const namesAndNumbers = ['en-US', 'id-ID'].map((locale, j) => {
+      const label =
+        typeof Intl.DisplayNames === 'function'
+          ? new Intl.DisplayNames(locale, { type: 'region' }).of(p.two)
+          : p.id
+      return line(
+        top + 43 * j,
+        j ? 28 : 34,
+        `${label}  ·  ${value.toLocaleString(locale, { maximumFractionDigits: 0 })}`,
+      )
+    })
+    return `${join(namesAndNumbers)}<rect x="52" y="${top + 68}" height="25" width="796" fill="#dce6da"/><rect x="52" y="${top + 68}" height="25" width="${(796 * values[i]) / Math.max(...values)}" fill="${i ? '#a34121' : '#145b4e'}"/>`
+  })
+  const lesson = studyLesson(k)
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1100" viewBox="0 0 900 1100" font-family="Arial,sans-serif"><title>Worlens · ${esc(year)} · ${esc(title.join(' / '))}</title><rect width="900" height="1100" fill="#faf8f2"/><rect width="900" height="212" fill="#183735"/>
+ ${line(55, 25, 'Worlens   /   Historical data   ·   Data historis   /   ' + year, '#f0d998')}
+ ${line(125, 48, title[0], 'white')}${line(174, 35, title[1], 'white')}
+ ${join(bars)}${wrap(lesson[0], 622, 26, 52)}${wrap(lesson[1], 728, 24, 55)}
+ ${wrap(t.credit, 859, 19, 71)}${line(1035, 17, t.url)}${line(1065, 17, t.terms)}</svg>`
+}
+function downloadStory(row) {
+  const file = new Blob([studyGraphic(row)], { type: 'image/svg+xml;charset=utf-8' })
+  const url = URL.createObjectURL(file),
+    anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = `worlens-${row.k}-${row.pair.map((p) => p.id).join('-')}-${row.year}.svg`
+  anchor.click()
+  setTimeout(() => URL.revokeObjectURL(url), 30000)
+}

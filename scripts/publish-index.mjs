@@ -2,8 +2,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { geoPath, geoEqualEarth } from 'd3-geo'
+import { feature } from 'topojson-client'
 import { demo } from '../atlas/demo.mjs'
-const base = 'https://andikadeveloper.github.io/worlens/'
+import { base } from './check-pages.mjs'
 const esc = (value) =>
   String(value)
     .replaceAll('&', '&amp;')
@@ -13,13 +15,73 @@ const esc = (value) =>
 const format = (n) => n.toLocaleString('en-US', { maximumSignificantDigits: 9 })
 const style = `body{max-width:760px;margin:0 auto;padding:24px 6%;background:#faf8f2;color:#183735;font:17px/1.5 Arial,sans-serif;overflow-wrap:anywhere}h1,h2,header{font:normal 32px/1.16 Georgia,serif;letter-spacing:-.03em}h2,header{font-size:24px}a{color:#145b4e;text-underline-offset:4px}header a{text-decoration:none}header,li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #cbd6cc;padding:12px 0}li{flex-wrap:wrap}li a,header a{padding:10px 0}ul{padding:0}small{color:#4b6162}p a{display:inline-block;padding:10px 0}.open{display:inline-block;margin:8px 0;padding:12px 18px;background:#145b4e;border-radius:28px;color:white;text-decoration:none}`
 function page(path, title, description, content) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(title)} | Worlens</title><link rel="canonical" href="${base}${path}"><meta property="og:type" content="website"><meta property="og:url" content="${base}${path}"><meta property="og:description" content="${esc(description)}"><meta property="og:title" content="${esc(title)} | Worlens"><meta name="description" content="${esc(description)}"><style>${style}</style></head><body><header><a href="../../">Worlens</a> <a href="../../api/v1/">Data &amp; API</a></header><main><h1>${esc(title)}</h1><p>${esc(description)}</p>${content}</main><footer><p><a href="../../">Explore the globe</a> · <a href="https://github.com/andikadeveloper/worlens">Source code and credits</a></p><small>Community Edition · dated observations, not live data. Map outlines: Natural Earth.</small></footer></body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(title)} | Worlens</title><link rel="canonical" href="${base}${path}"><meta name="twitter:card" content="summary"><meta property="og:type" content="website"><meta property="og:url" content="${base}${path}"><meta property="og:description" content="${esc(description)}"><meta property="og:title" content="${esc(title)} | Worlens"><meta name="description" content="${esc(description)}"><style>${style}</style></head><body><header><a href="../../">Worlens</a> <a href="../../api/v1/">Data &amp; API</a></header><main itemscope itemtype="https://schema.org/${path.startsWith('topic/') ? 'Dataset' : 'WebPage'}"><h1 itemprop="name">${esc(title)}</h1><p itemprop="description">${esc(description)}</p>${content}</main><footer><p><a href="../../">Explore the globe</a> · <a href="https://github.com/andikadeveloper/worlens">Source code and credits</a></p><small>Community Edition · dated observations, not live data. Map outlines: Natural Earth.</small></footer></body></html>`
 }
 function attribution(t) {
   return `<a href="${esc(t.url)}">${esc(t.source)}</a> ${esc(t.code || '')} · ${esc(t.credit || '')}${t.terms?.startsWith('https://') ? ` <a href="${esc(t.terms)}">Terms</a>` : ''}`
 }
+const mapTopics = new Set(['population', 'gdp', 'oil', 'nickel', 'coal', 'renewables'])
+// Compute outlines once per immutable bundled topology. No script runs in the frame.
+let shapes
+function mapShapes(topology) {
+  if (shapes) return shapes
+  const land = feature(topology, topology.objects.countries)
+  const path = geoPath(
+    geoEqualEarth().fitExtent(
+      [
+        [2, 2],
+        [818, 404],
+      ],
+      { type: 'Sphere' },
+    ),
+  ).digits(1)
+  shapes = land.features.map((f) => ({ ...f.properties, d: path(f) }))
+  return shapes
+}
+function framedMap(topology, t) {
+  const year = t.years.at(-1),
+    target = `../../#topic=${t.id}&amp;year=${year}`
+  const values = Object.values(t.rows)
+    .map((row) => row[year])
+    .filter((v) => v > 0)
+    .sort((a, b) => a - b)
+  const cuts = (values.length ? [0.25, 0.5, 0.75] : [])
+    .map((q) => Number(values[Math.floor(values.length * q)].toPrecision(3)))
+    .filter((cut, i, rounded) => cut !== rounded[i - 1])
+  const colors = ['#c4caca', '#516d75', '#9dd2b8', '#f1d89c', '#eda055', '#b44326']
+  const usedShades = new Set()
+  const paths = mapShapes(topology)
+    .map(({ n, id, d }) => {
+      const v = t.rows[n]?.[year],
+        has = Number.isFinite(v)
+      const label = esc(
+        n +
+          ' · ' +
+          (has
+            ? format(v) + ' ' + t.unit + (t.id === 'nickel' && year === '2025' ? ' (estimate)' : '')
+            : 'No data'),
+      )
+      const shade = !has ? 0 : v === 0 ? 1 : 2 + cuts.filter((c) => v >= c).length
+      usedShades.add(shade)
+      return `<a href="${target}&amp;country=${id}" target="_blank" rel="noopener noreferrer" aria-label="${label}"><title>${label}</title><path fill="${colors[shade]}" d="${d}"/></a>`
+    })
+    .join('')
+  const labels = ['No data', '0']
+  if (cuts.length)
+    labels.push('Positive, below ' + format(cuts[0]), ...cuts.map((c) => '≥ ' + format(c)))
+  const legend = labels
+    .map((s, i) => `<span><i style="background:${colors[i]}"></i>${s}</span>`)
+    .filter((_, i) => usedShades.has(i))
+    .join('')
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(t.title)} · ${year} | Worlens</title><link rel="canonical" href="${base}topic/${t.id}/"><style>body{margin:0 auto;padding:12px;max-width:740px;background:#faf8f2;color:#183735;font:14px/1.35 Arial,sans-serif;overflow-wrap:anywhere}a{color:#145b4e}h1{font:normal 22px Georgia,serif;margin:3px 0}svg{display:block;width:100%;margin:8px 0}path{stroke:#faf8f2;stroke-width:.35}a:hover path,a:focus path{stroke:#102929;stroke-width:2}span{display:inline-block;margin:0 10px 4px 0}i{display:inline-block;margin-right:4px;width:10px;height:10px;border-radius:2px}p{margin:5px 0}</style></head><body><a href="${target}" target="_blank" rel="noopener noreferrer">Worlens · Open interactive globe ↗</a><h1>${esc(t.title)} · ${year}</h1>${esc(t.unit)} · Select a place to explore<svg viewBox="0 0 820 406" aria-label="World map by ${esc(t.title)}">${paths}</svg>${legend}<p>${esc(t.definition)}</p><small>Natural Earth · <a target="_blank" rel="noopener noreferrer" href="${esc(t.url)}">${esc(t.source)}</a> · <a target="_blank" rel="noopener noreferrer" href="../../topic/${t.id}/">Data, sources and coverage</a></small></body></html>`
+}
+function embedCode(t) {
+  const url = `${base}embed/${t.id}/`
+  const snippet = `<iframe src="${url}" title="Worlens: ${esc(t.title)}" width="100%" height="640" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>`
+  return `<details><summary>Embed this map</summary><p>Copy this code to your lesson or article. The linked map shows the latest listed year and may change with a release. <a href="../../embed/${t.id}/">Preview the map</a></p><pre style="white-space:pre-wrap"><code>${esc(snippet)}</code></pre></details>`
+}
 export function directory() {
-  const [, , profiles, catalog, routes, , products] = demo(),
+  const [topology, , profiles, catalog, routes, , products] = demo(),
     files = new Map(),
     urls = [base]
   const places = Object.values(profiles)
@@ -67,6 +129,7 @@ export function directory() {
           `<li><a href="../../country/${p.id}/">${esc(p.name)}</a>${kind === 'text' ? 'Linked record' : format(row[y]) + ' ' + esc(unit)}</li>`,
         )
     }
+    if (mapTopics.has(id)) files.set(`embed/${id}/index.html`, framedMap(topology, t))
     json(id, {
       id,
       title,
@@ -97,10 +160,11 @@ export function directory() {
       `topic/${id}/`,
       title + ' · ' + y,
       definition,
-      `<p>${esc(scope || '')} ${esc(note || '')}</p><a class="open" href="../../#topic=${id}">Open interactive map →</a> <a lang="id" href="../../?lang=id#topic=${id}">Buka peta</a><p>${attribution(t)}</p>${Number.isFinite(world[y]) ? `<h2>World · ${format(world[y])} ${esc(unit)}</h2>` : ''}<p><a href="../../api/v1/${id}.json">Download the series (JSON)</a></p>${links.length ? `<h2>Listed places · ${esc(y)}</h2><ul>${links.join('')}</ul>` : ''}`,
+      `<p>${esc(scope || '')} ${esc(note || '')}</p><a class="open" href="../../#topic=${id}">Open interactive map →</a> <a lang="id" href="../../?lang=id#topic=${id}">Buka peta</a><p>${attribution(t)}</p>${mapTopics.has(id) ? embedCode(t) : ''}${Number.isFinite(world[y]) ? `<h2>World · ${format(world[y])} ${esc(unit)}</h2>` : ''}<p><a href="../../api/v1/${id}.json">Download the series (JSON)</a></p>${links.length ? `<h2>Listed places · ${esc(y)}</h2><ul>${links.join('')}</ul>` : ''}`,
     )
   }
   for (const p of places) {
+    const latest = {}
     const readings = [],
       archive = profiles[p.name].archive
     const timeline = archive.milestones
@@ -111,16 +175,25 @@ export function directory() {
       if (!r) continue
       const y = t.years.findLast((y) => t.kind === 'text' || Number.isFinite(r[y]))
       if (y === undefined) continue
+      if (Number.isFinite(r[y]))
+        latest[t.id] = { year: y, value: r[y], unit: t.unit, series: `../${t.id}.json` }
       readings.push(
         `<li><a href="../../#topic=${t.id}&amp;country=${p.id}&amp;year=${encodeURIComponent(y)}">${esc(t.title)} · ${esc(y)}</a><b>${t.kind === 'text' ? 'Linked record' : format(r[y]) + ' ' + esc(t.unit)}</b><small><a href="../../topic/${t.id}/">Definition &amp; source · ${esc(t.source)}</a></small></li>`,
       )
     }
+    json('places/' + p.id, {
+      version: 1,
+      ...p,
+      region: archive.region,
+      milestones: archive.milestones,
+      readings: latest,
+    })
     placeLinks.push(`<li><a href="../../country/${p.id}/">${esc(p.name)}</a> ${p.id}</li>`)
     add(
       `country/${p.id}/`,
       p.name + ' · map and figures',
       `${p.name} · ${archive.region}. Explore its geography, historical milestones and dated statistics.`,
-      `<a class="open" href="../../#country=${p.id}&amp;profile=1">Open profile →</a> <a lang="id" href="../../?lang=id#country=${p.id}&amp;profile=1">Buka profil</a><h2>Historical snapshot</h2><p>${esc(archive.terrain)}</p><p>${archive.sources.map((r) => `<a href="${esc(r.url)}">${esc(r.label)}</a>`).join(' · ')}</p><ul>${timeline}</ul><h2>Latest listed readings</h2><p>Dates vary by topic. A missing entry does not mean zero. See the source for estimates and coverage.</p>${readings.length ? `<ul>${readings.join('')}</ul>` : '<p>No linked records in this edition.</p>'}`,
+      `<a class="open" href="../../#country=${p.id}&amp;profile=1">Open profile →</a> <a lang="id" href="../../?lang=id#country=${p.id}&amp;profile=1">Buka profil</a> · <a href="../../api/v1/places/${p.id}.json">JSON</a><h2>Historical snapshot</h2><p>${esc(archive.terrain)}</p><p>${archive.sources.map((r) => `<a href="${esc(r.url)}">${esc(r.label)}</a>`).join(' · ')}</p><ul>${timeline}</ul><h2>Latest listed readings</h2><p>Dates vary by topic. A missing entry does not mean zero. See the source for estimates and coverage.</p>${readings.length ? `<ul>${readings.join('')}</ul>` : '<p>No linked records in this edition.</p>'}`,
     )
   }
   topicLinks.push(
@@ -130,13 +203,21 @@ export function directory() {
   json('index', {
     trade: 'trade.json',
     version: 1,
-    places,
-    topics: topics.map(({ id, title, years, unit, source }) => ({
+    places: places.map((p) => ({ ...p, path: `places/${p.id}.json` })),
+    topics: topics.map(({ id, title, years, unit, source, rows, kind }) => ({
+      coverage:
+        kind === 'text'
+          ? undefined
+          : years.map((year) => ({
+              year,
+              places: places.filter((p) => Number.isFinite(rows[p.name]?.[year])).length,
+            })),
       id,
       title,
       years,
       unit,
       source,
+      embed: mapTopics.has(id) ? `../../embed/${id}/` : undefined,
       path: id + '.json',
     })),
   })
@@ -144,7 +225,7 @@ export function directory() {
     'api/v1/',
     'Worlens data API',
     'Free, read-only JSON files. No API key required.',
-    `<p>Start with <a href="index.json">index.json</a>. Resolve each topic path relative to this directory. Use the three-letter place IDs from the index, including map-specific territory codes. For example, <code>oil.json → rows.IDN["2025"]</code> gives thousands of barrels per day. Multiply by 1,000 for barrels per day.</p><p>Missing keys mean unavailable, not zero. Check the definition, period, units, scope and source of each series. Conflict links identify government sides, not fighting locations. Text records have no numeric series. Retain each provider’s credit and follow its terms.</p><ul>${topicLinks.join('')}</ul><h2>Countries and territories</h2><ul>${placeLinks.join('')}</ul>`,
+    `<p>Start with <a href="index.json">index.json</a>. Resolve each topic or place path relative to this directory. <a href="places/IDN.json">Indonesia JSON</a> includes historical milestones and each numeric series’ latest available observation, not necessarily from the same year. Resolve its series links relative to the place file. Topic coverage counts include recorded zeroes. Use the three-letter place IDs from the index, including map-specific territory codes. For example, <code>oil.json → rows.IDN["2025"]</code> gives thousands of barrels per day. Multiply by 1,000 for barrels per day.</p><p>Missing keys mean unavailable, not zero. Check the definition, period, units, scope and source of each series. Conflict links identify government sides, not fighting locations. Text records have no numeric series. Retain each provider’s credit and follow its terms.</p><ul>${topicLinks.join('')}</ul><h2>Countries and territories</h2><ul>${placeLinks.join('')}</ul>`,
   )
   files.set(
     'sitemap.xml',

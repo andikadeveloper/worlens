@@ -1,7 +1,9 @@
+import { base } from './check-pages.mjs'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { installFiles, installLinks, offlinePanel, scriptTag, serviceWorker } from './offline.mjs'
 import { buildAtlas } from './build-atlas.mjs'
 import { directory } from './publish-index.mjs'
 import { policy, regularFile, checkReader, extras, probeTags } from './check-pages.mjs'
@@ -25,26 +27,32 @@ export function expectedFiles(root, revision) {
   )
   const files = {
     ...extra,
+    ...installFiles,
     LICENSE: read('LICENSE'),
     NOTICE: read('NOTICE'),
     'THIRD_PARTY_NOTICES.md': notices,
     '.nojekyll': '',
   }
-  const html = reader
-    .replace('</noscript>', ' <a href="./api/v1/">Browse countries and topics</a></noscript>')
+  const interactive = reader
+    .replace('</main>', `</main>\n    ${offlinePanel}`)
+    .replace('</body>', `${scriptTag}\n  </body>`)
+  const html = interactive
+    .replace(/<\/noscript\s*>/, ' <a href="./api/v1/">Browse countries and topics</a></noscript>')
     .replace(
       '<meta name="robots" content="noindex,nofollow" />',
       `<meta name="description" content="Explore the Worlens Community Edition globe, compare countries and trace dated topic data to its sources." />
-    <link rel="canonical" href="https://andikadeveloper.github.io/worlens/" />
+    <link rel="canonical" href="${base}" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://andikadeveloper.github.io/worlens/" />
+    <meta property="og:url" content="${base}" />
     <meta property="og:description" content="Explore country profiles, follow supply chains and compare historical data on the interactive globe." />
-    ${policy(reader)}
+    ${policy(interactive)}
+    ${installLinks}
     ${probeTags(files)}
     <link rel="icon" href="data:image/svg+xml;base64,${icon}" />`,
     )
   checkReader(html)
   files['index.html'] = html
+  files['sw.js'] = serviceWorker(files)
   return files
 }
 

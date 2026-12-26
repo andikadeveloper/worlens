@@ -100,6 +100,7 @@ function detailBody() {
   )
 }
 function render() {
+  $('#studyRound')?.remove()
   resetReports()
   discover()
   drawReader()
@@ -107,7 +108,9 @@ function render() {
   reader.querySelector('.lede')?.insertAdjacentHTML('beforebegin', scaleStory() || recentReading())
   tradeEntry()
   tools()
-  if (landing) $('#discover').insertAdjacentHTML('beforeend', lessons())
+  renderTime()
+  if (landing)
+    $('#discover').insertAdjacentHTML('beforeend', timeEntry() + studyEntry() + lessons())
   const extra = lessonContext()
   if (extra)
     (
@@ -201,6 +204,7 @@ function route(includeHome = true) {
   if (filter !== 'positive') u.set('list', filter)
   if (onRoutes() && passage) u.set('route', passage.id)
   if (tradeMap()) u.set('direction', flowDir)
+  if (timeBase) u.set('time', timeBase)
   return '#' + u
 }
 function state(id = null) {
@@ -227,6 +231,11 @@ function parse(code) {
     y = u.get('year') ?? t?.years?.at(-1)
   if (
     !t ||
+    (u.has('lab') &&
+      (!sample ||
+        !Object.hasOwn(modelInputs, u.get('lab')) ||
+        modelInputs[u.get('lab')].some((id) => !/^-?[0-9]{1,5}$/.test(u.get(id))))) ||
+    (u.has('time') && (!timeEligible(t) || !t.years.includes(u.get('time')) || u.has('profile'))) ||
     !t.years.includes(y) ||
     (u.has('country') && !x) ||
     (u.has('vs') &&
@@ -252,8 +261,12 @@ function parse(code) {
           'measure',
           'list',
           'all',
+          ...(sample && Object.hasOwn(modelInputs, u.get('lab'))
+            ? ['lab', ...modelInputs[u.get('lab')]]
+            : []),
           'direction',
           'route',
+          'time',
         ].includes(s) || u.getAll(s).length !== 1,
     )
   )
@@ -271,6 +284,7 @@ function locate() {
 function load(s) {
   landing = sample && (!location.hash || location.hash === '#home')
   const { u, t, x, z, y } = parse(landing ? '#topic=' + welcome.id : location.hash) || parse('')
+  timeBase = u.get('time') || ''
   m = t
   a = x || null
   b = z || null
@@ -291,6 +305,8 @@ function load(s) {
     invalidate()
   } else locate()
   restore(s)
+  if (sample && u.has('lab')) restoreModel(u)
+  else if (sample) restoreTrade(new URLSearchParams(location.hash.slice(1)))
 }
 function navigate(fn, id, ret) {
   const before = state(id)
@@ -335,6 +351,7 @@ function alignPassage() {
 }
 choose = (p, id) => {
   if (!p) return
+  if (id === 'globe' && studyPick(p)) return
   navigate((before) => {
     if (!a)
       origin = { ...before, origin: null, topic: m.id, routeId: onRoutes() ? passage?.id : null }
@@ -367,6 +384,7 @@ function switchTopic(k, y) {
     m = catalog[k]
     let s = remember[k]
     if (k !== old.id) {
+      timeBase = ''
       filter = s?.filter || 'positive'
       expanded = !!s?.expanded
       mode = s?.mode || 'output'
@@ -397,6 +415,7 @@ function dialog(kind, title, body = '') {
   q.setAttribute('aria-label', q.placeholder)
   content.innerHTML = body
   if (!q.hidden) search()
+  else if (kind === 'info') shareAssumptions()
   if (!modal.open) modal.showModal()
   modal.scrollTop = 0
   ;(q.hidden ? $('#close') : q).focus({ preventScroll: true })
@@ -472,10 +491,11 @@ function saved(save) {
       write()
       history.pushState(null, '', r[2])
       load(null)
-      write()
+      if (!modal.open) write()
     }
 }
 const actions = {
+  study: showStudy,
   connections: showTrade,
   trade: showTrade,
   interval,
@@ -557,7 +577,10 @@ const actions = {
   next: () => changePeriod(m.years[m.years.indexOf(period) + 1]),
 }
 modal.addEventListener('close', () => {
-  if (!modal.open) dialogMode = ''
+  if (!modal.open) {
+    dialogMode = ''
+    if (sample && location.hash.includes('&lab=')) write()
+  }
 })
 $('#years').onclick = null
 $('#brand').onclick = () => {
@@ -660,4 +683,4 @@ window.onpopstate = (e) => {
 $('#reset').onclick = locate
 if (sample) readViews()
 load(history.state)
-write()
+if (!modal.open) write()

@@ -1,6 +1,99 @@
 // Keep source titles, identifiers and view codes in the canonical data language.
 // This table is only for the existing reader's presentation and local search.
 const idLabels = {
+  'percentage points': 'poin persentase',
+  'Country observation.': 'Data negara.',
+  'Barrels per day, 2020 to 2025. All values in annual figures below.':
+    'Barel per hari, 2020 hingga 2025. Lihat semua nilai pada tabel tahunan di bawah.',
+  'Change since 2020, 2020 to 2025. All values in annual figures below.':
+    'Perubahan sejak 2020, dari 2020 hingga 2025. Lihat semua nilai pada tabel tahunan di bawah.',
+  'Explore EIA International data ↗': 'Jelajahi data internasional EIA ↗',
+  'GDP ↗': 'PDB ↗',
+  'Population ↗': 'Jumlah penduduk ↗',
+  '[2] EIA · U.S. refinery yields ↗': '[2] EIA · hasil pengilangan di AS ↗',
+  '[3] NIST · U.S. gallons to litres ↗': '[3] NIST · galon AS ke liter ↗',
+  '[4] Indonesia · Energy ministry, 5 Aug 2024 ↗':
+    '[4] Indonesia · Kementerian ESDM, 5 Agustus 2024 ↗',
+  '[5] EIA · Indonesia brief, 25 Aug 2025 (PDF) ↗':
+    '[5] EIA · ringkasan Indonesia, 25 Agustus 2025 (PDF) ↗',
+  'EIA · Table 3, oil flows based on Vortexa tanker data ↗':
+    'EIA · Tabel 3, arus minyak berdasarkan data kapal tanker Vortexa ↗',
+  'March 2026': 'Maret 2026',
+  'Table 3.2': 'Tabel 3.2',
+  'No baseline': 'Tanpa nilai acuan',
+  'than in 2020. A percentage change from zero is not defined.':
+    'dibandingkan 2020. Persentase perubahan dari nol tidak terdefinisi.',
+  'The two years have the same reported daily average. A percentage change from zero is not defined.':
+    'Rata-rata harian yang dilaporkan sama untuk kedua tahun. Persentase perubahan dari nol tidak terdefinisi.',
+  'Other places': 'Wilayah lain',
+  Selected: 'Dipilih',
+  'Dry cereal grain harvested per hectare, not the total food supply. Excludes crops cut for forage.':
+    'Berat biji serealia kering yang dipanen per hektare, bukan total pasokan pangan. Tidak termasuk tanaman yang dipotong untuk pakan ternak.',
+  'Share of land used for arable farming, permanent crops or permanent pasture.':
+    'Persentase lahan yang digunakan untuk tanaman semusim, tanaman tahunan, atau padang penggembalaan permanen.',
+  'Share of land covered by natural or planted forest. Excludes orchards and urban parks.':
+    'Persentase lahan yang tertutup hutan alam atau hutan tanaman. Tidak termasuk kebun buah dan taman kota.',
+  'Share of the population with access to electricity. This does not measure reliability or hours of supply.':
+    'Persentase penduduk yang memiliki akses listrik. Angka ini tidak mengukur keandalan atau lama pasokan listrik.',
+  'Goods and services bought from nonresidents relative to GDP. This ratio can exceed 100%.':
+    'Nilai barang dan jasa yang dibeli dari nonresiden dibandingkan dengan PDB. Rasio ini bisa melebihi 100%.',
+  'Goods and services sold to nonresidents relative to GDP. This ratio can exceed 100%.':
+    'Nilai barang dan jasa yang dijual kepada nonresiden dibandingkan dengan PDB. Rasio ini bisa melebihi 100%.',
+  'Share of people living on less than $3.00 a day per person at 2021 purchasing power parity. Not a national poverty line.':
+    'Persentase penduduk yang hidup dengan kurang dari 3,00 dolar AS per orang per hari berdasarkan paritas daya beli 2021. Ini bukan garis kemiskinan nasional.',
+  'Gini index from 0 (equal distribution) to 100 (maximum inequality). Surveys can measure income or consumption.':
+    'Indeks Gini berkisar dari 0 (merata) hingga 100 (ketimpangan maksimum). Survei dapat mengukur pendapatan atau konsumsi.',
+  'World Bank education score from 0 to 188 combining expected schooling, learning outcomes and tertiary completion. Not an enrollment rate.':
+    'Skor pendidikan World Bank dari 0 hingga 188 yang menggabungkan harapan lama sekolah, hasil belajar, dan tingkat kelulusan pendidikan tinggi. Bukan angka partisipasi sekolah.',
+  'World Bank health score from 0 to 50 reflecting survival to working age and early physical growth. Not a rating of hospitals.':
+    'Skor kesehatan World Bank dari 0 hingga 50 yang mencerminkan peluang bertahan hidup hingga usia kerja dan pertumbuhan fisik pada usia dini. Bukan penilaian rumah sakit.',
+  'People under the UNHCR refugee mandate, including people in refugee-like situations, by place of asylum. Not annual arrivals.':
+    'Pengungsi di bawah mandat UNHCR, termasuk orang dalam situasi serupa pengungsi, menurut tempat suaka. Bukan jumlah kedatangan per tahun.',
+  'People under the UNHCR refugee mandate, including people in refugee-like situations, by place of origin. Not total migration.':
+    'Pengungsi di bawah mandat UNHCR, termasuk orang dalam situasi serupa pengungsi, menurut tempat asal. Bukan total migrasi.',
+  'Share of respondents aged 15 or older who used the internet in the previous three months.':
+    'Persentase responden berusia 15 tahun ke atas yang menggunakan internet dalam tiga bulan terakhir.',
+  'Share of respondents aged 15 or older who own a mobile phone they use for personal calls. Not a count of subscriptions.':
+    'Persentase responden berusia 15 tahun ke atas yang memiliki ponsel untuk panggilan pribadi. Bukan jumlah langganan.',
+  'Share of respondents aged 15 or older who borrowed money for health or medical needs in the past year. Not total health spending.':
+    'Persentase responden berusia 15 tahun ke atas yang meminjam uang untuk keperluan kesehatan atau pengobatan dalam setahun terakhir. Bukan total belanja kesehatan.',
+  'Electricity produced from all sources, not consumption or installed capacity.':
+    'Listrik yang dihasilkan dari semua sumber, bukan konsumsi atau kapasitas terpasang.',
+  'Electricity from renewables including hydro, wind, solar and bioenergy. Excludes nuclear power.':
+    'Listrik dari sumber terbarukan, termasuk air, angin, matahari, dan bioenergi. Tidak termasuk tenaga nuklir.',
+  'Electricity generated from sunlight. A subset of renewable generation, not panel capacity.':
+    'Listrik yang dihasilkan dari sinar matahari. Termasuk dalam produksi listrik terbarukan, bukan kapasitas panel surya.',
+  'Estimated lifecycle greenhouse gas emissions per kilowatt-hour of electricity generated. Not economy-wide emissions.':
+    'Perkiraan emisi gas rumah kaca sepanjang siklus hidup per kilowatt-jam listrik yang dihasilkan. Bukan emisi seluruh sektor ekonomi.',
+  'US Department of Defense military outlays by fiscal year, in current dollars. Excludes atomic energy defense and other defense-related activities.':
+    'Realisasi belanja militer Departemen Pertahanan AS per tahun fiskal dalam dolar pada harga berlaku. Tidak termasuk pertahanan nuklir dan kegiatan lain terkait pertahanan.',
+  'Gini points': 'poin Gini',
+  points: 'poin',
+  'million USD': 'juta USD',
+  'No mapped observations for this period': 'Tidak ada data yang dipetakan untuk periode ini',
+  'kWh used per household per year': 'Pemakaian listrik per rumah tangga per tahun (kWh)',
+  'Does not deduct grid losses or other users.':
+    'Belum dikurangi kehilangan daya di jaringan atau pemakaian oleh pengguna lain.',
+  'December 2026 extract. Includes estimates. Coverage varies by year; world figures come from Ember.':
+    'Data diambil pada Desember 2026. Termasuk perkiraan. Cakupan berbeda tiap tahun. Angka dunia berasal dari Ember.',
+  'United States only. Actual federal outlays under subfunction 051, not budget authority or a global comparison.':
+    'Khusus Amerika Serikat. Realisasi belanja federal untuk subfungsi 051, bukan pagu anggaran atau perbandingan global.',
+  '208 places with EIA credit. The published world series includes places outside the selection.':
+    '208 wilayah dengan atribusi EIA. Data dunia yang diterbitkan mencakup wilayah di luar pilihan ini.',
+  'Links identify primary government parties, not fighting locations or supporting states. Onset refers to the first recorded battle death, not necessarily this episode. An unlisted place is not evidence of safety.':
+    'Negara yang ditandai menunjukkan pihak pemerintah utama, bukan lokasi pertempuran atau negara pendukung. Tanggal awal mengacu pada kematian pertama yang tercatat akibat pertempuran, belum tentu dalam episode ini. Wilayah yang tidak tercantum belum tentu aman.',
+  'Survey methods differ.': 'Metode survei berbeda-beda.',
+  'Compare cautiously across countries and years.':
+    'Berhati-hatilah saat membandingkan antarnegara dan antartahun.',
+  'World data are incomplete.': 'Data dunia tidak lengkap.',
+  'No world figure reported.': 'Tidak ada angka dunia yang dilaporkan.',
+  'Reporting varies.': 'Pelaporan bervariasi.',
+  'Asylum and origin totals differ; do not add them.':
+    'Jumlah menurut tempat suaka dan tempat asal berbeda. Jangan menjumlahkan keduanya.',
+  'Survey years only; coverage varies.': 'Hanya tahun survei yang tersedia. Cakupan bervariasi.',
+  'Best estimate (sum of low estimates–sum of high estimates), not a confidence interval. 2021: 199,816 (194,530–225,723); 2022: 284,981 (255,298–378,706); 2023: 138,917 (132,011–224,509); 2024: 155,038 (131,580–195,831); 2025: 153,643 (141,388–237,196).':
+    'Perkiraan terbaik (jumlah perkiraan terendah–jumlah perkiraan tertinggi), bukan selang kepercayaan. 2021: 199.816 (194.530–225.723); 2022: 284.981 (255.298–378.706); 2023: 138.917 (132.011–224.509); 2024: 155.038 (131.580–195.831); 2025: 153.643 (141.388–237.196).',
+  'Terms ↗': 'Ketentuan ↗',
   'Cereal yield': 'Hasil panen serealia per hektare',
   'Agricultural land': 'Lahan pertanian',
   'Forest cover': 'Tutupan hutan',
@@ -548,6 +641,55 @@ function languageTopic(t) {
     ? [idLabel(t.title), idLabel(groups[t.group]), idLabel(t.definition)].join(' ')
     : ''
 }
+// Match the complete published product scope. If a pack changes its wording,
+// retain the original rather than dropping new exclusions or qualifiers.
+function idTradeDefinition(f) {
+  const qualifications = new Map([
+    ['', ''],
+    ['Excludes nickel mattes.', 'Tidak termasuk matte nikel.'],
+    [
+      'Includes manufactured coal fuels; excludes lignite.',
+      'Termasuk bahan bakar olahan dari batu bara, tidak termasuk lignit.',
+    ],
+    [
+      'Including agglomerated lignite; excludes jet.',
+      'Termasuk lignit yang dipadatkan, tidak termasuk batu jet.',
+    ],
+    [
+      'Includes crude oils from bituminous minerals, not refined fuels.',
+      'Termasuk minyak mentah dari mineral beraspal, bukan bahan bakar hasil pengilangan.',
+    ],
+    ['Excludes roasted iron pyrites.', 'Tidak termasuk pirit besi yang dipanggang.'],
+    [
+      'Crude or refined, not chemically modified.',
+      'Mentah atau dimurnikan, tanpa modifikasi kimia.',
+    ],
+  ])
+  const method =
+    '2024 exporter to importer, reconciled FOB value in current USD. Shares use all recorded partners for this product and direction, including unmapped partners. Provisional; not physical supply or consumption.'
+  if (!f.definition.startsWith(f.title + ' ') || !f.definition.endsWith(method)) return null
+  const scope = f.definition
+    .slice(f.title.length + 1, -method.length)
+    .trim()
+    .match(/^(\(HS 2022: \d{6}(?:, \d{6})*\)\.) *(.*)$/)
+  if (!scope || !qualifications.has(scope[2])) return null
+  return [
+    f.titleId,
+    scope[1],
+    qualifications.get(scope[2]),
+    'Perdagangan dari eksportir ke importir pada 2024 berdasarkan nilai FOB yang telah direkonsiliasi dalam dolar AS pada harga berlaku. Pangsa dihitung dari semua mitra yang tercatat untuk produk dan arah perdagangan ini, termasuk yang tidak dipetakan. Data sementara, bukan ukuran pasokan fisik atau konsumsi.',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+const tradeDefinitions = new Map(tradeProducts.map((f) => [f.definition, idTradeDefinition(f)]))
+const compoundTitles = new Set(all.map((t) => t.title).filter((title) => title.includes(' · ')))
+const idUnits = new Set([
+  ...all.map((t) => t.unit),
+  'barrels per day',
+  'barrels/day',
+  'percentage points',
+])
 const localPlaceNames = new Set()
 const idDate = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', dateStyle: 'long' })
 function idPart(text) {
@@ -563,6 +705,28 @@ function idPart(text) {
     return text
   if (/^\d{4}-\d{2}-\d{2}$/.test(text) && Number.isFinite(Date.parse(text)))
     return idDate.format(Date.parse(text))
+  // The reader emits the same unit after a value, a subtraction, a pair of
+  // endpoints or a quiz answer. Match only those numeric slots, never prose.
+  const reading = text.match(
+    /^(.*\d(?:\s(?:rb|jt|M|T))?) ([^().]+?)( since \d{4}|\)\.|\.(?: Same measure and period\. This difference is not a flow between the countries\.)?)?$/,
+  )
+  if (reading && idUnits.has(reading[2]) && /^(?:[+−<\d-]|[^:]+: [−+<\d-])/.test(reading[1])) {
+    const [, value, unit, suffix = ''] = reading
+    text = value + ' ' + idLabel(unit) + suffix
+  }
+  const scale = (value) =>
+    value.replace(
+      /(\d) (billion|million)\b/g,
+      (_, n, magnitude) => n + (magnitude === 'billion' ? ' miliar' : ' juta'),
+    )
+  const movement = text.match(
+    /^\. Since then, local output (fell|rose|was unchanged)( \([^)]+\))?, while world output (fell|rose|was unchanged)( \([^)]+\))\.$/,
+  )
+  if (movement) {
+    const verb = { fell: 'turun', rose: 'naik', 'was unchanged': 'tetap' }
+    const [, local, rate, global, total] = movement
+    return `. Sejak itu, produksi setempat ${verb[local]}${rate || ''}, sedangkan produksi dunia ${verb[global]}${total}.`
+  }
   const conflict =
     ' Linked countries identify the government side, not every participant or the location of fighting. This is not a live map.'
   if (text.endsWith(conflict))
@@ -570,6 +734,24 @@ function idPart(text) {
       idLabel(text.slice(0, -conflict.length)) +
       ' Negara yang ditandai menunjukkan pihak pemerintah, bukan semua pihak yang terlibat atau lokasi pertempuran. Peta ini tidak menampilkan situasi secara langsung.'
     )
+  const reference = text.match(/^(<?[−+\d.,-]+) (.+?)\. (.+)$/)
+  if (reference && idUnits.has(reference[2]))
+    return `${reference[1]} ${idLabel(reference[2])}. ${idPart(reference[3])}`
+  const release = text.match(
+    /^(World Development Indicators|Global Findex Database), release (\d{4}-\d{2}-\d{2})\. Missing observations are not zero\.(.*)$/,
+  )
+  if (release) {
+    const notes = release[3]
+      .trim()
+      .split(/(?<=\.) /)
+      .map(idLabel)
+    return [
+      `${release[1]} terbitan ${idPart(release[2])}. Data yang tidak tersedia bukan berarti nol.`,
+      ...notes,
+    ]
+      .join(' ')
+      .trim()
+  }
   const scope = text.match(
     /^WDI release (\d{4}-\d{2}-\d{2})\. Annual observations; missing values are not zero\.(?: World series ends in (\d{4})\.)?$/,
   )
@@ -596,6 +778,26 @@ function idPart(text) {
       )
   }
   return text
+    .replace(/^World aggregate\. /, 'Total dunia. ')
+    .replace(/^World: /, 'Dunia: ')
+    .replace(/^([\d.,<]+) b\/d$/, '$1 barel/hari')
+    .replace(
+      /^Both reported the same daily production in (\d{4})\.$/,
+      'Keduanya melaporkan produksi harian yang sama pada $1.',
+    )
+    .replace(
+      /^than (.+)\. The gap in world share was (.+) percentage points\.$/,
+      'daripada $1. Selisih pangsa dunia sebesar $2 poin persentase.',
+    )
+    .replace(
+      /^(.+) barrels\/day\. Divide the unrounded difference by (.+) and multiply by 100 to compare shares\.$/,
+      '$1 barel/hari. Bagi selisih sebelum pembulatan dengan $2 lalu kalikan dengan 100 untuk membandingkan pangsa.',
+    )
+    .replace(
+      /^For every (.+) barrels produced worldwide, (.+) accounted for none in (\d+)\.$/,
+      (_, n, place, y) =>
+        `Dari setiap ${n.replaceAll(',', '.')} barel yang diproduksi dunia pada ${y}, tidak ada yang berasal dari ${place}.`,
+    )
     .replace(/^(.+) of the drop$/, '$1 dari penurunan')
     .replace(
       /^had already happened by 2022\. Output then barely changed from 2024 to 2025, falling by about (.+) barrels a day\.$/,
@@ -650,11 +852,6 @@ function idPart(text) {
         'Pangsa = produksi setempat dibagi total dunia pada tahun yang sama, lalu dikalikan 100.' +
         (n ? ` Selisih dari 2020 sebesar ${n} poin persentase.` : ''),
     )
-    .replace(/^\. Since then, local output /, '. Sejak itu, produksi setempat ')
-    .replace(/, while world output /, ', sedangkan produksi dunia ')
-    .replace(/\bfell \(/g, 'turun (')
-    .replace(/\brose \(/g, 'naik (')
-    .replace(/\bwas unchanged \(/g, 'tetap (')
     .replace(
       /^Their shares of world output differed by (.+) percentage points\.$/,
       'Selisih pangsa produksi dunia keduanya sebesar $1 poin persentase.',
@@ -677,10 +874,6 @@ function idPart(text) {
     .replace(
       /\. Same measure and period\. This difference is not a flow between the countries\.$/,
       '. Ukuran dan periodenya sama. Selisih ini bukan arus antarnegara.',
-    )
-    .replace(
-      /^([^ ]+) (.+)\. Country observation\.$/,
-      (_, n, unit) => `${n} ${idLabel(unit)}. Data negara.`,
     )
     .replace(
       /^(.+) residents, regardless of citizenship\.(?: About (.+) out of every 1,000 people worldwide lived here\.)?$/,
@@ -769,7 +962,8 @@ function idPart(text) {
     .replace(/^(.+) km per tank at (.+) km\/day\.$/, '$1 km per tangki jika menempuh $2 km/hari.')
     .replace(
       /^One day’s estimated fuel could cover one day of driving for roughly (.+) vehicles at these settings\.$/,
-      'Dengan asumsi ini, perkiraan BBM sehari cukup untuk perjalanan sehari sekitar $1 kendaraan.',
+      (_, n) =>
+        `Dengan asumsi ini, perkiraan BBM sehari cukup untuk perjalanan sehari sekitar ${scale(n)} kendaraan.`,
     )
     .replace(
       /^For each barrel, use (.+) U\.S\. gallons of (petrol|distillate)\. Multiply by daily barrels and 3\.785412 litres per gallon\. \[2\]\[3\]$/,
@@ -777,12 +971,17 @@ function idPart(text) {
         `Tiap barel menghasilkan ${n} galon AS ${fuel === 'petrol' ? 'bensin' : 'distilat'}. Kalikan dengan jumlah barel harian dan 3,785412 liter per galon. [2][3]`,
     )
     .replace(/^(.+) thousand barrels\/day × 1,000 ≈$/, '$1 ribu barel/hari × 1.000 ≈')
-    .replace(/^(.+) litres ÷ (.+) litres per tank\.$/, '$1 liter ÷ $2 liter per tangki.')
+    .replace(
+      /^(.+) litres ÷ (.+) litres per tank\.$/,
+      (_, v, n) => `${scale(v)} liter ÷ ${n} liter per tangki.`,
+    )
     .replace(
       /^Days per tank = (.+) km\/day\. Vehicle-days = fuel litres × km\/L ÷ daily km\.$/,
       'Hari per tangki = $1 km/hari. Hari-kendaraan = liter BBM × km/L ÷ km per hari.',
     )
-    .replace(/^(\S+) pools$/, '$1 kolam')
+    .replace(/^(.+ ≈ \S+) household-years$/, '$1 rumah tangga selama satu tahun')
+    .replace(/^(\S+) pools$/, (_, n) => `${n.replace('<0.01', '<0,01')} kolam`)
+    .replace(/^([\d.,]+) litres$/, '$1 liter')
     .replace(
       /^(\S+) (million|billion)( litres)?$/,
       (_, n, scale, unit) =>
@@ -793,9 +992,6 @@ function idPart(text) {
       (_, result, unit) =>
         result + ' ' + { stadiums: 'stadion', loads: 'muatan', projects: 'proyek' }[unit],
     )
-    .replace(/\bbarrels\/day\b/g, 'barel/hari')
-    .replace(/\bmillion barrels\b/g, 'juta barel')
-    .replace(/\bpercentage points\b/g, 'poin persentase')
     .replace(/^All (\d+) topics →$/, 'Semua topik ($1) →')
     .replace(/^(\d+) place profiles →$/, 'Profil wilayah ($1) →')
     .replace(/^Watchlist \((\d+)\)$/, 'Daftar pantau ($1)')
@@ -819,10 +1015,6 @@ function idPart(text) {
     .replace(/^(\d{4}) average$/, 'Rata-rata $1')
     .replace(/^(.+) since (\d{4})$/, '$1 sejak $2')
     .replace(/^(.+) of world$/, '$1 dari total dunia')
-    .replace(
-      /^(\S+) (people|tonnes|thousand metric tons|barrels\/day|barrels per day|million barrels)$/,
-      (_, n, u) => n + ' ' + idLabel(u),
-    )
     .replace(/^Explore (.+) →$/, 'Jelajahi $1 →')
     .replace(/^vs /, 'dengan ')
     .replace(/^The (.+), (.+) and (.+) produced$/, '$1, $2, dan $3 menghasilkan')
@@ -859,6 +1051,11 @@ function idText(text) {
   if (text.endsWith(' →') && Object.hasOwn(idLabels, text.slice(0, -2)))
     return idLabel(text.slice(0, -2)) + ' →'
   if (text.includes('The approximate center of this map outline is ')) {
+    // The map caption is generated by Worlens, not a quoted archive field.
+    text = text.replace(/^.+? · ([A-Z0-9]{3})\. The approximate center/, (prefix, code) => {
+      const place = byID.get(code)
+      return place ? `${name(place)} · ${code}. The approximate center` : prefix
+    })
     return idPart(
       text
         .replace(
@@ -871,7 +1068,17 @@ function idText(text) {
         ),
     )
   }
-  return text.split(' · ').map(idPart).join(' · ')
+  // A metric title may itself contain the same separator as the caption.
+  const parts = text.split(' · ')
+  const translated = []
+  for (let i = 0; i < parts.length; i++) {
+    const title = parts[i] + ' · ' + parts[i + 1]
+    if (compoundTitles.has(title)) {
+      translated.push(idLabel(title))
+      i++
+    } else translated.push(idPart(parts[i]))
+  }
+  return translated.join(' · ')
 }
 
 // The language is a reader preference, never part of a saved view's data.
@@ -901,6 +1108,16 @@ function installLanguage() {
     else node.setAttribute(key, translated)
   }
   function translate(node) {
+    if (node.nodeType === 1 && node.matches('#tradeBody p[lang]')) {
+      const source = originals.get(node)?.definition || node.textContent
+      const localized = isIndonesian() && tradeDefinitions.get(source)
+      if (localized || originals.has(node)) {
+        originals.set(node, { definition: source })
+        node.textContent = localized || source
+        node.lang = localized ? 'id' : 'en'
+      }
+      return
+    }
     if (node.nodeType === 3) {
       if (
         node.data.trim() &&
@@ -916,7 +1133,20 @@ function installLanguage() {
       node.matches('script,style,template,pre,code,noscript,#language,[lang]')
     )
       return
-    if (node.matches('a[href^="https:"]') && !node.textContent.startsWith('Source: ')) return
+    // Published earthquake titles, conflict issues and party names are verbatim.
+    if (sample && node.matches('.entry h3, .entry h3 + small + p')) {
+      node.lang = 'en'
+      return
+    }
+    // Archive fields have their own reviewed translations or quoted originals.
+    if (sample && node.matches('#background p, #background li')) return
+    if (
+      node.matches('a[href^="https:"]') &&
+      !Object.hasOwn(idLabels, node.textContent) &&
+      !/^(?:Source: |Population · \d{4} ↗$)/.test(node.textContent) &&
+      !originals.has(node.firstChild)
+    )
+      return
     for (const key of attributes)
       if (node.hasAttribute(key)) update(node, key, node.getAttribute(key))
     for (const child of node.childNodes) translate(child)
@@ -928,8 +1158,20 @@ function installLanguage() {
     } else if (!note) {
       const label = document.createElement('small')
       label.className = 'source-language'
-      label.textContent = 'Keterangan asli dan teks sumber eksternal tersedia dalam bahasa Inggris.'
-      box.append(label)
+      const archive = box.querySelector('#background')
+      const entry = box.querySelector('.entry')
+      if (archive) {
+        label.textContent = 'Sebagian kutipan arsip dan judul sumber tetap dalam bahasa Inggris.'
+        archive.querySelector('.kicker')?.after(label)
+      } else if (entry) {
+        label.textContent =
+          'Judul dan nama pihak dari sumber asli dipertahankan dalam bahasa Inggris.'
+        entry.before(label)
+      } else {
+        label.textContent =
+          'Judul sumber, atribusi, dan lisensi dapat ditampilkan dalam bahasa Inggris sesuai aslinya.'
+        box.append(label)
+      }
     }
   }
   const observer = new window.MutationObserver((changes) => {
@@ -957,7 +1199,7 @@ function installLanguage() {
         } else if (change.type === 'characterData') translate(change.target)
         else {
           for (const node of change.addedNodes) if (node.isConnected) translate(node)
-          if (change.target === content) checkContent = true
+          if (change.target === content || change.target.id === 'tradeBody') checkContent = true
           if (change.target === reader) checkReader = true
         }
       }

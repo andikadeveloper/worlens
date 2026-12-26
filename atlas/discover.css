@@ -209,3 +209,86 @@
   width: 100%;
   display: block;
 }
+.frontStory {
+  padding: 10px 0 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+#askPopulation {
+  display: block;
+  text-align: left;
+  width: 100%;
+
+  font: normal clamp(31px, 3.2vw, 49px)/1.07 var(--serif);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin-top: 10px;
+  padding: 0;
+  text-wrap: pretty;
+}
+#askPopulation b {
+  font: normal 0.85em Arial;
+  color: var(--copper);
+}
+#askPopulation:hover {
+  color: var(--green);
+}
+#discover h2 {
+  font-size: 23px;
+}
+@media (max-width: 800px) {
+  .frontStory {
+    margin: 0;
+    padding: 0;
+  }
+  #askPopulation {
+    font-size: clamp(24px, 6.6vw, 31px);
+  }
+  .landing #discover > *:not(.frontStory) {
+    order: 2;
+  }
+  .landing #discover h2 {
+    margin-top: 6px;
+  }
+  #discover .choices button,
+  #discover .plain {
+    min-height: 44px;
+  }
+}
+@media (max-width: 350px) {
+  html:lang(en) header .tool #find,
+  html:lang(en) header .tool #topics {
+    padding-inline: 5px;
+  }
+  html:lang(en) header #brand svg {
+    display: none;
+  }
+}
+#modelLink {
+  width: 100%;
+  font-size: 16px;
+}
+.frontLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: center;
+  margin-top: 8px;
+}
+#discover .frontLinks button {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--green);
+}
+@media (max-width: 400px) {
+  #discover .frontLinks button {
+    font-size: 12px;
+  }
+  .frontLinks {
+    gap: 0 8px;
+  }
+}
