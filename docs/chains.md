@@ -4,7 +4,7 @@ Open **Explore trade** in the Community Edition. Choose a product, a place, the 
 
 ## Connected world · two sellers, many buyers
 
-On the Community Edition landing page choose **Connected world**. Alternatively, open **New scenario** on a trade pair to begin with the same product, seller and buyer. The second seller starts as the selected alternative when one exists, otherwise another mapped exporter. This is a new scenario, not an extension of a shared pair. Nothing is sent or saved.
+On the opening globe choose **Trade & supply chains → Connected world**. Alternatively, open **New scenario** on a trade pair to begin with the same product, seller and buyer. The second seller starts as the selected alternative when one exists, otherwise another mapped exporter. This is a new scenario, not an extension of a shared pair. Nothing is sent or saved.
 
 The four starting points show possible uses, not tracked cargo:
 

@@ -1,6 +1,6 @@
 # Through time / Lintas waktu
 
-Open **Through time · Indonesia’s nickel** on the Community home page, or **Play through time** under the globe on a multi-year numeric map. Example: `#topic=nickel&year=2025&measure=output&country=IDN&time=2024`. Use **Compare with** to pin either endpoint. Choose a country on the same globe, or use the existing country comparison to see two pairs.
+Open **Through time · Indonesia’s nickel** under **Learn**, or **Play through time** under the globe on a multi-year numeric map. Example: `#topic=nickel&year=2025&measure=output&country=IDN&time=2024`. Use **Compare with** to pin either endpoint. Choose a country on the same globe, or use the existing country comparison to see two pairs.
 
 ## Reading playback
 
@@ -18,7 +18,7 @@ Open **Through time · Indonesia’s nickel** on the Community home page, or **P
 
 ## Sharing a comparison
 
-Use **Share** after choosing the two years. The link preserves the topic, selected places, frame (`year`) and comparison year (`time`). It never starts playback automatically. Changing frames replaces the URL, so Back returns to the previous view rather than replaying each frame.
+Use **More actions → Share** after choosing the two years. The link preserves the topic, selected places, frame (`year`) and comparison year (`time`). It never starts playback automatically. Changing frames replaces the URL, so Back returns to the previous view rather than replaying each frame.
 
 ## Sources
 

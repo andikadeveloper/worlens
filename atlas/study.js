@@ -94,7 +94,7 @@ function showStudy() {
     say('Learning paths', 'Jalur belajar'),
     `<section class="study"><h3>${say('What interests you?', 'Apa minatmu?')}</h3>
  <div class="btns">${join(Object.keys(studyTracks).map((id) => `<button class="pill" data-interest="${id}" aria-pressed="${k === id}">${studyLabel(id)}</button>`))}</div>
- <div id="studyPath"></div><div class="btns"><button class="pill" id="studyMap">${say('Map challenge', 'Tantangan peta')}</button><button class="pill" id="studyGuess">${say('Guess the country', 'Tebak negara')}</button><button class="pill" id="studyWeek">${say('Weekly world digest', 'Ringkasan dunia mingguan')}</button></div><div id="studyProgress"></div></section>`,
+ <div id="studyPath"></div>${section === 'library' ? '' : '<div id="studyProgress"></div>'}</section>`,
   )
   for (const el of content.querySelectorAll('[data-interest]'))
     el.onclick = () => {
@@ -103,9 +103,6 @@ function showStudy() {
       showStudy()
       $('[data-interest][aria-pressed=true]')?.focus()
     }
-  $('#studyMap').onclick = () => studyMap(0)
-  $('#studyGuess').onclick = () => studyGuess(0)
-  $('#studyWeek').onclick = studyWeek
   $('#studyRound')?.remove()
   renderProgress()
   if (k) studyQuestion(k, path.next - 1)
@@ -285,8 +282,10 @@ function renderProgress() {
   }
   $('#resetStudy').onclick = async () => {
     studyState = blankStudy()
-    if (dialogMode === 'play') showPlay()
-    else showStudy()
+    if (section === 'library') {
+      refreshLibrary()
+      if (modal.open) showStudy()
+    } else showStudy()
     await saveProgress('remove')
     $('#resetStudy')?.focus()
   }
@@ -328,7 +327,7 @@ function studyMap(index) {
     el.onclick = () => studyPick(byID.get(el.dataset.pin))
   $('#stopMap').onclick = () => {
     round.remove()
-    showStudy()
+    showPlay()
   }
   lon = x
   lat = y
@@ -367,8 +366,8 @@ const studyMysteries = [
   ['ARG', ['CHL', 'NOR', 'ARG']],
   ...studyExtra.map(([id, , , choices]) => [id, choices]),
 ]
-function studyBack() {
-  return `<button class="plain" id="backStudy">← ${say('Learning paths', 'Jalur belajar')}</button>`
+function studyBack(game = false) {
+  return `<button class="plain" id="backStudy">← ${game ? say('Play', 'Main') : say('Learn', 'Belajar')}</button>`
 }
 function studyOutline(p) {
   const [x, y] = d3.geoCentroid(p.f)
@@ -395,9 +394,9 @@ function studyGuess(index) {
  <small>Natural Earth · ${say('Generalized outline', 'Garis batas yang disederhanakan')}</small>
  <div id="studyClue">${say('City clue', 'Petunjuk kota')}: ${esc(profiles[p.n].cities[0])}</div>
  <div class="btns">${join(options.map((code) => `<button class="pill" data-guess="${code}">${pretty(byID.get(code))}</button>`))}</div>
- <div role="status" id="studyReveal"></div>${studyBack()}</section>`,
+ <div role="status" id="studyReveal"></div>${studyBack(true)}</section>`,
   )
-  $('#backStudy').onclick = showStudy
+  $('#backStudy').onclick = () => modal.close()
   const choices = content.querySelectorAll('[data-guess]')
   for (const el of choices)
     el.onclick = () => {
@@ -428,7 +427,7 @@ function studyWeek() {
  <p>${say('Week of', 'Pekan mulai')} <time id="studyDate" datetime="${start}">${start}</time> (UTC). ${say('A rotating selection of historical data, not current news.', 'Pilihan data historis yang berganti setiap pekan, bukan berita terkini.')}</p>
  ${join(rows.map((row, i) => `<article class="studyStory summary">${studyComparison(row)}<p>${studyLesson(row.k)[isIndonesian() ? 1 : 0]}</p><button class="pill" data-story-file="${i}">${say('Download story', 'Unduh cerita')} · EN + ID (SVG)</button></article>`))}${studyBack()}</section>`,
   )
-  $('#backStudy').onclick = showStudy
+  $('#backStudy').onclick = () => modal.close()
   for (const el of content.querySelectorAll('[data-story-file]'))
     el.onclick = () => downloadStory(rows[Number(el.dataset.storyFile)])
 }

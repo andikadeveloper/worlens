@@ -102,8 +102,13 @@ function detailBody() {
 let activeStory = null,
   classMode = ''
 function render() {
+  if (!modal.open) content.replaceChildren()
   $('#studyRound')?.remove()
   resetReports()
+  if (sample) {
+    navigation()
+    if (section) return
+  }
   discover()
   if (activeStory || classMode) {
     pauseTime()
@@ -122,14 +127,10 @@ function render() {
     offerStamp(a)
   }
   reader.querySelector('.lede')?.insertAdjacentHTML('beforebegin', scaleStory() || recentReading())
+  renderTime()
+  if (landing) return openingReader()
   tradeEntry()
   tools()
-  renderTime()
-  if (landing)
-    $('#discover').insertAdjacentHTML(
-      'beforeend',
-      storyEntry() + eraEntry() + timeEntry() + studyEntry() + classroomEntry() + lessons(),
-    )
   const extra = lessonContext()
   if (extra)
     (
@@ -137,6 +138,7 @@ function render() {
     )?.insertAdjacentHTML('beforebegin', extra)
   if (reportingEnabled && location.protocol !== 'file:')
     reader.insertAdjacentHTML('beforeend', reportButton())
+  if (sample) organizeReader()
 }
 function drawReader() {
   document.body.classList.toggle('detail', !!a)
@@ -214,6 +216,7 @@ function drawReader() {
         footer()
 }
 function route(includeHome = true) {
+  if (sample && section) return section === 'library' ? '#my-world' : '#' + section
   if (activeStory) return activeStory.hash
   if (classMode) return classMode
   if (landing && includeHome) return '#home'
@@ -306,6 +309,29 @@ function locate() {
   } else home()
 }
 function load(s) {
+  if (sample) {
+    section =
+      location.hash === '#my-world'
+        ? 'library'
+        : ['#learn', '#play'].includes(location.hash)
+          ? location.hash.slice(1)
+          : ''
+    if (section) {
+      landing = false
+      classMode = ''
+      activeStory = null
+      m = welcome
+      a = b = origin = null
+      profile = expanded = false
+      filter = 'positive'
+      mode = 'output'
+      period = m.years.at(-1)
+      timeBase = ''
+      render()
+      restoreSection(s)
+      return
+    }
+  }
   activeStory = sample && parseStory(location.hash, s?.storyChoice)
   const challenge = sample && readChallenge(location.hash)
   landing = sample && (!location.hash || location.hash === '#home' || !!challenge)
@@ -341,6 +367,7 @@ function load(s) {
 function navigate(fn, id, ret) {
   const before = state(id)
   write(false, before)
+  if (sample) section = ''
   landing = false
   activeStory = null
   classMode = ''
@@ -527,22 +554,19 @@ function saved(save) {
     }
 }
 const actions = {
-  explore: () => actions.topics(),
-  learn: learnMenu,
-  startPath: showStudy,
-  quickQuiz: quiz,
-  weekly: studyWeek,
   ...(sample
     ? {
-        play: showPlay,
+        explore: leaveSection,
+        learn: () => openSection('learn'),
+        play: () => openSection('play'),
+        library: () => openSection('library'),
         stories: showStories,
         eras: showEras,
         network: showNetwork,
         classroom: showClassroom,
-        learnStories: showStories,
-        learnEras: showEras,
-        learnNetwork: showNetwork,
-        learnClass: showClassroom,
+        studyWeek,
+        utilities: showUtilities,
+        featured: () => classOpen('#story=nickel'),
       }
     : {}),
   surprise,
@@ -564,7 +588,6 @@ const actions = {
     reader.querySelector('[data-explain=volume]')?.click()
   },
   watch: toggleView,
-  library: showLibrary,
   countActivity: () => {
     usage = usage ? null : { explore: 0, learn: 0, play: 0, surprise: 0 }
     $('#usage').outerHTML = activityPanel()
@@ -575,15 +598,14 @@ const actions = {
     watchlist = []
     storeViews()
     answers = rightAnswers = 0
-    refreshTools()
+    if (section !== 'library') refreshTools()
+    parked = null
     usage = null
     visited.clear()
     lastView = ''
-    updateSuggestions()
-    showLibrary()
+    if (section === 'library') refreshLibrary()
+    else showLibrary()
   },
-  browse: () => actions.topics(),
-  profiles: () => actions.directory(),
   reporting: showReports,
   topics: () => {
     facet = ''
@@ -592,7 +614,7 @@ const actions = {
   moreoil: () =>
     dialog('info', 'Oil layers', `<div class="btns">${join(family[0].map((k) => card(k)))}</div>`),
   directory: () => dialog('directory', 'Country profiles'),
-  find: () => dialog(profile ? 'directory' : 'find', 'Find a country'),
+  find: () => dialog(profile || (sample && section) ? 'directory' : 'find', 'Find a country'),
   again: () => actions.find(),
   about: () =>
     dialog(
@@ -638,8 +660,15 @@ const actions = {
 }
 modal.addEventListener('close', () => {
   if (!modal.open) {
+    if (sample && section === 'play' && dialogMode === 'play') {
+      const focus = document.activeElement.id
+      renderPlayPage(hub)
+      if (focus === 'playApply') $('#playJoin summary').focus()
+      else (document.getElementById(focus) || $('#hub h1')).focus({ preventScroll: true })
+    }
     dialogMode = ''
-    if (landing) updateSuggestions()
+    content.replaceChildren()
+    if (sample && section === 'library') updateSuggestions()
     if (sample && (location.hash.includes('&lab=') || readChallenge(location.hash))) write()
   }
 })
@@ -698,6 +727,7 @@ document.addEventListener('click', (e) => {
   if (d.remove !== undefined) {
     watchlist.splice(Number(d.remove), 1)
     storeViews()
+    if (section === 'library') return refreshLibrary()
     refreshTools()
     return showLibrary()
   }
@@ -734,7 +764,7 @@ document.addEventListener('click', (e) => {
     }
     return
   }
-  if (usage && Object.hasOwn(usage, el.id)) usage[el.id]++
+  if (landing && usage && Object.hasOwn(usage, el.id)) usage[el.id]++
   if (Object.hasOwn(actions, el.id)) actions[el.id]()
 })
 history.scrollRestoration = 'manual'

@@ -8,11 +8,12 @@ test('friend links reopen the same game with language but no arbitrary query or 
   context,
 }) => {
   await page.goto('/explore/?lang=id&unrelated=secret-note')
-  await page.click('#play')
+  await page.click('#library')
   await page.click('#saveStudy')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
   const { generation } = JSON.parse((await saved(page))!)
   expect(generation).toMatch(/^[a-f0-9-]{36}$/)
+  await page.click('#play')
   await page.click('#playDaily')
   await page.click('#playShare summary')
   const code = await page.inputValue('#playCode')
@@ -108,17 +109,20 @@ test('legacy learning saves stay untouched until explicit consent to save games 
   await page.click('#stampPlace')
   await expect(page.locator('#stampPlace')).toBeDisabled()
   await page.click('#brand')
-  await page.click('#play')
+  await page.click('#library')
   await expect(page.locator('#passport')).toContainText('Indonesia')
+  await page.click('#play')
   await page.click('#playDaily')
   await finish(page)
   const earned = await page.locator('#playStats').textContent()
   expect(await saved(page)).toBe(legacy)
+  await page.click('#library')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('#studyProgress')).toContainText('Save again to include games')
   await page.click('#saveStudy')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
+  await page.click('#learn')
   await page.click('#study')
   await expect(page.locator('[data-interest=oil]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('#studyBadges')).toContainText('✓ Navigator')
@@ -129,11 +133,12 @@ test('legacy learning saves stay untouched until explicit consent to save games 
   await page.click('#play')
   expect(await page.locator('#playStats').textContent()).toEqual(earned)
   await expect(page.locator('#playDaily')).toContainText('Replay')
+  await page.click('#library')
   await page.click('#passport summary')
   await page.click('#passport [data-view*="country=IDN"]')
   await expect(page).toHaveURL(/country=IDN.*profile=1/)
   await page.click('#brand')
-  await page.click('#play')
+  await page.click('#library')
   await page.click('#resetStudy')
   await expect(page.locator('#playStats')).toContainText('0 XP')
   await expect(page.locator('#passport')).not.toContainText('Indonesia')
@@ -146,6 +151,7 @@ test('legacy learning progress can be used and reset in Indonesian without optin
   await page.goto('/explore/')
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, legacy])
   await page.goto('/explore/?lang=id')
+  await page.click('#learn')
   await page.click('#study')
   await expect(page.locator('[data-interest=oil]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('#studyPath')).toContainText('2 / 3')
@@ -172,10 +178,13 @@ test('denied storage allows tab-only awards and warns in games', async ({ page }
     }),
   )
   await openPlay(page)
+  await page.click('#library')
   await page.click('#saveStudy')
+  await page.click('#play')
   await page.click('#playDaily')
   await finish(page)
   await expect(page.locator('#playStats')).toContainText('Streak: 1')
+  await page.click('#library')
   await expect(page.locator('#studyProgress')).toContainText('Storage unavailable')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'false')
 })
@@ -185,6 +194,7 @@ test('a stale game cannot overwrite revoked consent even without storage events'
   context,
 }) => {
   await openPlay(page)
+  await page.click('#library')
   await page.click('#saveStudy')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
   const stale = await context.newPage()
@@ -192,11 +202,14 @@ test('a stale game cannot overwrite revoked consent even without storage events'
     window.addEventListener('storage', (e) => e.stopImmediatePropagation()),
   )
   await openPlay(stale)
+  await stale.click('#library')
   await expect(stale.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
+  await stale.click('#play')
   await stale.click('#playDaily')
   await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ enabled: false })), key)
   await finish(stale)
   expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe('{"enabled":false}')
+  await stale.click('#library')
   await expect(stale.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'false')
 })
 
@@ -206,6 +219,7 @@ test('a stale game missing every storage event cannot write after reset and iden
 }) => {
   await page.clock.setFixedTime(new Date('2026-07-12T12:00:00Z'))
   await openPlay(page)
+  await page.click('#library')
   await page.click('#saveStudy')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
   const first = await saved(page)
@@ -214,7 +228,9 @@ test('a stale game missing every storage event cannot write after reset and iden
     window.addEventListener('storage', (e) => e.stopImmediatePropagation()),
   )
   await openPlay(stale)
+  await stale.click('#library')
   await expect(stale.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
+  await stale.click('#play')
   await stale.click('#playDaily')
   await page.click('#resetStudy')
   await expect.poll(() => saved(page)).toBeNull()
@@ -225,9 +241,10 @@ test('a stale game missing every storage event cannot write after reset and iden
   await expect(stale.locator('#playStats')).toContainText('Streak: 1')
   expect(await saved(page)).toBe(renewed)
   expect(renewed).not.toBe(first)
+  await stale.click('#library')
   await expect(stale.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'false')
   await page.reload()
-  await page.click('#play')
+  await page.click('#library')
   await expect(page.locator('#playStats')).toHaveText('0 XP · Streak: 0')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
 })
@@ -240,10 +257,13 @@ test('older saves with game fields do not imply renewed consent', async ({ page 
   await page.goto('/explore/')
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, older])
   await openPlay(page)
+  await page.click('#library')
   await expect(page.locator('#passport')).toContainText('Indonesia')
+  await page.click('#play')
   await page.click('#playDaily')
   await finish(page)
   expect(await saved(page)).toBe(older)
+  await page.click('#library')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'false')
 })
 
@@ -251,6 +271,7 @@ test('invalid stamps alone disable saving and leave the stored copy untouched', 
   page,
 }) => {
   await openPlay(page)
+  await page.click('#library')
   await page.click('#saveStudy')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
   const copy = JSON.parse((await saved(page))!)
@@ -258,9 +279,10 @@ test('invalid stamps alone disable saving and leave the stored copy untouched', 
     const invalid = JSON.stringify({ ...copy, play: { ...copy.play, stamps } })
     await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, invalid])
     await page.reload()
-    await page.click('#play')
+    await page.click('#library')
     await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'false')
     await expect(page.locator('#passport [data-view]')).toHaveCount(0)
+    await page.click('#play')
     await page.click('#playDaily')
     await finish(page)
     expect(await saved(page)).toBe(invalid)
@@ -269,18 +291,20 @@ test('invalid stamps alone disable saving and leave the stored copy untouched', 
 
 test('invalid XP cannot preselect stamps, awards or authorize writes', async ({ page }) => {
   await openPlay(page)
+  await page.click('#library')
   await page.click('#saveStudy')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
   const copy = JSON.parse((await saved(page))!)
   const invalid = JSON.stringify({ ...copy, play: { xp: -1, day: 0, streak: 1, stamps: ['IDN'] } })
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, invalid])
   await page.reload()
-  await page.click('#play')
+  await page.click('#library')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'false', {
     timeout: 1500,
   })
   await expect(page.locator('#playStats')).toContainText('0 XP')
   await expect(page.locator('#passport [data-view]')).toHaveCount(0)
+  await page.click('#play')
   await page.click('#playDaily')
   await finish(page)
   expect(await saved(page)).toBe(invalid)
@@ -302,20 +326,22 @@ for (const lang of ['en', 'id']) {
         ),
       ).toBe(true)
     await openPlay(page, lang)
+    await page.click('#playWorld')
     await expect(page.locator('#playLevel')).toBeVisible({ timeout: 1500 })
-    await expect(page.locator('#dialogTitle')).toHaveText(
+    await expect(page.locator('#hub h1')).toHaveText(
       lang === 'en' ? 'Geography games' : 'Permainan geografi',
     )
     await fit()
     await page.click('[data-level="1"]')
-    await page.click('#playWorld')
+    await page.click('#startPractice')
     await expect(page.locator('#playMap path')).toHaveCount(2)
     await expect(page.locator('[data-answer]')).toHaveCount(3)
     await expect(page.locator('#playCity')).toBeVisible()
     await fit()
     await page.click('#playBack')
-    await page.click('[data-level="3"]')
     await page.click('#playShapes')
+    await page.click('[data-level="3"]')
+    await page.click('#startPractice')
     await expect(page.locator('#playOutline path')).toHaveAttribute('d', /^M/)
     await expect(page.locator('[data-answer]')).toHaveCount(6)
     await expect(page.locator('#playCity')).toBeHidden()
@@ -340,7 +366,8 @@ for (const lang of ['en', 'id']) {
         .evaluateAll((els) => els.map((el) => el.getAttribute('data-answer'))),
     ).toEqual(options)
     expect(await finish(second)).toEqual(questions)
-    await expect(second).toHaveURL(/#home$/)
+    await expect(second).toHaveURL(/#play$/)
+    await expect(second.locator('#playDaily')).toBeVisible()
     expect(await second.evaluate((k) => localStorage.getItem(k), key)).toBeNull()
     await page.click('#playJoin summary')
     await page.fill('#playInput', code + '&score=3')
@@ -386,8 +413,8 @@ test('legacy globe and silhouette practice continue past their old loops and awa
   page,
 }) => {
   await page.goto('/explore/')
-  await page.click('#study')
-  await page.click('#studyMap')
+  await page.click('#play')
+  await page.click('#mapChallenge')
   for (const id of ['IND', 'BRA', 'AUS', 'NGA', 'MEX']) {
     await page.click('#studyRound summary')
     await page.click(`[data-pin=${id}]`)
@@ -395,14 +422,14 @@ test('legacy globe and silhouette practice continue past their old loops and awa
   }
   await expect(page.locator('#studyRound')).toContainText('Nairobi', { timeout: 1500 })
   await page.click('#stopMap')
-  await page.click('#studyGuess')
+  await page.click('#guessCountry')
   for (const id of ['AUS', 'BRA', 'IND', 'JPN', 'ITA', 'ARG']) {
     await page.click(`[data-guess=${id}]`)
     await page.click('#nextGuess')
   }
   await expect(page.locator('#studyClue')).toContainText('Nairobi')
   await page.click('#close')
-  await page.click('#play')
+  await page.click('#library')
   await expect(page.locator('#passport [data-view]')).toHaveCount(8)
   await expect(page.locator('#passport [data-view*="country=IND"]')).toHaveCount(1)
 })
@@ -424,7 +451,10 @@ test('standalone offline challenges: a perfect shared daily stays practice, dail
   await expect(page.locator('#playCode')).toHaveValue(code)
   await expect(page.locator('#playLink')).toHaveCount(0)
   for (const daily of [false, true]) {
-    if (daily) await page.click('#playDaily')
+    if (daily) {
+      await page.click('#play')
+      await page.click('#playDaily')
+    }
     for (const [id, city] of [
       ['UGA', 'Kampala'],
       ['THA', 'Bangkok'],
@@ -441,6 +471,7 @@ test('standalone offline challenges: a perfect shared daily stays practice, dail
       daily ? '3 / 3 · +25 XP' : '3 / 3 · Practice',
     )
     await page.click('#playBack')
+    await page.click('#library')
     await expect(page.locator('#passport [data-view]')).toHaveCount(3)
     await expect(page.locator('#playStats')).toHaveText(
       daily ? '25 XP · Streak: 1' : '0 XP · Streak: 0',
@@ -473,6 +504,7 @@ test('reset during a game revokes pending writes, even when a stale tab misses t
   context,
 }) => {
   await openPlay(page)
+  await page.click('#library')
   await page.click('#saveStudy')
   await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
   const second = await context.newPage()
@@ -480,11 +512,14 @@ test('reset during a game revokes pending writes, even when a stale tab misses t
     window.addEventListener('storage', (e) => e.stopImmediatePropagation()),
   )
   await openPlay(second)
+  await second.click('#library')
   await expect(second.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
+  await second.click('#play')
   await second.click('#playDaily')
   await page.click('#resetStudy')
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key)).toBeNull()
   await finish(second)
+  await second.click('#library')
   await expect(second.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'false')
   await expect(second.locator('#playStats')).toContainText('Streak: 1')
   await second.reload()

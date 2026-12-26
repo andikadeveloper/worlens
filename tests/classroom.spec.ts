@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const openBuilder = async (page: Page) => {
   await page.goto('/explore/')
+  await page.click('#learn')
   await expect(page.locator('#classroom')).toBeVisible({ timeout: 3000 })
   await page.click('#classroom')
   await expect(page).toHaveURL(/#classroom$/)
@@ -389,15 +390,18 @@ test('the regular reader also exports dated square facts without replacing the o
   page,
 }) => {
   await page.goto('/explore/#topic=population&year=2025&country=IND&vs=CHN')
+  await page.click('#viewActions > summary')
   await expect(page.locator('#classFact')).toBeVisible({ timeout: 2000 })
   await page.click('#classFact')
   await expect(page.locator('#classArt')).toHaveAttribute('aria-label', /India.*China.*SP.POP.TOTL/)
   await page.click('#close')
   await page.click('#swap')
+  await page.click('#viewActions > summary')
   await page.click('#classFact')
   await expect(page.locator('#classArt')).toHaveAttribute('aria-label', /China.*India/)
   await page.click('#close')
   await page.goto('/explore/#topic=nickel&year=2025&country=IDN')
+  await page.click('#viewActions > summary')
   await expect(page.locator('#factCard')).toBeVisible()
   await page.click('#classFact')
   await expect(page.locator('#classArt')).toHaveAttribute('aria-label', /Indonesia.*estimate/)

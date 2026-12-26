@@ -72,6 +72,13 @@ atlas/battle-deaths.json
 atlas/conflict.json
 atlas/discover.css
 atlas/discover.js
+atlas/navigation.js
+atlas/navigation.css
+tests/navigation.spec.ts
+atlas/detail.css
+atlas/detail.js
+tests/detail.spec.ts
+tests/play-page.spec.ts
 atlas/learn.js
 atlas/resources.json
 atlas/wdi.json

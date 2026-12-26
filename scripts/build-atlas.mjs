@@ -53,7 +53,9 @@ const escapeText = (text) =>
 // This is a build boundary, not a file upload or a general-purpose data parser.
 export function buildAtlas(trustedSnapshot, reporting = false) {
   const sample = trustedSnapshot === undefined
-  const extras = sample ? ['stories', 'eras', 'play', 'network', 'classroom'] : []
+  const extras = sample
+    ? ['stories', 'eras', 'play', 'network', 'classroom', 'detail', 'navigation']
+    : []
   const data = sample ? gzipSync(JSON.stringify(demo())) : trustedSnapshot
   if (!Buffer.isBuffer(data) || data.length < 2 || data.readUInt16BE() !== 0x1f8b)
     throw Error('Expected gzip snapshot')

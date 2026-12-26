@@ -23,6 +23,7 @@ test('Yemen fuel calculation keeps the two litre bounds distinct', async ({ page
 
 test('saved views reject blank fields and require year and measure', async ({ page }) => {
   await page.goto('/explore/#topic=oil')
+  await page.click('#viewActions > summary')
   await page.click('#restore')
   for (const code of [
     'Atlas#topic=oil&year=&measure=output',

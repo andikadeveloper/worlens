@@ -1,6 +1,6 @@
 # Globe stories · Community Edition
 
-Choose **Globe stories** / **Cerita di globe** on the landing page. The list opens in a dialog; a story replaces the ordinary reader beside the working globe. Read the opening, change the comparison on the second page and check the interpretation on the third. **Back** revisits a choice; **More stories** returns to the list. **Exit** goes home. Drag, zoom or use the arrow keys to inspect the map. Recenter or press Home on the globe to return to the current camera. Selecting a country opens the normal atlas; browser Back returns to the story.
+Choose **Globe stories** / **Cerita di globe** under **Learn** / **Belajar**. The list opens in a dialog; a story replaces the ordinary reader beside the working globe. Read the opening, change the comparison on the second page and check the interpretation on the third. **Back** revisits a choice; **More stories** returns to the list. **Exit** goes home. Drag, zoom or use the arrow keys to inspect the map. Recenter or press Home on the globe to return to the current camera. Selecting a country opens the normal atlas; browser Back returns to the story.
 
 ## Routes and privacy
 

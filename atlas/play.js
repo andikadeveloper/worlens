@@ -43,45 +43,77 @@ function playDeck({ seed, level, mode }) {
 }
 function showPlay() {
   if (!sample) return
+  modal.close()
+  openSection('play')
+}
+// Transient controls only: never put unfinished codes into storage or links.
+const practiceDraft = { mode: '', level: 1, code: '' }
+function renderPlayPage(panel) {
   if (!studyRead) readStudy()
-  $('#studyRound')?.remove()
-  if (readChallenge(location.hash)) write()
   const { xp, streak, day } = studyState.play,
     today = playDay()
-  dialog(
-    'play',
-    say('Geography games', 'Permainan geografi'),
-    `<section class="study">
-  <div class="summary playLead">
-  ${eyebrow(playDate(today) + ' · UTC')}
-  <h3>${say('Daily challenge', 'Tantangan harian')}</h3>
-  <strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${today - day > 1 ? 0 : streak}</strong>
-  <p>${say('Three questions. Earn 10 XP for finishing, plus 5 per correct answer. Only your first finish counts each UTC day.', 'Tiga soal. Dapatkan 10 XP saat selesai dan 5 per jawaban benar. Hanya permainan pertama yang selesai tiap hari (UTC) yang dihitung.')}</p>
-  <button class="solid" id="playDaily">${day >= today ? say('Replay · practice only', 'Ulangi · hanya latihan') : say('Start daily challenge', 'Mulai tantangan harian')} →</button></div>
-  <h3>${say('Practice with a friend or solo', 'Latihan bersama teman atau sendiri')}</h3>
-  <div class="btns" id="playLevel" role="group" aria-label="${say('Difficulty', 'Kesulitan')}">${join([say('Easy', 'Mudah'), say('Medium', 'Sedang'), say('Hard', 'Sulit')].map((s, i) => `<button class="pill" aria-pressed="${i === 0}" data-level="${i + 1}">${s}</button>`))}</div>
-  <small id="playRules" role="status"></small>
-  <div class="btns"><button id="playWorld" class="solid">${say('Map game', 'Permainan peta')}</button><button id="playShapes" class="solid">${say('Outlines', 'Bentuk negara')}</button></div>
-  <details id="playJoin"><summary>${say('Enter a challenge code', 'Masukkan kode tantangan')}</summary>
-  <textarea id="playInput" rows="2" aria-label="${say('Challenge code', 'Kode tantangan')}" spellcheck="false" autocapitalize="off"></textarea>
-  <button class="pill" id="playApply">${say('Play challenge', 'Mainkan tantangan')}</button><p id="playError" role="alert"></p></details>
-  ${passport()}<div id="studyProgress"></div></section>`,
-  )
-  $('#playDaily').onclick = () => {
+  panel.innerHTML = `<div class="study playPage">
+  <h1 tabindex="-1">${say('Geography games', 'Permainan geografi')}</h1>
+  <section class="playLead">
+    <div>${eyebrow(playDate(today) + ' · UTC')}
+    <h2>${say('Daily challenge', 'Tantangan harian')}</h2>
+    <p>${say('Answer three questions for 10 XP, plus 5 XP per correct answer. Only your first completed round each day (UTC) counts.', 'Jawab tiga soal untuk mendapat 10 XP, ditambah 5 XP per jawaban benar. Hanya ronde pertama yang kamu selesaikan tiap hari (UTC) yang dihitung.')}</p></div>
+    <div><strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${today - day > 1 ? 0 : streak}</strong>
+    <button class="solid" id="playDaily">${day >= today ? say('Replay · practice only', 'Ulangi · hanya latihan') : say('Start daily challenge', 'Mulai tantangan harian')} →</button></div>
+  </section>
+  <div class="playGames">
+  <section class="playPractice">
+    <h2>${say('Play solo or with a friend', 'Main sendiri atau bersama teman')}</h2>
+    <p>${say('Choose a game. Share the code during the round to give a friend the same three questions.', 'Pilih permainan. Bagikan kode saat bermain agar temanmu mendapat tiga soal yang sama.')}</p>
+    <div class="playModes" role="group" aria-label="${say('Game', 'Permainan')}">
+      <button id="playWorld" data-game="map" aria-pressed="false" aria-controls="practiceOptions">${say('Map game', 'Permainan peta')}</button>
+      <button id="playShapes" data-game="outline" aria-pressed="false" aria-controls="practiceOptions">${say('Outlines', 'Bentuk negara')}</button>
+    </div>
+    <div id="practiceOptions" hidden>
+      <strong id="levelLabel">${say('Difficulty', 'Tingkat kesulitan')}</strong>
+      <div id="playLevel" role="group" aria-labelledby="levelLabel">${join([say('Easy', 'Mudah'), say('Medium', 'Sedang'), say('Hard', 'Sulit')].map((s, i) => `<button class="pill" data-level="${i + 1}">${s}</button>`))}</div>
+      <small id="playRules" role="status"></small>
+      <button id="startPractice" class="solid">${say('Start practice', 'Mulai latihan')} →</button>
+    </div>
+    <details id="playJoin"><summary>${say('Enter a challenge code', 'Masukkan kode tantangan')}</summary>
+      <textarea id="playInput" rows="2" aria-label="${say('Challenge code', 'Kode tantangan')}" spellcheck="false" autocapitalize="off"></textarea>
+      <button class="pill" id="playApply">${say('Play challenge', 'Mainkan tantangan')}</button><p id="playError" role="alert"></p></details>
+  </section>
+  <section class="playQuick">
+    <h2>${say('Quick games', 'Permainan singkat')}</h2>
+    <button id="quiz" class="pick">${say('Quiz', 'Kuis')} →<small>${say('Compare two places using atlas data.', 'Bandingkan dua tempat dengan data atlas.')}</small></button>
+    <button id="guessCountry" class="pick">${say('Guess the country', 'Tebak negara')} →<small>${say('Use the outline and a city clue.', 'Gunakan bentuk negara dan petunjuk kota.')}</small></button>
+    <button id="mapChallenge" class="pick">${say('Map challenge', 'Tantangan peta')} →<small>${say('Find a country on the globe.', 'Cari negara di bola dunia.')}</small></button>
+  </section>
+  </div></div>`
+  // The atlas already delegates #quiz to quiz().
+  panel.querySelector('#guessCountry').onclick = () => studyGuess(0)
+  panel.querySelector('#mapChallenge').onclick = () => {
+    visit('#home', 'mapChallenge')
+    studyMap(0)
+  }
+  panel.querySelector('#playDaily').onclick = () => {
     // A click on yesterday's replay must not start today's scored round.
     if (playDay() !== today) {
-      showPlay()
-      $('#playDaily').focus()
+      renderPlayPage(panel)
+      panel.querySelector('#playDaily').focus()
       return
     }
     playRound({ seed: today, day: today, mode: 'mix', level: 2 })
   }
-  let level = 1
-  const levels = content.querySelectorAll('[data-level]')
-  function selectLevel(value) {
-    level = value
+  const games = panel.querySelectorAll('[data-game]')
+  function selectGame(mode) {
+    practiceDraft.mode = mode
+    games.forEach((el) => el.setAttribute('aria-pressed', el.dataset.game === mode))
+    panel.querySelector('#practiceOptions').hidden = !mode
+  }
+  selectGame(practiceDraft.mode)
+  for (const button of games) button.onclick = () => selectGame(button.dataset.game)
+  const levels = panel.querySelectorAll('[data-level]')
+  function selectLevel(level) {
+    practiceDraft.level = level
     levels.forEach((el) => el.setAttribute('aria-pressed', Number(el.dataset.level) === level))
-    $('#playRules').textContent = [
+    panel.querySelector('#playRules').textContent = [
       null,
       say('3 choices · city clue shown', '3 pilihan · petunjuk kota terlihat'),
       say('4 choices · optional city clue', '4 pilihan · petunjuk kota opsional'),
@@ -91,21 +123,33 @@ function showPlay() {
       ),
     ][level]
   }
-  selectLevel(level)
+  selectLevel(practiceDraft.level)
   for (const el of levels) el.onclick = () => selectLevel(Number(el.dataset.level))
-  const practice = (mode) => playRound({ mode, level, seed: Math.floor(Math.random() * 1000000) })
-  $('#playWorld').onclick = () => practice('map')
-  $('#playShapes').onclick = () => practice('outline')
-  $('#playApply').onclick = () => {
-    const challenge = readChallenge($('#playInput').value)
-    if (challenge) playRound(challenge)
-    else
-      $('#playError').textContent = say(
+  panel.querySelector('#startPractice').onclick = () =>
+    playRound({
+      mode: practiceDraft.mode,
+      level: practiceDraft.level,
+      seed: Math.floor(Math.random() * 1000000),
+    })
+  const input = panel.querySelector('#playInput'),
+    error = panel.querySelector('#playError')
+  input.value = practiceDraft.code
+  panel.querySelector('#playJoin').open = !!practiceDraft.code
+  input.oninput = () => {
+    practiceDraft.code = input.value
+    error.textContent = ''
+  }
+  panel.querySelector('#playApply').onclick = () => {
+    const challenge = readChallenge(input.value)
+    if (challenge) {
+      practiceDraft.code = ''
+      playRound(challenge)
+    } else
+      error.textContent = say(
         'Invalid code. Paste the entire #challenge= code.',
         'Kode tidak valid. Tempel seluruh kode #challenge=.',
       )
   }
-  renderProgress()
 }
 function playMap(p) {
   const [x, y] = d3.geoCentroid(p.f)
@@ -231,7 +275,7 @@ function offerChallenge({ mode, level, seed }) {
   $('#playBack').insertAdjacentHTML(
     'beforebegin',
     `<details id="playShare"><summary>${say('Challenge a friend', 'Tantang teman')}</summary>
-  <p>${say('Send this code. In Games, enter it to practise the same questions. No scores or answers are included.', 'Kirim kode ini. Masukkan di Permainan untuk berlatih dengan soal yang sama. Skor dan jawaban tidak disertakan.')}</p>
+  <p>${say('Send this code to a friend. Enter it under Play to try the same questions. No scores or answers are included.', 'Kirim kode ini ke teman. Masukkan kode di menu Main untuk mencoba soal yang sama. Skor dan jawaban tidak disertakan.')}</p>
   <textarea rows="2" id="playCode" aria-label="${say('Challenge code', 'Kode tantangan')}" readonly></textarea>
   <button id="playCopy" class="pill">${say('Copy code', 'Salin kode')}</button><small id="playStatus" role="status"></small></details>`,
   )

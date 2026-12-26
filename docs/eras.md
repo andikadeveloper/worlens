@@ -1,6 +1,6 @@
 # Rankings through the decades · Community Edition
 
-Open **Rankings through the decades** from the landing page or the existing time comparison. The explorer uses a separate offline extract, not a new catalog or pack format. Choose a measure, play or step through its snapshots, and select a row or follow any atlas place. Open its dates to jump to a reading. The fertility and life expectancy views pair the two indicators by year. The event picker jumps only to years available for that measure. Close to return to the original topic and year.
+Open **Rankings through the decades** from **Learn** or the existing time comparison. The explorer uses a separate offline extract, not a new catalog or pack format. Choose a measure, play or step through its snapshots, and select a row or follow any atlas place. Open its dates to jump to a reading. The fertility and life expectancy views pair the two indicators by year. The event picker jumps only to years available for that measure. Close to return to the original topic and year.
 
 ## What the ranks mean
 

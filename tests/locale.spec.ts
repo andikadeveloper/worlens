@@ -109,6 +109,7 @@ test('all trade definitions keep exact HS codes and credit, even without partner
   page,
 }) => {
   await page.goto('/explore/?lang=id')
+  await page.click('#connectionsGroup > summary')
   await page.click('#connections')
   await page.selectOption('#tradePlace', 'ATA')
   for (const product of flows) {
@@ -167,6 +168,7 @@ test('quiz measurements, country observations and profile geography use reader l
   page,
 }) => {
   await page.goto('/explore/?lang=id')
+  await page.click('#play')
   await page.click('#quiz')
   const feedback = page.locator('#feedback')
   const rounds = []
@@ -195,12 +197,14 @@ test('daily discovery keeps compact units localized before and after toggling', 
 }) => {
   await page.clock.setFixedTime(new Date('2026-02-04T00:00:00Z'))
   await page.goto('/explore/?lang=id')
+  await page.click('#learn')
   await page.waitForSelector('#daily')
   expect(await page.locator('#daily').innerText()).toMatch(/M\s+jiwa/)
   await page.click('#language')
   await expect(page.locator('#daily')).toContainText('people')
   await page.click('#language')
   await page.click('#daily')
+  await page.click('#viewActions > summary')
   await page.click('#interval')
   await expect(page.locator('#interval-result')).toContainText('jiwa')
   await page.selectOption('#end', '2017')

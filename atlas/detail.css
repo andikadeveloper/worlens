@@ -1,0 +1,83 @@
+#reader .toolkit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 8px;
+  padding: 4px 0 8px;
+  margin-bottom: 4px;
+  container-type: inline-size;
+}
+#reader .toolkit button,
+#viewActions > summary {
+  min-height: 44px;
+  font-size: 13px;
+  scroll-margin-block: 82px;
+}
+#viewActions {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+}
+#viewActions > summary {
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 12px 0;
+  line-height: 20px;
+  font-weight: 600;
+}
+/* Expand across the reader without shifting the primary buttons. */
+#viewActions .btns {
+  width: 100cqi;
+  margin-left: calc(100% - 100cqi);
+  margin-top: 6px;
+  padding: 4px 8px;
+  background: var(--wash);
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 4px;
+  align-items: stretch;
+}
+#viewActions button {
+  text-align: left;
+  border-radius: 6px;
+}
+#viewActions button:hover {
+  background: #dce9df;
+}
+#reader .toolkit + .split #notes {
+  text-align: right;
+}
+@container (max-width: 355px) {
+  #reader .toolkit :is(#compare, #watch) {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  #viewActions > summary {
+    text-align: right;
+    padding: 4px 0;
+    font-size: 12px;
+    line-height: 18px;
+  }
+}
+.readerSteps {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  gap: 4px 12px;
+}
+.readerSteps #trade,
+.readerSteps #hormuz,
+.readerSteps #continueTrip {
+  margin: 0;
+}
+.readerSteps #continueTrip {
+  border: none;
+  background: var(--wash);
+  border-radius: 10px;
+}
+.readerSteps #continueTrip:hover {
+  background: #dce9df;
+}
