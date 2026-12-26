@@ -43,6 +43,32 @@ tests/atlas.test.ts
 tests/distribution.test.ts
 tests/pack.test.ts
 tests/source.test.ts
+atlas/README.md
+atlas/access.html
+atlas/atlas.css
+atlas/atlas.js
+atlas/calculator.js
+atlas/compare.js
+atlas/core.js
+atlas/crude.json
+atlas/demo.mjs
+atlas/explain.css
+atlas/explain.js
+atlas/explore.js
+atlas/facts.js
+atlas/globe.js
+atlas/imprint.svg
+atlas/meaning.js
+atlas/page.html
+atlas/reader.js
+atlas/reporting.js
+atlas/summary.js
+scripts/build-atlas.mjs
+scripts/lint-atlas.mjs
+scripts/preview.mjs
+tests/preview.test.ts
+tests/topics.spec.ts
+tests/topics.test.ts
 tsconfig.json`.split('\n'),
 )
 export function checkEntry(name, mode, bytes) {
@@ -50,6 +76,12 @@ export function checkEntry(name, mode, bytes) {
   if (mode !== '100644') throw Error(`unexpected mode: ${name}`)
   if (bytes.includes(0)) throw Error(`binary content: ${name}`)
   new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  if (
+    name === 'atlas/crude.json' &&
+    createHash('sha256').update(bytes).digest('hex') !==
+      '85e8cac07e449efc9cd3756eba80121686fd8a87a032e6fbd73146a9e5691b44'
+  )
+    throw Error('Oil demo digest changed; verify provenance before staging')
   if (
     name === 'src/lib/demo.json' &&
     createHash('sha256').update(bytes).digest('hex') !==

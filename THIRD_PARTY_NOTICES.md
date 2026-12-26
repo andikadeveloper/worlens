@@ -6,6 +6,12 @@ Credit: **U.S. Geological Survey**. The [event pack](src/lib/demo.json) contains
 
 USGS describes its own data and information as being in the U.S. public domain. This does not apply to all third-party content on USGS sites. See [USGS copyrights and credits](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits). No agency endorsement is implied.
 
+## Topic atlas
+
+Source: **U.S. Energy Information Administration**, International Energy Statistics, December 2026 snapshot. [Crude production](atlas/crude.json) is annual average crude oil including lease condensate in thousands of barrels per day, 2020–25. The reader matches 210 series by atlas code and uses the separately published world total. Historical estimates can change. [EIA data](https://www.eia.gov/international/data/world) · [reproduction terms](https://www.eia.gov/about/copyrights_reuse.php). This selection contains numerical data, not maps, photography or other third-party media. Commentary and illustrative calculations are by Worlens; assumptions are not observed domestic refinery output.
+
+The shipping demo uses original schematic geography and explanatory text. See [EIA, World Oil Transit Chokepoints, 3 March 2026](https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints). No tracking data is included. The earthquake view projects the USGS selection described above. Map profiles derive approximate centroids from Natural Earth. All map library notices are embedded in the generated reader.
+
 ## Geography and software
 
 Made with [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) (public domain). The app uses `@cublya/world-atlas` 3.0.0, `countries-50m.json` (Natural Earth 5.1.2). Boundaries and labels are navigation aids, not positions on sovereignty. The geography is installed via the package manager, not checked into this source tree.
