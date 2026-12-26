@@ -37,6 +37,11 @@ const modules = [
   'reporting',
   'learn',
   'discover',
+  'journeys',
+  'fieldbook',
+  'connections',
+  'trade',
+  'language',
   'atlas',
 ]
 const escapeText = (text) =>
@@ -55,8 +60,17 @@ export function buildAtlas(trustedSnapshot, reporting = false) {
     ),
     LOGOMARK: source('imprint.svg'),
     ATLASDATA: data.toString('base64'),
-    EDITION: sample ? 'Community demo · not live' : 'Private preview · dated snapshot',
-    EXTRASTYLES: source('explain.css') + '\n' + source('atlas.css') + '\n' + source('discover.css'),
+    EDITION: sample ? 'Community Edition · Historical data' : 'Private preview · dated snapshot',
+    EXTRASTYLES:
+      source('explain.css') +
+      '\n' +
+      source('atlas.css') +
+      '\n' +
+      source('discover.css') +
+      '\n' +
+      source('journeys.css') +
+      '\n' +
+      source('language.css'),
     APPCODE:
       `const sample = ${sample}, reportingEnabled = ${!sample && reporting === true};\n` +
       modules.map((name) => source(name + '.js')).join('\n;\n'),

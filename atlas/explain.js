@@ -1,6 +1,7 @@
 const earth = { id: 'WORLD', n: 'World', v: world },
   gallon = 3.785412,
-  fmt = (n, d = 0) => n.toLocaleString('en-US', { maximumFractionDigits: d }),
+  fmt = (n, d = 0) =>
+    n.toLocaleString(isIndonesian() ? 'id-ID' : 'en-US', { maximumFractionDigits: d }),
   neat = (n) =>
     n >= 1e9 ? fmt(n / 1e9, 2) + ' billion' : n >= 1e6 ? fmt(n / 1e6, 1) + ' million' : fmt(n, 1),
   now = () => 2020 + year,

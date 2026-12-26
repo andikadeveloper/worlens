@@ -92,9 +92,10 @@
       'use strict'
       ;(async () => {
         const bytes = Uint8Array.from(atob('ATLASDATA'), (x) => x.charCodeAt(0))
-        const [topology, world, profiles, catalog, routes, sources] = await new Response(
-          new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')),
-        ).json()
+        const [topology, world, profiles, catalog, routes, sources, tradeProducts = []] =
+          await new Response(
+            new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')),
+          ).json()
         APPCODE
       })().catch((err) => {
         document.querySelector('.kicker').textContent =

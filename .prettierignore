@@ -11,3 +11,6 @@ atlas/wdi.json
 atlas/resources.json
 atlas/conflict.json
 atlas/battle-deaths.json
+atlas/flows.json
+atlas/places.json
+atlas/indicators.json

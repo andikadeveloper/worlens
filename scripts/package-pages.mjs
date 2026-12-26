@@ -30,13 +30,19 @@ export function expectedFiles(root, revision) {
     'THIRD_PARTY_NOTICES.md': notices,
     '.nojekyll': '',
   }
-  const html = reader.replace(
-    '<meta name="robots" content="noindex,nofollow" />',
-    `<meta name="description" content="Explore the Worlens Community Edition globe, compare countries and trace dated topic data to its sources." />
+  const html = reader
+    .replace('</noscript>', ' <a href="./api/v1/">Browse countries and topics</a></noscript>')
+    .replace(
+      '<meta name="robots" content="noindex,nofollow" />',
+      `<meta name="description" content="Explore the Worlens Community Edition globe, compare countries and trace dated topic data to its sources." />
+    <link rel="canonical" href="https://andikadeveloper.github.io/worlens/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://andikadeveloper.github.io/worlens/" />
+    <meta property="og:description" content="Explore country profiles, follow supply chains and compare historical data on the interactive globe." />
     ${policy(reader)}
     ${probeTags(files)}
     <link rel="icon" href="data:image/svg+xml;base64,${icon}" />`,
-  )
+    )
   checkReader(html)
   files['index.html'] = html
   return files

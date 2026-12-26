@@ -44,16 +44,6 @@ function lessonContext() {
   if (onRoutes() && passage?.id === 'hormuz')
     return '<button class="sug" id="hormuz">Try a closure scenario →</button>'
   if (!a || !has(a)) return ''
-  if (
-    m.id === 'nickel' &&
-    a.id === 'IDN' &&
-    !b &&
-    ['2024', '2025'].includes(period) &&
-    num(null) > 0
-  ) {
-    const percent = (100 * num(a)) / num(null)
-    return `<section class="summary"><h3>Indonesia’s share</h3><p>${nf(num(a))} ÷ ${nf(num(null))} tonnes worldwide ≈ ${nf(percent, 1)}% of mined nickel content in ${period}.</p><div class="bar"><i style="width:${percent}%"></i></div><p>In 2024, demand from new and existing processing plants pushed up mine output, according to USGS. That explains part of the history, not how much each factor contributed to the ${period} share.</p>${link(m.url, 'USGS · mine production')} · ${link('https://pubs.usgs.gov/myb/vol3/2024/myb3-2024-indonesia.pdf', '2024 Minerals Yearbook · Indonesia')}</section>`
-  }
   if (m.id === 'gdp' && b && has(b) && catalog.population) {
     const people = (p) => num(p, period, catalog.population)
     if (!(people(a) > 0 && people(b) > 0)) return ''

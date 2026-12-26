@@ -1,0 +1,47 @@
+#language {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: bold;
+}
+header .tool,
+header .brand {
+  white-space: nowrap;
+}
+@media (max-width: 400px) {
+  header {
+    gap: 3px;
+    padding-inline: 8px;
+  }
+  header .tool {
+    gap: 3px;
+  }
+  header .tool #find,
+  header .tool #topics {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  header .brand {
+    font-size: 18px;
+  }
+  header .brand svg {
+    width: 22px;
+  }
+}
+.source-language {
+  display: block;
+  margin-top: 12px;
+  font-size: 12px;
+}
+html:lang(id) .choices button {
+  overflow-wrap: normal;
+}
+html:lang(id) .searchline {
+  flex-wrap: wrap;
+}
+html:lang(id) .row strong {
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,175 @@
+#connections,
+#trade {
+  display: block;
+  min-height: 44px;
+  margin: 4px 0 8px;
+  color: var(--green);
+}
+#background {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  margin-bottom: 20px;
+}
+#background ol,
+#background ul {
+  padding-left: 20px;
+}
+#background li {
+  margin-bottom: 10px;
+}
+.tradePanel {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.tradePanel select,
+.tradePanel input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+  min-height: 44px;
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+.tradePanel label {
+  display: block;
+  min-width: 0;
+  font-size: 14px;
+  margin: 6px 0;
+}
+.tradePair,
+.tradeHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+@media (max-width: 380px) {
+  .tradePair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+.tradeHead {
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  align-items: center;
+  margin-top: 12px;
+}
+.tradeHead h3,
+.tradeHead p {
+  margin: 4px 0;
+}
+#tradeGlobe {
+  width: 100%;
+  height: auto;
+  cursor: default;
+  touch-action: auto;
+}
+.tradePanel summary,
+#background summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+}
+#takeaway {
+  padding: 10px 0;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+}
+#takeaway h3 {
+  font: 24px/1.22 var(--serif);
+  text-wrap: pretty;
+  margin: 0 0 7px;
+}
+#takeaway .bar {
+  height: 6px;
+  margin: 12px 0 5px;
+}
+#takeaway summary {
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+}
+#takeaway details {
+  margin: 0;
+}
+#takeaway button {
+  min-height: 44px;
+}
+#tour,
+#continueTrip {
+  display: block;
+  width: 100%;
+  text-align: left;
+  line-height: 1.35;
+  margin: 10px 0;
+  padding: 12px 14px;
+}
+#continueTrip small {
+  display: block;
+  color: var(--copper);
+  margin-bottom: 4px;
+}
+#tour b {
+  float: right;
+}
+#takeaway .plain {
+  margin-left: 4px;
+}
+@media (max-width: 600px) {
+  #takeaway h3 {
+    font-size: 21px;
+  }
+}
+#cardArt {
+  aspect-ratio: auto;
+  touch-action: auto;
+  cursor: default;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  display: block;
+}
+#downloadCard {
+  display: inline-block;
+  border-radius: 22px;
+  padding: 12px 16px;
+  text-decoration: none;
+  background: var(--green);
+  color: white;
+  margin-right: 8px;
+}
+#landscape small {
+  font-size: 12px;
+  color: var(--muted);
+}
+#standout small {
+  display: block;
+  margin-top: 6px;
+}
+#standout {
+  display: block;
+  font-weight: normal;
+  text-align: left;
+  width: 100%;
+  padding: 14px;
+}
+#standout b {
+  font: 23px/1.35 var(--serif);
+}
+#trail {
+  min-height: 44px;
+}
+.assumptions {
+  align-items: end;
+}
+.assumptions label {
+  min-width: 0;
+}

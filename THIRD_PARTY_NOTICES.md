@@ -40,6 +40,12 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
+## Country archives, trade and additional indicators
+
+- Central Intelligence Agency, _The World Factbook_, via Gerald Bauer’s public-domain conversion, January 2026 archive. Selected, edited and mapped by Worlens. Supplementary sources and dated exceptions are identified in the [place notes](docs/places.md). No current-office or endorsement claims.
+- CEPII BACI HS22 V202601, released 22 January 2026, catalogue updated 30 January 2026. Reconciled estimates grouped, converted and mapped by Worlens. [Etalab Open Licence 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf). Retain the source and date. See [products and method](docs/flows.md).
+- World Bank WDI and Global Findex 2025, including FAO, UNHCR and ESMAP data via WDI, and Ember Yearly Electricity Data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). US Office of Management and Budget FY 2027 historical tables, public domain in the US. Worlens selected, formatted and matched these observations to places. Retain all [indicator credits and supplementary terms](docs/indicators.md) and the [World Bank terms](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets) on redistribution. No endorsement. This is not official UNHCR information.
+
 ## Learning examples
 
 - The Hormuz exercise uses a single historical EIA estimate from [World Oil Transit Chokepoints, table 3](https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints), based on Vortexa tanker tracking. The first-half 2025 average was 20.9 million barrels of oil per day. No tracking records are included. Days closed and rerouted shares are hypothetical.

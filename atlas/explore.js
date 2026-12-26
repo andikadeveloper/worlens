@@ -41,7 +41,10 @@ const nf = (x, precision = 3) =>
       ? '—'
       : Math.abs(x) < 10000
         ? nf(x, 2)
-        : x.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 2 }),
+        : x.toLocaleString(isIndonesian() ? 'id-ID' : 'en-US', {
+            notation: 'compact',
+            maximumFractionDigits: 2,
+          }),
   cell = (p) =>
     !has(p)
       ? 'No data'
@@ -153,6 +156,7 @@ function showTopics() {
             [
               t.id.replaceAll('-', ' '),
               t.title,
+              languageTopic(t),
               t.group,
               groups[t.group],
               t.definition,

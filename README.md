@@ -4,11 +4,19 @@
 
 Choose a subject, turn the globe and select a country or territory. See how its figures changed, compare two places over common years or tap a number for the calculation. The Community Edition has 239 map profiles. Coverage varies by series. No data does not mean zero.
 
+## Try a journey
+
+Choose **Indonesia in five questions**. Start with nickel, change a production assumption, then follow coal and oil to population and GDP. Try a detour in the oil view or download a PNG of a dated fact. Open a place profile for a local path through its available figures. See [calculations and evidence](docs/journeys.md).
+
 ## Topic atlas
 
-Explore 32 topics and measures, including [population](https://andikadeveloper.github.io/worlens/topic/population/), [GDP](https://andikadeveloper.github.io/worlens/topic/gdp/), [nickel](https://andikadeveloper.github.io/worlens/topic/nickel/) and [annual conflicts](https://andikadeveloper.github.io/worlens/topic/state-conflicts/). Try [Indonesia](https://andikadeveloper.github.io/worlens/country/IDN/) to see which observations are available and when.
+Explore 52 topics and measures, including [population](https://andikadeveloper.github.io/worlens/topic/population/), [GDP](https://andikadeveloper.github.io/worlens/topic/gdp/), [nickel](https://andikadeveloper.github.io/worlens/topic/nickel/) and [annual conflicts](https://andikadeveloper.github.io/worlens/topic/state-conflicts/). Try [Indonesia](https://andikadeveloper.github.io/worlens/country/IDN/) to see which observations are available and when.
 
-Read the source and update notes for [World Bank indicators](docs/wdi.md), [energy and minerals](docs/resources.md) and [conflict records](docs/conflict.md). Inflation here measures prices of domestic output, not consumer prices. Crude trade, price and proved reserves cover the United States only. The [Pages runbook](docs/pages.md) covers deployment and recovery.
+Switch with **ID** or **EN**, or open `?lang=id`. The reader remembers your language when local storage is available. Source text, some explanations, most archive entries outside Indonesia and the static directory remain in English. [Place profiles](docs/places.md) show historical milestones and reported office start dates, not a current leadership directory.
+
+**Explore trade** compares 18 products by 2024 bilateral value, including crude, coal and nickel products. Links connect partners, not ships. The JSON index points to `trade.json`. See [trade calculations](docs/flows.md) and [additional indicators](docs/indicators.md). Military spending here is limited to US Department of Defense military outlays.
+
+Read the source and update notes for [World Bank indicators](docs/wdi.md), [energy and minerals](docs/resources.md) and [conflict records](docs/conflict.md). Inflation here measures prices of domestic output, not consumer prices. Annual EIA crude import and export volumes, price and proved reserves cover the United States only. The [Pages runbook](docs/pages.md) covers deployment and recovery.
 
 - Try **Energy → Indonesia → Compare**. See how many tank fills a day's output might represent under illustrative refinery and driving assumptions. They are not actual petrol deliveries.
 - **Daily discovery** rotates through dated observations using the UTC date at page load. **Take a quiz** draws each question from two same-year readings. Source links and a comparison follow each answer.

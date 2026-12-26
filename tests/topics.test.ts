@@ -18,7 +18,7 @@ test('static demo ships a complete reader without a private data dependency', as
   const path = '../scripts/build-atlas.mjs'
   const { buildAtlas } = await import(path)
   const html = buildAtlas()
-  assert.match(html, /Community demo/)
+  assert.match(html, /Community Edition · Historical data/)
   assert.doesNotMatch(html, /ATLASDATA|APPCODE|LOGOMARK|LIBRARIES/)
   assert.equal(html, buildAtlas())
   assert.ok(readFileSync('atlas/crude.json').length > 0)

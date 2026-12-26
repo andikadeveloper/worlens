@@ -6,6 +6,30 @@ const allowed = new Set(
   `.github/dependabot.yml
 .github/workflows/verify.yml
 .github/workflows/pages.yml
+atlas/fieldbook.js
+atlas/connections.js
+atlas/trade.js
+atlas/flows.json
+atlas/indicators.json
+atlas/places.json
+atlas/language.js
+atlas/language.css
+docs/flows.md
+docs/indicators.md
+docs/places.md
+scripts/indicators.py
+scripts/flows.py
+scripts/places.py
+tests/connected.spec.ts
+tests/connections.spec.ts
+tests/language.spec.ts
+tests/test_indicators.py
+tests/test_flows.py
+tests/test_places.py
+atlas/journeys.css
+atlas/journeys.js
+docs/journeys.md
+tests/journeys.spec.ts
 atlas/battle-deaths.json
 atlas/conflict.json
 atlas/discover.css
@@ -101,6 +125,9 @@ export function checkEntry(name, mode, bytes) {
   if (bytes.includes(0)) throw Error(`binary content: ${name}`)
   new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   const packs = {
+    'atlas/flows.json': '1339a421d4c94cdc5140317aecee88b47b391284be5ae85af73d2b582ccbdffd',
+    'atlas/indicators.json': 'fa8932f3bbb12448514173981ceed95180dfff86f352f0fdc401871b7489875f',
+    'atlas/places.json': '92e3ef98b5fd3d5b5f058bbf4f35e9b796add50191398052e023a18bc5fab8f0',
     'atlas/resources.json': '3045641c281ce1b4424c3e23ce5837f1a44415323d8dd6bb711942de323f4d19',
     'atlas/wdi.json': 'fc71574dde20043aead1c7780c37dfd8f0496589ea78c126d8ec04feb024a915',
     'atlas/conflict.json': 'b7aa875c56978357ee33d65ec71895f2b1ea31426cee0374dd90c106ea1c5f6d',
