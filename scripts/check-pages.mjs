@@ -77,7 +77,7 @@ export function checkReader(html) {
     !head.includes('name="description"') ||
     !head.includes('rel="icon"') ||
     /noindex/i.test(head) ||
-    !html.includes('Community demo · not live') ||
+    !html.includes('Community Edition · Historical data') ||
     !html.includes('const sample = true, reportingEnabled = false;')
   )
     throw Error('Not the indexable Community reader')

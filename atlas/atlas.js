@@ -103,6 +103,9 @@ function render() {
   resetReports()
   discover()
   drawReader()
+  if (sample && profile) $('#landscape')?.insertAdjacentHTML('afterend', archiveBody(a))
+  reader.querySelector('.lede')?.insertAdjacentHTML('beforebegin', scaleStory() || recentReading())
+  tradeEntry()
   tools()
   if (landing) $('#discover').insertAdjacentHTML('beforeend', lessons())
   const extra = lessonContext()
@@ -473,8 +476,15 @@ function saved(save) {
     }
 }
 const actions = {
+  connections: showTrade,
+  trade: showTrade,
   interval,
   quiz,
+  factCard,
+  trail: countryTrail,
+  model: supplyModel,
+  perPerson: perPersonLab,
+  passages: comparePassages,
   nextquiz: quiz,
   hormuz: experiment,
   fuelTrip: () => {

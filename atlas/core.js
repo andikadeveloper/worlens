@@ -16,9 +16,10 @@ const $ = (q) => document.querySelector(q),
       ? 'No data'
       : v > 0 && v < 0.001
         ? '<1'
-        : Math.round(v * 1000).toLocaleString('en-US'),
-  fixed = (v, n = 1) => v.toFixed(n),
-  percent = (v, n = 2) => (v > 0 && v < 10 ** -n ? '<' + 10 ** -n + '%' : fixed(v, n) + '%'),
+        : Math.round(v * 1000).toLocaleString(isIndonesian() ? 'id-ID' : 'en-US'),
+  fixed = (v, n = 1) => (isIndonesian() ? v.toFixed(n).replace('.', ',') : v.toFixed(n)),
+  percent = (v, n = 2) =>
+    v > 0 && v < 10 ** -n ? '<' + fixed(10 ** -n, n) + '%' : fixed(v, n) + '%',
   tone = ['#8c979e', '#486e6d', '#abd5b9', '#f0d998', '#ee9c4d', '#d5532e']
 let m = catalog.oil,
   period = '2025',
@@ -76,7 +77,7 @@ function oilRender() {
       .reverse()
       .join('')
   $('#stats').innerHTML = [
-    [fixed(world[year] / 1000, 2) + 'M', 'barrels per day'],
+    [fixed(world[year] / 1000, 2) + (isIndonesian() ? ' jt' : 'M'), 'barrels per day'],
     [producers.length, 'producers'],
     [
       percent(

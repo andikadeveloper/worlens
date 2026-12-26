@@ -167,8 +167,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const config = JSON.parse(readFileSync(process.argv[2], 'utf8'))
   const data = readSnapshot(config)
   const demo = buildAtlas().replace(
-    'Community demo · not live',
-    'Community demo · not live · <a style="color:inherit" href="/preview/">Open private preview →</a>',
+    'Community Edition · Historical data',
+    'Community Edition · Historical data · <a style="color:inherit" href="/preview/">Open private preview →</a>',
   )
   const atlas = buildAtlas(data, !!config.storyOrigin)
     .replace(

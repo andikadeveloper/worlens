@@ -13,13 +13,13 @@ const esc = (value) =>
 const format = (n) => n.toLocaleString('en-US', { maximumSignificantDigits: 9 })
 const style = `body{max-width:760px;margin:0 auto;padding:24px 6%;background:#faf8f2;color:#183735;font:17px/1.5 Arial,sans-serif;overflow-wrap:anywhere}h1,h2,header{font:normal 32px/1.16 Georgia,serif;letter-spacing:-.03em}h2,header{font-size:24px}a{color:#145b4e;text-underline-offset:4px}header a{text-decoration:none}header,li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #cbd6cc;padding:12px 0}li{flex-wrap:wrap}li a,header a{padding:10px 0}ul{padding:0}small{color:#4b6162}p a{display:inline-block;padding:10px 0}.open{display:inline-block;margin:8px 0;padding:12px 18px;background:#145b4e;border-radius:28px;color:white;text-decoration:none}`
 function page(path, title, description, content) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(title)} | Worlens</title><link rel="canonical" href="${base}${path}"><meta property="og:title" content="${esc(title)} | Worlens"><meta name="description" content="${esc(description)}"><style>${style}</style></head><body><header><a href="../../">Worlens</a> <a href="../../api/v1/">Data &amp; API</a></header><main><h1>${esc(title)}</h1><p>${esc(description)}</p>${content}</main><footer><p><a href="../../">Explore the globe</a> · <a href="https://github.com/andikadeveloper/worlens">Source code and credits</a></p><small>Community Edition · dated observations, not live data. Map outlines: Natural Earth.</small></footer></body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(title)} | Worlens</title><link rel="canonical" href="${base}${path}"><meta property="og:type" content="website"><meta property="og:url" content="${base}${path}"><meta property="og:description" content="${esc(description)}"><meta property="og:title" content="${esc(title)} | Worlens"><meta name="description" content="${esc(description)}"><style>${style}</style></head><body><header><a href="../../">Worlens</a> <a href="../../api/v1/">Data &amp; API</a></header><main><h1>${esc(title)}</h1><p>${esc(description)}</p>${content}</main><footer><p><a href="../../">Explore the globe</a> · <a href="https://github.com/andikadeveloper/worlens">Source code and credits</a></p><small>Community Edition · dated observations, not live data. Map outlines: Natural Earth.</small></footer></body></html>`
 }
 function attribution(t) {
   return `<a href="${esc(t.url)}">${esc(t.source)}</a> ${esc(t.code || '')} · ${esc(t.credit || '')}${t.terms?.startsWith('https://') ? ` <a href="${esc(t.terms)}">Terms</a>` : ''}`
 }
 export function directory() {
-  const [, , profiles, catalog, routes] = demo(),
+  const [, , profiles, catalog, routes, , products] = demo(),
     files = new Map(),
     urls = [base]
   const places = Object.values(profiles)
@@ -88,6 +88,7 @@ export function directory() {
       events: t.events,
       worldLow: t.worldLow,
       worldHigh: t.worldHigh,
+      rankable: t.rankable,
     })
     topicLinks.push(
       `<li><a href="../../topic/${id}/">${esc(title)}</a> <a href="${id}.json">${id}.json</a></li>`,
@@ -96,11 +97,15 @@ export function directory() {
       `topic/${id}/`,
       title + ' · ' + y,
       definition,
-      `<p>${esc(scope || '')} ${esc(note || '')}</p><a class="open" href="../../#topic=${id}">Open interactive map →</a><p>${attribution(t)}</p>${Number.isFinite(world[y]) ? `<h2>World · ${format(world[y])} ${esc(unit)}</h2>` : ''}<p><a href="../../api/v1/${id}.json">Download the series (JSON)</a></p>${links.length ? `<h2>Listed places · ${esc(y)}</h2><ul>${links.join('')}</ul>` : ''}`,
+      `<p>${esc(scope || '')} ${esc(note || '')}</p><a class="open" href="../../#topic=${id}">Open interactive map →</a> <a lang="id" href="../../?lang=id#topic=${id}">Buka peta</a><p>${attribution(t)}</p>${Number.isFinite(world[y]) ? `<h2>World · ${format(world[y])} ${esc(unit)}</h2>` : ''}<p><a href="../../api/v1/${id}.json">Download the series (JSON)</a></p>${links.length ? `<h2>Listed places · ${esc(y)}</h2><ul>${links.join('')}</ul>` : ''}`,
     )
   }
   for (const p of places) {
-    const readings = []
+    const readings = [],
+      archive = profiles[p.name].archive
+    const timeline = archive.milestones
+      .map((r) => `<li>${esc(r.year)} · ${esc(r.text)} <a href="${esc(r.url)}">Source</a></li>`)
+      .join('')
     for (const t of topics) {
       const r = t.rows[p.name]
       if (!r) continue
@@ -114,11 +119,16 @@ export function directory() {
     add(
       `country/${p.id}/`,
       p.name + ' · map and figures',
-      profiles[p.name].profile.insight,
-      `<a class="open" href="../../#country=${p.id}&amp;profile=1">Open profile →</a><h2>Latest listed readings</h2><p>Dates vary by topic. A missing entry does not mean zero. See the source for estimates and coverage.</p>${readings.length ? `<ul>${readings.join('')}</ul>` : '<p>No linked records in this edition.</p>'}`,
+      `${p.name} · ${archive.region}. Explore its geography, historical milestones and dated statistics.`,
+      `<a class="open" href="../../#country=${p.id}&amp;profile=1">Open profile →</a> <a lang="id" href="../../?lang=id#country=${p.id}&amp;profile=1">Buka profil</a><h2>Historical snapshot</h2><p>${esc(archive.terrain)}</p><p>${archive.sources.map((r) => `<a href="${esc(r.url)}">${esc(r.label)}</a>`).join(' · ')}</p><ul>${timeline}</ul><h2>Latest listed readings</h2><p>Dates vary by topic. A missing entry does not mean zero. See the source for estimates and coverage.</p>${readings.length ? `<ul>${readings.join('')}</ul>` : '<p>No linked records in this edition.</p>'}`,
     )
   }
+  topicLinks.push(
+    '<li>Trade by product · 2024 provisional · CEPII BACI. Each edge lists exporter, importer and current USD. Totals include unmapped partners. <a href="trade.json">trade.json</a></li>',
+  )
+  json('trade', { version: 1, products })
   json('index', {
+    trade: 'trade.json',
     version: 1,
     places,
     topics: topics.map(({ id, title, years, unit, source }) => ({

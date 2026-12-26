@@ -3,6 +3,9 @@ import { geoCentroid } from 'd3-geo'
 import { feature } from 'topojson-client'
 import oil from './crude.json' with { type: 'json' }
 import indicators from './wdi.json' with { type: 'json' }
+import extension from './indicators.json' with { type: 'json' }
+import background from './places.json' with { type: 'json' }
+import flows from './flows.json' with { type: 'json' }
 import resources from './resources.json' with { type: 'json' }
 import conflicts from './conflict.json' with { type: 'json' }
 import deaths from './battle-deaths.json' with { type: 'json' }
@@ -172,7 +175,7 @@ export function demo() {
       unit: 'Places in the sample',
     },
   }
-  for (const pack of [indicators, resources, conflicts, deaths]) {
+  for (const pack of [indicators, resources, conflicts, deaths, extension]) {
     for (const [id, topic] of Object.entries(pack)) {
       if (
         Object.hasOwn(catalog, id) ||
@@ -190,5 +193,73 @@ export function demo() {
       catalog[id] = Object.keys(topic.rows).length === 1 ? { ...topic, rankable: false } : topic
     }
   }
-  return [topology, oil.world, profiles, catalog, passages, sources]
+  const codes = new Set(Object.values(profiles).map((p) => p.code))
+  if (Object.keys(background).length !== codes.size) throw Error('Profile count mismatch')
+  for (const p of Object.values(profiles)) {
+    const entry = background[p.code]
+    if (
+      !entry?.history?.length ||
+      !entry.terrain ||
+      !entry.sources.length ||
+      ![...entry.sources, ...entry.history, ...(entry.leaders || [])].every(
+        (t) => new URL(t.url).protocol === 'https:',
+      )
+    )
+      throw Error('Invalid public profile: ' + p.code)
+    // Keep the operator-only fields empty. Project only the public archive fields below.
+    const archive = {}
+    for (const key of [
+      'region',
+      'terrain',
+      'why',
+      'industries',
+      'resources',
+      'capital',
+      'government',
+      'relations',
+      'developments',
+    ]) {
+      for (const field of [key, key + 'Id'])
+        if (typeof entry[field] === 'string') archive[field] = entry[field]
+    }
+    archive.milestones = entry.history.map(({ year, text, textId, url }) => ({
+      year,
+      text,
+      textId,
+      url,
+    }))
+    archive.appointments = (entry.leaders || []).map(({ date, role, name, url }) => ({
+      date,
+      role,
+      name,
+      url,
+    }))
+    archive.sources = entry.sources.map(({ url, label }) => ({ url, label }))
+    p.archive = archive
+    if (entry.capital) p.cities.push(entry.capital)
+  }
+  for (const f of flows) {
+    const pairs = new Set()
+    if (
+      !/^[a-z0-9-]+$/.test(f.id) ||
+      f.year !== '2024' ||
+      f.unit !== 'USD' ||
+      ![f.terms, f.url].every((u) => new URL(u).protocol === 'https:')
+    )
+      throw Error('Invalid trade source')
+    for (const [from, to, v] of f.edges) {
+      if (
+        !codes.has(from) ||
+        !codes.has(to) ||
+        from === to ||
+        pairs.has(from + to) ||
+        !Number.isSafeInteger(v) ||
+        v <= 0 ||
+        !(f.imports[to] >= v && f.exports[from] >= v)
+      )
+        throw Error('Invalid trade pair: ' + from + ' ' + to)
+      pairs.add(from + to)
+    }
+  }
+  return [topology, oil.world, profiles, catalog, passages, sources, flows]
 }

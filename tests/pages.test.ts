@@ -53,6 +53,8 @@ test('publishes the unmodified Community scripts and versioned credits only', as
     if (name.endsWith('.html')) assert.match(text, /Content-Security-Policy/)
   }
   const html = read('index.html')
+  assert.ok(html.includes('rel="canonical" href="https://andikadeveloper.github.io/worlens/"'))
+  assert.ok(html.includes('<a href="./api/v1/">Browse countries and topics</a>'))
   assert.ok(
     !html.includes('noindex') &&
       html.includes('Content-Security-Policy') &&
@@ -77,7 +79,7 @@ test('requires a byte match with a fresh sample, refuses linked inputs and exist
     reader.replace('reportingEnabled = false', 'reportingEnabled = true'),
   )
   assert.throws(build, /sample/)
-  put('out/explore/index.html', reader.replace('Community demo', 'fake demo'))
+  put('out/explore/index.html', reader.replace('Community Edition · Historical data', 'fake demo'))
   assert.throws(build, /sample/)
   put('out/explore/index.html', reader)
   const file = join(root, 'NOTICE')

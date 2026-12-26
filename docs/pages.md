@@ -4,7 +4,7 @@ The only target is <https://andikadeveloper.github.io/worlens/>. This static edi
 
 ## Check the candidate offline
 
-From a clean checkout with Node 26.15.1 and pnpm 12.15.0:
+From a clean checkout with Node 26.15.1 and pnpm 12.15.0. Move any previous `pages/` output outside the checkout **before the Next.js build**: Next treats it as an application directory and will refuse to build alongside `src/app/`.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -14,7 +14,7 @@ node scripts/package-pages.mjs
 node scripts/check-pages.mjs
 ```
 
-The last line prints the SHA-256 of `pages/index.html`. `pages/` must not exist before packaging: move the previous output aside and use a clean checkout for each release. Never commit it. The packager compares `out/explore/index.html` byte-for-byte to a fresh, argument-free Community build. It changes head metadata, not scripts. Only that reader, the three credits files, `.nojekyll` and the generated public directory are eligible. No recursive copy of `out/` takes place.
+The last line prints the SHA-256 of `pages/index.html`. `pages/` must not exist before packaging: move the previous output aside and use a clean checkout for each release. Never commit it. The packager compares `out/explore/index.html` byte-for-byte to a fresh, argument-free Community build. It changes head metadata and adds a non-JavaScript directory link, without modifying scripts. Only that reader, the three credits files, `.nojekyll` and the generated public directory are eligible. No recursive copy of `out/` takes place.
 
 The packager requires `out/public-extra/` to match a fresh `directory()` build from this checkout. Missing, additional or changed files fail packaging, even at allowed paths. This preserves the generated content security policy on every landing page. Links and nonregular inputs are rejected. The checks for private fields, markers and paths are guardrails, not a substitute for reviewing every data export and its redistribution terms.
 
@@ -32,6 +32,8 @@ Subsequent successful Verify pushes at the current main tip trigger a fresh, cac
 ## Monitoring and recovery
 
 On Mondays at 02:39 UTC, a read-only job verifies the pinned UCDP release and rebuilds the World Bank selection from the API. It saves a validated WDI candidate for seven days and flags differences. No data job can publish. Review revisions, rights, validation tests, attribution and pinned digests in a PR. Update the reporting window explicitly when a new year is available. The [energy and minerals inputs](resources.md) require a manual vintage and row-credit review. The earthquake sample and route notes are historical examples.
+
+Use the monitor from the **deployed revision** when checking an earlier release. The reader edition label is part of the validation. Keep [trade flows](flows.md), [place archives](places.md) and [additional indicators](indicators.md) on manual review before changing the pinned inputs.
 
 Enable failed Actions notifications for the operators and check delivery. At 00:17, 06:17, 12:17 and 18:17 UTC the read-only job probes the reader and credits even when deployment is disabled. New packages also bind a representative URL per generated family and the discovery files to hashes in the root. The post-deploy check additionally requires the exact packaged reader hash. No redirect is followed. Three failed attempts produce a failed Actions run and an error annotation, not an automatic rollback. Check the schedule is still active after repository inactivity; scheduled runs can be delayed or disabled. This is a smoke test, not an external uptime guarantee.
 

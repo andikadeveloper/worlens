@@ -6,9 +6,25 @@ test('distribution inventory rejects extra files, links and changes to demo byte
   assert.ok(existsSync('scripts/check-source.mjs'), 'missing source boundary')
   const { checkEntry } = await import(entry)
   const buf = Buffer.from('anything')
+  for (const name of [
+    'atlas/fieldbook.js',
+    'atlas/journeys.css',
+    'atlas/journeys.js',
+    'docs/journeys.md',
+    'tests/journeys.spec.ts',
+  ])
+    assert.doesNotThrow(() => checkEntry(name, '100644', buf))
   assert.throws(() => checkEntry('src/lib/demo.json', '100644', buf), /demo digest/)
   assert.throws(() => checkEntry('atlas/crude.json', '100644', buf), /Oil demo digest/)
-  for (const pack of ['wdi', 'resources', 'conflict', 'battle-deaths']) {
+  for (const pack of [
+    'wdi',
+    'resources',
+    'conflict',
+    'battle-deaths',
+    'flows',
+    'places',
+    'indicators',
+  ]) {
     assert.throws(() => checkEntry(`atlas/${pack}.json`, '100644', buf), /public pack digest/)
   }
   for (const name of [
