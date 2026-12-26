@@ -1,12 +1,21 @@
 # Worlens: Your Window to the World
 
-Rotate the globe, search for a place, and follow dated events back to their sources. Try **Find a country → IDN** to see three earthquakes associated with Indonesia, then filter for `Tanimbar`.
+[Explore Worlens](https://andikadeveloper.github.io/worlens/) · [Browse the data](https://andikadeveloper.github.io/worlens/api/v1/) · [JSON index](https://andikadeveloper.github.io/worlens/api/v1/index.json)
 
-This is the **community edition**, a self-contained Next.js app. The included demo has 18 selected earthquakes across 11 places from 2023–24. It is not live, comprehensive, a hazard assessment or an alert system. Markers open places, not epicenters. The atlas has 239 countries and territories; an empty page means no matching entries in the current pack.
+Choose a subject, turn the globe and select a country or territory. See how its figures changed, compare two places over common years or tap a number for the calculation. The Community Edition has 239 map profiles. Coverage varies by series. No data does not mean zero.
 
 ## Topic atlas
 
-After `pnpm build` and `pnpm start`, open [Explore topics](http://127.0.0.1:3000/explore/). This second entry point uses the same geography and provides **Oil production**, **Oil & shipping routes** and **Selected earthquakes**. Try Indonesia, change the year, compare it with Malaysia, and tap the numbers for calculations. Choose **Topics → Explore country profiles** for geographic context. The sample does not contain the full edition's country narratives. “No data” does not mean zero.
+Explore 32 topics and measures, including [population](https://andikadeveloper.github.io/worlens/topic/population/), [GDP](https://andikadeveloper.github.io/worlens/topic/gdp/), [nickel](https://andikadeveloper.github.io/worlens/topic/nickel/) and [annual conflicts](https://andikadeveloper.github.io/worlens/topic/state-conflicts/). Try [Indonesia](https://andikadeveloper.github.io/worlens/country/IDN/) to see which observations are available and when.
+
+Read the source and update notes for [World Bank indicators](docs/wdi.md), [energy and minerals](docs/resources.md) and [conflict records](docs/conflict.md). Inflation here measures prices of domestic output, not consumer prices. Crude trade, price and proved reserves cover the United States only. The [Pages runbook](docs/pages.md) covers deployment and recovery.
+
+- Try **Energy → Indonesia → Compare**. See how many tank fills a day's output might represent under illustrative refinery and driving assumptions. They are not actual petrol deliveries.
+- **Daily discovery** rotates through dated observations using the UTC date at page load. **Take a quiz** draws each question from two same-year readings. Source links and a comparison follow each answer.
+- **Watch** saves up to 40 views in browser storage. **Watchlist** lets you reopen or clear them. The activity counts stay in memory until reload. No accounts, tracking pixels or analytics calls. Other pages on the same origin can access local storage. Shared links include the selected view, not your watchlist. Hosting and external sources can log normal web requests.
+- The [public API](https://andikadeveloper.github.io/worlens/api/v1/) serves free, versioned static JSON. The index includes place codes, series paths, units and sources. Keep each provider's attribution and check its terms. Estimates and historical records are not live alerts.
+
+After `pnpm build` and `pnpm start`, open [Explore topics](http://127.0.0.1:3000/explore/). The separate local [event globe](http://127.0.0.1:3000/) accepts optional event packs and includes 18 selected earthquakes linked to 11 places in 2023–24. Markers open places, not epicenters. Try **Find a country → IDN** and filter for `Tanimbar`.
 
 This reader is assembled from `atlas/` by `scripts/build-atlas.mjs` into a standalone `out/explore/index.html`. Its ordered browser scripts share one scope and are linted together as well as individually. The public build never reads operator configuration or external packs. A recent browser with `DecompressionStream` and `Intl.Segmenter` is required. `pnpm dev` serves the event app only; rebuild to refresh the topic reader. See [preview operations](atlas/README.md) for the separate, optional access-controlled mode.
 

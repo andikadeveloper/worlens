@@ -10,7 +10,7 @@ const flag = (p) => (!p ? esc(m.qual || '') : ''),
 function citation(p) {
   let detail = m.detail?.[p?.n],
     t = records() && p ? data(p) : null
-  return `<p>${esc(m.definition)}</p><p>${esc(detail?.note || m.note || '')}</p><p>${link(t?.url || detail?.url || m.url, m.source)} ${esc(m.code || '')}</p><p class="muted">${esc(m.credit || '')} ${link(m.terms, 'Terms')} · Snapshot 25 Dec 2026 UTC. Source links open online. Calculations precede display rounding.</p>`
+  return `<p>${esc(m.definition)}</p><p>${esc(detail?.note || m.note || '')}</p><p>${link(t?.url || detail?.url || m.url, m.source)} ${esc(m.code || '')}</p><p class="muted">${esc(m.credit || '')} ${link(m.terms, 'Terms')} · ${sample ? 'Dated observations, not live.' : 'Snapshot 25 Dec 2026 UTC.'} Source links open online. Calculations precede display rounding.</p>`
 }
 function changeOf(p) {
   const y = prior(p)[0],
@@ -151,7 +151,7 @@ function explainOther(kind, p) {
     y = prior(p)[0],
     prev = num(p, y),
     diff = v - prev,
-    base = kind === 'value' ? insight(p) + scenarioFor(v) : '',
+    base = kind === 'value' && !war() && !m.id.includes('death') ? insight(p) + scenarioFor(v) : '',
     category = kind === 'coverage' || kind === 'rank',
     rows = listed.length
   let text = ''

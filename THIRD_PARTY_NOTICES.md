@@ -8,7 +8,11 @@ USGS describes its own data and information as being in the U.S. public domain. 
 
 ## Topic atlas
 
-Source: **U.S. Energy Information Administration**, International Energy Statistics, December 2026 snapshot. [Crude production](atlas/crude.json) is annual average crude oil including lease condensate in thousands of barrels per day, 2020–25. The reader matches 210 series by atlas code and uses the separately published world total. Historical estimates can change. [EIA data](https://www.eia.gov/international/data/world) · [reproduction terms](https://www.eia.gov/about/copyrights_reuse.php). This selection contains numerical data, not maps, photography or other third-party media. Commentary and illustrative calculations are by Worlens; assumptions are not observed domestic refinery output.
+Source: **U.S. Energy Information Administration**, International Energy Statistics, December 2026 snapshot. [Crude production](atlas/crude.json) is annual average crude oil including lease condensate in thousands of barrels per day, 2020–25. The reader matches 208 EIA-credited series by atlas code and uses the separately published world total. It excludes two series credited to the IEA in the annual petroleum file. Historical estimates can change. [EIA data](https://www.eia.gov/international/data/world) · [reproduction terms](https://www.eia.gov/about/copyrights_reuse.php). Commentary and illustrative calculations are by Worlens; assumptions are not observed domestic refinery output.
+
+- The World Bank: World Development Indicators, December 2026 release. Worlens selected years, mapped economies and reformatted observations. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with [World Bank dataset terms](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets). [Provider credits by series](docs/wdi.md).
+- Uppsala Conflict Data Program (UCDP), Uppsala University, and PRIO: UCDP/PRIO Armed Conflict Dataset and UCDP Battle-Related Deaths Dataset v26.1. Worlens selected, grouped and summarized records and estimates. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Citations and methods](docs/conflict.md).
+- U.S. Geological Survey, Mineral Commodity Summaries 2026, and U.S. Energy Information Administration, December 2026 extract. [Tables, coverage and reuse](docs/resources.md). Worlens selected, labeled and converted units. No endorsement by any source is implied.
 
 The shipping demo uses original schematic geography and explanatory text. See [EIA, World Oil Transit Chokepoints, 3 March 2026](https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints). No tracking data is included. The earthquake view projects the USGS selection described above. Map profiles derive approximate centroids from Natural Earth. All map library notices are embedded in the generated reader.
 
@@ -35,3 +39,8 @@ OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
+
+## Learning examples
+
+- The Hormuz exercise uses a single historical EIA estimate from [World Oil Transit Chokepoints, table 3](https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints), based on Vortexa tanker tracking. The first-half 2025 average was 20.9 million barrels of oil per day. No tracking records are included. Days closed and rerouted shares are hypothetical.
+- The [USGS Minerals Yearbook, Indonesia 2024](https://pubs.usgs.gov/myb/vol3/2024/myb3-2024-indonesia.pdf) describes processing demand behind higher nickel output in 2024. The example does not attribute the next year's market share to a single cause.

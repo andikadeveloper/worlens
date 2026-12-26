@@ -1,0 +1,157 @@
+name: Community Pages
+on:
+  workflow_run:
+    workflows: ['Verify community edition']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+    - cron: '39 2 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: >-
+      github.repository == 'andikadeveloper/worlens' && !github.event.repository.fork &&
+      github.event.repository.default_branch == 'main' && github.ref == 'refs/heads/main' &&
+      github.event.repository.visibility == 'public' && vars.WORLENS_PAGES == 'enabled' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_sha == github.sha &&
+        github.event.workflow_run.path == '.github/workflows/verify.yml'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
+    steps:
+      # No untrusted refs, caches or artifacts from the triggering run. Check again after environment approval.
+      - &gate
+        name: Require successful Verify push at the current main tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFY_ID: ${{ github.event.workflow_run.id }}
+          ENABLED: ${{ vars.WORLENS_PAGES }}
+        shell: bash
+        run: |
+          test "$GITHUB_REPOSITORY" = andikadeveloper/worlens
+          test "$GITHUB_REF" = refs/heads/main
+          test "$ENABLED" = enabled
+          repo="repos/$GITHUB_REPOSITORY"
+          verification=$(gh api "$repo/actions/workflows/verify.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA&per_page=1" \
+            --jq '.workflow_runs[0] | select(.conclusion == "success" and .event == "push" and .head_branch == "main" and .head_repository.full_name == "andikadeveloper/worlens" and .name == "Verify community edition" and .path == ".github/workflows/verify.yml") | [.id,.head_sha] | @tsv')
+          read -r run_id verified_sha <<< "$verification"
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          test "$verified_sha" = "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            test "$VERIFY_ID" = "$run_id"
+          else
+            test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          fi
+          test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - run: node scripts/check-source.mjs
+      - run: npm install --global pnpm@12.15.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+      - id: package
+        run: |
+          git diff --exit-code HEAD
+          node scripts/package-pages.mjs
+          digest=$(node scripts/check-pages.mjs)
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          tar --format=ustar --mode='u+rwX,go+rX' -cf "$RUNNER_TEMP/artifact.tar" -C pages .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/artifact.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: community-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - *gate
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+  monitor:
+    needs: [build, deploy]
+    if: >-
+      !cancelled() && github.repository == 'andikadeveloper/worlens' && !github.event.repository.fork &&
+      github.ref == 'refs/heads/main' && github.event.repository.default_branch == 'main' &&
+      (github.event_name == 'schedule' || needs.deploy.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - *checkout
+      - *node
+      - name: Check public reader and credits; allow for CDN propagation
+        env:
+          EXPECTED: ${{ needs.build.outputs.digest }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]; fi
+          for delay in 0 15 45; do
+            sleep "$delay"
+            if node scripts/check-pages.mjs --live "$EXPECTED"; then exit 0; fi
+          done
+          echo '::error::Community Pages failed verification. See docs/pages.md for recovery.'
+          exit 1
+
+  refresh:
+    if: >-
+      github.repository == 'andikadeveloper/worlens' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'schedule' && github.event.schedule == '39 2 * * 1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - *checkout
+      - *node
+      - run: npm install --global pnpm@12.15.0
+      - run: pnpm install --frozen-lockfile
+      - run: python3 -ISB scripts/refresh-conflict.py --check
+      - run: python3 -ISB scripts/refresh-wdi.py
+      - name: Save validated candidate for review only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wdi-candidate
+          path: atlas/wdi.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Flag revisions for review
+        run: |
+          git diff --quiet -- atlas/wdi.json || { echo '::error::WDI changed. Review sources, coverage and revisions before publication.'; exit 1; }

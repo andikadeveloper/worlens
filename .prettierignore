@@ -6,3 +6,8 @@ pnpm-lock.yaml
 playwright-report
 test-results
 packs
+pages
+atlas/wdi.json
+atlas/resources.json
+atlas/conflict.json
+atlas/battle-deaths.json

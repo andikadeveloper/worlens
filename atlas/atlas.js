@@ -71,6 +71,9 @@ function referenceBody() {
     eyebrow('Reference · ' + m.title + ' · ' + period) +
     `<div class="measure">${why('value', null, `<span class="amount">${flag(null)}${nf(num(null))}</span><span class="subtle">${esc(m.unit)}</span>`, 'What does it mean?')}</div>` +
     `<p class="story">${esc(m.definition)}</p>` +
+    (Number.isFinite(m.worldLow?.[period]) && Number.isFinite(m.worldHigh?.[period])
+      ? `<p>Low to high estimates: ${nf(m.worldLow[period])}–${nf(m.worldHigh[period])}. These are sums of estimates, not a statistical confidence interval.</p>`
+      : '') +
     (m.scope ? `<p class="hint">${esc(m.scope)}</p>` : '') +
     trend(null) +
     (a
@@ -98,7 +101,15 @@ function detailBody() {
 }
 function render() {
   resetReports()
+  discover()
   drawReader()
+  tools()
+  if (landing) $('#discover').insertAdjacentHTML('beforeend', lessons())
+  const extra = lessonContext()
+  if (extra)
+    (
+      reader.querySelector('.trend,#passage')?.closest('.trend,label') || reader.lastElementChild
+    )?.insertAdjacentHTML('beforebegin', extra)
   if (reportingEnabled && location.protocol !== 'file:')
     reader.insertAdjacentHTML('beforeend', reportButton())
 }
@@ -107,7 +118,7 @@ function drawReader() {
   document.body.classList.toggle('profile', profile)
   $('.left .kicker').textContent = profile
     ? 'Atlas  /  Country profile'
-    : `${groups[m.group]}  /  Atlas · 25 Dec 2026`
+    : `${groups[m.group]}  /  Atlas · dated readings`
   $('.title h1').textContent = profile ? name(a) : m.title
   $('#when').textContent = profile ? '' : period
   $('#years').innerHTML =
@@ -177,7 +188,8 @@ function drawReader() {
         related() +
         footer()
 }
-function route() {
+function route(includeHome = true) {
+  if (landing && includeHome) return '#home'
   const u = new URLSearchParams({ topic: m.id, year: period, measure: mode })
   if (a) u.set('country', a.id)
   if (b) u.set('vs', b.id)
@@ -191,6 +203,7 @@ function route() {
 function state(id = null) {
   return {
     id,
+    landing,
     y: window.scrollY,
     lon,
     lat,
@@ -253,7 +266,8 @@ function locate() {
   } else home()
 }
 function load(s) {
-  const { u, t, x, z, y } = parse(location.hash) || parse('')
+  landing = sample && (!location.hash || location.hash === '#home')
+  const { u, t, x, z, y } = parse(landing ? '#topic=' + welcome.id : location.hash) || parse('')
   m = t
   a = x || null
   b = z || null
@@ -278,6 +292,7 @@ function load(s) {
 function navigate(fn, id, ret) {
   const before = state(id)
   write(false, before)
+  landing = false
   fn(before)
   render()
   if (ret) {
@@ -290,6 +305,10 @@ function navigate(fn, id, ret) {
   write(true, state(ret?.id))
 }
 function redraw(id) {
+  if (landing) {
+    landing = false
+    scrollTo(0, 0)
+  }
   let y = scrollY
   render()
   document.getElementById(id)?.focus({ preventScroll: true })
@@ -327,6 +346,8 @@ function toWorld() {
   navigate(
     () => {
       profile = false
+      landing =
+        !!ret?.landing && m === welcome && period === welcome.years.at(-1) && mode === 'output'
       a = b = origin = null
       if (ret?.routeId) passage = routes.find((r) => r.id === ret.routeId)
       alignPassage()
@@ -364,7 +385,12 @@ function dialog(kind, title, body = '') {
   $('#dialogTitle').textContent = title
   q.value = ''
   q.hidden = !['find', 'pair', 'topics', 'directory'].includes(kind)
-  q.placeholder = kind === 'topics' ? 'Search oil, education, trade…' : 'Name, city or code'
+  q.placeholder =
+    kind === 'topics'
+      ? 'Search oil, GDP, nickel…'
+      : sample
+        ? 'Country name or code'
+        : 'Name, city or code'
   q.setAttribute('aria-label', q.placeholder)
   content.innerHTML = body
   if (!q.hidden) search()
@@ -419,7 +445,7 @@ function saved(save) {
     status = $('#status')
   field.focus()
   if (save) {
-    field.value = 'Atlas' + route()
+    field.value = 'Atlas' + route(false)
     field.select()
     $('#copy').onclick = async () => {
       field.select()
@@ -447,6 +473,27 @@ function saved(save) {
     }
 }
 const actions = {
+  interval,
+  quiz,
+  nextquiz: quiz,
+  hormuz: experiment,
+  fuelTrip: () => {
+    visit('#topic=oil&year=2025&country=IDN', 'fuelTrip')
+    reader.querySelector('[data-explain=volume]')?.click()
+  },
+  watch: toggleView,
+  library: showLibrary,
+  shareview: shareView,
+  forget: () => {
+    watchlist = []
+    storeViews()
+    answers = rightAnswers = 0
+    refreshTools()
+    visited.clear()
+    showLibrary()
+  },
+  browse: () => actions.topics(),
+  profiles: () => actions.directory(),
   reporting: showReports,
   topics: () => {
     facet = ''
@@ -504,6 +551,7 @@ modal.addEventListener('close', () => {
 })
 $('#years').onclick = null
 $('#brand').onclick = () => {
+  if (sample && !landing) return visit('#home', 'brand')
   if (a) toWorld()
   else {
     locate()
@@ -553,6 +601,13 @@ document.addEventListener('click', (e) => {
   let el = e.target.closest('button,[data-point],[data-period-point]')
   if (!el) return
   let d = el.dataset
+  if (d.remove !== undefined) {
+    watchlist.splice(Number(d.remove), 1)
+    storeViews()
+    refreshTools()
+    return showLibrary()
+  }
+  if (d.view) return visit(d.view, el.id)
   if (d.explain || d.chart) return
   if (d.point != null || d.year != null) return changePeriod(m.years[+(d.point ?? d.year)])
   if (d.periodPoint) return changePeriod(d.periodPoint)
@@ -593,5 +648,6 @@ window.onpopstate = (e) => {
   load(e.state)
 }
 $('#reset').onclick = locate
+if (sample) readViews()
 load(history.state)
 write()

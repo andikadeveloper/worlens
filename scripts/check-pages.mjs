@@ -1,0 +1,272 @@
+import { gunzipSync } from 'node:zlib'
+import { createHash } from 'node:crypto'
+import { lstatSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
+
+export function regularFile(root, name) {
+  const parts = name.split('/')
+  let path = root
+  for (const part of parts.slice(0, -1)) {
+    if (!/^[a-zA-Z0-9_-]+$/.test(part)) throw Error('Unsafe path')
+    path = join(path, part)
+    if (!lstatSync(path).isDirectory()) throw Error('Unsafe directory')
+  }
+  if (!/^[\w.-]+$/.test(parts.at(-1))) throw Error('Unsafe filename')
+  const file = join(root, name)
+  const info = lstatSync(file)
+  if (!info.isFile() || info.nlink !== 1 || info.size > 32 * 1024 * 1024) throw Error('Unsafe file')
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(file))
+}
+
+export function policy(html) {
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+  if (scripts.length !== 2 || html.match(/<script\b/gi)?.length !== 2)
+    throw Error('Unexpected reader scripts')
+  const hashes = scripts.map(
+    ([, js]) =>
+      `'sha256-${createHash('sha256').update(js.replace(/\r\n?/g, '\n')).digest('base64')}'`,
+  )
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${hashes.join(' ')}; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />`
+}
+function publicText(text) {
+  if (
+    !text.trim() ||
+    text.includes('\0') ||
+    /private preview|\/home\/|trycloudflare\.com|\blocalhost\b|127\.0\.0\.1|\[::1\]|x-preview-key|__Host-worlens|file:\/\/|\/session\b|config-4588|snapshot\.gz|-----BEGIN [\w ]*PRIVATE KEY|\b(?:ghp_|github_pat_)|\bBearer\s+\S+|[?&](?:key|token|api_key)=/i.test(
+      text,
+    )
+  )
+    throw Error('Empty, binary or private content')
+}
+function publicData(value) {
+  if (typeof value === 'string' && value.trim()) {
+    publicText(value)
+    if (
+      /^H4sI[A-Za-z0-9+/=]{15,}$/.test(value) ||
+      /\/api\/(?:atlas-updates|v1\/(?:profile|stories|status))(?:$|[?#/])/i.test(value)
+    )
+      throw Error('Unexpected private payload or endpoint')
+  }
+  if (!value || typeof value !== 'object') return
+  for (const [key, item] of Object.entries(value)) {
+    if (/^(?:history|histories|leaders)$/i.test(key) && !(Array.isArray(item) && item.length === 0))
+      throw Error('Unexpected private records')
+    if (/^(?:api[_-]?key|token|secret|password|authorization|snapshot|preview[_-]?key)$/i.test(key))
+      throw Error('Unexpected private field')
+    if ((key === 'sample' && item !== true) || (key === 'reportingEnabled' && item !== false))
+      throw Error('Unexpected private edition')
+    publicData(item)
+  }
+}
+function parse(text) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw Error('Invalid public JSON')
+  }
+}
+export function checkReader(html) {
+  publicText(html)
+  if (/\/api\/(?:atlas-updates|v1\/(?:profile|status))\b/i.test(html))
+    throw Error('Unexpected private endpoint')
+  const head = html.split('</head>')[0]
+  if (!head.includes(policy(html))) throw Error('Invalid reader script policy')
+  if (
+    !head.includes('<title>Worlens: Your Window to the World</title>') ||
+    !head.includes('name="description"') ||
+    !head.includes('rel="icon"') ||
+    /noindex/i.test(head) ||
+    !html.includes('Community demo · not live') ||
+    !html.includes('const sample = true, reportingEnabled = false;')
+  )
+    throw Error('Not the indexable Community reader')
+  const payloads = [...html.matchAll(/atob\('([A-Za-z0-9+/=]+)'\)/g)]
+  if (payloads.length !== 1) throw Error('Expected one atlas payload')
+  const bytes = Buffer.from(payloads[0][1], 'base64')
+  if (bytes.toString('base64') !== payloads[0][1]) throw Error('Invalid atlas encoding')
+  const raw = new TextDecoder('utf-8', { fatal: true }).decode(
+    gunzipSync(bytes, { maxOutputLength: 64 * 1024 * 1024 }),
+  )
+  publicText(raw)
+  const data = parse(raw)
+  publicData(data)
+  const [globe, , places, topics] = data
+  if (
+    !Object.keys(places).length ||
+    Object.keys(places).length !== globe.objects.countries.geometries.length ||
+    !['oil', 'routes', 'earthquakes'].every((key) => Object.keys(topics[key]?.rows ?? {}).length)
+  )
+    throw Error('Missing core atlas data')
+}
+const base = 'https://andikadeveloper.github.io/worlens/'
+const api = /^api\/(?:[A-Za-z0-9][\w-]*\/){0,6}[A-Za-z0-9][\w-]*\.json$/
+const seo =
+  /^(?:api\/v1\/index|(?:country|topic)\/(?:[A-Za-z0-9][\w-]*\/)?[A-Za-z0-9][\w-]*)\.html$/
+function allowed(name) {
+  return (
+    !/(?:^|[\/_-])(?:private|secret|snapshot|session|preview|leaders|history)(?:[\/._-]|$)/i.test(
+      name,
+    ) &&
+    (api.test(name) || seo.test(name) || name === 'robots.txt' || name === 'sitemap.xml')
+  )
+}
+export function checkExtra(name, text) {
+  if (!allowed(name)) throw Error('Unexpected public path')
+  publicText(text)
+  if (api.test(name)) {
+    const data = parse(text)
+    if (!data || typeof data !== 'object' || !Object.keys(data).length)
+      throw Error('Empty API data')
+    publicData(data)
+    return
+  }
+  if (
+    /<\s*(?:script|iframe|object|embed|base|form|!entity)\b|\son\w+\s*=|javascript:|http-equiv\s*=\s*["']?refresh|noindex/i.test(
+      text,
+    )
+  )
+    throw Error('Unexpected active content')
+  if (seo.test(name)) {
+    if (!/^\s*<!doctype html>/i.test(text) || !/<title>[^<]+<\/title>/i.test(text))
+      throw Error('Invalid landing page')
+  } else if (name === 'robots.txt') {
+    if (!/^User-agent:\s*\*/im.test(text) || /<|^Disallow:\s*\/\s*$/im.test(text))
+      throw Error('Invalid robots file')
+  } else {
+    const locations = [...text.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)]
+    if (
+      !text.includes('<urlset') ||
+      !text.includes('</urlset>') ||
+      !locations.length ||
+      locations.some(([, url]) => !url.startsWith(base) || !new URL(url).href.startsWith(base))
+    )
+      throw Error('Invalid sitemap')
+  }
+}
+
+const required = ['index.html', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', '.nojekyll']
+export function extras(root, site = false) {
+  const files = {}
+  if (!site && !lstatSync(root, { throwIfNoEntry: false })) return files
+  if (!lstatSync(root).isDirectory()) throw Error('Unsafe public directory')
+  function visit(prefix) {
+    const entries = readdirSync(join(root, prefix), { withFileTypes: true })
+    if (!entries.length) throw Error('Empty public directory')
+    for (const entry of entries) {
+      const name = prefix + entry.name
+      if (site && required.includes(name)) continue
+      if (entry.isDirectory()) {
+        if (!/^(?:api|country|topic)(?:\/[A-Za-z0-9][\w-]*){0,6}$/.test(name))
+          throw Error('Unexpected directory path')
+        visit(name + '/')
+      } else {
+        if (!entry.isFile() || !allowed(name)) throw Error('Unsafe public path')
+        const text = regularFile(root, name)
+        checkExtra(name, text)
+        files[name] = text
+      }
+    }
+  }
+  visit('')
+  return files
+}
+const digest = (text) => createHash('sha256').update(text).digest('hex')
+const credits = {
+  LICENSE: 'Apache License',
+  NOTICE: 'Worlens',
+  'THIRD_PARTY_NOTICES.md': '/andikadeveloper/worlens/blob/',
+}
+// Bind a small sample of each generated family to the root, without adding a manifest file.
+export function probeTags(files) {
+  const names = Object.keys(files).sort()
+  const sample = ['api/', 'country/', 'topic/', 'robots.txt', 'sitemap.xml']
+    .map((prefix) => names.find((name) => name.startsWith(prefix)))
+    .filter(Boolean)
+  return [...Object.keys(credits), ...sample]
+    .map((name) => `<meta name="worlens-check" content="${name} ${digest(files[name])}" />`)
+    .join('\n    ')
+}
+function checkFile(name, text) {
+  if (Object.hasOwn(credits, name)) {
+    publicText(text)
+    if (!text.includes(credits[name])) throw Error(`Missing credit: ${name}`)
+  } else checkExtra(name, text)
+}
+export function checkSite(root, expected) {
+  const files = extras(root, true)
+  const html = regularFile(root, 'index.html')
+  checkReader(html)
+  files['index.html'] = html
+  files['.nojekyll'] = regularFile(root, '.nojekyll')
+  if (files['.nojekyll'] !== '') throw Error('Expected empty .nojekyll')
+  for (const name of Object.keys(credits)) {
+    files[name] = regularFile(root, name)
+    checkFile(name, files[name])
+  }
+  if (!html.includes(probeTags(files))) throw Error('Probe digest mismatch')
+  if (expected !== undefined && !isDeepStrictEqual(files, expected))
+    throw Error('Staged files differ from expected Pages output')
+  return digest(html)
+}
+
+async function get(name, request) {
+  const url = new URL(name === 'index.html' ? '' : name.replace(/\/index\.html$/, '/'), base)
+  url.searchParams.set('check', Date.now().toString())
+  const response = await request(url, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
+    cache: 'no-store',
+    credentials: 'omit',
+  })
+  if (response.status !== 200) throw Error(`${name}: HTTP ${response.status}`)
+  const type = response.headers.get('content-type') || ''
+  if (
+    (name.endsWith('.html') && !/^text\/html\b/i.test(type)) ||
+    (name.endsWith('.json') && !/^application\/json\b/i.test(type))
+  )
+    throw Error(`Wrong media type: ${name}`)
+  const chunks = []
+  let length = 0
+  for await (const chunk of response.body) {
+    length += chunk.length
+    if (length > 32 * 1024 * 1024) throw Error('Oversized response')
+    chunks.push(chunk)
+  }
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks))
+}
+export async function checkLive(expected = '', request = fetch) {
+  const html = await get('index.html', request)
+  if (expected && digest(html) !== expected) throw Error('Live reader digest differs from release')
+  checkReader(html)
+  const checks = new Map(Object.keys(credits).map((name) => [name, null]))
+  for (const [, name, hash] of html.matchAll(
+    /<meta name="worlens-check" content="([^" ]+) ([a-f0-9]{64})" \/>/g,
+  )) {
+    if (!Object.hasOwn(credits, name) && !allowed(name)) throw Error('Invalid probe path')
+    checks.set(name, hash)
+    if (checks.size > 8) throw Error('Too many probes')
+  }
+  await Promise.all(
+    [...checks].map(async ([name, hash]) => {
+      const text = await get(name, request)
+      if (hash && digest(text) !== hash) throw Error(`Live digest differs: ${name}`)
+      checkFile(name, text)
+    }),
+  )
+  return digest(html)
+}
+async function main() {
+  const [mode, expected] = process.argv.slice(2)
+  if (mode && mode !== '--live')
+    throw Error('Usage: node scripts/check-pages.mjs [--live [sha256]]')
+  if (mode) return checkLive(expected)
+  // The live monitor runs without the build dependencies installed.
+  const { currentRevision, expectedFiles } = await import('./package-pages.mjs')
+  return checkSite('pages', expectedFiles(process.cwd(), currentRevision()))
+}
+if (import.meta.main)
+  main().then(console.log, (error) => {
+    console.error(error)
+    process.exitCode = 1
+  })

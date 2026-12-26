@@ -2,6 +2,10 @@ import { readFileSync } from 'node:fs'
 import { geoCentroid } from 'd3-geo'
 import { feature } from 'topojson-client'
 import oil from './crude.json' with { type: 'json' }
+import indicators from './wdi.json' with { type: 'json' }
+import resources from './resources.json' with { type: 'json' }
+import conflicts from './conflict.json' with { type: 'json' }
+import deaths from './battle-deaths.json' with { type: 'json' }
 import events from '../src/lib/demo.json' with { type: 'json' }
 const sources = [
   null,
@@ -115,7 +119,7 @@ export function demo() {
   }
   if (
     Object.keys(profiles).length !== 239 ||
-    Object.keys(production).length !== 210 ||
+    Object.keys(production).length !== 208 ||
     Object.keys(quakes).length !== 11
   )
     throw Error('Unexpected geography coverage')
@@ -126,6 +130,11 @@ export function demo() {
       group: 'Energy',
       unit: 'thousand barrels per day',
       source: 'EIA',
+      terms: 'https://www.eia.gov/about/copyrights_reuse.php',
+      credit:
+        'U.S. Energy Information Administration, International Energy Statistics, December 2026.',
+      scope:
+        '208 places with EIA credit. The published world series includes places outside the selection.',
       url: sources[1],
       definition: 'Average daily production of crude oil including lease condensate.',
       world: series(oil.world),
@@ -162,6 +171,24 @@ export function demo() {
       rows: quakes,
       unit: 'Places in the sample',
     },
+  }
+  for (const pack of [indicators, resources, conflicts, deaths]) {
+    for (const [id, topic] of Object.entries(pack)) {
+      if (
+        Object.hasOwn(catalog, id) ||
+        !/^[a-z0-9-]+$/.test(id) ||
+        id !== topic.id ||
+        !topic.years.length ||
+        topic.years.some((y, i) => !/^\d{4}$/.test(y) || (i && y <= topic.years[i - 1])) ||
+        ![topic.url, topic.terms].every((url) => new URL(url).protocol === 'https:') ||
+        Object.keys(topic.rows).some((n) => !Object.hasOwn(profiles, n)) ||
+        [topic.world, ...Object.values(topic.rows)].some((row) =>
+          Object.entries(row).some(([y, v]) => !topic.years.includes(y) || !Number.isFinite(v)),
+        )
+      )
+        throw Error('Invalid public topic: ' + id)
+      catalog[id] = Object.keys(topic.rows).length === 1 ? { ...topic, rankable: false } : topic
+    }
   }
   return [topology, oil.world, profiles, catalog, passages, sources]
 }

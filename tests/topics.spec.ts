@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 test('country proof distinguishes local EIA series from the world aggregate', async ({ page }) => {
-  await page.goto('/explore/')
+  await page.goto('/explore/#topic=oil')
   await page.click('[data-explain=volume][data-place=WORLD]')
   await page.click('.proof summary')
   await expect(page.locator('.proof .muted')).toContainText('World aggregate')
@@ -22,7 +22,7 @@ test('Yemen fuel calculation keeps the two litre bounds distinct', async ({ page
 })
 
 test('saved views reject blank fields and require year and measure', async ({ page }) => {
-  await page.goto('/explore/')
+  await page.goto('/explore/#topic=oil')
   await page.click('#restore')
   for (const code of [
     'Atlas#topic=oil&year=&measure=output',
@@ -117,7 +117,7 @@ for (const width of [320, 390, 1440]) {
     test('demo, profile and topic selection', async ({ page }) => {
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
-      await page.goto('/explore/')
+      await page.goto('/explore/#topic=oil')
       await expect(page.locator('#story')).toBeVisible()
       await page.click('#topics')
       await page.click('#directory')
