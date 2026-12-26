@@ -218,8 +218,7 @@ function overlay() {
 function mapKey() {
   let labels = [],
     subtitle = units(),
-    values = listed
-      .map((p) => shown(p))
+    values = (timeBase && !profile ? timeScale() : listed.map((p) => shown(p)))
       .filter(Number.isFinite)
       .sort((a, b) => a - b)
   cut = []

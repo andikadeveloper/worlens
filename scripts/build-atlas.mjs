@@ -37,11 +37,14 @@ const modules = [
   'reporting',
   'learn',
   'discover',
+  'study',
   'journeys',
   'fieldbook',
   'connections',
+  'chains',
   'trade',
   'language',
+  'time',
   'atlas',
 ]
 const escapeText = (text) =>
@@ -70,7 +73,13 @@ export function buildAtlas(trustedSnapshot, reporting = false) {
       '\n' +
       source('journeys.css') +
       '\n' +
-      source('language.css'),
+      source('study.css') +
+      '\n' +
+      source('chains.css') +
+      '\n' +
+      source('language.css') +
+      '\n' +
+      source('time.css'),
     APPCODE:
       `const sample = ${sample}, reportingEnabled = ${!sample && reporting === true};\n` +
       modules.map((name) => source(name + '.js')).join('\n;\n'),

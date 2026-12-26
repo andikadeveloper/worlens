@@ -45,7 +45,7 @@ function discover() {
     box.replaceChildren()
     return
   }
-  box.innerHTML = `${eyebrow('Your window to the world')}<h2>What do you want to explore?</h2><div class="choices">${join(topicsHome.filter(([k]) => catalog[k]).map(([k, label, path]) => `<button data-topic="${k}" data-period="${esc(catalog[k].years.at(-1))}"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="${path}"/></svg>${label}</button>`))}</div><div class="split"><button id="browse" class="plain">All ${all.length} topics →</button><button id="profiles" class="plain">${places.length} place profiles →</button></div><button id="tour" class="sug" data-view="#topic=nickel&amp;year=2025&amp;country=IDN">${say('Indonesia in five questions', 'Indonesia dalam lima pertanyaan')} <b>→</b></button>${dailyPick()}`
+  box.innerHTML = `<div class="frontStory">${eyebrow(say('Population · 2025', 'Jumlah penduduk · 2025'))} ${catalog.population ? `<button id="askPopulation" data-view="#topic=population&amp;country=IND&amp;vs=CHN&amp;year=2025">${say('Which has more people, India or China?', 'Lebih banyak penduduk India atau Tiongkok?')} <b>→</b></button>` : ''}<div class="frontLinks"><button class="plain" id="tour" data-view="#topic=nickel&amp;year=2025&amp;country=IDN">${say('Indonesia’s nickel', 'Tur nikel Indonesia')} →</button></div></div><h2>What do you want to explore?</h2><div class="choices">${join(topicsHome.filter(([k]) => catalog[k]).map(([k, label, path]) => `<button data-topic="${k}" data-period="${esc(catalog[k].years.at(-1))}"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="${path}"/></svg>${label}</button>`))}</div><div class="split"><button id="browse" class="plain">All ${all.length} topics →</button><button id="profiles" class="plain">${places.length} place profiles →</button></div>${dailyPick()}`
 }
 function visit(hash, focusId) {
   if (hash !== '#home' && !parse(hash)) return
@@ -139,7 +139,8 @@ function shareView() {
     '<p>Open this link to see the same topic, year and selection.</p><textarea id="shareurl" rows="4" aria-label="View link" readonly></textarea><button id="copylink" class="solid">Copy link</button><p role="status" id="copyresult"></p>',
   )
   const input = $('#shareurl')
-  input.value = location.origin + location.pathname + route()
+  input.value =
+    location.origin + location.pathname + '?lang=' + (isIndonesian() ? 'id' : 'en') + route()
   input.select()
   $('#copylink').onclick = async () => {
     const result = $('#copyresult')
@@ -168,4 +169,93 @@ function placeOverview(p, quick) {
   )
   const more = all.filter((t) => data(p, t) && !quick.includes(t.id))
   return `<div class="split"><button class="back" id="resume">← ${esc(m.title)}</button><button class="plain" id="save">Save view</button></div>${eyebrow('Place profile · ' + p.id)}<h2>${pretty(p)}</h2>${fieldbook(p)}<h3>At a glance</h3>${highlights || '<p>No headline readings in this edition. Missing data does not mean zero.</p>'}${more.length ? `<details><summary>More topics for ${pretty(p)}</summary><div class="btns">${join(more.map((t) => card(t.id)))}</div></details>` : ''}<div id="neighbors"><h3>On the map</h3><p>${esc(c.profile.insight)}</p>${nearby.length ? `<p>Shared edges on this map:</p><div class="btns">${join(nearby.map((r) => placeLink(r.n)))}</div>` : '<p>No shared land edges on this map.</p>'}<small>Generalized outlines can omit small borders or include disputed boundaries. They do not show sea borders.</small>${refs(c.profile.sources)}</div>${footer()}`
+}
+const modelInputs = {
+  model: ['loss', 'cover'],
+  perPerson: ['populationChange'],
+  passages: ['distance', 'speed'],
+  hormuz: ['days', 'divert'],
+}
+function shareAssumptions() {
+  if (!sample) return
+  const key = Object.keys(modelInputs).find((k) => content.querySelector('#' + modelInputs[k][0]))
+  if (!key) return
+  const label =
+    location.protocol === 'file:'
+      ? say('Get scenario code', 'Buat kode simulasi')
+      : say('Share scenario', 'Bagikan simulasi')
+  content.insertAdjacentHTML(
+    'beforeend',
+    `<button id="shareModel" class="pill">${label}</button><p role="status" id="modelNote"></p><textarea id="modelLink" readonly hidden rows="4" aria-label="${label}"></textarea>`,
+  )
+  const out = $('#modelLink'),
+    note = $('#modelNote')
+  const inputs = modelInputs[key].map((id) => $('#' + id))
+  for (const field of inputs)
+    field.addEventListener('input', () => {
+      out.hidden = true
+      out.value = note.textContent = ''
+      if (location.hash.includes('&lab=')) write()
+    })
+  $('#shareModel').onclick = () => {
+    const u = new URLSearchParams(
+      key === 'hormuz'
+        ? { topic: 'routes', year: catalog.routes.years.at(-1), measure: 'output', route: 'hormuz' }
+        : route(false).slice(1),
+    )
+    u.set('lab', key)
+    for (const field of inputs) {
+      if (!field.validity.valid || !Number.isInteger(field.valueAsNumber)) {
+        note.textContent = say('Check each input first.', 'Periksa setiap nilai terlebih dahulu.')
+        field.focus()
+        return
+      }
+      u.set(field.id, field.valueAsNumber)
+    }
+    note.textContent = say(
+      'Copy the scenario and its assumptions.',
+      'Salin simulasi beserta asumsinya.',
+    )
+    const local = location.protocol === 'file:'
+    out.value =
+      (local
+        ? 'Atlas'
+        : location.origin + location.pathname + '?lang=' + (isIndonesian() ? 'id' : 'en')) +
+      '#' +
+      u
+    out.hidden = false
+    out.focus()
+    out.select()
+  }
+}
+function restoreModel(u) {
+  const key = u.get('lab')
+  if (!Object.hasOwn(modelInputs, key) || u.getAll('lab').length !== 1) return
+  if (
+    key === 'hormuz'
+      ? !(m.id === 'routes' && passage?.id === 'hormuz')
+      : !reader.querySelector('#' + key)
+  )
+    return
+  // Validate against the same min/max/step constraints used by the calculator.
+  actions[key]()
+  const inputs = modelInputs[key].map((id) => $('#' + id))
+  for (const field of inputs) {
+    const value = u.get(field.id)
+    if (u.getAll(field.id).length !== 1 || !/^[-]?[0-9]{1,5}$/.test(value)) {
+      modal.close()
+      return
+    }
+    field.value = value
+    if (!field.validity.valid) {
+      modal.close()
+      return
+    }
+  }
+  inputs[0].oninput()
+  history.replaceState(
+    history.state,
+    '',
+    route(false) + '&lab=' + key + inputs.map((f) => '&' + f.id + '=' + f.value).join(''),
+  )
 }

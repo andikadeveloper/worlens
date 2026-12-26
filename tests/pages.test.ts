@@ -44,8 +44,13 @@ test('publishes the unmodified Community scripts and versioned credits only', as
     'THIRD_PARTY_NOTICES.md',
     'api',
     'country',
+    ...([...generated.keys()].some((n) => n.startsWith('embed/')) ? ['embed'] : []),
+    'icon-192.png',
+    'icon-512.png',
     'index.html',
+    'manifest.webmanifest',
     'sitemap.xml',
+    'sw.js',
     'topic',
   ])
   for (const [name, text] of generated) {
@@ -61,6 +66,39 @@ test('publishes the unmodified Community scripts and versioned credits only', as
       html.includes('name="description"') &&
       html.includes('rel="icon"'),
   )
+  assert.ok(html.includes('rel="manifest" href="./manifest.webmanifest"'))
+  assert.ok(html.includes('rel="apple-touch-icon" href="./icon-192.png"'))
+  assert.ok(html.includes("manifest-src 'self'"))
+  assert.ok(html.includes("connect-src 'none'"))
+  assert.ok(html.includes("worker-src 'self'"))
+  assert.match(html, /script-src(?: 'sha256-[^']+'){3};/)
+  assert.doesNotMatch(reader, /serviceWorker|manifest.webmanifest/)
+  const worker = read('sw.js')
+  assert.match(worker, /sha256-/)
+  assert.doesNotMatch(worker, /api\/|country\/|topic\/|embed\//)
+  const manifest = JSON.parse(read('manifest.webmanifest'))
+  assert.equal(manifest.short_name, 'Worlens')
+  assert.equal(manifest.display, 'standalone')
+  for (const key of ['scope', 'start_url']) assert.equal(manifest[key], './')
+  const manifestUrl = 'https://andikadeveloper.github.io/worlens/manifest.webmanifest'
+  const start = new URL(manifest.start_url, manifestUrl)
+  const identity = manifest.id === undefined ? start : new URL(manifest.id, start.origin)
+  assert.equal(identity.pathname, '/worlens/')
+  assert.ok(!Object.hasOwn(manifest, 'id'))
+  assert.deepEqual(
+    manifest.icons,
+    [192, 512].map((size) => ({
+      src: `./icon-${size}.png`,
+      type: 'image/png',
+      sizes: `${size}x${size}`,
+    })),
+  )
+  for (const size of [192, 512]) {
+    const png = readFileSync(join(root, 'pages', `icon-${size}.png`))
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+    assert.equal(png.readUInt32BE(16), size)
+    assert.equal(png.readUInt32BE(20), size)
+  }
   const scripts = (text: string) => text.match(/<script>[\s\S]*?<\/script>/g)
   assert.ok(JSON.stringify(scripts(html)) === JSON.stringify(scripts(reader)))
   const notices = read('THIRD_PARTY_NOTICES.md')
@@ -102,6 +140,11 @@ test('smoke check recomputes policy and inspects decoded data, not just edition 
   assert.throws(() =>
     checkReader(html.replace('name="description"', 'name="robots" content="noindex"')),
   )
+  assert.throws(
+    () => checkReader(html.replace('navigator.serviceWorker', 'malicious')),
+    /script|policy/,
+  )
+  assert.throws(() => checkReader(html.replace('</body>', '<script>1</script></body>')), /script/)
   const { gzipSync, gunzipSync } = await import('node:zlib')
   const encoded = html.match(/atob\('([A-Za-z0-9+/=]+)'\)/)![1]
   const data = JSON.parse(gunzipSync(Buffer.from(encoded, 'base64')).toString())
@@ -168,6 +211,18 @@ test('local check accepts the exact package but rejects a changed root', async (
   const result = localCheck(root)
   assert.equal(result.status, 0, result.stderr)
   assert.equal(result.stdout.trim(), checkSite(join(root, 'pages')))
+  for (const name of ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']) {
+    const path = join(root, 'pages', name)
+    const original = readFileSync(path)
+    writeFileSync(path, Buffer.concat([original, Buffer.from(' ')]))
+    assert.throws(() => checkSite(join(root, 'pages')))
+    writeFileSync(path, original)
+    rmSync(path)
+    symlinkSync(join(root, 'NOTICE'), path)
+    assert.throws(() => checkSite(join(root, 'pages')), /Unsafe/)
+    rmSync(path)
+    writeFileSync(path, original)
+  }
   put('pages/index.html', read('index.html') + '\n')
   rejectsStagedFiles(root)
 })
@@ -176,6 +231,31 @@ test('local check rejects internally consistent credits pinned to a different re
   const { packagePages } = await import('../scripts/package-pages.mjs')
   packagePages(root, revision)
   rejectsStagedFiles(root)
+})
+test('only static embed topic indexes pass the path and CSP gates; ungenerated embeds still fail packaging', async (t) => {
+  const { checkExtra, extras } = await import('../scripts/check-pages.mjs')
+  const { packagePages } = await import('../scripts/package-pages.mjs')
+  const { root, put } = fixture(t)
+  const candidate = generated.get('topic/oil/index.html')!
+  const path = 'embed/not-generated/index.html'
+  checkExtra(path, candidate)
+  for (const name of [
+    'embed/index.html',
+    'embed/oil.html',
+    'embed/oil/a.html',
+    'embed/a/b/index.html',
+    'embed/private/index.html',
+  ])
+    assert.throws(() => checkExtra(name, candidate), /path/)
+  for (const text of [
+    candidate.replace("default-src 'none'", 'default-src *'),
+    candidate + '<script>1</script>',
+    candidate + '<iframe></iframe>',
+  ])
+    assert.throws(() => checkExtra(path, text))
+  put(`out/public-extra/${path}`, candidate)
+  assert.ok(Object.hasOwn(extras(join(root, 'out/public-extra')), path))
+  assert.throws(() => packagePages(root, revision), /directory/)
 })
 test('rejects unsafe extra paths, link escapes, scripts and private records', async (t) => {
   const { checkExtra, extras } = await import('../scripts/check-pages.mjs')
@@ -218,7 +298,7 @@ test('rejects unsafe extra paths, link escapes, scripts and private records', as
   assert.throws(() => extras(join(root, 'out/public-extra')), /Unsafe/)
 })
 test('monitor checks the project root, credits, release digest and representative extras without redirects', async (t) => {
-  const { root, put, read } = fixture(t)
+  const { root, put } = fixture(t)
   const { packagePages } = await import('../scripts/package-pages.mjs')
   const { checkLive, checkSite } = await import('../scripts/check-pages.mjs')
   packagePages(root, revision)
@@ -234,13 +314,19 @@ test('monitor checks the project root, credits, release digest and representativ
     const name =
       url.pathname.slice('/worlens/'.length) + (url.pathname.endsWith('/') ? 'index.html' : '')
     visited.add(name)
-    return new Response(name === broken ? '{}' : read(name), {
+    return new Response(name === broken ? '{}' : readFileSync(join(root, 'pages', name)), {
       headers: {
         'Content-Type': name.endsWith('.html')
           ? 'text/html'
           : name.endsWith('.json')
             ? 'application/json'
-            : 'text/plain',
+            : name.endsWith('.js')
+              ? 'text/javascript'
+              : name.endsWith('.png')
+                ? 'image/png'
+                : name.endsWith('.webmanifest')
+                  ? 'application/manifest+json'
+                  : 'text/plain',
       },
     })
   }
@@ -253,13 +339,49 @@ test('monitor checks the project root, credits, release digest and representativ
     'THIRD_PARTY_NOTICES.md',
     first('api/'),
     first('country/'),
+    ...(first('embed/') ? [first('embed/')] : []),
+    'icon-192.png',
+    'icon-512.png',
     'index.html',
+    'manifest.webmanifest',
     'sitemap.xml',
+    'sw.js',
     first('topic/'),
   ])
+  const withTypes =
+    (types: Record<string, string>): typeof fetch =>
+    async (url, options) => {
+      const response = await request(url, options)
+      assert.ok(url instanceof URL)
+      const name = url.pathname.endsWith('/') ? 'index.html' : url.pathname
+      const type = types[name.slice(name.lastIndexOf('.'))]
+      if (type) response.headers.set('Content-Type', type)
+      return response
+    }
+  for (const [extension, type] of [
+    ['.js', 'text/javascript-invalid'],
+    ['.png', 'image/png-bad'],
+    ['.webmanifest', 'application/manifest+json-test'],
+    ['.html', 'text/html-invalid'],
+    ['.json', 'application/json-invalid'],
+  ]) {
+    await t.test(`rejects ${type} with valid bytes`, async () => {
+      await assert.rejects(checkLive(digest, withTypes({ [extension]: type })), /Wrong media type/)
+    })
+  }
+  await checkLive(
+    digest,
+    withTypes({
+      '.js': 'Application/JavaScript ; charset=utf-8',
+      '.png': 'Image/PNG ; version=1',
+      '.webmanifest': 'Application/JSON ; charset=utf-8',
+      '.html': 'Text/HTML ; charset=utf-8',
+      '.json': 'Application/JSON ; charset=utf-8',
+    }),
+  )
   await assert.rejects(checkLive('b'.repeat(64), request), /digest/)
-  broken = 'sitemap.xml'
-  await assert.rejects(checkLive('', request))
+  for (broken of ['sw.js', 'sitemap.xml', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'])
+    await assert.rejects(checkLive('', request))
   await assert.rejects(
     checkLive('', async () => new Response('error', { status: 503 })),
     /503/,

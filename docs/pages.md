@@ -14,7 +14,7 @@ node scripts/package-pages.mjs
 node scripts/check-pages.mjs
 ```
 
-The last line prints the SHA-256 of `pages/index.html`. `pages/` must not exist before packaging: move the previous output aside and use a clean checkout for each release. Never commit it. The packager compares `out/explore/index.html` byte-for-byte to a fresh, argument-free Community build. It changes head metadata and adds a non-JavaScript directory link, without modifying scripts. Only that reader, the three credits files, `.nojekyll` and the generated public directory are eligible. No recursive copy of `out/` takes place.
+The last line prints the SHA-256 of `pages/index.html`. Move the previous `pages/` output outside the checkout before building. Never commit it. The packager compares `out/explore/index.html` byte-for-byte to a fresh Community build. It changes head metadata, adds a directory link and keeps both reader scripts intact. A third hash-pinned script registers the [offline reader](offline.md). The packager accepts only the resulting reader, manifest, two generated icons, service worker, three credits files, `.nojekyll` and the generated public directory. It never copies `out/` recursively.
 
 The packager requires `out/public-extra/` to match a fresh `directory()` build from this checkout. Missing, additional or changed files fail packaging, even at allowed paths. This preserves the generated content security policy on every landing page. Links and nonregular inputs are rejected. The checks for private fields, markers and paths are guardrails, not a substitute for reviewing every data export and its redistribution terms.
 
@@ -59,3 +59,19 @@ node scripts/check-pages.mjs --live c2df87002d9d8214ac04e58f7769fe6de954814b15a5
 ```
 
 Repeat the browser checks. The fallback lacks the expanded API and landing pages. To return to workflow publishing, restore the main-only environment restriction and repeat the approved cutover; do not merge the generated branch into main.
+
+## Sharing and reuse
+
+On the homepage, compare India and China, or start the Indonesia tour. **Share** copies a view without the watchlist. Inside a production, population, Hormuz or detour experiment, use **Share scenario** instead. It includes the numeric assumptions. If you change a field, create another link. In the standalone file, use **Get scenario code** and paste the code into **Open saved view** in the same edition. A link contains a selection, not an archived copy of a dataset. Later editions may revise observations.
+
+For a lesson, open the static topic page for oil, population, GDP, nickel, coal or renewable electricity and expand **Embed this map**. Copy the iframe as written. The map uses no scripts. Its links open a place in a new tab; keep the sandbox and attribution. If your site blocks frames or pop-ups, link directly to the topic page. Positive values are grouped at the approximate quartiles of the available positive readings (thresholds rounded to three significant digits). Zero and missing are separate. See the topic definition before comparing units.
+
+In `api/v1/index.json`, resolve each `places[].path` and `topics[].embed` against the index URL. `places/IDN.json` contains dated milestones and the latest numeric observation available per topic, not a single-year snapshot. Follow `readings[topic].series` relative to the place file to find definitions, sources, estimates and the full series. An omitted series is not zero. `topics[].coverage` counts places with numeric readings by year, including reported zeros; it is not the population represented. Text topics omit this field. The trade file retains its own product identifiers.
+
+## Moving to an owned domain
+
+No custom domain is configured by this change. `base` in `scripts/check-pages.mjs` is the reviewed HTTPS URL shared by the canonical tags, sitemap, embeds and live check. Do not take it from a request, environment variable or untrusted build input.
+
+1. Get approval for the exact hostname, verify domain ownership with GitHub and record the working Pages URL and DNS settings for rollback. Avoid wildcard DNS.
+2. In a separate reviewed change set the base to the approved HTTPS address including its trailing slash. Check public links, the API shortcut, workflow URL assertions, service worker scope, installation paths and the pinned domain expectations in the tests. Rebuild and rehearse under the final path. Keep GitHub attribution links revision-pinned.
+3. Follow the [GitHub Pages domain guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) for the approved host. After the certificate is ready, enforce HTTPS. Check navigation, redirects, offline updates, all published bytes and the monitor against the new origin before announcing it. Browser storage does not transfer across origins. Roll back the site, Pages domain and DNS together if verification fails.

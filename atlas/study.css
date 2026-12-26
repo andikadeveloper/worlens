@@ -1,0 +1,105 @@
+#study {
+  width: 100%;
+  text-align: left;
+}
+.study,
+#studyPath:not(:empty),
+#studyResult:not(:empty) {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.study .summary {
+  margin: 0;
+}
+.study .summary p {
+  margin: 10px 0 4px;
+}
+.study .summary .bar {
+  height: 8px;
+  margin: 0 0 12px;
+}
+.study .bar i {
+  display: block;
+  background: var(--green);
+  height: 100%;
+}
+.study .pill,
+.study .solid {
+  min-height: 44px;
+  white-space: normal;
+}
+#studyProgress {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+#studyProgress button {
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#studyRound {
+  background: #f7ecd9;
+  padding: 4px 12px;
+  border-radius: 12px;
+  scroll-margin-top: 72px;
+  margin: 6px auto;
+  max-width: 500px;
+  text-align: left;
+}
+#studyRound summary {
+  min-height: 44px;
+  padding: 12px 0;
+  font-size: 14px;
+}
+#studyRound details {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+#studyRound:focus-visible {
+  outline: 2px solid var(--copper);
+}
+.left:has(#studyRound) .guide {
+  display: none;
+}
+#studyShape {
+  display: block;
+  width: 100%;
+  max-height: 210px;
+  border-radius: 12px;
+  background: #1c414a;
+  color: #f0d998;
+}
+#backStudy {
+  justify-self: start;
+}
+#studyReveal .btns {
+  margin-top: 8px;
+}
+.studyStory .pill {
+  margin-top: 12px;
+  max-width: 100%;
+}
+.studyStory .plain {
+  display: block;
+  text-align: left;
+}
+#stopMap {
+  flex: none;
+  min-width: 44px;
+  white-space: nowrap;
+}
+#studyPath:empty {
+  display: none;
+}
+#studyResult {
+  scroll-margin-top: 84px;
+}
+#studyResult:focus {
+  outline: none;
+}

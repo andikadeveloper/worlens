@@ -3,8 +3,16 @@ import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import {
+  installFiles,
+  installLinks,
+  offlinePanel,
+  scriptTag,
+  serviceWorker,
+  installScript,
+} from './offline.mjs'
 
-export function regularFile(root, name) {
+function regularBytes(root, name) {
   const parts = name.split('/')
   let path = root
   for (const part of parts.slice(0, -1)) {
@@ -16,18 +24,21 @@ export function regularFile(root, name) {
   const file = join(root, name)
   const info = lstatSync(file)
   if (!info.isFile() || info.nlink !== 1 || info.size > 32 * 1024 * 1024) throw Error('Unsafe file')
-  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(file))
+  return readFileSync(file)
+}
+const decode = (bytes) => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
+export function regularFile(root, name) {
+  return decode(regularBytes(root, name))
 }
 
 export function policy(html) {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-  if (scripts.length !== 2 || html.match(/<script\b/gi)?.length !== 2)
+  if (scripts.length !== 2 || html.match(/<script\b/gi)?.length !== 3 || !html.includes(scriptTag))
     throw Error('Unexpected reader scripts')
-  const hashes = scripts.map(
-    ([, js]) =>
-      `'sha256-${createHash('sha256').update(js.replace(/\r\n?/g, '\n')).digest('base64')}'`,
+  const hashes = [...scripts.map(([, js]) => js), installScript].map(
+    (js) => `'sha256-${createHash('sha256').update(js.replace(/\r\n?/g, '\n')).digest('base64')}'`,
   )
-  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${hashes.join(' ')}; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />`
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${hashes.join(' ')}; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'" />`
 }
 function publicText(text) {
   if (
@@ -76,6 +87,8 @@ export function checkReader(html) {
     !head.includes('<title>Worlens: Your Window to the World</title>') ||
     !head.includes('name="description"') ||
     !head.includes('rel="icon"') ||
+    !head.includes(installLinks) ||
+    !html.includes(offlinePanel) ||
     /noindex/i.test(head) ||
     !html.includes('Community Edition · Historical data') ||
     !html.includes('const sample = true, reportingEnabled = false;')
@@ -99,8 +112,9 @@ export function checkReader(html) {
   )
     throw Error('Missing core atlas data')
 }
-const base = 'https://andikadeveloper.github.io/worlens/'
+export const base = 'https://andikadeveloper.github.io/worlens/'
 const api = /^api\/(?:[A-Za-z0-9][\w-]*\/){0,6}[A-Za-z0-9][\w-]*\.json$/
+const embed = /^embed\/[a-z0-9][a-z0-9-]*\/index\.html$/
 const seo =
   /^(?:api\/v1\/index|(?:country|topic)\/(?:[A-Za-z0-9][\w-]*\/)?[A-Za-z0-9][\w-]*)\.html$/
 function allowed(name) {
@@ -108,7 +122,11 @@ function allowed(name) {
     !/(?:^|[\/_-])(?:private|secret|snapshot|session|preview|leaders|history)(?:[\/._-]|$)/i.test(
       name,
     ) &&
-    (api.test(name) || seo.test(name) || name === 'robots.txt' || name === 'sitemap.xml')
+    (api.test(name) ||
+      seo.test(name) ||
+      embed.test(name) ||
+      name === 'robots.txt' ||
+      name === 'sitemap.xml')
   )
 }
 export function checkExtra(name, text) {
@@ -127,7 +145,16 @@ export function checkExtra(name, text) {
     )
   )
     throw Error('Unexpected active content')
-  if (seo.test(name)) {
+  if (seo.test(name) || embed.test(name)) {
+    if (
+      embed.test(name) &&
+      !text
+        .split('</head>')[0]
+        .includes(
+          `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">`,
+        )
+    )
+      throw Error('Invalid embed policy')
     if (!/^\s*<!doctype html>/i.test(text) || !/<title>[^<]+<\/title>/i.test(text))
       throw Error('Invalid landing page')
   } else if (name === 'robots.txt') {
@@ -145,7 +172,15 @@ export function checkExtra(name, text) {
   }
 }
 
-const required = ['index.html', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', '.nojekyll']
+const required = [
+  'index.html',
+  'LICENSE',
+  'NOTICE',
+  'THIRD_PARTY_NOTICES.md',
+  '.nojekyll',
+  'sw.js',
+  ...Object.keys(installFiles),
+]
 export function extras(root, site = false) {
   const files = {}
   if (!site && !lstatSync(root, { throwIfNoEntry: false })) return files
@@ -157,7 +192,10 @@ export function extras(root, site = false) {
       const name = prefix + entry.name
       if (site && required.includes(name)) continue
       if (entry.isDirectory()) {
-        if (!/^(?:api|country|topic)(?:\/[A-Za-z0-9][\w-]*){0,6}$/.test(name))
+        if (
+          !/^(?:api|country|topic)(?:\/[A-Za-z0-9][\w-]*){0,6}$/.test(name) &&
+          !/^embed(?:\/[a-z0-9][a-z0-9-]*)?$/.test(name)
+        )
           throw Error('Unexpected directory path')
         visit(name + '/')
       } else {
@@ -177,10 +215,11 @@ const credits = {
   NOTICE: 'Worlens',
   'THIRD_PARTY_NOTICES.md': '/andikadeveloper/worlens/blob/',
 }
-// Bind a small sample of each generated family to the root, without adding a manifest file.
+// Bind one sample of each generated family to the root.
+const families = ['api/', 'country/', 'topic/', 'embed/', 'robots.txt', 'sitemap.xml']
 export function probeTags(files) {
   const names = Object.keys(files).sort()
-  const sample = ['api/', 'country/', 'topic/', 'robots.txt', 'sitemap.xml']
+  const sample = families
     .map((prefix) => names.find((name) => name.startsWith(prefix)))
     .filter(Boolean)
   return [...Object.keys(credits), ...sample]
@@ -204,9 +243,16 @@ export function checkSite(root, expected) {
     files[name] = regularFile(root, name)
     checkFile(name, files[name])
   }
+  for (const [name, expectedBytes] of Object.entries(installFiles)) {
+    const bytes = regularBytes(root, name)
+    if (!bytes.equals(Buffer.from(expectedBytes))) throw Error(`Invalid install asset: ${name}`)
+    files[name] = expectedBytes
+  }
   if (!html.includes(probeTags(files))) throw Error('Probe digest mismatch')
+  files['sw.js'] = regularFile(root, 'sw.js')
   if (expected !== undefined && !isDeepStrictEqual(files, expected))
     throw Error('Staged files differ from expected Pages output')
+  if (files['sw.js'] !== serviceWorker(files)) throw Error('Invalid offline worker')
   return digest(html)
 }
 
@@ -220,10 +266,14 @@ async function get(name, request) {
     credentials: 'omit',
   })
   if (response.status !== 200) throw Error(`${name}: HTTP ${response.status}`)
-  const type = response.headers.get('content-type') || ''
+  const type = (response.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase()
   if (
-    (name.endsWith('.html') && !/^text\/html\b/i.test(type)) ||
-    (name.endsWith('.json') && !/^application\/json\b/i.test(type))
+    (name.endsWith('.js') && !['text/javascript', 'application/javascript'].includes(type)) ||
+    (name.endsWith('.png') && type !== 'image/png') ||
+    (name.endsWith('.webmanifest') &&
+      !['application/manifest+json', 'application/json'].includes(type)) ||
+    (name.endsWith('.html') && type !== 'text/html') ||
+    (name.endsWith('.json') && type !== 'application/json')
   )
     throw Error(`Wrong media type: ${name}`)
   const chunks = []
@@ -233,27 +283,35 @@ async function get(name, request) {
     if (length > 32 * 1024 * 1024) throw Error('Oversized response')
     chunks.push(chunk)
   }
-  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks))
+  return name.endsWith('.png') ? Buffer.concat(chunks) : decode(Buffer.concat(chunks))
 }
 export async function checkLive(expected = '', request = fetch) {
   const html = await get('index.html', request)
   if (expected && digest(html) !== expected) throw Error('Live reader digest differs from release')
   checkReader(html)
   const checks = new Map(Object.keys(credits).map((name) => [name, null]))
+  const seen = new Set()
   for (const [, name, hash] of html.matchAll(
     /<meta name="worlens-check" content="([^" ]+) ([a-f0-9]{64})" \/>/g,
   )) {
     if (!Object.hasOwn(credits, name) && !allowed(name)) throw Error('Invalid probe path')
+    const family = families.find((prefix) => name.startsWith(prefix)) ?? name
+    if (seen.has(family)) throw Error('Too many probes')
+    seen.add(family)
     checks.set(name, hash)
-    if (checks.size > 8) throw Error('Too many probes')
   }
+  const offline = { 'index.html': html, ...installFiles }
+  for (const [name, value] of Object.entries(installFiles)) checks.set(name, digest(value))
   await Promise.all(
     [...checks].map(async ([name, hash]) => {
       const text = await get(name, request)
       if (hash && digest(text) !== hash) throw Error(`Live digest differs: ${name}`)
-      checkFile(name, text)
+      if (!Object.hasOwn(installFiles, name)) checkFile(name, text)
+      if (Object.hasOwn(credits, name)) offline[name] = text
     }),
   )
+  if ((await get('sw.js', request)) !== serviceWorker(offline))
+    throw Error('Invalid live offline worker')
   return digest(html)
 }
 async function main() {

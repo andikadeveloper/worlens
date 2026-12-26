@@ -1,6 +1,6 @@
 function lessons() {
   return `<section class="lessons"><div class="split">${eyebrow('Try a question')}<button class="pill" id="quiz">Take a quiz</button></div>
- ${catalog.nickel ? '<button class="sug" data-view="#topic=nickel&country=IDN&year=2025">How much nickel comes from Indonesia? <b>→</b></button>' : ''}
+ ${catalog.renewables ? `<button class="sug" id="askPower" data-view="#topic=renewables&amp;year=2025">${say('Who produces the most renewable electricity?', 'Siapa produsen listrik terbarukan terbesar?')} <b>→</b></button>` : ''}
  <button class="sug" id="hormuz">What if the Strait of Hormuz closed? <b>→</b></button>
  ${catalog.gdp && catalog.population ? '<button class="sug" data-view="#topic=gdp&country=JPN&vs=IDN&year=2025">How can fewer people produce more GDP? <b>→</b></button>' : ''}
  <button class="sug" id="fuelTrip">How many fuel tanks could a day’s oil fill? <b>→</b></button>
