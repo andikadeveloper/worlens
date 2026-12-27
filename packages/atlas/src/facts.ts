@@ -1,26 +1,103 @@
+import type { OilCore, OilReader, Place } from './reader-types.ts'
+import type { NumericTopic } from '../../domain/src/registry.ts'
+import type { ExploreTopic, TopicRow } from './explore-types.ts'
 import { say } from './locale.ts'
 
-export function createFacts({ catalog, sample }, { coreApi, readerApi, exploreApi }, late) {
+interface Conflict {
+  readonly names: readonly string[]
+  readonly war: boolean
+  readonly id: number
+  readonly issue: string
+  readonly a: string
+  readonly b: string
+  readonly start: string
+}
+export interface ReadingTopic extends Pick<
+  NumericTopic,
+  'id' | 'title' | 'years' | 'unit' | 'source' | 'url' | 'definition' | 'code' | 'rankable'
+> {
+  readonly kind?: 'conflict' | 'text'
+  readonly note?: string
+  readonly qual?: string
+  readonly terms?: string
+  readonly credit?: string
+  readonly scope?: string
+  readonly detail?: Readonly<Record<string, { note?: string; url?: string }>>
+  readonly events?: Readonly<Record<string, readonly Conflict[]>>
+}
+type CatalogTopic = ReadingTopic & ExploreTopic
+export type ReadingCatalog<T extends ReadingTopic = CatalogTopic> = Readonly<Record<string, T>>
+export interface ReadingCore extends Pick<OilCore, 'esc' | 'places'> {
+  readonly a: Place | null
+  readonly b: Place | null
+  readonly profile: boolean
+  readonly period: string
+  readonly m: ReadingTopic
+}
+export interface ReadingTools<T extends ReadingTopic = CatalogTopic> {
+  readonly listed: readonly Place[]
+  records(): boolean
+  war(): boolean
+  data(p: Place): TopicRow | undefined
+  num(p: Place | null, year?: string, topic?: T): number | undefined
+  has(p: Place | null, year?: string, topic?: T): boolean
+  shares(): boolean
+  nf(n: number | undefined, digits?: number): string
+  short(n: number | undefined): string
+  join(rows: string[]): string
+  link(url: string | null | undefined, label: string): string
+  refs(sources: readonly { label: string; url: string }[]): string
+  card(id: string, title?: string): string
+  eyebrow(label: string): string
+}
+interface FactDeps<T extends ReadingTopic> {
+  coreApi: ReadingCore &
+    Pick<OilCore, 'name'> & {
+      $(selector: '#licenses' | '#equivalent'): HTMLElement
+      $(selector: '#assumption'): HTMLInputElement | null
+    }
+  readerApi: Pick<OilReader, 'pretty'>
+  exploreApi: ReadingTools<T>
+}
+interface FactCallbacks {
+  readonly atlasApi: { dialog(mode: 'info', title: string, html: string): void }
+  readonly timeApi: { readonly timeBase: string | null }
+  readonly detailApi?: { singleMetric?(p: Place, v: number): string }
+}
+type Explanation = 'value' | 'share' | 'change' | 'gap' | 'rank' | 'coverage'
+type Assumption = [multiplier: number, divisor: number, label: string, unit: string, caveat: string]
+
+// A sparse series returns undefined. Arithmetic on a missing observation must
+// stay non-finite, never a zero (the reader formats non-finite values as —).
+export function numericReading<T extends ReadingTopic>(read: ReadingTools<T>['num']) {
+  return (p: Place | null, year?: string, topic?: T) => read(p, year, topic) ?? NaN
+}
+
+export function createFacts<T extends ReadingTopic>(
+  { catalog, sample }: { catalog: ReadingCatalog<T>; sample: boolean },
+  { coreApi, readerApi, exploreApi }: FactDeps<T>,
+  late: FactCallbacks,
+) {
   const { $, esc, places, name } = coreApi
   const { pretty } = readerApi
-  const { records, war, data, num, has, shares, nf, short, join, link, refs, card, eyebrow } =
-    exploreApi
-  const flag = (p) => (!p ? esc(coreApi.m.qual || '') : ''),
-    signed = (n) => (n > 0 ? '+' : '') + nf(n),
+  const { records, war, data, has, shares, nf, short, join, link, refs, card, eyebrow } = exploreApi
+  const num = numericReading(exploreApi.num)
+  const flag = (p: Place | null) => (!p ? esc(coreApi.m.qual || '') : ''),
+    signed = (n: number) => (n > 0 ? '+' : '') + nf(n),
     deltaUnit = () => (coreApi.m.unit.includes('%') ? 'percentage points' : coreApi.m.unit),
-    prior = (p) =>
+    prior = (p: Place | null) =>
       coreApi.m.years.slice(0, coreApi.m.years.indexOf(coreApi.period)).filter((y) => has(p, y)),
-    why = (kind, p, text, hint = '') =>
+    why = (kind: Explanation, p: Place | null, text: string, hint = '') =>
       `<button class="fact" data-why="${kind}" data-for="${p?.id || 'WORLD'}" aria-haspopup="dialog"><span class="linktext">${text}</span>${hint ? `<span class="ask">${esc(hint)} →</span>` : ''}</button>`,
-    fraction = (v, total) => nf((v * 100) / total, 2) + '%',
+    fraction = (v: number, total: number) => nf((v * 100) / total, 2) + '%',
     guide = () =>
       `<details><summary>Geography & software</summary><p>Natural Earth 5.1.2 · present-day reference outlines, not a position on borders. Use search for small islands.</p>${$('#licenses').innerHTML}</details>`
-  function citation(p) {
-    let detail = coreApi.m.detail?.[p?.n],
+  function citation(p: Place | null) {
+    const detail = p ? coreApi.m.detail?.[p.n] : undefined,
       t = records() && p ? data(p) : null
     return `<p>${esc(coreApi.m.definition)}</p><p>${esc(detail?.note || coreApi.m.note || '')}</p><p>${link(t?.url || detail?.url || coreApi.m.url, coreApi.m.source)} ${esc(coreApi.m.code || '')}</p><p class="muted">${esc(coreApi.m.credit || '')} ${link(coreApi.m.terms, 'Terms')} · ${sample ? 'Dated observations, not live.' : 'Snapshot 25 Dec 2026 UTC.'} Source links open online. Calculations precede display rounding.</p>`
   }
-  function changeOf(p) {
+  function changeOf(p: Place | null) {
     const y = prior(p)[0],
       v = num(p),
       old = num(p, y),
@@ -30,18 +107,18 @@ export function createFacts({ catalog, sample }, { coreApi, readerApi, exploreAp
       ? signed(d) + ' ' + esc(deltaUnit())
       : signed((100 * d) / old) + '%'
   }
-  function trend(p, peer = null) {
-    let ys = coreApi.m.years.filter((y) => has(p, y) || (peer && has(peer, y)))
+  function trend(p: Place | null, peer: Place | null = null) {
+    const ys = coreApi.m.years.filter((y) => has(p, y) || (peer && has(peer, y)))
     if (records() || ys.length < 2) return ''
-    let rows = peer ? [p, peer] : [p],
+    const rows = peer ? [p, peer] : [p],
       vs = rows.flatMap((r) => ys.map((y) => num(r, y))).filter(Number.isFinite),
       min = Math.min(...vs),
       max = Math.max(...vs),
-      px = (i) => 9 + (288 * i) / (ys.length - 1),
-      py = (v) => (max === min ? 48 : 85 - (72 * (v - min)) / (max - min)),
+      px = (i: number) => 9 + (288 * i) / (ys.length - 1),
+      py = (v: number) => (max === min ? 48 : 85 - (72 * (v - min)) / (max - min)),
       colors = sample ? ['var(--green)', 'var(--copper)'] : ['#145b4e', '#b54f27']
     // Don't fill across missing years, between two series or below zero.
-    const adjacent = (y, i) =>
+    const adjacent = (y: string, i: number) =>
       coreApi.m.years.indexOf(y) === coreApi.m.years.indexOf(ys[i - 1]) + 1 &&
       (!/^\d{4}$/.test(y) || +y - +ys[i - 1] === 1)
     const area =
@@ -57,7 +134,7 @@ export function createFacts({ catalog, sample }, { coreApi, readerApi, exploreAp
         join(
           ys.map((y, i) => {
             if (!has(r, y)) return ''
-            let cy = py(num(r, y)),
+            const cy = py(num(r, y)),
               cx = px(i),
               prev = ys[i - 1]
             return (
@@ -69,15 +146,15 @@ export function createFacts({ catalog, sample }, { coreApi, readerApi, exploreAp
           }),
         ),
       ),
-    )}${join(ys.map((y, i) => `<rect x="${px(i) - Math.min(10, 144 / (ys.length - 1))}" width="${Math.min(20, 288 / (ys.length - 1))}" height="100" fill="transparent" data-period-point="${esc(y)}"><title>${esc(y)} · ${rows.map((r) => nf(num(r, y))).join(' / ')}</title></rect>`))}</svg><div class="split"><small>${esc(ys[0])} · ${short(num(p, ys[0]))}</small><small>${esc(ys.at(-1))} · ${short(num(p, ys.at(-1)))}</small></div>${peer ? `<p class="hint">Green: ${pretty(p)} · Copper: ${pretty(peer)}</p>` : ''}<details><summary>Figures by period</summary><table><thead><tr><th>Period</th>${join(rows.map((r) => `<th>${r ? pretty(r) : 'Reference'}</th>`))}</tr></thead><tbody>${join(ys.map((y) => `<tr><td><button class="plain" data-period-point="${esc(y)}">${esc(y)}</button></td>${join(rows.map((r) => `<td>${nf(num(r, y), 6)}</td>`))}</tr>`))}</tbody></table></details></div>`
+    )}${join(ys.map((y, i) => `<rect x="${px(i) - Math.min(10, 144 / (ys.length - 1))}" width="${Math.min(20, 288 / (ys.length - 1))}" height="100" fill="transparent" data-period-point="${esc(y)}"><title>${esc(y)} · ${rows.map((r) => nf(num(r, y))).join(' / ')}</title></rect>`))}</svg><div class="split"><small>${esc(ys[0])} · ${short(num(p, ys[0]))}</small><small>${esc(ys.at(-1))} · ${short(num(p, ys.at(-1)))}</small></div>${p && peer ? `<p class="hint">Green: ${pretty(p)} · Copper: ${pretty(peer)}</p>` : ''}<details><summary>Figures by period</summary><table><thead><tr><th>Period</th>${join(rows.map((r) => `<th>${r ? pretty(r) : 'Reference'}</th>`))}</tr></thead><tbody>${join(ys.map((y) => `<tr><td><button class="plain" data-period-point="${esc(y)}">${esc(y)}</button></td>${join(rows.map((r) => `<td>${nf(num(r, y), 6)}</td>`))}</tr>`))}</tbody></table></details></div>`
   }
-  function missing(p) {
+  function missing(p: Place) {
     const prev = !records() && data(p) ? coreApi.m.years.filter((y) => has(p, y)) : []
     return `<p class="summary">No ${esc(coreApi.m.title)} record for ${pretty(p)} in ${esc(coreApi.period)}. This is not a zero.${prev.length ? ` <button class="plain" data-period-point="${esc(prev.at(-1))}">See ${esc(prev.at(-1))} →</button>` : ''}</p>`
   }
-  function insight(p) {
+  function insight(p: Place | null) {
     const v = num(p),
-      same = (id) => num(p, coreApi.period, catalog[id]),
+      same = (id: string) => num(p, coreApi.period, catalog[id]),
       pop = same('population')
     let line = ''
     if (coreApi.m.id === 'population')
@@ -104,10 +181,10 @@ export function createFacts({ catalog, sample }, { coreApi, readerApi, exploreAp
         : '')
     )
   }
-  let scenario = null
-  function scenarioFor(v) {
+  let scenario: [value: number, ...Assumption] | null = null
+  function scenarioFor(v: number) {
     if (v <= 0) return ''
-    let s =
+    const s: Assumption | null =
       coreApi.m.unit === 'TWh'
         ? [
             1e9,
@@ -155,15 +232,15 @@ export function createFacts({ catalog, sample }, { coreApi, readerApi, exploreAp
   }
   function updateScenario() {
     const el = $('#assumption')
-    if (!el) return
-    let x = el.valueAsNumber,
+    if (!el || !scenario) return
+    const x = el.valueAsNumber,
       [v, k, , , u] = scenario
     $('#equivalent').textContent =
       Number.isFinite(x) && x >= 1 && x <= 1e9
         ? `${nf(v)} × ${nf(k)} ÷ ${nf(x)} ≈ ${nf((v * k) / x, 2)} ${u}`
         : 'Enter a number from 1 to 1,000,000,000.'
   }
-  function explainOther(kind, p) {
+  function explainOther(kind: Explanation, p: Place | null) {
     const v = num(p),
       y = prior(p)[0],
       prev = num(p, y),
@@ -178,11 +255,13 @@ export function createFacts({ catalog, sample }, { coreApi, readerApi, exploreAp
     if (kind === 'share')
       text = `${nf(v, 8)} ÷ ${nf(num(null), 8)} worldwide × 100 ≈ <strong>${fraction(v, num(null))}</strong>.<div class="bar"><i style="width:${Math.min(100, (v * 100) / num(null))}%"></i></div>Both observations use ${esc(coreApi.m.unit)} in ${esc(coreApi.period)}. This is a share of the published world figure, not just the listed places.`
     else if (kind === 'change') {
-      let history = [...prior(p), coreApi.period],
-        steps = history.slice(1).map((t, i) => [history[i], t, num(p, t) - num(p, history[i])])
-      let big = steps.sort((a, b) => Math.abs(b[2]) - Math.abs(a[2]))[0]
+      const history = [...prior(p), coreApi.period],
+        steps = history
+          .slice(1)
+          .map<[string, string, number]>((t, i) => [history[i], t, num(p, t) - num(p, history[i])])
+      const big = steps.sort((a, b) => Math.abs(b[2]) - Math.abs(a[2]))[0]
       text = `${esc(y)} → ${esc(coreApi.period)}<p>${nf(v, 7)} − ${nf(prev, 7)} = ${signed(diff)} ${esc(deltaUnit())}.</p>${coreApi.m.unit.includes('%') ? 'The difference between two percentage readings is measured in percentage points.' : prev > 0 && v >= 0 ? `Difference ÷ ${nf(prev, 7)} × 100 = ${changeOf(p)}.` : prev === 0 ? 'A percentage change from zero is undefined; the absolute difference is shown.' : 'The absolute difference avoids a misleading percentage across negative values.'}${steps.length > 1 ? `<p>Largest observed step: ${esc(big[0])} → ${esc(big[1])} (${signed(big[2])} ${esc(deltaUnit())}).</p>` : ''}<p>These observations show when the change occurred. No verified cause is attached to this period.</p>`
-    } else if (kind === 'gap')
+    } else if (kind === 'gap' && coreApi.a && coreApi.b)
       text = `${pretty(coreApi.a)} − ${pretty(coreApi.b)}: ${nf(num(coreApi.a), 7)} − ${nf(num(coreApi.b), 7)} = ${signed(num(coreApi.a) - num(coreApi.b))} ${esc(deltaUnit())}. Same measure and period. This difference is not a flow between the countries.`
     else if (category) {
       const key =
@@ -220,17 +299,21 @@ export function createFacts({ catalog, sample }, { coreApi, readerApi, exploreAp
     )
     updateScenario()
   }
-  function reportMetric(p) {
+  function reportMetric(p: Place) {
     if (!has(p))
       return sample && coreApi.b
         ? `<div class="measure"><h3>${pretty(p)}</h3>${missing(p)}</div>`
         : missing(p)
     const v = num(p)
-    if (sample && !coreApi.b) return late.detailApi.singleMetric(p, v)
+    if (sample && !coreApi.b) {
+      if (!late.detailApi?.singleMetric) throw Error('Missing community detail renderer')
+      return late.detailApi.singleMetric(p, v)
+    }
     return `<div class="measure">${coreApi.b ? `<h3>${pretty(p)}</h3>` : ''}${why('value', p, `<span class="amount">${Math.abs(v) > 1e11 || coreApi.b ? short(v) : nf(v)}</span><span class="subtle">${esc(coreApi.m.unit)}</span>`, 'What does it mean?')}${shares() && v >= 0 ? why('share', p, fraction(v, num(null)) + ' of world', 'How?') : ''}${prior(p).length ? why('change', p, changeOf(p) + ' since ' + esc(prior(p)[0]), 'Why?') : ''}${coreApi.m.rankable === false ? `<small>${esc(coreApi.m.scope)}</small>` : why('rank', p, '#' + (exploreApi.listed.findIndex((q) => num(q) === v) + 1) + ' of ' + exploreApi.listed.length + ' listed')}</div>`
   }
-  function conflictBody(p) {
-    let events = coreApi.m.events[coreApi.period].filter((t) => !p || t.names.includes(p.n))
+  function conflictBody(p: Place | null) {
+    if (!coreApi.m.events) throw Error('Missing conflict records')
+    const events = coreApi.m.events[coreApi.period].filter((t) => !p || t.names.includes(p.n))
     const count = events.length
     const lead =
       sample && p

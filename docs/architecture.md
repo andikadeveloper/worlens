@@ -23,7 +23,7 @@ The primary product is an account-free globe. Opening a downloaded file must not
 
 `pnpm lint` checks [module boundaries](../scripts/boundaries.mjs) and lints the three generated readers. `COMMUNITY` and `SELF_HOSTED` labels are build controls in [the bundler](../scripts/build-atlas.mjs), not runtime permissions. The preview excludes the first block; both the preview and portable builds exclude the second. Use the supported builders, not a direct import of the entry point. Pages publishes only the verified portable build and its own offline shell.
 
-Strict TypeScript covers the new contracts, services, registry and typed reader boundaries. Existing JavaScript factories are bundled and linted but not fully type-checked. Move domain logic into tested TypeScript as it changes. Node strips types when running the service, so `pnpm typecheck` is a separate required gate.
+Strict TypeScript covers the reader factories, contracts, services and registry. Start at [mount](../packages/atlas/src/index.ts) to see which dependencies a factory receives. Share data shapes through type-only imports such as [reader types](../packages/atlas/src/reader-types.ts). Keep callbacks for edition-specific features optional when the builder omits their implementation. A successful bundle does not check types: run `pnpm typecheck` separately, then exercise the built reader.
 
 The initial single-host implementation uses versioned SQL and `pg` instead of adding an ORM and queue. A scheduled worker and a database row lock suffice for a single edition publisher. There is no distributed work queue, delivery guarantee or automatic failover. Revisit that choice before adding independently retried jobs across hosts.
 

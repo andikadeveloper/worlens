@@ -1,47 +1,97 @@
+import type { OilCore, OilReader, Place } from './reader-types.ts'
 import { say, localNumber } from './locale.ts'
 
-export function createChains({ coreApi, readerApi, exploreApi }) {
-  const { esc, byID } = coreApi
-  const { pretty } = readerApi
-  const { link } = exploreApi
-  function otherSuppliers(f, from, to) {
+type Edge = readonly [exporter: string, importer: string, usd: number]
+interface Flows {
+  readonly edges: readonly Edge[]
+  readonly imports: Readonly<Record<string, number>>
+  readonly exports: Readonly<Record<string, number>>
+}
+interface ChainDeps {
+  coreApi: Pick<OilCore, 'esc' | 'byID'>
+  readerApi: Pick<OilReader, 'pretty'>
+  exploreApi: { link(url: string, label: string): string }
+}
+
+// Restoring a scenario only needs to know which suppliers are mapped.
+interface RuleDeps {
+  coreApi: { byID: Pick<ReadonlySet<string>, 'has'> }
+  readerApi?: Record<string, never>
+  exploreApi?: Record<string, never>
+}
+function tradeRules({ byID }: RuleDeps['coreApi']) {
+  function otherSuppliers(f: Pick<Flows, 'edges'>, from: string, to: string) {
     return f.edges
       .filter(([x, y]) => y === to && x !== from && x !== to && byID.has(x))
       .sort((l, r) => r[2] - l[2])
   }
-  function supplyList(others, importer) {
+  function validTradePercent(v: number) {
+    return Number.isInteger(v) && v >= 0 && v <= 100
+  }
+  return { otherSuppliers, validTradePercent }
+}
+
+function hasReader(deps: ChainDeps | RuleDeps): deps is ChainDeps {
+  return (
+    'esc' in deps.coreApi &&
+    'get' in deps.coreApi.byID &&
+    !!deps.readerApi?.pretty &&
+    !!deps.exploreApi?.link
+  )
+}
+
+export function createChains(deps: RuleDeps): ReturnType<typeof tradeRules>
+export function createChains(deps: ChainDeps): ReturnType<typeof chainReader>
+export function createChains(deps: ChainDeps | RuleDeps) {
+  return hasReader(deps) ? chainReader(deps) : tradeRules(deps.coreApi)
+}
+
+function chainReader({ coreApi, readerApi, exploreApi }: ChainDeps) {
+  const { esc, byID } = coreApi
+  const { pretty } = readerApi
+  const { link } = exploreApi
+  function supplierName(id: string) {
+    const place = byID.get(id)
+    if (!place) throw Error(`Unmapped supplier: ${id}`)
+    return pretty(place)
+  }
+  function supplyList(others: readonly Edge[], importer: Place) {
     const title = say(
       `Who else supplied ${pretty(importer)}?`,
       `Siapa lagi yang memasok ${pretty(importer)}?`,
     )
     const list = others.length
       ? `<p class="hint">${say('Same product · ranked by 2024 value, not spare capacity. Select a supplier.', 'Produk yang sama · urutan nilai 2024, bukan kapasitas tersisa. Pilih pemasok.')}</p>
- <div id="suppliers">${others.map(([id, , amount], i) => `<button data-supplier="${esc(id)}"><span>${i + 1}. ${pretty(byID.get(id))}</span><b>USD ${localNumber(amount, 0)}</b></button>`).join('')}</div>`
+ <div id="suppliers">${others.map(([id, , amount], i) => `<button data-supplier="${esc(id)}"><span>${i + 1}. ${supplierName(id)}</span><b>USD ${localNumber(amount, 0)}</b></button>`).join('')}</div>`
       : `<p>${say('No other mapped supplier. Missing is not zero.', 'Tidak ada pemasok lain di peta. Data yang tidak ada bukan berarti nol.')}</p>`
     return `<section id="alternatives"><h3>${title}</h3>${list}</section>`
   }
-  function validTradePercent(v) {
-    return Number.isInteger(v) && v >= 0 && v <= 100
-  }
-  function showRipple(f, x, y, lost, edge, replace) {
+  function showRipple(
+    f: Pick<Flows, 'imports' | 'exports'>,
+    x: Place,
+    y: Place,
+    lost: number,
+    edge: Edge | undefined | null,
+    replace: number,
+  ) {
     const extra = (lost * replace) / 100,
       gap = (lost * (100 - replace)) / 100
-    const usd = (v) => `USD ${localNumber(v, 2)}`
-    const ratio = (n, d) => `${localNumber((n * 100) / d, 2)}%`
+    const usd = (v: number) => `USD ${localNumber(v, 2)}`
+    const ratio = (n: number, d: number) => `${localNumber((n * 100) / d, 2)}%`
     const exposure = ratio(lost, f.exports[x.id])
     let change = ''
     if (edge) {
-      const supplier = pretty(byID.get(edge[0]))
+      const supplier = supplierName(edge[0])
       const bilateral = ratio(extra, edge[2]),
         overall = ratio(extra, f.exports[edge[0]])
       change = `<p><b>${supplier}: +${usd(extra)}</b><br>${say(`Extra sales equal ${bilateral} of its sales to ${pretty(y)}, or ${overall} of its total exports.`, `Tambahan penjualan setara dengan ${bilateral} dari penjualannya ke ${pretty(y)}, atau ${overall} dari total ekspornya.`)}</p>`
     }
     return `<p>${say('Export cut', 'Penurunan ekspor')} · ${pretty(x)}: <b>${usd(lost)}</b> (${exposure} ${say('of total exports', 'dari total ekspor')})</p>${change}<p><b>${say('Gap', 'Selisih')} · ${pretty(y)}: ${usd(gap)}</b><br>${ratio(gap, f.imports[y.id])} ${say('of original imports', 'dari impor awal')}</p><small>${say('All shares use 2024 values for this product. Other flows stay fixed. No price response or spare capacity estimated.', 'Semua persentase memakai nilai produk ini pada 2024. Arus lain tetap. Perubahan harga dan kapasitas tersisa tidak dihitung.')}</small>`
   }
-  function endUses(id) {
+  function endUses(id: string) {
     const nickel = id.includes('nickel')
     let note = ''
-    const eia = (url) => link(url, 'US EIA')
+    const eia = (url: string) => link(url, 'US EIA')
     if (nickel) {
       note =
         (id === 'ferronickel'
@@ -100,5 +150,5 @@ export function createChains({ coreApi, readerApi, exploreApi }) {
       : ''
   }
 
-  return { otherSuppliers, supplyList, validTradePercent, showRipple, endUses }
+  return { ...tradeRules(coreApi), supplyList, showRipple, endUses }
 }

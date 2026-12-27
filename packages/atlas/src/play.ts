@@ -1,15 +1,74 @@
 import { say } from './locale.ts'
+import type { Challenge } from './atlas-types.ts'
+import type {
+  ActivityCore,
+  ActivityData,
+  ActivityPlace,
+  ActivityReader,
+  createStudy,
+} from './study.ts'
+
+type Practice = 'map' | 'outline'
+type Level = Challenge['level']
+interface Round extends Challenge {
+  day?: number
+}
+interface PlayDeps {
+  coreApi: ActivityCore
+  readerApi: ActivityReader
+  exploreApi: { join(rows: string[]): string; eyebrow(text: string): string }
+  discoverApi: { visit(hash: string, focusId: string): void }
+  studyApi: Pick<
+    ReturnType<typeof createStudy>,
+    | 'studyState'
+    | 'studyRead'
+    | 'readStudy'
+    | 'saveProgress'
+    | 'newAchievement'
+    | 'studyMap'
+    | 'studyOutline'
+    | 'studyGuess'
+  >
+}
+interface PlayLate {
+  readonly atlasApi: {
+    dialog(kind: 'play', title: string, body: string): void
+    placePath(place: ActivityPlace): string
+  }
+  readonly navigationApi: { openSection?(id: 'play'): void }
+}
+
+function isPractice(mode: string | undefined): mode is Practice {
+  return mode === 'map' || mode === 'outline'
+}
+function isLevel(level: number): level is Level {
+  return level === 1 || level === 2 || level === 3
+}
+function textArea(el: Element | null) {
+  if (!(el instanceof window.HTMLTextAreaElement)) throw Error('Missing challenge field')
+  return el
+}
 
 export function createPlay(
-  { d3, profiles, sample },
-  { coreApi, readerApi, exploreApi, discoverApi, studyApi },
-  late,
+  { d3, profiles, sample }: ActivityData & { d3: Pick<typeof import('d3-geo'), 'geoArea'> },
+  { coreApi, readerApi, exploreApi, discoverApi, studyApi }: PlayDeps,
+  late: PlayLate,
 ) {
   const { $, esc, places, byID } = coreApi
   const { modal, content, pretty } = readerApi
   const { join, eyebrow } = exploreApi
   const { visit } = discoverApi
   const { readStudy, saveProgress, newAchievement, studyMap, studyOutline, studyGuess } = studyApi
+  function element(selector: string) {
+    const el = $(selector)
+    if (!(el instanceof window.HTMLElement)) throw Error(`Missing play element: ${selector}`)
+    return el
+  }
+  function place(id: string) {
+    const p = byID.get(id)
+    if (!p) throw Error(`Missing game place: ${id}`)
+    return p
+  }
   // Version 1 decks use a fixed order, never localized names or the reader's history.
   const playGroups = [
     ['BRA', 'ARG', 'CHL', 'PER', 'COL', 'VEN', 'URY'],
@@ -22,15 +81,19 @@ export function createPlay(
   ]
   const playPool = playGroups.flat()
   const playDay = () => Math.floor(Date.now() / 86400000)
-  const playDate = (day) => new Date(day * 86400000).toISOString().slice(0, 10)
-  function readChallenge(code) {
+  const playDate = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10)
+  function readChallenge(code: string): Challenge | null {
     const match = /^#challenge=1\.(map|outline|mix)\.([123])\.(\d{6})$/.exec(code)
-    return match && { mode: match[1], level: Number(match[2]), seed: Number(match[3]) }
+    if (!match) return null
+    const mode = match[1],
+      level = Number(match[2])
+    if ((!isPractice(mode) && mode !== 'mix') || !isLevel(level)) return null
+    return { mode, level, seed: Number(match[3]) }
   }
-  function playDeck({ seed, level, mode }) {
+  function playDeck({ seed, level, mode }: Challenge) {
     seed = Math.imul(seed + 1, 2654435761)
     // Partial Fisher-Yates: no repeated targets or duplicate options within a question.
-    function draw(pool, n) {
+    function draw(pool: readonly string[], n: number) {
       const bag = [...pool],
         picked = []
       while (picked.length < n) {
@@ -41,13 +104,14 @@ export function createPlay(
     }
     return draw(playPool, 3).map((id, i) => {
       const pool = level === 3 ? playGroups.find((group) => group.includes(id)) : playPool
+      if (!pool) throw Error(`Missing game group: ${id}`)
       const count = [0, 3, 4, 6][level]
       const others = draw(
         pool.filter((code) => code !== id),
         count - 1,
       )
       return {
-        p: byID.get(id),
+        p: place(id),
         choices: draw([...others, id], count),
         map: mode === 'map' || (mode === 'mix' && i !== 1),
       }
@@ -56,15 +120,24 @@ export function createPlay(
   function showPlay() {
     if (!sample) return
     modal.close()
-    late.navigationApi.openSection('play')
+    late.navigationApi.openSection?.('play')
   }
   // Transient controls only: never put unfinished codes into storage or links.
-  const practiceDraft = { mode: '', level: 1, code: '' }
-  function renderPlayPage(panel) {
+  const practiceDraft: { mode: Practice | ''; level: Level; code: string } = {
+    mode: '',
+    level: 1,
+    code: '',
+  }
+  function renderPlayPage(panel: HTMLElement) {
+    function control(selector: string) {
+      const el = panel.querySelector(selector)
+      if (!(el instanceof window.HTMLElement)) throw Error(`Missing game control: ${selector}`)
+      return el
+    }
     if (!studyApi.studyRead) readStudy()
     const { xp, streak, day } = studyApi.studyState.play,
       today = playDay(),
-      replay = day >= today
+      replay = (day ?? 0) >= today
     const title =
       day === today
         ? say('Daily challenge complete', 'Tantangan harian selesai')
@@ -95,7 +168,7 @@ export function createPlay(
     </svg>
     <div>${eyebrow(playDate(today) + ' · UTC')}
     <h2>${title}</h2><p>${rules}</p></div>
-    <div class="dailyStart"><strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${today - day > 1 ? 0 : streak}</strong>
+    <div class="dailyStart"><strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${today - (day ?? 0) > 1 ? 0 : streak}</strong>
     <button class="solid" id="playDaily">${replay ? say('Replay · practice only', 'Ulangi · hanya latihan') : say('Start daily challenge', 'Mulai tantangan harian')} →</button></div>
   </section>
   <div class="playGames">
@@ -103,8 +176,8 @@ export function createPlay(
     <h2>${say('Practice round', 'Ronde latihan')}</h2>
     <p>${say('Pick a game, then a difficulty. Share your code during the round so a friend can try the same 3 questions.', 'Pilih permainan dan tingkat kesulitan. Saat bermain, bagikan kode agar temanmu bisa mencoba 3 soal yang sama.')}</p>
     <div class="playModes" role="group" aria-label="${say('Game', 'Permainan')}">
-      <button id="playWorld" data-game="map" aria-pressed="false" aria-controls="practiceOptions"><svg viewBox="0 0 260 168" aria-hidden="true">${playMap(byID.get('IND'))}</svg>${say('Map game', 'Permainan peta')}</button>
-      <button id="playShapes" data-game="outline" aria-pressed="false" aria-controls="practiceOptions"><svg viewBox="0 0 260 168" aria-hidden="true">${studyOutline(byID.get('AUS'))}</svg>${say('Outlines', 'Bentuk negara')}</button>
+      <button id="playWorld" data-game="map" aria-pressed="false" aria-controls="practiceOptions"><svg viewBox="0 0 260 168" aria-hidden="true">${playMap(place('IND'))}</svg>${say('Map game', 'Permainan peta')}</button>
+      <button id="playShapes" data-game="outline" aria-pressed="false" aria-controls="practiceOptions"><svg viewBox="0 0 260 168" aria-hidden="true">${studyOutline(place('AUS'))}</svg>${say('Outlines', 'Bentuk negara')}</button>
     </div>
     <div id="practiceOptions" hidden>
       <strong id="levelLabel">${say('Difficulty', 'Tingkat kesulitan')}</strong>
@@ -125,33 +198,38 @@ export function createPlay(
   </section>
   </div></div>`
     // The atlas already delegates #quiz to quiz().
-    panel.querySelector('#guessCountry').onclick = () => studyGuess(0)
-    panel.querySelector('#mapChallenge').onclick = () => {
+    control('#guessCountry').onclick = () => studyGuess(0)
+    control('#mapChallenge').onclick = () => {
       visit('#home', 'mapChallenge')
       studyMap(0)
     }
-    panel.querySelector('#playDaily').onclick = () => {
+    control('#playDaily').onclick = () => {
       // A click on yesterday's replay must not start today's scored round.
       if (playDay() !== today) {
         renderPlayPage(panel)
-        panel.querySelector('#playDaily').focus()
+        control('#playDaily').focus()
         return
       }
       playRound({ seed: today, day: today, mode: 'mix', level: 2 })
     }
-    const games = panel.querySelectorAll('[data-game]')
-    function selectGame(mode) {
+    const games = panel.querySelectorAll<HTMLButtonElement>('[data-game]')
+    function selectGame(mode: Practice | '') {
       practiceDraft.mode = mode
-      games.forEach((el) => el.setAttribute('aria-pressed', el.dataset.game === mode))
-      panel.querySelector('#practiceOptions').hidden = !mode
+      games.forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.game === mode)))
+      control('#practiceOptions').hidden = !mode
     }
     selectGame(practiceDraft.mode)
-    for (const button of games) button.onclick = () => selectGame(button.dataset.game)
-    const levels = panel.querySelectorAll('[data-level]')
-    function selectLevel(level) {
+    for (const button of games)
+      button.onclick = () => {
+        if (isPractice(button.dataset.game)) selectGame(button.dataset.game)
+      }
+    const levels = panel.querySelectorAll<HTMLButtonElement>('[data-level]')
+    function selectLevel(level: Level) {
       practiceDraft.level = level
-      levels.forEach((el) => el.setAttribute('aria-pressed', Number(el.dataset.level) === level))
-      panel.querySelector('#playRules').textContent = [
+      levels.forEach((el) =>
+        el.setAttribute('aria-pressed', String(Number(el.dataset.level) === level)),
+      )
+      control('#playRules').textContent = [
         null,
         say('3 choices · city clue shown', '3 pilihan · petunjuk kota terlihat'),
         say('4 choices · optional city clue', '4 pilihan · petunjuk kota opsional'),
@@ -162,23 +240,30 @@ export function createPlay(
       ][level]
     }
     selectLevel(practiceDraft.level)
-    for (const el of levels) el.onclick = () => selectLevel(Number(el.dataset.level))
-    panel.querySelector('#startPractice').onclick = () =>
+    for (const el of levels)
+      el.onclick = () => {
+        const level = Number(el.dataset.level)
+        if (isLevel(level)) selectLevel(level)
+      }
+    control('#startPractice').onclick = () => {
+      if (!practiceDraft.mode) return
       playRound({
         mode: practiceDraft.mode,
         level: practiceDraft.level,
         seed: Math.floor(Math.random() * 1000000),
       })
-    const input = panel.querySelector('#playInput'),
-      error = panel.querySelector('#playError')
+    }
+    const input = textArea(control('#playInput')),
+      error = control('#playError')
     input.value = practiceDraft.code
-    panel.querySelector('#playJoin').open = !!practiceDraft.code
+    const joinPanel = control('#playJoin')
+    if (joinPanel instanceof window.HTMLDetailsElement) joinPanel.open = !!practiceDraft.code
     input.oninput = () => {
       practiceDraft.code = input.value
       input.removeAttribute('aria-invalid')
       error.textContent = ''
     }
-    panel.querySelector('#playApply').onclick = () => {
+    control('#playApply').onclick = () => {
       const challenge = readChallenge(input.value)
       if (challenge) {
         practiceDraft.code = ''
@@ -194,7 +279,7 @@ export function createPlay(
       }
     }
   }
-  function playMap(p) {
+  function playMap(p: ActivityPlace) {
     const [x, y] = d3.geoCentroid(p.f)
     const projection = d3
       .geoOrthographic()
@@ -209,34 +294,37 @@ export function createPlay(
     const land = path({ type: 'FeatureCollection', features: places.map((item) => item.f) })
     return `<path d="${land}" stroke="#fff" stroke-width="0.7" fill="#a8cec1"/><path d="${path(p.f)}" fill="currentColor" stroke="#fff" stroke-width="1.3"/>`
   }
-  function playRound(game, index = 0, score = 0) {
+  function playRound(game: Round, index = 0, score = 0) {
     if (!studyApi.studyRead) readStudy()
     const { p, choices, map } = playDeck(game)[index],
       city = esc(profiles[p.n].cities[0])
     const hint = `<p id="playCity">${say('City clue', 'Petunjuk kota')}: ${city}</p>`
-    const daily = game.day !== undefined
+    const day = game.day,
+      daily = day !== undefined
     late.atlasApi.dialog(
       'play',
       daily ? say('Daily challenge', 'Tantangan harian') : say('Practice', 'Latihan'),
       `<section class="study playQuestion">
-  ${eyebrow(`${index + 1} / 3 · ${daily ? playDate(game.day) + ' UTC' : say('Level', 'Tingkat') + ' ' + game.level}`)}
+  ${eyebrow(`${index + 1} / 3 · ${daily ? playDate(day) + ' UTC' : say('Level', 'Tingkat') + ' ' + game.level}`)}
   <progress max="3" value="${index + 1}" aria-label="${say('Question', 'Soal')}"></progress>
   <h3 tabindex="-1">${map ? say('Which country is highlighted?', 'Negara mana yang disorot?') : say('Which country has this shape?', 'Ini bentuk negara mana?')}</h3>
   <svg id="${map ? 'playMap' : 'playOutline'}" viewBox="0 0 260 168" aria-hidden="true">${map ? playMap(p) : studyOutline(p)}</svg>
   <small>Natural Earth · ${say('Generalized borders', 'Batas disederhanakan')}</small>
   ${game.level === 1 ? hint : `<details id="playHint"><summary>${say('Show city clue', 'Lihat petunjuk kota')}</summary>${hint}</details>`}
-  <div class="btns">${join(choices.map((id) => `<button class="pill" data-answer="${id}">${pretty(byID.get(id))}</button>`))}</div>
+  <div class="btns">${join(choices.map((id) => `<button class="pill" data-answer="${id}">${pretty(place(id))}</button>`))}</div>
   <div id="playFeedback" role="status" tabindex="-1"></div>
   <button class="plain" id="playBack">← ${say('Exit round', 'Keluar dari ronde')}</button></section>`,
     )
     offerChallenge(game)
-    $('#playBack').onclick = showPlay
-    $('.playQuestion h3').focus({ preventScroll: true })
-    const buttons = content.querySelectorAll('[data-answer]')
+    element('#playBack').onclick = showPlay
+    element('.playQuestion h3').focus({ preventScroll: true })
+    const buttons = content.querySelectorAll<HTMLButtonElement>('[data-answer]')
     for (const button of buttons)
       button.onclick = () => {
         buttons.forEach((el) => (el.disabled = true))
-        const correct = button.dataset.answer === p.id
+        const answer = button.dataset.answer
+        if (!answer) return
+        const correct = answer === p.id
         for (const el of buttons) {
           if (el.dataset.answer === p.id) {
             el.classList.add('rightAnswer')
@@ -253,15 +341,15 @@ export function createPlay(
         const last = index === 2
         const xp = last ? finishPlay(game, score) : 0
         if (correct || xp) saveProgress()
-        const feedback = $('#playFeedback')
-        feedback.innerHTML = `${correct ? '' : `<small>${say('Your pick', 'Pilihanmu')}: ${pretty(byID.get(button.dataset.answer))}</small>`}<strong>${correct ? say('Correct!', 'Benar!') : say('Answer:', 'Jawaban:')} ${pretty(p)} · ${city}</strong>${award}
+        const feedback = element('#playFeedback')
+        feedback.innerHTML = `${correct ? '' : `<small>${say('Your pick', 'Pilihanmu')}: ${pretty(place(answer))}</small>`}<strong>${correct ? say('Correct!', 'Benar!') : say('Answer:', 'Jawaban:')} ${pretty(p)} · ${city}</strong>${award}
     <button id="playNext" class="solid">${last ? say('Results', 'Hasil') : say('Next question', 'Pertanyaan berikutnya')} →</button>`
-        $('#playNext').onclick = () =>
+        element('#playNext').onclick = () =>
           last ? playResults(game, score, xp) : playRound(game, index + 1, score)
         feedback.focus()
       }
   }
-  function finishPlay(game, score) {
+  function finishPlay(game: Round, score: number) {
     const state = studyApi.studyState.play
     if (game.day !== playDay() || (state.day !== null && state.day >= game.day)) return 0
     const xp = 10 + score * 5
@@ -270,7 +358,7 @@ export function createPlay(
     state.day = game.day
     return xp
   }
-  function playResults(game, score, xp) {
+  function playResults(game: Round, score: number, xp: number) {
     const reward = xp
       ? `+${xp} XP`
       : game.day !== undefined && game.day !== playDay()
@@ -292,15 +380,15 @@ export function createPlay(
   <button class="solid" id="playBack">${say('Back to games', 'Kembali ke permainan')}</button></section>`,
     )
     offerChallenge(game)
-    $('#playBack').onclick = showPlay
-    $('#playResult').focus({ preventScroll: true })
+    element('#playBack').onclick = showPlay
+    element('#playResult').focus({ preventScroll: true })
   }
 
-  function stampPlace(p) {
+  function stampPlace(p: ActivityPlace) {
     const { stamps } = studyApi.studyState.play
     if (!stamps.includes(p.id)) stamps.push(p.id)
   }
-  function offerStamp(p) {
+  function offerStamp(p: ActivityPlace) {
     if (!studyApi.studyRead) readStudy()
     const button = document.createElement('button')
     button.className = 'pill'
@@ -319,13 +407,13 @@ export function createPlay(
         'afterend',
         `<div id="stampReceipt" tabindex="-1" role="status">${stampMark(p)}<strong>${say('New stamp', 'Stempel baru')}: ${pretty(p)}</strong></div>`,
       )
-      $('#stampReceipt').focus()
+      element('#stampReceipt').focus()
     }
     update()
     $('#neighbors')?.before(button)
   }
   // Use the finder's cached outlines, including its pin for scattered islands.
-  function stampMark(p) {
+  function stampMark(p: ActivityPlace) {
     return `<svg class="stampMark" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor">
     <circle cx="32" cy="32" r="30" stroke-width="2"/>
     <circle cx="32" cy="32" r="26" stroke-dasharray="1 3" stroke-width="2"/>
@@ -363,7 +451,7 @@ export function createPlay(
       .slice()
       .reverse()
       .map((id) => {
-        const p = byID.get(id)
+        const p = place(id)
         return `<button class="placeStamp" data-view="#topic=population&amp;country=${esc(id)}&amp;profile=1">
       ${stampMark(p)}<small>${esc(id)}</small><b>${pretty(p)}</b></button>`
       })
@@ -372,30 +460,30 @@ export function createPlay(
     <div class="stampBook">${join(collection)}</div></details>`
   }
 
-  function offerChallenge({ mode, level, seed }) {
+  function offerChallenge({ mode, level, seed }: Challenge) {
     const code = `#challenge=1.${mode}.${level}.${String(seed).padStart(6, '0')}`
-    $('#playBack').insertAdjacentHTML(
+    element('#playBack').insertAdjacentHTML(
       'beforebegin',
       `<details id="playShare"><summary>${say('Challenge a friend', 'Tantang teman')}</summary>
   <p>${say('Your friend can paste this code in Play for the same questions. Your score and answers stay private.', 'Temanmu bisa menempelkan kode ini di menu Main untuk mencoba soal yang sama. Skor dan jawabanmu tidak ikut dibagikan.')}</p>
   <textarea rows="2" id="playCode" aria-label="${say('Challenge code', 'Kode tantangan')}" readonly></textarea>
   <button id="playCopy" class="pill">${say('Copy code', 'Salin kode')}</button><small id="playStatus" role="status"></small></details>`,
     )
-    const field = $('#playCode'),
-      status = $('#playStatus')
+    const field = textArea($('#playCode')),
+      status = element('#playStatus')
     field.value = code
     if (['http:', 'https:'].includes(location.protocol)) {
       field.insertAdjacentHTML(
         'beforebegin',
         `<label>${say('Link for a friend', 'Tautan untuk teman')}<textarea id="playLink" rows="3" readonly></textarea></label><button id="copyChallenge" class="pill">${say('Copy link', 'Salin tautan')}</button>`,
       )
-      const url = $('#playLink')
+      const url = textArea($('#playLink'))
       url.value =
         location.origin + location.pathname + '?lang=' + document.documentElement.lang + code
-      $('#copyChallenge').onclick = () => copy(url)
+      element('#copyChallenge').onclick = () => copy(url)
     }
-    $('#playCopy').onclick = () => copy(field)
-    async function copy(input) {
+    element('#playCopy').onclick = () => copy(field)
+    async function copy(input: HTMLTextAreaElement) {
       input.select()
       try {
         await navigator.clipboard.writeText(input.value)

@@ -101,6 +101,16 @@ test('1,000 daily barrels yield a range of petrol tank fills, while zero has no 
   assert.doesNotMatch(empty, /id="tank"/)
 })
 
+test('oil comparison handles an empty selection and ignores a peer without oil observations', async (t) => {
+  const { coreApi, readerApi, a } = await oil(t)
+  Object.assign(coreApi, { a: null, b: null })
+  assert.equal(readerApi.country(), '')
+  Object.assign(coreApi, { a, b: { id: 'MMM', n: 'Missing' } })
+  const result = readerApi.country()
+  assert.match(result, /Alpha/)
+  assert.doesNotMatch(result, /Comparison|Missing|NaN/)
+})
+
 test('change and comparison distinguish zero baselines, daily gaps and percentage points', async (t) => {
   const { a, b, coreApi, readerApi, meaningApi, explainApi } = await oil(t)
   assert.equal(meaningApi.pctChange(a), '-50%')

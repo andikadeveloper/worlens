@@ -2,8 +2,54 @@ import { parseRoute, topicRoute } from './routes.ts'
 import { say } from './locale.ts'
 import { ignoreAtlasKey } from './globe-engine.ts'
 
+import type {
+  AtlasDependencies,
+  AtlasPlace,
+  AtlasSnapshot,
+  AtlasState,
+  RestoreState,
+  Story,
+} from './atlas-types.ts'
+
+interface PlaceMatch {
+  p: AtlasPlace
+  group: 'names' | 'codes' | 'cities'
+  score: number
+  context?: string
+  city?: string
+}
+
+const measure = (value: string | null) => (value === 'share' ? 'share' : 'output')
+const direction = (value: string | null) => (value === 'suppliers' ? 'suppliers' : 'buyers')
+const coverage = (value: string | null) =>
+  value === 'all' || value === 'zero' || value === 'missing' ? value : 'positive'
+
+export function hasMapOptions(options: {
+  mode: string
+  flowDir: string
+}): options is Pick<AtlasDependencies['coreApi'], 'mode' | 'flowDir'> {
+  return options.mode === measure(options.mode) && options.flowDir === direction(options.flowDir)
+}
+export function hasListOptions(options: {
+  filter: string
+}): options is Pick<AtlasDependencies['readerApi'], 'filter'> {
+  return options.filter === coverage(options.filter)
+}
+
+function hasKey<T extends object>(record: T, key: string): key is keyof T & string {
+  return Object.hasOwn(record, key)
+}
+
 export function createAtlas(
-  { d3, profiles, catalog, routes, sample, reportingEnabled },
+  {
+    d3,
+    profiles,
+    catalog,
+    routes,
+    sample,
+    reportingEnabled,
+  }: AtlasSnapshot &
+    ({ sample: true; reportingEnabled: false } | { sample: false; reportingEnabled: boolean }),
   {
     coreApi,
     globeApi,
@@ -19,14 +65,8 @@ export function createAtlas(
     connectionsApi,
     tradeApi,
     timeApi,
-    storiesApi,
-    erasApi,
-    playApi,
-    networkApi,
-    classroomApi,
-    detailApi,
-    navigationApi,
-  },
+    community,
+  }: AtlasDependencies,
 ) {
   const { $, esc, places, byID, name, show, unit, oilRender } = coreApi
   const { globePosition, stopGlobeFlight, moveGlobe, home } = globeApi
@@ -104,34 +144,27 @@ export function createAtlas(
   const { archiveBody } = connectionsApi
   const { tradeEntry, restoreTrade, showTrade } = tradeApi
   const { timeEligible, pauseTime, renderTime } = timeApi
-  const { showStories, parseStory, locateStory, drawStory } = storiesApi
-  const { showEras } = erasApi
-  const { readChallenge, renderPlayPage, playRound, offerStamp } = playApi
-  const { showNetwork } = networkApi
-  const { classPosition, loadClassroom, classOpen, showClassroom, renderClassroom } = classroomApi
-  const { organizeReader } = detailApi
-  const {
-    hub,
-    atlasIcon,
-    mapHeading,
-    navigation,
-    openSection,
-    restoreSection,
-    leaveSection,
-    refreshLibrary,
-    showUtilities,
-    mapScale,
-    openingReader,
-  } = navigationApi
+  if (sample !== !!community) throw Error('Unexpected atlas features')
+  const navigationApi = community?.navigationApi
+  function required(selector: string) {
+    const node = $(selector)
+    if (!(node instanceof window.HTMLElement)) throw Error('Missing reader control: ' + selector)
+    return node
+  }
+  function latestPeriod() {
+    const latest = coreApi.m.years.at(-1)
+    if (!latest) throw Error('Missing observation period')
+    return latest
+  }
   const footer = () =>
       `<div class="btns view"><button id="restore" class="plain">Open saved view</button><button id="notes" class="plain">Sources & notes</button></div>`,
-    profileButton = () =>
-      `<button id="profile" class="sug">${pretty(coreApi.a)} · general profile <b>→</b></button>`,
+    profileButton = (place: AtlasPlace) =>
+      `<button id="profile" class="sug">${pretty(place)} · general profile <b>→</b></button>`,
     viewTop = () =>
       `<div class="split">${coreApi.a ? `<button class="back" id="back">← ${esc(coreApi.m.title)}</button>` : eyebrow(coreApi.m.group + ' · ' + coreApi.period)}<button id="save" class="plain">Save view</button></div>`,
     different = () => coreApi.m.id !== 'oil' || coreApi.profile
-  function atlasRow(p, id = 'row') {
-    let v = shown(p),
+  function atlasRow(p: AtlasPlace, id = 'row') {
+    const v = shown(p),
       high = Math.max(1, ...exploreApi.listed.map((r) => Math.abs(shown(r) || 0))),
       ranked =
         coreApi.m.rankable !== false &&
@@ -140,10 +173,10 @@ export function createAtlas(
         !records() &&
         !war() &&
         has(p)
-    return `<button class="row" data-id="${p.id}" id="${id}-${p.id}"><small>${ranked ? exploreApi.listed.findIndex((r) => num(p) === num(r)) + 1 : '·'}</small><span>${pretty(p)}${ranked ? `<span class="bar"><i style="width:${(100 * Math.abs(v)) / high}%"></i></span>` : ''}</span><strong>${coreApi.profile || (readerApi.dialogMode === 'directory' && id === 'pick') ? esc(profiles[p.n].region) : esc(cell(p))}</strong><em>›</em></button>`
+    return `<button class="row" data-id="${p.id}" id="${id}-${p.id}"><small>${ranked ? exploreApi.listed.findIndex((r) => num(p) === num(r)) + 1 : '·'}</small><span>${pretty(p)}${ranked ? `<span class="bar"><i style="width:${(100 * Math.abs(Number(v))) / high}%"></i></span>` : ''}</span><strong>${coreApi.profile || (readerApi.dialogMode === 'directory' && id === 'pick') ? esc(profiles[p.n].region) : esc(cell(p))}</strong><em>›</em></button>`
   }
   function countryList() {
-    let rows =
+    const rows =
       readerApi.filter === 'all'
         ? [...places].sort(alph)
         : readerApi.filter === 'missing'
@@ -163,12 +196,12 @@ export function createAtlas(
             'Measure',
           )
         : ''
-    }</div><div class="searchline">${select('filter', [['positive', 'Listed · ' + exploreApi.listed.length], ['all', 'All places'], ['missing', 'Not listed'], ...(!records() && !war() ? [['zero', 'Zero']] : [])], readerApi.filter, 'Coverage filter')}<small>${esc(units())}</small></div><div id="rows">${join((readerApi.expanded ? rows : rows.slice(0, 8)).map((p) => atlasRow(p))) || '<p>No matching records.</p>'}</div>${rows.length > 8 ? `<button class="pill full" id="expand" aria-expanded="${readerApi.expanded}">${readerApi.expanded ? 'Show fewer' : 'Show all ' + rows.length}</button>` : ''}`
+    }</div><div class="searchline">${select('filter', [['positive', 'Listed · ' + exploreApi.listed.length], ['all', 'All places'], ['missing', 'Not listed'], ...(!records() && !war() ? [['zero', 'Zero'] satisfies [string, string]] : [])], readerApi.filter, 'Coverage filter')}<small>${esc(units())}</small></div><div id="rows">${join((readerApi.expanded ? rows : rows.slice(0, 8)).map((p) => atlasRow(p))) || '<p>No matching records.</p>'}</div>${rows.length > 8 ? `<button class="pill full" id="expand" aria-expanded="${readerApi.expanded}">${readerApi.expanded ? 'Show fewer' : 'Show all ' + rows.length}</button>` : ''}`
   }
   function globeStats() {
     const w = num(null),
       els = []
-    if (Number.isFinite(w))
+    if (w != null && Number.isFinite(w))
       els.push(
         why(
           'value',
@@ -191,48 +224,49 @@ export function createAtlas(
     return join(els.map((v) => `<div>${v}</div>`))
   }
   function referenceBody() {
+    const low = coreApi.m.worldLow?.[coreApi.period],
+      high = coreApi.m.worldHigh?.[coreApi.period]
     return (
       viewTop() +
       eyebrow('Reference · ' + coreApi.m.title + ' · ' + coreApi.period) +
       `<div class="measure">${why('value', null, `<span class="amount">${flag(null)}${nf(num(null))}</span><span class="subtle">${esc(coreApi.m.unit)}</span>`, 'What does it mean?')}</div>` +
       `<p class="story">${esc(coreApi.m.definition)}</p>` +
-      (Number.isFinite(coreApi.m.worldLow?.[coreApi.period]) &&
-      Number.isFinite(coreApi.m.worldHigh?.[coreApi.period])
-        ? `<p>Low to high estimates: ${nf(coreApi.m.worldLow[coreApi.period])}–${nf(coreApi.m.worldHigh[coreApi.period])}. These are sums of estimates, not a statistical confidence interval.</p>`
+      (Number.isFinite(low) && Number.isFinite(high)
+        ? `<p>Low to high estimates: ${nf(low)}–${nf(high)}. These are sums of estimates, not a statistical confidence interval.</p>`
         : '') +
       (coreApi.m.scope ? `<p class="hint">${esc(coreApi.m.scope)}</p>` : '') +
       trend(null) +
       (coreApi.a
-        ? profileButton()
+        ? profileButton(coreApi.a)
         : '<p>No country values for this reference. Select a country to explore its profile.</p>') +
       related() +
       footer()
     )
   }
-  function detailBody() {
+  function detailBody(place: AtlasPlace) {
     const inner = war()
-      ? conflictBody(coreApi.a)
+      ? conflictBody(place)
       : records()
-        ? contextRows(coreApi.a)
-        : `<div class="${coreApi.b ? 'pair' : 'lede'}">${reportMetric(coreApi.a)}${coreApi.b ? reportMetric(coreApi.b) : ''}</div>${coreApi.b && has(coreApi.a) && has(coreApi.b) ? why('gap', coreApi.a, `Gap: ${nf(Math.abs(num(coreApi.a) - num(coreApi.b)))} ${esc(deltaUnit())}`, 'See calculation') : ''}<div class="btns">${canPair() && has(coreApi.a) ? `<button id="compare" class="solid">${coreApi.b ? 'Change country' : 'Compare +'}</button>` : ''}${coreApi.b ? '<button class="pill" id="swap">⇄ Swap</button><button class="plain" id="unpair">End comparison</button>' : ''}</div>${trend(coreApi.a, coreApi.b)}<p>${esc(coreApi.m.definition)}</p>`
+        ? contextRows(place)
+        : `<div class="${coreApi.b ? 'pair' : 'lede'}">${reportMetric(place)}${coreApi.b ? reportMetric(coreApi.b) : ''}</div>${coreApi.b && has(place) && has(coreApi.b) ? why('gap', place, `Gap: ${nf(Math.abs(Number(num(place)) - Number(num(coreApi.b))))} ${esc(deltaUnit())}`, 'See calculation') : ''}<div class="btns">${canPair() && has(place) ? `<button id="compare" class="solid">${coreApi.b ? 'Change country' : 'Compare +'}</button>` : ''}${coreApi.b ? '<button class="pill" id="swap">⇄ Swap</button><button class="plain" id="unpair">End comparison</button>' : ''}</div>${trend(place, coreApi.b)}<p>${esc(coreApi.m.definition)}</p>`
     return (
       viewTop() +
-      `<h2>${coreApi.b ? 'Comparison' : pretty(coreApi.a)}</h2>${eyebrow(coreApi.m.title + ' · ' + coreApi.period)}` +
+      `<h2>${coreApi.b ? 'Comparison' : pretty(place)}</h2>${eyebrow(coreApi.m.title + ' · ' + coreApi.period)}` +
       inner +
-      profileButton() +
-      contextExtras(coreApi.a) +
+      profileButton(place) +
+      contextExtras(place) +
       related() +
       footer()
     )
   }
-  let activeStory = null,
+  let activeStory: Story | null = null,
     classMode = ''
   function render() {
     if (!modal.open) content.replaceChildren()
     $('#studyRound')?.remove()
     resetReports()
-    if (sample) {
-      navigation()
+    if (navigationApi) {
+      navigationApi.navigation()
       if (navigationApi.section) return
     }
     discover()
@@ -242,22 +276,22 @@ export function createAtlas(
       $('#timeOpen')?.remove()
       $('#timePanel')?.remove()
     }
-    if (activeStory) {
+    if (activeStory && community) {
       document.body.classList.remove('inClass', 'classEditing')
-      return drawStory()
+      return community.storiesApi.drawStory()
     }
     drawReader()
-    if (sample && renderClassroom()) return
-    if (sample && coreApi.profile) {
+    if (community?.classroomApi.renderClassroom()) return
+    if (community && coreApi.profile && coreApi.a) {
       $('#landscape')?.insertAdjacentHTML('afterend', archiveBody(coreApi.a))
-      offerStamp(coreApi.a)
+      community.playApi.offerStamp(coreApi.a)
     }
     reader
       .querySelector('.lede')
       ?.insertAdjacentHTML('beforebegin', scaleStory() || recentReading())
     renderTime()
-    if (sample) mapScale()
-    if (discoverApi.landing) return openingReader()
+    navigationApi?.mapScale()
+    if (discoverApi.landing) return navigationApi?.openingReader()
     tradeEntry()
     tools()
     const extra = lessonContext()
@@ -267,7 +301,7 @@ export function createAtlas(
       )?.insertAdjacentHTML('beforebegin', extra)
     if (reportingEnabled && location.protocol !== 'file:')
       reader.insertAdjacentHTML('beforeend', reportButton())
-    if (sample) organizeReader()
+    community?.detailApi.organizeReader()
   }
   function usesYearButtons() {
     const { years } = coreApi.m
@@ -276,15 +310,16 @@ export function createAtlas(
   function drawReader() {
     document.body.classList.toggle('detail', !!coreApi.a)
     document.body.classList.toggle('profile', coreApi.profile)
-    $('.left .kicker').textContent = coreApi.profile
+    required('.left .kicker').textContent = coreApi.profile
       ? 'Atlas  /  Country profile'
       : `${groups[coreApi.m.group]}  /  Atlas · dated readings`
-    if (sample) mapHeading(!!classMode)
+    if (navigationApi) navigationApi.mapHeading(!!classMode)
     else {
-      $('.title h1').textContent = coreApi.profile ? name(coreApi.a) : coreApi.m.title
-      $('#when').textContent = coreApi.profile ? '' : coreApi.period
+      required('.title h1').textContent =
+        coreApi.profile && coreApi.a ? name(coreApi.a) : coreApi.m.title
+      required('#when').textContent = coreApi.profile ? '' : coreApi.period
     }
-    $('#years').innerHTML =
+    required('#years').innerHTML =
       coreApi.profile || coreApi.m.years.length === 1 || classMode
         ? ''
         : usesYearButtons()
@@ -294,21 +329,21 @@ export function createAtlas(
                   `<button id="year${y}" data-year="${i}" aria-pressed="${coreApi.period === y}">${y}</button>`,
               ),
             )
-          : `<button id="prev" aria-label="Previous period" ${coreApi.period === coreApi.m.years[0] ? 'disabled' : ''}>${sample ? atlasIcon('M15 6l-6 6 6 6') : '←'}</button>${select(
+          : `<button id="prev" aria-label="Previous period" ${coreApi.period === coreApi.m.years[0] ? 'disabled' : ''}>${navigationApi ? navigationApi.atlasIcon('M15 6l-6 6 6 6') : '←'}</button>${select(
               'period',
               coreApi.m.years.map((y) => [y, y]),
               coreApi.period,
               'Observation period',
-            )}<button id="next" aria-label="Next period" ${coreApi.period === coreApi.m.years.at(-1) ? 'disabled' : ''}>${sample ? atlasIcon('M9 6l6 6-6 6') : '→'}</button>`
+            )}<button id="next" aria-label="Next period" ${coreApi.period === coreApi.m.years.at(-1) ? 'disabled' : ''}>${navigationApi ? navigationApi.atlasIcon('M9 6l6 6-6 6') : '→'}</button>`
     exploreApi.listed = places
       .filter((p) => has(p))
       .sort((p, t) =>
         coreApi.m.rankable === false || records() || war()
           ? alph(p, t)
-          : num(t) - num(p) || alph(p, t),
+          : Number(num(t)) - Number(num(p)) || alph(p, t),
       )
     if (!shares()) coreApi.mode = 'output'
-    $('.left .note').textContent = coreApi.profile
+    required('.left .note').textContent = coreApi.profile
       ? 'Present-day geography · Natural Earth'
       : oil()
         ? 'EIA · Annual average · Crude oil including lease condensate'
@@ -322,7 +357,7 @@ export function createAtlas(
             .country()
             .replace(
               '<div class="section"><p class="subtle">EIA',
-              profileButton() + '<div class="section"><p class="subtle">EIA',
+              profileButton(coreApi.a) + '<div class="section"><p class="subtle">EIA',
             ) +
           contextExtras(coreApi.a) +
           related()
@@ -333,30 +368,31 @@ export function createAtlas(
       return
     }
     mapKey()
-    $('#stats').innerHTML = coreApi.profile ? '' : globeStats()
+    required('#stats').innerHTML = coreApi.profile ? '' : globeStats()
     coreApi.paint()
     if (!coreApi.profile && !Object.keys(coreApi.m.rows).length) {
       reader.innerHTML = referenceBody()
       return
     }
-    reader.innerHTML = coreApi.profile
-      ? profileBody(coreApi.a)
-      : coreApi.a
-        ? detailBody()
-        : viewTop() +
-          (onRoutes()
-            ? routesView()
-            : war()
-              ? conflictBody(null)
-              : `<p class="story">${esc(coreApi.m.definition)}</p>`) +
-          (coreApi.m.scope ? `<p class="hint">${esc(coreApi.m.scope)}</p>` : '') +
-          (!records() ? trend(null) : '') +
-          countryList() +
-          related() +
-          footer()
+    reader.innerHTML =
+      coreApi.profile && coreApi.a
+        ? profileBody(coreApi.a)
+        : coreApi.a
+          ? detailBody(coreApi.a)
+          : viewTop() +
+            (onRoutes()
+              ? routesView()
+              : war()
+                ? conflictBody(null)
+                : `<p class="story">${esc(coreApi.m.definition)}</p>`) +
+            (coreApi.m.scope ? `<p class="hint">${esc(coreApi.m.scope)}</p>` : '') +
+            (!records() ? trend(null) : '') +
+            countryList() +
+            related() +
+            footer()
   }
   function route(includeHome = true) {
-    if (sample && navigationApi.section)
+    if (navigationApi?.section)
       return navigationApi.section === 'library' ? '#my-world' : '#' + navigationApi.section
     if (activeStory) return activeStory.hash
     if (classMode) return classMode
@@ -375,13 +411,13 @@ export function createAtlas(
       time: timeApi.timeBase,
     })
   }
-  function state(id = null) {
+  function state(id: string | null = null): AtlasState {
     return {
       id,
       landing: discoverApi.landing,
-      ...(discoverApi.landing ? { questionDay: discoverApi.openingQuestion.day } : {}),
+      ...(discoverApi.landing ? { questionDay: discoverApi.openingQuestion?.day } : {}),
       ...(activeStory ? { storyChoice: activeStory.choice } : {}),
-      ...(classMode ? classPosition() : {}),
+      ...(classMode && community ? community.classroomApi.classPosition() : {}),
       y: window.scrollY,
       ...globePosition(),
       origin: readerApi.origin,
@@ -391,8 +427,8 @@ export function createAtlas(
   function write(push = false, s = state()) {
     history[push ? 'pushState' : 'replaceState'](s, '', route())
   }
-  function parse(code) {
-    return parseRoute(code, {
+  function parse(code: string) {
+    return parseRoute<AtlasSnapshot['catalog'][string], AtlasPlace>(code, {
       catalog,
       byID,
       sample,
@@ -403,27 +439,32 @@ export function createAtlas(
     })
   }
   function locate() {
-    if (activeStory) return locateStory()
+    if (activeStory && community) return community.storiesApi.locateStory()
     if (onRoutes() && coreApi.passage && !coreApi.profile) {
       moveGlobe(coreApi.passage.lng, coreApi.passage.lat, 1.35)
     } else home()
   }
-  function restoreCamera(s) {
+  function restoreCamera(s: RestoreState) {
     if (
-      Number.isFinite(s?.lon) &&
-      (!discoverApi.landing || s.questionDay === discoverApi.openingQuestion.day)
+      s?.lon != null &&
+      s.lat != null &&
+      s.zoom != null &&
+      Number.isFinite(s.lon) &&
+      (!discoverApi.landing || s.questionDay === discoverApi.openingQuestion?.day)
     ) {
       moveGlobe(s.lon, s.lat, s.zoom)
     } else locate()
   }
-  function load(s) {
-    if (sample) {
+  function load(s: RestoreState) {
+    if (navigationApi) {
       navigationApi.section =
         location.hash === '#my-world'
           ? 'library'
-          : ['#learn', '#play'].includes(location.hash)
-            ? location.hash.slice(1)
-            : ''
+          : location.hash === '#learn'
+            ? 'learn'
+            : location.hash === '#play'
+              ? 'play'
+              : ''
       if (navigationApi.section) {
         stopGlobeFlight()
         discoverApi.landing = false
@@ -434,44 +475,46 @@ export function createAtlas(
         coreApi.profile = readerApi.expanded = false
         readerApi.filter = 'positive'
         coreApi.mode = 'output'
-        coreApi.period = coreApi.m.years.at(-1)
+        coreApi.period = latestPeriod()
         timeApi.timeBase = ''
         render()
-        restoreSection(s)
+        navigationApi.restoreSection(s)
         return
       }
     }
-    activeStory = sample && parseStory(location.hash, s?.storyChoice)
-    const challenge = sample && readChallenge(location.hash)
+    activeStory = community?.storiesApi.parseStory(location.hash, s?.storyChoice) ?? null
+    const challenge = community?.playApi.readChallenge(location.hash)
     discoverApi.landing = sample && (!location.hash || location.hash === '#home' || !!challenge)
-    const view = sample && loadClassroom(s)
-    const { u, t, x, z, y } =
+    const view = community?.classroomApi.loadClassroom(s)
+    const parsed =
       parse(view || (discoverApi.landing ? '#topic=' + welcome.id : location.hash)) || parse('')
+    if (!parsed) throw Error('Missing default atlas topic')
+    const { u, t, x, z, y } = parsed
     timeApi.timeBase = u.get('time') || ''
     coreApi.m = t
     coreApi.a = x || null
     coreApi.b = z || null
     coreApi.period = y
-    coreApi.mode = u.get('measure') || 'output'
+    coreApi.mode = measure(u.get('measure'))
     coreApi.profile = u.has('profile')
     coreApi.passage = routes.find((t) => t.id === u.get('route'))
     alignPassage()
-    coreApi.flowDir = u.get('direction') || 'buyers'
-    readerApi.filter = u.get('list') || 'positive'
+    coreApi.flowDir = direction(u.get('direction'))
+    readerApi.filter = coverage(u.get('list'))
     readerApi.expanded = u.has('all')
     readerApi.origin = s?.origin || null
     render()
     restoreCamera(s)
     restore(s)
-    if (challenge) playRound(challenge)
+    if (challenge && community) community.playApi.playRound(challenge)
     else if (sample && u.has('lab')) restoreModel(u)
     else if (sample && !classMode && !activeStory)
       restoreTrade(new URLSearchParams(location.hash.slice(1)))
   }
-  function navigate(fn, id, ret) {
+  function navigate(fn: (before: AtlasState) => void, id?: string | null, ret?: AtlasState | null) {
     const before = state(id)
     write(false, before)
-    if (sample) navigationApi.section = ''
+    if (navigationApi) navigationApi.section = ''
     discoverApi.landing = false
     activeStory = null
     classMode = ''
@@ -481,18 +524,18 @@ export function createAtlas(
     restore(ret || { id: 'reader', y: 0 })
     write(true, state(ret?.id))
   }
-  function redraw(id) {
+  function redraw(id?: string) {
     if (discoverApi.landing) {
       discoverApi.landing = false
       scrollTo(0, 0)
     }
-    let y = scrollY
+    const y = scrollY
     render()
-    document.getElementById(id)?.focus({ preventScroll: true })
+    if (id) document.getElementById(id)?.focus({ preventScroll: true })
     scrollTo(0, y)
     write()
   }
-  function changePeriod(y, trigger = 'period') {
+  function changePeriod(y: string, trigger = 'period') {
     if (!coreApi.m.years.includes(y)) return
     coreApi.period = y
     const edge =
@@ -500,7 +543,7 @@ export function createAtlas(
       (trigger === 'next' && y === coreApi.m.years.at(-1))
     redraw(usesYearButtons() ? 'year' + coreApi.period : edge ? 'period' : trigger)
   }
-  function linkedPassages(place) {
+  function linkedPassages(place: Pick<AtlasPlace, 'n'> | null | undefined) {
     if (!place) return routes
     const ids = data(place, catalog.routes)?.routes || []
     return routes.filter((r) => ids.includes(r.id))
@@ -508,7 +551,7 @@ export function createAtlas(
   function alignPassage() {
     if (!onRoutes()) return
     const choices = linkedPassages(coreApi.a)
-    if (!choices.includes(coreApi.passage)) coreApi.passage = choices[0] || null
+    if (!coreApi.passage || !choices.includes(coreApi.passage)) coreApi.passage = choices[0] || null
   }
   globeApi.choose = (p, id) => {
     if (!p) return
@@ -545,7 +588,7 @@ export function createAtlas(
       ret,
     )
   }
-  function switchTopic(k, y) {
+  function switchTopic(k: string, y?: string) {
     if (!Object.hasOwn(catalog, k)) return
     navigate(() => {
       exploreApi.remember[coreApi.m.id] = {
@@ -556,7 +599,7 @@ export function createAtlas(
       }
       const old = coreApi.m
       coreApi.m = catalog[k]
-      let s = exploreApi.remember[k]
+      const s = exploreApi.remember[k]
       if (k !== old.id) {
         timeApi.timeBase = ''
         readerApi.filter = s?.filter || 'positive'
@@ -569,7 +612,7 @@ export function createAtlas(
           ? y
           : coreApi.m.years.includes(coreApi.period) && (coreApi.a || !coreApi.m.default)
             ? coreApi.period
-            : s?.period || coreApi.m.default || coreApi.m.years.at(-1)
+            : s?.period || coreApi.m.default || latestPeriod()
       coreApi.profile = false
       if (
         coreApi.m.kind ||
@@ -584,57 +627,57 @@ export function createAtlas(
   }
   // Only draw outlines near the visible part of the list. Keep the projected paths
   // across searches and topics; they depend on the packaged geography, not the data.
-  const pickerPaths = new Map()
-  function placePath(p) {
-    if (!pickerPaths.has(p)) {
-      const [lon, lat] = d3.geoCentroid(p.f)
-      const projection = d3
-        .geoOrthographic()
-        .rotate([-lon, -lat])
-        .fitExtent(
-          [
-            [2, 2],
-            [38, 38],
-          ],
-          p.f,
-        )
-      const path = d3.geoPath(projection).digits(1)
-      // Scattered islands may occupy just a few pixels even after fitting.
-      const pin =
-        'M20 31Q12 22 12 17A8 8 0 1 1 28 17Q28 22 20 31ZM17 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
-      pickerPaths.set(p, path.area(p.f) >= 6 ? path(p.f) : pin)
-    }
-    return pickerPaths.get(p)
+  const pickerPaths = new Map<AtlasPlace, string>()
+  function placePath(p: AtlasPlace) {
+    const cached = pickerPaths.get(p)
+    if (cached !== undefined) return cached
+    const [lon, lat] = d3.geoCentroid(p.f)
+    const projection = d3
+      .geoOrthographic()
+      .rotate([-lon, -lat])
+      .fitExtent(
+        [
+          [2, 2],
+          [38, 38],
+        ],
+        p.f,
+      )
+    const path = d3.geoPath(projection).digits(1)
+    // Scattered islands may occupy just a few pixels even after fitting.
+    const pin = 'M20 31Q12 22 12 17A8 8 0 1 1 28 17Q28 22 20 31ZM17 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
+    const shape = path.area(p.f) >= 6 ? (path(p.f) ?? pin) : pin
+    pickerPaths.set(p, shape)
+    return shape
   }
-  const outlines =
-    sample &&
-    new window.IntersectionObserver(
-      (entries) => {
-        for (const { target, isIntersecting } of entries) {
-          if (!isIntersecting || !target.isConnected) continue
-          target
-            .querySelector('.placeShape path')
-            .setAttribute('d', placePath(byID.get(target.dataset.id)))
-          outlines.unobserve(target)
-        }
-      },
-      { root: content, rootMargin: '160px' },
-    )
+  const outlines = sample
+    ? new window.IntersectionObserver(
+        (entries, observer) => {
+          for (const { target, isIntersecting } of entries) {
+            if (!isIntersecting || !target.isConnected) continue
+            const id = target.getAttribute('data-id')
+            const place = id && byID.get(id)
+            if (place) target.querySelector('.placeShape path')?.setAttribute('d', placePath(place))
+            observer.unobserve(target)
+          }
+        },
+        { root: content, rootMargin: '160px' },
+      )
+    : null
   function clearPicker() {
     q.value = ''
     search()
     q.focus({ preventScroll: true })
   }
-  function pickerEmpty(title, hint) {
+  function pickerEmpty(title: string, hint: string) {
     return `<div class="pickerEmpty"><div role="status">
  <svg width="44" height="44" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2Q3 12 12 22Q21 12 12 2Z"/></svg>
  <h3>${esc(title)}</h3><p>${esc(hint)}</p></div><button class="plain">${say('Clear search', 'Hapus pencarian')}</button></div>`
   }
   function refreshPicker() {
-    const clear = $('#clearQuery')
+    const clear = required('#clearQuery')
     clear.hidden = !q.value
     clear.setAttribute('aria-label', say('Clear search', 'Hapus pencarian'))
-    const reset = content.querySelector('.pickerEmpty button')
+    const reset = content.querySelector<HTMLButtonElement>('.pickerEmpty button')
     if (reset) reset.onclick = clearPicker
     content.scrollTop = 0
   }
@@ -642,12 +685,14 @@ export function createAtlas(
     const field = document.createElement('div')
     field.className = 'pickerField'
     q.before(field)
-    field.append($('#find svg').cloneNode(true), q)
+    const icon = $('#find svg')
+    if (!icon) throw Error('Missing finder icon')
+    field.append(icon.cloneNode(true), q)
     field.insertAdjacentHTML(
       'beforeend',
       '<button id="clearQuery" hidden><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18" stroke="currentColor" stroke-width="1.6"/></svg></button>',
     )
-    $('#clearQuery').onclick = clearPicker
+    required('#clearQuery').onclick = clearPicker
     // A phone keyboard can shrink the visible viewport without changing dvh.
     const viewport = window.visualViewport
     const fitPicker = () => {
@@ -657,7 +702,7 @@ export function createAtlas(
     }
     modal.addEventListener('close', () => {
       if (modal.open) return
-      outlines.disconnect()
+      outlines?.disconnect()
       viewport?.removeEventListener('resize', fitPicker)
       modal.classList.remove('picker')
     })
@@ -673,17 +718,17 @@ export function createAtlas(
     '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
   // Archive capital fields can name several cities, each with a role. Search the
   // names (including alternate spellings), not the English role descriptions.
-  function cityNames(text) {
+  function cityNames(text: string) {
     return text
       .replace(/^no official capital; government offices in the /, '')
       .split(/; |(?<=\)), /)
       .map((city) => city.replace(/ \((?:located )?on /, ' (').replace(/ \([a-z][^)]*\)$/, ''))
   }
-  function placeMatch(p, term) {
+  function placeMatch(p: AtlasPlace, term: string): PlaceMatch | null {
     const { aliases } = profiles[p.n]
     const cities = profiles[p.n].cities.flatMap(cityNames)
     if (!term) return { p, group: 'names', score: 0, city: cities[0] }
-    const matches = (text) => text && normal(text).includes(term)
+    const matches = (text: string) => text && normal(text).includes(term)
     const codes = [p.id, p.two, p.id === 'GBR' ? 'UK' : p.id === 'ARE' ? 'UAE' : '']
     const direct = codes.find((code) => normal(code) === term)
     const code = direct || codes.find(matches)
@@ -702,7 +747,7 @@ export function createAtlas(
     const score = direct || label === term ? 0 : label.startsWith(term) ? 1 : 2
     return { p, group, score, context, city: city || cities[0] }
   }
-  function placeChoice({ p, context, city }, directory) {
+  function placeChoice({ p, context, city }: PlaceMatch, directory: boolean) {
     const detail = [p.id, context, city].filter(Boolean).join(' · ')
     const reading = directory ? profiles[p.n].region : oil() ? show(p) : cell(p)
     return `<button class="placeChoice" id="pick-${esc(p.id)}" data-id="${esc(p.id)}">
@@ -710,12 +755,12 @@ export function createAtlas(
    <span>${pretty(p)}<small>${esc(detail)}</small></span>
    <strong${!directory && !has(p) ? ' class="unlisted"' : ''}>${esc(reading)}</strong>${pickerNext}</button>`
   }
-  function showPlaces(term) {
+  function showPlaces(term: string) {
     const directory = coreApi.profile || readerApi.dialogMode === 'directory'
     const rows = places
       .filter((p) => readerApi.dialogMode !== 'pair' || (p !== coreApi.a && has(p)))
       .map((p) => placeMatch(p, term))
-      .filter(Boolean)
+      .filter((row) => row !== null)
       .sort((a, b) => a.score - b.score || alph(a.p, b.p))
     const count = rows.length
     const labels = {
@@ -723,7 +768,7 @@ export function createAtlas(
       codes: say('Code match', 'Kode yang cocok'),
       cities: say('City match', 'Kota yang cocok'),
     }
-    const groups =
+    const groups: PlaceMatch['group'][] =
       rows[0]?.group === 'codes' && rows[0].score === 0
         ? ['codes', 'names', 'cities']
         : ['names', 'codes', 'cities']
@@ -760,13 +805,13 @@ export function createAtlas(
               ),
         ),
       )
-    outlines.disconnect()
-    for (const row of content.querySelectorAll('.placeChoice')) outlines.observe(row)
+    outlines?.disconnect()
+    for (const row of content.querySelectorAll('.placeChoice')) outlines?.observe(row)
     refreshPicker()
   }
-  function dialog(kind, title, body = '') {
+  function dialog(kind: string, title: string, body = '') {
     readerApi.dialogMode = kind
-    $('#dialogTitle').textContent = title
+    required('#dialogTitle').textContent = title
     q.value = ''
     q.hidden = !['find', 'pair', 'topics', 'directory'].includes(kind)
     if (sample) modal.classList.toggle('picker', !q.hidden)
@@ -782,13 +827,13 @@ export function createAtlas(
     else if (kind === 'info') shareAssumptions()
     if (!modal.open) modal.showModal()
     modal.scrollTop = 0
-    ;(q.hidden ? $('#close') : q).focus({ preventScroll: true })
+    ;(q.hidden ? required('#close') : q).focus({ preventScroll: true })
   }
   function search() {
     if (readerApi.dialogMode === 'topics') return showTopics()
     if (sample) return showPlaces(normal(q.value))
     const term = normal(q.value),
-      score = (p) =>
+      score = (p: AtlasPlace) =>
         term && [p.id, p.two, name(p)].map(normal).includes(term)
           ? 0
           : term && normal(name(p)).startsWith(term)
@@ -824,19 +869,20 @@ export function createAtlas(
       )
     modal.scrollTop = 0
   }
-  function saved(save) {
+  function saved(save: boolean) {
     dialog(
       'view',
       save ? 'Save this view' : 'Open a saved view',
       `<div class="view"><p>${save ? 'Keep this code and the atlas file together.' : 'Paste an Atlas or Oil view code.'}</p><textarea id="viewcode" maxlength="400" rows="4" aria-label="View code" ${save ? 'readonly' : ''}></textarea><button class="solid full" id="${save ? 'copy' : 'apply'}">${save ? 'Copy code' : 'Open view'}</button><p id="status" role="status"></p></div>`,
     )
     const field = $('#viewcode'),
-      status = $('#status')
+      status = required('#status')
+    if (!(field instanceof window.HTMLTextAreaElement)) throw Error('Missing view code field')
     field.focus()
     if (save) {
       field.value = 'Atlas' + route(false)
       field.select()
-      $('#copy').onclick = async () => {
+      required('#copy').onclick = async () => {
         field.select()
         try {
           await navigator.clipboard.writeText(field.value)
@@ -846,11 +892,11 @@ export function createAtlas(
         }
       }
     } else
-      $('#apply').onclick = () => {
+      required('#apply').onclick = () => {
         const text = field.value.trim(),
           r = text.match(/^(Atlas|Oil)(#.+)$/),
           view = r && parse(r[2])
-        if (!view || !view.u.has('year') || !view.u.has('measure')) {
+        if (!r || !view || !view.u.has('year') || !view.u.has('measure')) {
           status.textContent = 'Invalid view code.'
           return
         }
@@ -862,19 +908,19 @@ export function createAtlas(
       }
   }
   const actions = {
-    ...(sample
+    ...(community
       ? {
-          explore: leaveSection,
-          learn: () => openSection('learn'),
-          play: () => openSection('play'),
-          library: () => openSection('library'),
-          stories: showStories,
-          eras: showEras,
-          network: showNetwork,
-          classroom: showClassroom,
+          explore: community.navigationApi.leaveSection,
+          learn: () => community.navigationApi.openSection('learn'),
+          play: () => community.navigationApi.openSection('play'),
+          library: () => community.navigationApi.openSection('library'),
+          stories: community.storiesApi.showStories,
+          eras: community.erasApi.showEras,
+          network: community.networkApi.showNetwork,
+          classroom: community.classroomApi.showClassroom,
           studyWeek,
-          utilities: showUtilities,
-          featured: () => classOpen('#story=nickel'),
+          utilities: community.navigationApi.showUtilities,
+          featured: () => community.classroomApi.classOpen('#story=nickel'),
         }
       : {}),
     surprise,
@@ -893,25 +939,25 @@ export function createAtlas(
     hormuz: experiment,
     fuelTrip: () => {
       visit('#topic=oil&year=2025&country=IDN', 'fuelTrip')
-      reader.querySelector('[data-explain=volume]')?.click()
+      reader.querySelector<HTMLElement>('[data-explain=volume]')?.click()
     },
     watch: toggleView,
     countActivity: () => {
       discoverApi.usage = discoverApi.usage ? null : { explore: 0, learn: 0, play: 0, surprise: 0 }
-      $('#usage').outerHTML = activityPanel()
-      $('#countActivity').focus()
+      required('#usage').outerHTML = activityPanel()
+      required('#countActivity').focus()
     },
     shareview: shareView,
     forget: () => {
       discoverApi.watchlist = []
       storeViews()
       discoverApi.answers = discoverApi.rightAnswers = 0
-      if (navigationApi.section !== 'library') refreshTools()
-      navigationApi.parked = null
+      if (navigationApi?.section !== 'library') refreshTools()
+      if (navigationApi) navigationApi.parked = null
       discoverApi.usage = null
       visited.clear()
       discoverApi.lastView = ''
-      if (navigationApi.section === 'library') refreshLibrary()
+      if (navigationApi?.section === 'library') navigationApi.refreshLibrary()
       else showLibrary()
     },
     reporting: showReports,
@@ -927,16 +973,13 @@ export function createAtlas(
       ),
     directory: () => dialog('directory', 'Country profiles'),
     find: () =>
-      dialog(
-        coreApi.profile || (sample && navigationApi.section) ? 'directory' : 'find',
-        'Find a country',
-      ),
+      dialog(coreApi.profile || navigationApi?.section ? 'directory' : 'find', 'Find a country'),
     again: () => actions.find(),
     about: () =>
       dialog(
         'info',
         'Sources & definitions',
-        coreApi.profile
+        coreApi.profile && coreApi.a
           ? refs(profiles[coreApi.a.n].profile.sources) + guide()
           : oil()
             ? notes()
@@ -953,12 +996,16 @@ export function createAtlas(
     expand: () => {
       readerApi.expanded = !readerApi.expanded
       redraw('expand')
-      if (!readerApi.expanded) $('#list').scrollIntoView({ block: 'start' })
-      else $('#rows button:nth-child(9)')?.focus({ preventScroll: true })
+      if (!readerApi.expanded) required('#list').scrollIntoView({ block: 'start' })
+      else
+        document
+          .querySelector<HTMLElement>('#rows button:nth-child(9)')
+          ?.focus({ preventScroll: true })
     },
     back: toWorld,
     compare: () => dialog('pair', 'Compare with'),
-    suggest: () => navigate(() => (coreApi.b = byID.get($('#suggest').dataset.peer))),
+    suggest: () =>
+      navigate(() => (coreApi.b = byID.get(required('#suggest').dataset.peer ?? '') ?? null)),
     unpair: () => navigate(() => (coreApi.b = null)),
     peer: () =>
       navigate(() => {
@@ -976,20 +1023,24 @@ export function createAtlas(
   }
   modal.addEventListener('close', () => {
     if (!modal.open) {
-      if (sample && navigationApi.section === 'play' && readerApi.dialogMode === 'play') {
-        const focus = document.activeElement.id
-        renderPlayPage(hub)
-        if (focus === 'playApply') $('#playJoin summary').focus()
-        else (document.getElementById(focus) || $('#hub h1')).focus({ preventScroll: true })
+      if (community && navigationApi?.section === 'play' && readerApi.dialogMode === 'play') {
+        const focus = document.activeElement?.id ?? ''
+        community.playApi.renderPlayPage(navigationApi.hub)
+        if (focus === 'playApply') required('#playJoin summary').focus()
+        else (document.getElementById(focus) || required('#hub h1')).focus({ preventScroll: true })
       }
       readerApi.dialogMode = ''
       content.replaceChildren()
-      if (sample && navigationApi.section === 'library') updateSuggestions()
-      if (sample && (location.hash.includes('&lab=') || readChallenge(location.hash))) write()
+      if (navigationApi?.section === 'library') updateSuggestions()
+      if (
+        sample &&
+        (location.hash.includes('&lab=') || community?.playApi.readChallenge(location.hash))
+      )
+        write()
     }
   })
-  $('#years').onclick = null
-  $('#brand').onclick = () => {
+  required('#years').onclick = null
+  required('#brand').onclick = () => {
     if (sample && !discoverApi.landing) return visit('#home', 'brand')
     if (coreApi.a) toWorld()
     else {
@@ -997,7 +1048,7 @@ export function createAtlas(
       scrollTo(0, 0)
     }
   }
-  $('#close').onclick = () => modal.close()
+  required('#close').onclick = () => modal.close()
   q.oninput = search
   q.onkeydown = (e) => {
     if (ignoreAtlasKey(e)) return
@@ -1007,7 +1058,7 @@ export function createAtlas(
     }
     if (e.key === 'Enter' || e.key === 'ArrowDown') {
       const top = $('#content [data-topic],#content [data-id]')
-      if (top) {
+      if (top instanceof window.HTMLElement) {
         e.preventDefault()
         if (e.key === 'Enter') top.click()
         else top.focus()
@@ -1015,19 +1066,20 @@ export function createAtlas(
     }
   }
   document.addEventListener('change', (e) => {
-    let v = e.target.value
+    if (!(e.target instanceof window.HTMLSelectElement)) return
+    const v = e.target.value
     switch (e.target.id) {
       case 'filter':
-        readerApi.filter = v
+        readerApi.filter = coverage(v)
         readerApi.expanded = false
         break
       case 'period':
         return changePeriod(v)
       case 'measure':
-        coreApi.mode = v
+        coreApi.mode = measure(v)
         break
       case 'direction':
-        coreApi.flowDir = v
+        coreApi.flowDir = direction(v)
         break
       case 'passage':
         coreApi.passage = linkedPassages(coreApi.a).find((r) => r.id === v) || coreApi.passage
@@ -1039,23 +1091,24 @@ export function createAtlas(
     redraw(e.target.id)
   })
   document.addEventListener('input', (e) => {
-    if (e.target.id === 'assumption') updateScenario()
+    if (e.target instanceof window.Element && e.target.id === 'assumption') updateScenario()
   })
   document.addEventListener('click', (e) => {
-    let el = e.target.closest('button,[data-point],[data-period-point]')
+    if (!(e.target instanceof window.Element)) return
+    const el = e.target.closest<HTMLElement | SVGElement>('button,[data-point],[data-period-point]')
     if (!el) return
-    let d = el.dataset
+    const d = el.dataset
     if (d.remove !== undefined) {
       discoverApi.watchlist.splice(Number(d.remove), 1)
       storeViews()
-      if (navigationApi.section === 'library') return refreshLibrary()
+      if (navigationApi?.section === 'library') return navigationApi.refreshLibrary()
       refreshTools()
       return showLibrary()
     }
     if (d.view) return visit(d.view, el.id)
     if (d.explain || d.chart) return
-    if (d.point != null || d.year != null)
-      return changePeriod(coreApi.m.years[+(d.point ?? d.year)])
+    const point = d.point ?? d.year
+    if (point != null) return changePeriod(coreApi.m.years[+point])
     if (d.periodPoint) return changePeriod(d.periodPoint)
     if (d.group) {
       exploreApi.facet = d.group
@@ -1073,10 +1126,11 @@ export function createAtlas(
       redraw()
       return
     }
-    if (d.why) return explainOther(d.why, byID.get(d.for) || null)
+    if (d.why) return explainOther(d.why, byID.get(d.for ?? '') || null)
     if (d.id) {
       const p = byID.get(d.id),
         kind = modal.open ? readerApi.dialogMode : ''
+      if (!p) return
       modal.close()
       if (kind === 'pair') navigate(() => (coreApi.b = p))
       else {
@@ -1086,16 +1140,16 @@ export function createAtlas(
       }
       return
     }
-    if (discoverApi.landing && discoverApi.usage && Object.hasOwn(discoverApi.usage, el.id))
+    if (discoverApi.landing && discoverApi.usage && hasKey(discoverApi.usage, el.id))
       discoverApi.usage[el.id]++
-    if (Object.hasOwn(actions, el.id)) actions[el.id]()
+    if (hasKey(actions, el.id)) actions[el.id]?.()
   })
   history.scrollRestoration = 'manual'
   window.onpopstate = (e) => {
     modal.close()
     load(e.state)
   }
-  $('#reset').onclick = locate
+  required('#reset').onclick = locate
   function start() {
     if (sample) readViews()
     load(history.state)

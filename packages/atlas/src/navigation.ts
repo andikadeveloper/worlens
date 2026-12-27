@@ -4,8 +4,88 @@ import { offerUpdates } from './updates.ts'
 import { offerMarkets } from './markets.ts'
 import { mountDailyDiscovery } from './daily-discovery.ts'
 
+import type { Place } from './reader-types.ts'
+import type { AtlasPlace, AtlasState, RestoreState } from './atlas-types.ts'
+import type { ExploreTopic } from './explore-types.ts'
+
+type Section = 'learn' | 'play' | 'library'
+type NavigationData = { d3: Pick<typeof import('d3-geo'), 'geoPath' | 'geoOrthographic'> }
+interface NavigationDeps {
+  coreApi: {
+    $(
+      selector: '#studyRound' | '#chooseStamp' | '#passport' | 'link[rel=canonical]',
+    ): HTMLElement | null
+    $(selector: string): HTMLElement
+    readonly m: ExploreTopic
+    readonly profile: boolean
+    readonly period: string
+    readonly mode: string
+    readonly a: Place | null
+    readonly b: Place | null
+    readonly passage: { id: string } | null | undefined
+    readonly places: readonly AtlasPlace[]
+    readonly byID: ReadonlyMap<string, AtlasPlace>
+    readonly tone: readonly string[]
+    esc(s: string | undefined): string
+    name(p: Place): string
+    fixed(n: number, digits: number): string
+    percent(n: number, digits: number): string
+  }
+  readerApi: { reader: HTMLElement; modal: HTMLDialogElement; pretty(p: Place): string }
+  exploreApi: {
+    readonly cut: readonly number[]
+    readonly listed: readonly Place[]
+    num(p: Place | null, year?: string): number | undefined | null
+    nf(n: number): string
+    short(n: number): string
+    cell(p: Place): string
+    join(rows: string[]): string
+  }
+  factsApi: {
+    prior(p: null): readonly string[]
+    why(kind: 'value' | 'change' | 'coverage', p: null, text: string): string
+    trend(p: null): string
+  }
+  learnApi: { lessons(): string }
+  discoverApi: {
+    readonly landing: boolean
+    readonly watchlist: readonly string[]
+    dailyPick(day: number): string
+    updateSuggestions(): void
+    libraryBody(): string
+  }
+  studyApi: {
+    readonly studyRead: boolean
+    readonly studyState: { play: { xp: number; streak: number; day: number | null } }
+    studyEntry(): string
+    readStudy(): void
+    renderProgress(): void
+  }
+  languageApi: { idLabel(label: string): string }
+  timeApi: { readonly timeBase: string; timeEntry(): string; pauseTime(): void }
+  storiesApi: { storyBook: { nickel: readonly string[] }; storyEntry(): string }
+  erasApi: { eraEntry(): string }
+  playApi: { playDay(): number; renderPlayPage(panel: HTMLElement): void; passport(): string }
+  classroomApi: { readonly classIndex: number; classroomEntry(): string }
+  detailApi: { restoreReading(): void }
+}
+interface NavigationLate {
+  readonly atlasApi: {
+    readonly classMode: string
+    readonly activeStory: { hash: string } | null
+    render(): void
+    state(): AtlasState
+    write(push?: boolean, state?: AtlasState): void
+    route(): string
+    load(position?: RestoreState): void
+    actions: { directory(): void }
+    dialog(mode: 'utilities', title: string, body: string): void
+    countryList(): string
+  }
+}
+
 export function createNavigation(
-  { d3 },
+  { d3 }: NavigationData,
   {
     coreApi,
     readerApi,
@@ -21,8 +101,8 @@ export function createNavigation(
     playApi,
     classroomApi,
     detailApi,
-  },
-  late,
+  }: NavigationDeps,
+  late: NavigationLate,
 ) {
   const { $, esc, places, byID, name, fixed, percent, tone } = coreApi
   const { reader, pretty } = readerApi
@@ -40,9 +120,9 @@ export function createNavigation(
   const { restoreReading } = detailApi
   // The hash names the destination, never the reader's saved data. The previous
   // atlas view is a tab-local bookmark, not part of a shared section link.
-  let section = '',
-    parked = null
-  let stopDailyDiscovery
+  let section: Section | '' = '',
+    parked: { hash: string; position: AtlasState } | null = null
+  let stopDailyDiscovery: (() => void) | undefined
   const hub = document.createElement('main')
   hub.id = 'hub'
   hub.hidden = true
@@ -61,7 +141,7 @@ export function createNavigation(
   // different destination is showing. Only the prompt moves between columns.
   const topicButton = $('#topics'),
     promptBox = $('#discover')
-  const atlasIcon = (d) =>
+  const atlasIcon = (d: string) =>
     `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
   topicButton.classList.remove('solid')
   topicButton.setAttribute('aria-haspopup', 'dialog')
@@ -83,7 +163,7 @@ export function createNavigation(
       'aria-label',
       coreApi.profile ? topics : topics + ': ' + say(label, idLabel(label)),
     )
-    if (coreApi.profile) {
+    if (coreApi.profile && coreApi.a) {
       heading.textContent = name(coreApi.a)
       heading.after(topicButton)
     } else if (late.atlasApi.classMode) {
@@ -98,7 +178,7 @@ export function createNavigation(
   // rebuild parts of the same view and must not restart a page entrance.
   const panelMotion = window.matchMedia('(prefers-reduced-motion: no-preference)')
   let panelKey = '',
-    panelEntrance
+    panelEntrance: Animation | undefined
   panelMotion.addEventListener('change', () => panelEntrance?.cancel())
   function enterPanel() {
     const key =
@@ -185,7 +265,7 @@ export function createNavigation(
     $('#discover').replaceChildren()
     reader.replaceChildren()
     if (section === 'play') return renderPlayPage(hub)
-    const label = document.getElementById(section).textContent
+    const label = document.getElementById(section)?.textContent
     hub.innerHTML = `<h1 tabindex="-1">${esc(label)}</h1><div id="sectionBody"></div>`
     const body = $('#sectionBody')
     if (section === 'library') refreshLibrary()
@@ -194,13 +274,17 @@ export function createNavigation(
       stopDailyDiscovery = mountDailyDiscovery($('#dailyDiscovery'), dailyPick)
     }
   }
-  function openSection(id) {
+  // Keep the full atlas snapshot, changing only its focus target.
+  function sectionState(id: Section | 'explore') {
+    return { ...late.atlasApi.state(), id }
+  }
+  function openSection(id: Section) {
     if (section === id) {
       late.atlasApi.render()
       restoreSection()
       return
     }
-    const before = late.atlasApi.state(id)
+    const before = sectionState(id)
     late.atlasApi.write(false, before)
     if (!section && !late.atlasApi.classMode && !late.atlasApi.activeStory)
       parked = { hash: late.atlasApi.route(), position: before }
@@ -208,20 +292,22 @@ export function createNavigation(
     late.atlasApi.load(null)
     late.atlasApi.write()
   }
-  function restoreSection(s) {
+  function restoreSection(s?: RestoreState) {
     const focus = s?.id && document.getElementById(s.id)
     ;(focus || $('#hub h1')).focus({ preventScroll: true })
     scrollTo(0, s?.y || 0)
   }
   function leaveSection() {
     if (!section && !late.atlasApi.activeStory && !late.atlasApi.classMode) return scrollTo(0, 0)
-    late.atlasApi.write(false, late.atlasApi.state('explore'))
+    late.atlasApi.write(false, sectionState('explore'))
     history.pushState(null, '', parked?.hash || '#home')
     late.atlasApi.load(parked?.position)
     late.atlasApi.write()
   }
   function learningPage() {
-    const indonesia = byID.get('IDN').f
+    const featured = byID.get('IDN')
+    if (!featured) throw Error('Missing featured place')
+    const indonesia = featured.f
     const projection = d3
       .geoOrthographic()
       .rotate([-118, 2])
@@ -244,11 +330,11 @@ export function createNavigation(
       <path fill="#c2f2b1" stroke-width="1.3" d="${path(indonesia)}"/>
       <g transform="translate(218 115)">
         <rect x="-61" y="-17" width="122" height="34" rx="17" fill="#08283a" stroke="#9ce4d0"/>
-        <text y="6" font-size="17" font-weight="680" fill="white" text-anchor="middle" stroke="none">${esc(name(byID.get('IDN')))}</text>
+        <text y="6" font-size="17" font-weight="680" fill="white" text-anchor="middle" stroke="none">${esc(name(featured))}</text>
       </g>
     </svg>
     <span class="featureText"><small>${say('Featured story', 'Cerita pilihan')} · 2024–25</small>
-    <strong>${say(...storyBook.nickel)}</strong>
+    <strong>${say(storyBook.nickel[0], storyBook.nickel[1])}</strong>
     ${say('Do the biggest nickel producers also have the largest reserves?', 'Apakah produsen nikel terbesar juga punya cadangan terbanyak?')}
     <b>${say('Read in 3 steps', 'Baca dalam 3 langkah')} <span aria-hidden="true">→</span></b></span></button>
   <div class="learnGrid"><div><section aria-labelledby="activityHeading">
@@ -264,7 +350,9 @@ export function createNavigation(
     const focused = document.activeElement
     if (!studyApi.studyRead) readStudy()
     const { xp, streak, day } = studyApi.studyState.play
-    const openPassport = $('#passport')?.open
+    const previousPassport = $('#passport')
+    const openPassport =
+      previousPassport instanceof window.HTMLDetailsElement && previousPassport.open
     $('#sectionBody').innerHTML = `<div class="worldGrid">
     <div>${passport()}<section class="savedViews" aria-labelledby="watchHeading">
       <h2 id="watchHeading">${say('Watchlist', 'Daftar pantauan')} · ${discoverApi.watchlist.length}</h2>
@@ -276,7 +364,7 @@ export function createNavigation(
     </section>
     <div id="suggestions" hidden></div></div>
     <section class="study worldProgress" aria-labelledby="progressHeading"><div class="scoreHeading"><h2 id="progressHeading">${say('Your progress', 'Kemajuanmu')}</h2>
-      <strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${playDay() - day > 1 ? 0 : streak}</strong></div>
+      <strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${playDay() - (day ?? 0) > 1 ? 0 : streak}</strong></div>
       <div id="studyProgress"></div>
     </section>
     <div class="worldActivity"></div>
@@ -285,15 +373,20 @@ export function createNavigation(
     const counters = $('.savedViews > .section')
     counters.append($('#forget'))
     $('.worldActivity').append(counters, $('#usage'))
-    if ($('#chooseStamp')) $('#chooseStamp').onclick = () => late.atlasApi.actions.directory()
-    else if (openPassport) $('#passport').open = true
+    const chooseStamp = $('#chooseStamp')
+    if (chooseStamp) chooseStamp.onclick = () => late.atlasApi.actions.directory()
+    else if (openPassport) {
+      const passport = $('#passport')
+      if (passport instanceof window.HTMLDetailsElement) passport.open = true
+    }
     updateSuggestions()
     renderProgress()
-    if (focused.dataset.remove !== undefined) {
-      const buttons = hub.querySelectorAll('[data-remove]')
-      const target = buttons[focused.dataset.remove] || buttons[buttons.length - 1] || $('#restore')
+    if (focused instanceof window.HTMLElement && focused.dataset.remove !== undefined) {
+      const buttons = hub.querySelectorAll<HTMLElement>('[data-remove]')
+      const target =
+        buttons[Number(focused.dataset.remove)] || buttons[buttons.length - 1] || $('#restore')
       target.focus()
-    } else if (focused.id) document.getElementById(focused.id)?.focus({ preventScroll: true })
+    } else if (focused?.id) document.getElementById(focused.id)?.focus({ preventScroll: true })
   }
   function showUtilities() {
     const hosted = location.protocol !== 'file:' && $('link[rel=canonical]')
@@ -325,7 +418,10 @@ export function createNavigation(
       coreApi.mode !== 'output' ||
       !['population', 'nickel'].includes(coreApi.m.id) ||
       exploreApi.cut.length !== 3 ||
-      exploreApi.listed.some((p) => !Number.isSafeInteger(num(p)) || num(p) <= 0)
+      exploreApi.listed.some((p) => {
+        const value = num(p)
+        return value == null || !Number.isSafeInteger(value) || value <= 0
+      })
     )
       return
     const people = coreApi.m.id === 'population'
@@ -344,21 +440,29 @@ export function createNavigation(
   <span class="scale">${join(exploreApi.cut.map((n) => `<span>${esc(short(n))}</span>`))}</span>
   <span class="absent"><i style="--tone:${tone[0]}"></i>${say('No data', 'Tanpa data')}</span></summary>
   <div class="limits"><b>${unit} · ${esc(coreApi.period)}</b>${join(ranges.map((label, i) => `<span><i style="--tone:${tone[i + 2]}"></i>${esc(label)}</span>`))}</div></details>`
-    key.querySelector('.scale').style.backgroundImage = `linear-gradient(to right,${tone
+    const scale = key.querySelector<HTMLElement>('.scale')
+    if (!scale) throw Error('Missing map scale')
+    scale.style.backgroundImage = `linear-gradient(to right,${tone
       .slice(2)
       .map((color, i) => `${color} ${i * 25}% ${(i + 1) * 25}%`)
       .join(',')})`
+  }
+  function population(p: Place) {
+    const value = num(p)
+    if (value == null) throw Error('Missing listed population')
+    return value
   }
   function openingReader() {
     const first = prior(null)[0],
       total = num(null),
       base = num(null, first)
+    if (total == null || base == null) throw Error('Missing opening population')
     const growth = (total / base - 1) * 100
     const leaders = exploreApi.listed
       .slice(0, 5)
       .map(
         (p) =>
-          `<button id="lead-${p.id}" data-id="${p.id}"><small>${exploreApi.listed.findIndex((q) => num(q) === num(p)) + 1}</small><span>${pretty(p)}</span><i aria-hidden="true"><i style="width:${(100 * num(p)) / num(exploreApi.listed[0])}%"></i></i><strong>${esc(cell(p))}</strong></button>`,
+          `<button id="lead-${p.id}" data-id="${p.id}"><small>${exploreApi.listed.findIndex((q) => num(q) === num(p)) + 1}</small><span>${pretty(p)}</span><i aria-hidden="true"><i style="width:${(100 * population(p)) / population(exploreApi.listed[0])}%"></i></i><strong>${esc(cell(p))}</strong></button>`,
       )
     reader.innerHTML = `<div class="worldHeading split"><h2>${say('World population', 'Penduduk dunia')}</h2><small>${say(coreApi.period + ' estimate', 'Estimasi ' + coreApi.period)}</small></div>
   <div class="worldFigure">${why('value', null, fixed(total / 1e9, 2) + say(' billion', ' miliar'))}${why('change', null, (growth > 0 ? '+' : '') + percent(growth, 1) + say(' since ', ' sejak ') + esc(first))}</div>
@@ -374,11 +478,15 @@ export function createNavigation(
     reader.prepend(promptBox)
     // Keep the entire annual table and trend within reach on compact screens.
     const chart = reader.querySelector('.trend')
-    const table = chart.querySelector('details')
+    const table = chart?.querySelector('details')
+    if (!chart || !table) throw Error('Missing opening trend')
     $('#rankings').after(table)
     table.className = 'yearsTable'
-    table.querySelector('summary').after(chart.cloneNode(true))
-    table.querySelector('.trend').classList.add('compactTrend')
+    const summary = table.querySelector('summary')
+    if (!summary) throw Error('Missing trend summary')
+    const compact = chart.cloneNode(true)
+    if (compact instanceof window.Element) compact.classList.add('compactTrend')
+    summary.after(compact)
   }
 
   return {

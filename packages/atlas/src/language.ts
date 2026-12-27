@@ -1,21 +1,59 @@
-import { isIndonesian } from './locale.ts'
+import { isIndonesian, type Language } from './locale.ts'
+import type { ExploreTopic } from './explore-types.ts'
+
+interface ProductLabel {
+  title: string
+  titleId: string
+  definition: string
+}
+interface Region {
+  id: string
+  n: string
+  two?: string
+}
+type Topic = Pick<ExploreTopic, 'title' | 'unit' | 'definition' | 'group' | 'scope' | 'idLabels'>
+interface LanguageTools {
+  coreApi: {
+    $(selector: string): Element
+    places: readonly Region[]
+    byID: ReadonlyMap<string, Region>
+    names: Record<string, string>
+    name(place: Region): string
+  }
+  readerApi: { reader: Element; content: Element }
+  exploreApi: { groups: Record<string, string>; all: readonly Topic[] }
+}
+interface LanguageLinks {
+  atlasApi: { state(): { opened: readonly boolean[]; y: number }; render(): void }
+}
+interface Translation {
+  source: string
+  translated: string
+}
+type Attribute = 'aria-label' | 'placeholder'
+interface Original extends Partial<Record<Attribute | 'data', Translation>> {
+  definition?: string
+}
 
 export function createLanguage(
-  { tradeProducts, sample },
-  { coreApi, readerApi, exploreApi },
-  late,
+  { tradeProducts, sample }: { tradeProducts: readonly ProductLabel[]; sample: boolean },
+  { coreApi, readerApi, exploreApi }: LanguageTools,
+  late: LanguageLinks,
 ) {
   const { $, places, byID, names, name } = coreApi
   const { reader, content } = readerApi
   const { groups, all } = exploreApi
   // Keep source titles, identifiers and view codes in the canonical data language.
   // This table is only for the existing reader's presentation and local search.
-  const idLabels = {
+  const idLabels: Record<string, string> = {
     // Extension labels must not override shared controls or existing translations.
     ...Object.fromEntries(
       all.flatMap((topic) =>
         topic.idLabels
-          ? ['title', 'unit', 'definition', 'scope'].map((key) => [topic[key], topic.idLabels[key]])
+          ? (['title', 'unit', 'definition', 'scope'] as const).map((key) => [
+              topic[key],
+              topic.idLabels?.[key],
+            ])
           : [],
       ),
     ),
@@ -659,17 +697,17 @@ export function createLanguage(
     '<0.1': '<0,1',
     '0.1–<1': '0,1–<1',
   }
-  function idLabel(text) {
+  function idLabel(text: string) {
     return Object.hasOwn(idLabels, text) ? idLabels[text] : text
   }
-  function languageTopic(t) {
+  function languageTopic(t: Topic) {
     return isIndonesian()
       ? [idLabel(t.title), idLabel(groups[t.group]), idLabel(t.definition)].join(' ')
       : ''
   }
   // Match the complete published product scope. If a pack changes its wording,
   // retain the original rather than dropping new exclusions or qualifiers.
-  function idTradeDefinition(f) {
+  function idTradeDefinition(f: ProductLabel) {
     const qualifications = new Map([
       ['', ''],
       ['Excludes nickel mattes.', 'Tidak termasuk matte nikel.'],
@@ -716,9 +754,9 @@ export function createLanguage(
     'barrels/day',
     'percentage points',
   ])
-  const localPlaceNames = new Set()
+  const localPlaceNames = new Set<string>()
   const idDate = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', dateStyle: 'long' })
-  function idPart(text) {
+  function idPart(text: string): string {
     if (Object.hasOwn(idLabels, text)) return idLabels[text]
     if (/^The global picture\s+\//.test(text))
       return text.replace('The global picture', 'Gambaran dunia')
@@ -740,7 +778,7 @@ export function createLanguage(
       const [, value, unit, suffix = ''] = reading
       text = value + ' ' + idLabel(unit) + suffix
     }
-    const scale = (value) =>
+    const scale = (value: string) =>
       value.replace(
         /(\d) (billion|million)\b/g,
         (_, n, magnitude) => n + (magnitude === 'billion' ? ' miliar' : ' juta'),
@@ -749,7 +787,7 @@ export function createLanguage(
       /^\. Since then, local output (fell|rose|was unchanged)( \([^)]+\))?, while world output (fell|rose|was unchanged)( \([^)]+\))\.$/,
     )
     if (movement) {
-      const verb = { fell: 'turun', rose: 'naik', 'was unchanged': 'tetap' }
+      const verb: Record<string, string> = { fell: 'turun', rose: 'naik', 'was unchanged': 'tetap' }
       const [, local, rate, global, total] = movement
       return `. Sejak itu, produksi setempat ${verb[local]}${rate || ''}, sedangkan produksi dunia ${verb[global]}${total}.`
     }
@@ -987,7 +1025,8 @@ export function createLanguage(
       )
       .replace(
         /^One tank ≈ (.+) (days|hours|minutes)$/,
-        (_, n, u) => `Satu tangki ≈ ${n} ${{ days: 'hari', hours: 'jam', minutes: 'menit' }[u]}`,
+        (_, n, u: 'days' | 'hours' | 'minutes') =>
+          `Satu tangki ≈ ${n} ${{ days: 'hari', hours: 'jam', minutes: 'menit' }[u]}`,
       )
       .replace(/^(.+) km per tank at (.+) km\/day\.$/, '$1 km per tangki jika menempuh $2 km/hari.')
       .replace(
@@ -1019,7 +1058,7 @@ export function createLanguage(
       )
       .replace(
         /^(.*) (stadiums|loads|projects)$/,
-        (_, result, unit) =>
+        (_, result, unit: 'stadiums' | 'loads' | 'projects') =>
           result + ' ' + { stadiums: 'stadion', loads: 'muatan', projects: 'proyek' }[unit],
       )
       .replace(/^All (\d+) topics →$/, 'Semua topik ($1) →')
@@ -1070,10 +1109,11 @@ export function createLanguage(
       .replace(/^magnitude (\d+)\.(\d+)$/, 'magnitudo $1,$2')
       .replace(
         /(\d+)\.(\d+)°([NSWE])/g,
-        (_, x, y, dir) => `${x},${y}° ${{ N: 'LU', S: 'LS', W: 'BB', E: 'BT' }[dir]}`,
+        (_, x, y, dir: 'N' | 'S' | 'W' | 'E') =>
+          `${x},${y}° ${{ N: 'LU', S: 'LS', W: 'BB', E: 'BT' }[dir]}`,
       )
   }
-  function idText(text) {
+  function idText(text: string): string {
     if (Object.hasOwn(idLabels, text)) return idLabels[text]
     if (text.startsWith('· ')) return '· ' + idPart(text.slice(2))
     if (text.startsWith('Enter ') || text.startsWith('Source: ')) return idPart(text)
@@ -1120,22 +1160,24 @@ export function createLanguage(
     $('.tool').append(button)
     // Observe only while reading in Indonesian. Disconnect during our own writes;
     // translating text nodes in place preserves event handlers, focus and form values.
-    const originals = new WeakMap()
-    const attributes = ['aria-label', 'placeholder']
-    function update(node, key, value) {
+    const originals = new WeakMap<Node, Original>()
+    const attributes: Attribute[] = ['aria-label', 'placeholder']
+    function update(node: Element | Text, key: Attribute | 'data', value: string | null) {
+      if (value === null) return
       const old = originals.get(node)?.[key]
       const source = old?.translated === value ? old.source : value
       const translated = isIndonesian()
         ? source.replace(/^(\s*)([\s\S]*?)(\s*)$/, (_, start, s, end) => start + idText(s) + end)
         : source
       if (translated === value) return
-      if (!originals.has(node)) originals.set(node, {})
-      originals.get(node)[key] = { source, translated }
-      if (key === 'data') node.data = translated
+      const entry = originals.get(node) ?? {}
+      entry[key] = { source, translated }
+      originals.set(node, entry)
+      if (node instanceof window.Text) node.data = translated
       else node.setAttribute(key, translated)
     }
-    function translate(node) {
-      if (node.nodeType === 1 && node.matches('#tradeBody p[lang]')) {
+    function translate(node: Node) {
+      if (node instanceof window.HTMLElement && node.matches('#tradeBody p[lang]')) {
         const source = originals.get(node)?.definition || node.textContent
         const localized = isIndonesian() && tradeDefinitions.get(source)
         if (localized || originals.has(node)) {
@@ -1145,7 +1187,7 @@ export function createLanguage(
         }
         return
       }
-      if (node.nodeType === 3) {
+      if (node instanceof window.Text) {
         if (
           node.data.trim() &&
           !node.parentElement?.closest(
@@ -1156,13 +1198,13 @@ export function createLanguage(
         return
       }
       if (
-        node.nodeType !== 1 ||
+        !(node instanceof window.Element) ||
         node.matches('script,style,template,pre,code,noscript,#language,[lang]')
       )
         return
       // Published earthquake titles, conflict issues and party names are verbatim.
       if (sample && node.matches('.entry h3, .entry h3 + small + p')) {
-        node.lang = 'en'
+        node.setAttribute('lang', 'en')
         return
       }
       // Archive fields have their own reviewed translations or quoted originals.
@@ -1171,14 +1213,14 @@ export function createLanguage(
         node.matches('a[href^="https:"]') &&
         !Object.hasOwn(idLabels, node.textContent) &&
         !/^(?:Source: |Population · \d{4} ↗$)/.test(node.textContent) &&
-        !originals.has(node.firstChild)
+        !(node.firstChild && originals.has(node.firstChild))
       )
         return
       for (const key of attributes)
         if (node.hasAttribute(key)) update(node, key, node.getAttribute(key))
       for (const child of node.childNodes) translate(child)
     }
-    function sourceNote(box) {
+    function sourceNote(box: Element) {
       const note = box.querySelector('.source-language')
       if (!isIndonesian() || !box.querySelector('a[href^="https:"],pre,.entry')) {
         note?.remove()
@@ -1214,7 +1256,7 @@ export function createLanguage(
           )
             continue
           if (
-            change.target.nodeType === 1 &&
+            change.target instanceof window.Element &&
             change.target.closest(
               'pre,code,script,style,template,textarea,[contenteditable=true]',
             ) &&
@@ -1222,13 +1264,17 @@ export function createLanguage(
           )
             continue
           if (change.type === 'attributes') {
-            const key = change.attributeName
-            if (change.target.hasAttribute(key))
+            const key = attributes.find((name) => name === change.attributeName)
+            if (key && change.target instanceof window.Element && change.target.hasAttribute(key))
               update(change.target, key, change.target.getAttribute(key))
           } else if (change.type === 'characterData') translate(change.target)
           else {
             for (const node of change.addedNodes) if (node.isConnected) translate(node)
-            if (change.target === content || change.target.id === 'tradeBody') checkContent = true
+            if (
+              change.target === content ||
+              (change.target instanceof window.Element && change.target.id === 'tradeBody')
+            )
+              checkContent = true
             if (change.target === reader) checkReader = true
           }
         }
@@ -1252,7 +1298,7 @@ export function createLanguage(
       typeof Intl.DisplayNames === 'function'
         ? new Intl.DisplayNames('id', { type: 'region', fallback: 'none' })
         : null
-    function selectLanguage(lang) {
+    function selectLanguage(lang: Language) {
       document.documentElement.lang = lang
       button.textContent = isIndonesian() ? 'EN' : 'ID'
       button.title = isIndonesian() ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'
@@ -1261,7 +1307,8 @@ export function createLanguage(
       observer.disconnect()
       localPlaceNames.clear()
       for (const place of places) {
-        const localized = isIndonesian() && /^[A-Z]{2}$/.test(place.two) && regions?.of(place.two)
+        const localized =
+          isIndonesian() && place.two && /^[A-Z]{2}$/.test(place.two) && regions?.of(place.two)
         if (localized) names[place.id] = localized
         else if (Object.hasOwn(englishNames, place.id)) names[place.id] = englishNames[place.id]
         else delete names[place.id]

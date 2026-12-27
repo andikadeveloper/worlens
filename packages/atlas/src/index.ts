@@ -1,32 +1,34 @@
-import { createCore } from './core.js'
-import { createGlobe } from './globe.js'
-import { createReader } from './reader.js'
+import { createCore, type Geography } from './core.ts'
+import { createGlobe } from './globe.ts'
+import { createReader } from './reader.ts'
 import { createCalculator } from './calculator.ts'
 import { createExplain } from './explain.ts'
 import { createMeaning } from './meaning.ts'
 import { createSummary } from './summary.ts'
 import { createCompare } from './compare.ts'
-import { createExplore } from './explore.js'
-import { createFacts } from './facts.js'
+import { createExplore } from './explore.ts'
+import { createFacts, type ReadingCatalog } from './facts.ts'
 import { createReporting } from './reporting.ts'
-import { createLearn } from './learn.js'
-import { createDiscover } from './discover.js'
-import { createStudy } from './study.js'
-import { createJourneys } from './journeys.js'
-import { createFieldbook } from './fieldbook.js'
-import { createConnections } from './connections.js'
-import { createChains } from './chains.js'
-import { createTrade } from './trade.js'
-import { createLanguage } from './language.js'
-import { createTime } from './time.js'
-import { createStories } from './stories.js'
-import { createEras } from './eras.js'
-import { createPlay } from './play.js'
-import { createNetwork } from './network.js'
-import { createClassroom } from './classroom.js'
-import { createDetail } from './detail.js'
-import { createNavigation } from './navigation.js'
-import { createAtlas } from './atlas.js'
+import { createLearn } from './learn.ts'
+import { createDiscover } from './discover.ts'
+import { createStudy, type StudyCatalog } from './study.ts'
+import { createJourneys } from './journeys.ts'
+import { createFieldbook } from './fieldbook.ts'
+import { createConnections, type Archive } from './connections.ts'
+import { createChains } from './chains.ts'
+import { createTrade, type TradeProduct } from './trade.ts'
+import { createLanguage } from './language.ts'
+import { createTime } from './time.ts'
+import { createStories, type StoryCatalog } from './stories.ts'
+import { createEras, type EraData } from './eras.ts'
+import { createPlay } from './play.ts'
+import { createNetwork } from './network.ts'
+import { createClassroom, type ClassroomCatalog } from './classroom.ts'
+import { createDetail } from './detail.ts'
+import { createNavigation } from './navigation.ts'
+import { createAtlas, hasMapOptions, hasListOptions } from './atlas.ts'
+import type { ExploreProfile, Passage } from './explore-types.ts'
+import type { AtlasSnapshot } from './atlas-types.ts'
 
 declare global {
   interface ImportMeta {
@@ -36,30 +38,49 @@ declare global {
 
 // Snapshot fields used at the composition boundary. Dataset-specific formats are
 // validated by their builders; this is not a parser for arbitrary user uploads.
-interface Snapshot {
-  readonly d3: typeof import('d3-geo')
+type Topic = AtlasSnapshot['catalog'][string] & ReadingCatalog[string]
+type Profile = AtlasSnapshot['profiles'][string] & ExploreProfile & { archive?: Archive }
+type Snapshot = {
+  readonly d3: AtlasSnapshot['d3']
   readonly topojson: typeof import('topojson-client')
-  readonly topology: { objects: { countries: unknown } }
+  readonly topology: Geography
   readonly world: readonly number[]
-  readonly profiles: Readonly<Record<string, { name: string; code: string; region: string }>>
-  readonly catalog: Readonly<
-    Record<string, { id: string; title: string; years: readonly string[] }>
-  >
-  readonly routes: readonly { id: string; title: string }[]
+  readonly profiles: Readonly<Record<string, Profile>>
+  readonly catalog: Readonly<Record<string, Topic>> & StudyCatalog
+  readonly routes: readonly Passage[]
   readonly sources: readonly (string | null)[]
-  readonly tradeProducts: readonly { id: string; title: string }[]
+  readonly tradeProducts: readonly TradeProduct[]
 }
 
-type Eras = Readonly<Record<string, unknown>>
 type Mode =
-  | { sample: true; reportingEnabled: false; eraData: Eras }
-  | { sample: false; reportingEnabled: boolean; eraData: Eras | undefined }
+  | {
+      sample: true
+      reportingEnabled: false
+      eraData: EraData
+      readonly catalog: StoryCatalog & ClassroomCatalog
+    }
+  | {
+      sample: false
+      reportingEnabled: boolean
+      eraData: Readonly<Record<string, unknown>> | undefined
+    }
+
+type Community = {
+  storiesApi: ReturnType<typeof createStories>
+  erasApi: ReturnType<typeof createEras>
+  playApi: ReturnType<typeof createPlay>
+  networkApi: ReturnType<typeof createNetwork>
+  classroomApi: ReturnType<typeof createClassroom>
+  detailApi: ReturnType<typeof createDetail>
+  navigationApi: ReturnType<typeof createNavigation>
+}
 
 export function mount(data: Snapshot & Mode) {
   if (data.sample !== import.meta.community || (data.sample && data.reportingEnabled))
     throw Error('Unexpected reader mode')
   // Only delayed callbacks may use these references. The first render runs after
   // all feature factories have returned. Never retain a reader outside this call.
+  let community: Community | undefined
   const late = {
     get atlasApi() {
       return atlasApi
@@ -73,7 +94,7 @@ export function mount(data: Snapshot & Mode) {
     get explainApi() {
       return explainApi
     },
-    get factsApi() {
+    get factsApi(): ReturnType<typeof createFacts<Topic>> {
       return factsApi
     },
     get languageApi() {
@@ -83,7 +104,7 @@ export function mount(data: Snapshot & Mode) {
       return timeApi
     },
     get detailApi() {
-      return detailApi
+      return community?.detailApi
     },
     get studyApi() {
       return studyApi
@@ -92,19 +113,19 @@ export function mount(data: Snapshot & Mode) {
       return fieldbookApi
     },
     get navigationApi() {
-      return navigationApi
+      return community?.navigationApi
     },
     get playApi() {
-      return playApi
+      return community?.playApi
     },
     get networkApi() {
-      return networkApi
+      return community?.networkApi
     },
     get erasApi() {
-      return erasApi
+      return community?.erasApi
     },
   }
-  const coreApi = createCore(data, late)
+  const coreApi = createCore<Topic, Passage>(data, late)
   const globeApi = createGlobe(data, { coreApi }, late)
   const readerApi = createReader(data, { coreApi })
   const calculatorApi = createCalculator({ coreApi, readerApi }, late)
@@ -113,7 +134,7 @@ export function mount(data: Snapshot & Mode) {
   createSummary(data, { coreApi, readerApi, explainApi })
   createCompare({ coreApi, readerApi, explainApi, meaningApi })
   const exploreApi = createExplore(data, { coreApi, globeApi, readerApi, explainApi }, late)
-  const factsApi = createFacts(data, { coreApi, readerApi, exploreApi }, late)
+  const factsApi = createFacts<Topic>(data, { coreApi, readerApi, exploreApi }, late)
   const reportingApi = createReporting({ coreApi, readerApi, exploreApi })
   const learnApi = createLearn(data, { coreApi, readerApi, exploreApi, factsApi }, late)
   const discoverApi = createDiscover(data, { coreApi, globeApi, readerApi, exploreApi }, late)
@@ -123,7 +144,11 @@ export function mount(data: Snapshot & Mode) {
     late,
   )
   const journeysApi = createJourneys(data, { coreApi, readerApi, exploreApi, factsApi }, late)
-  const fieldbookApi = createFieldbook(data, { coreApi, readerApi, exploreApi, journeysApi }, late)
+  const fieldbookApi = createFieldbook<Topic>(
+    data,
+    { coreApi, readerApi, exploreApi, journeysApi },
+    late,
+  )
   const connectionsApi = createConnections(data, { coreApi, readerApi, exploreApi })
   const chainsApi = createChains({ coreApi, readerApi, exploreApi })
   const tradeApi = createTrade(data, { coreApi, readerApi, exploreApi, chainsApi }, late)
@@ -134,32 +159,38 @@ export function mount(data: Snapshot & Mode) {
     late,
   )
   // The trusted preview omits this entire block at build time.
-  let storiesApi: Partial<ReturnType<typeof createStories>> = {}
-  let erasApi: Partial<ReturnType<typeof createEras>> = {}
-  let playApi: Partial<ReturnType<typeof createPlay>> = {}
-  let networkApi: Partial<ReturnType<typeof createNetwork>> = {}
-  let classroomApi: Partial<ReturnType<typeof createClassroom>> = {}
-  let detailApi: Partial<ReturnType<typeof createDetail>> = {}
-  let navigationApi: Partial<ReturnType<typeof createNavigation>> = {}
-  COMMUNITY: {
-    storiesApi = createStories(
+  COMMUNITY: if (data.sample) {
+    // Inside this build label navigation is guaranteed by the first render.
+    const communityLate = {
+      get atlasApi() {
+        return atlasApi
+      },
+      get navigationApi() {
+        return navigationApi
+      },
+    }
+    const storiesApi = createStories(
       data,
       { coreApi, globeApi, readerApi, exploreApi, discoverApi },
-      late,
+      communityLate,
     )
-    erasApi = createEras(data, { coreApi, readerApi, exploreApi, discoverApi }, late)
-    playApi = createPlay(data, { coreApi, readerApi, exploreApi, discoverApi, studyApi }, late)
-    networkApi = createNetwork(
+    const erasApi = createEras(data, { coreApi, readerApi, exploreApi, discoverApi }, communityLate)
+    const playApi = createPlay(
+      data,
+      { coreApi, readerApi, exploreApi, discoverApi, studyApi },
+      communityLate,
+    )
+    const networkApi = createNetwork(
       data,
       { coreApi, readerApi, exploreApi, chainsApi, tradeApi, languageApi },
       late,
     )
-    classroomApi = createClassroom(
+    const classroomApi = createClassroom(
       data,
       { coreApi, globeApi, readerApi, exploreApi, discoverApi },
       late,
     )
-    detailApi = createDetail(
+    const detailApi = createDetail(
       {
         coreApi,
         globeApi,
@@ -172,9 +203,9 @@ export function mount(data: Snapshot & Mode) {
         storiesApi,
         classroomApi,
       },
-      late,
+      communityLate,
     )
-    navigationApi = createNavigation(
+    const navigationApi = createNavigation(
       data,
       {
         coreApi,
@@ -194,7 +225,9 @@ export function mount(data: Snapshot & Mode) {
       },
       late,
     )
+    community = { storiesApi, erasApi, playApi, networkApi, classroomApi, detailApi, navigationApi }
   }
+  if (!hasMapOptions(coreApi) || !hasListOptions(readerApi)) throw Error('Invalid reader options')
   const atlasApi = createAtlas(data, {
     coreApi,
     globeApi,
@@ -210,13 +243,7 @@ export function mount(data: Snapshot & Mode) {
     connectionsApi,
     tradeApi,
     timeApi,
-    storiesApi,
-    erasApi,
-    playApi,
-    networkApi,
-    classroomApi,
-    detailApi,
-    navigationApi,
+    community,
   })
   atlasApi.start()
 }

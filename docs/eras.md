@@ -102,7 +102,7 @@ node scripts/build-atlas.mjs
 pnpm exec playwright test tests/eras.spec.ts
 ```
 
-Omitting `--inputs` skips only the source replay. The event wording and links live in `packages/atlas/src/eras.js`, separate from the numeric rebuild.
+Omitting `--inputs` skips only the source replay. The event wording and links live in `packages/atlas/src/eras.ts`, separate from the numeric rebuild.
 
 The SHA-256 pins in `scripts/eras.py` cover all ten complete files, including terms metadata. Later downloads can change. Review provenance, license, labels, dates, overlap and coverage before revising pins.
 

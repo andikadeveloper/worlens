@@ -29,7 +29,7 @@ export function topicRoute(view: TopicView): string {
 interface Topic {
   years: readonly string[]
   additive?: boolean
-  world?: Readonly<Record<string, number>>
+  world?: Readonly<Partial<Record<string, number>>>
   rankable?: boolean
   kind?: string
 }
