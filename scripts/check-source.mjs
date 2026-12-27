@@ -46,6 +46,8 @@ docs/feed-operations.md
 docs/evidence-api.md
 docs/editions.md
 docs/operations.md
+scripts/backup.ts
+tests/backup.test.ts
 apps/server/src/policy.ts
 apps/server/src/read.ts
 apps/worker/package.json
