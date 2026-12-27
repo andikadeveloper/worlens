@@ -3,7 +3,10 @@ import { createServer } from 'node:http'
 import { readFile, realpath } from 'node:fs/promises'
 import { extname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-const base = await realpath(fileURLToPath(new URL('../out/', import.meta.url)))
+const output = (path) => realpath(fileURLToPath(new URL(path, import.meta.url)))
+const atlas = await output('../out/explore/')
+const directory = await output('../out/public-extra/')
+const events = await output('../apps/web/out/')
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css',
@@ -18,7 +21,12 @@ createServer(async (req, res) => {
   try {
     if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end()
     const path = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname)
-    const file = await realpath(join(base, path, path.endsWith('/') ? 'index.html' : ''))
+    const [base, relative] = path.startsWith('/explore/')
+      ? [atlas, path.slice('/explore/'.length)]
+      : path.startsWith('/public-extra/')
+        ? [directory, path.slice('/public-extra/'.length)]
+        : [events, path]
+    const file = await realpath(join(base, relative, path.endsWith('/') ? 'index.html' : ''))
     if (!file.startsWith(base + sep) || !Object.hasOwn(types, extname(file))) throw Error()
     const data = await readFile(file)
     res

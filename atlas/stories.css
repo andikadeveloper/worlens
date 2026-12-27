@@ -93,7 +93,7 @@
   background: #328d7d;
 }
 #storyPanel button {
-  min-width: 44px;
+  min-width: var(--target);
 }
 #storyNext {
   flex: 1;
@@ -102,7 +102,7 @@
   min-height: 46px;
 }
 #storyPanel summary {
-  min-height: 44px;
+  min-height: var(--target);
   padding-block: 12px;
   font-size: 14px;
 }
@@ -169,14 +169,14 @@
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  min-height: 44px;
+  min-height: var(--target);
 }
 #storyPanel a {
   display: inline-flex;
   align-items: center;
-  min-width: 44px;
+  min-width: var(--target);
   text-underline-offset: 3px;
-  min-height: 44px;
+  min-height: var(--target);
   max-width: 100%;
   overflow-wrap: anywhere;
 }

@@ -1,0 +1,233 @@
+:root {
+  font-family: var(--sans);
+  font-weight: 450;
+}
+h1,
+h2,
+h3,
+.brand {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+button,
+.tool > button {
+  min-height: var(--target);
+}
+.pill:hover,
+.sug:hover,
+.row:hover,
+.pick:hover,
+summary:hover,
+.plain:hover {
+  background: var(--wash);
+}
+.pill,
+.solid,
+.zoom,
+select,
+input,
+.x {
+  border-radius: var(--radius);
+}
+.pill {
+  background: var(--paper);
+  border-color: var(--control-line);
+}
+.pill[aria-pressed='true'] {
+  background: var(--green);
+}
+input:not([type='range']):not([type='checkbox']):not([type='radio']),
+textarea,
+select {
+  font: 500 16px/1.35 var(--sans);
+  color: var(--ink);
+  border: 1px solid var(--control-line);
+  background: var(--paper);
+  border-radius: var(--radius);
+  padding: 9px 10px;
+  min-height: var(--target);
+  min-width: 0;
+  max-width: 100%;
+}
+textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+select {
+  padding-right: 6px;
+}
+.solid:not(:disabled):hover,
+.pill[aria-pressed='true']:hover {
+  background: #075449;
+  color: #fff;
+}
+button:disabled {
+  cursor: default;
+}
+.community .btns > :is(.pill, .solid) {
+  min-width: var(--target);
+}
+textarea:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+canvas:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+textarea:focus-visible {
+  outline-color: var(--copper);
+}
+
+/* Dialog frame and actions; the atlas picker supplies its own results layout. */
+#modal:has(#query[hidden]) #content {
+  padding-top: 16px;
+}
+#modal:has(#query[hidden]) #content > :first-child {
+  margin-top: 0;
+}
+#modal:has(#query[hidden]) #content > p + p {
+  margin-top: 12px;
+}
+#modal:has(#query[hidden]) #content > p {
+  line-height: 1.55;
+}
+#modal:has(#query[hidden]) #content .refs {
+  margin-block: 12px;
+}
+#modal:has(#query[hidden]) #content > .refs a {
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 580px) {
+  #modal:has(#query[hidden]) {
+    width: calc(100% - 24px);
+    max-width: 100%;
+    max-height: calc(100dvh - 40px);
+    padding-inline: 18px;
+  }
+  #modal:has(#query[hidden]) #dialogTitle {
+    font-size: 21px;
+  }
+}
+
+#modal #close {
+  min-width: var(--target);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  flex: none;
+  color: var(--ink);
+  border: 0;
+  background: transparent;
+}
+#modal #close:hover {
+  background: var(--wash);
+}
+#content .view {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+#content .view :is(p, textarea, button) {
+  margin: 0;
+}
+#content .view p:empty {
+  display: none;
+}
+#content .view [role='status'] {
+  color: var(--green);
+  font-weight: 550;
+}
+#content .view:has(#apply) [role='status'] {
+  color: var(--copper);
+}
+#content .refs a {
+  min-height: var(--target);
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  text-underline-offset: 3px;
+}
+.kicker {
+  font: 600 13px/1.4 var(--sans);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.edition {
+  background: transparent;
+  color: var(--muted);
+  padding: 16px;
+  font: 500 12px var(--sans);
+}
+#modal {
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 16px 70px #112c2933;
+}
+#modal::backdrop {
+  background: #071d2c85;
+}
+#modal .cap {
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+#query {
+  font-size: 16px;
+  border: 1px solid #819b95;
+  border-radius: var(--radius);
+}
+#dialogTitle {
+  font-size: 24px;
+}
+
+/* Finder coordinates and keyboard focus stay fixed even during entry. */
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  summary,
+  select,
+  input,
+  .sug,
+  a {
+    transition-property: background-color, border-color, box-shadow, color, scale;
+    transition-duration: var(--dur-press);
+    transition-timing-function: var(--ease-atlas);
+  }
+  :is(.pill, .solid, .x, .zoom button, #years button, #paths svg, #find, #language, #utilities):not(
+      :disabled
+    ):active {
+    scale: 0.97;
+  }
+  #modal[open],
+  #modal[open]::backdrop,
+  #timePanel,
+  .limits,
+  #paths [aria-current] svg {
+    animation: atlas-in var(--dur-panel) var(--ease-atlas);
+  }
+  #legend summary:after {
+    transition: transform var(--dur-panel) var(--ease-atlas);
+  }
+  @keyframes atlas-in {
+    from {
+      opacity: 0.6;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

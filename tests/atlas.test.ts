@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { names, codes } from '../src/lib/places'
-const directory = '../src/features/globe/'
+import { names, codes } from '../apps/web/src/lib/places'
+const directory = '../apps/web/src/features/globe/'
 test('all atlas places have finite anchors, and the finder accepts codes and names', async () => {
-  assert.ok(existsSync('src/features/globe/labels.ts'), 'missing globe anchors')
+  assert.ok(existsSync('apps/web/src/features/globe/labels.ts'), 'missing globe anchors')
   const { features } = await import(directory + 'geometry')
   const { anchors, pick } = await import(directory + 'labels')
-  const { createFinderIndex } = await import('../src/features/finder/' + 'find.js')
+  const { createFinderIndex } = await import('../apps/web/src/features/finder/' + 'find.js')
   const find = createFinderIndex(features)
   assert.equal(names.size, 239)
   assert.equal(codes.size, 239)

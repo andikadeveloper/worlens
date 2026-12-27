@@ -63,6 +63,49 @@ test('At 320px all seven pairs have separate A/B targets clear of zoom and linke
   await expect(page).toHaveURL(/year=2025.*country=CAN/)
   await expect(page.locator('[data-globe-place]')).toHaveCount(1)
 })
+test('the globe leaves shortcuts and IME keys alone but repeats rotation and zoom', async ({
+  page,
+}) => {
+  await page.goto('/explore/?lang=en#topic=population')
+  const globe = page.locator('#globe')
+  await globe.focus()
+  const frame = () => globe.evaluate((el: HTMLCanvasElement) => el.toDataURL())
+  const start = await frame()
+  const intercepted = await globe.evaluate((canvas) =>
+    [
+      { key: '=', ctrlKey: true },
+      { key: '-', ctrlKey: true },
+      { key: '+', metaKey: true },
+      { key: 'ArrowLeft', altKey: true },
+      { key: 'Home', ctrlKey: true },
+      { key: 'ArrowRight', isComposing: true },
+      { key: 'Enter', keyCode: 229 },
+      { key: 'Enter', isComposing: true },
+      { key: 'Enter', repeat: true },
+    ].filter(
+      (init) =>
+        !canvas.dispatchEvent(
+          new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true }),
+        ),
+    ),
+  )
+  expect(intercepted).toEqual([])
+  await expect(globe).toBeFocused()
+  expect((await frame()) === start).toBe(true)
+  for (const key of ['ArrowRight', '=']) {
+    await page.keyboard.down(key)
+    const first = await frame()
+    await page.keyboard.down(key)
+    await page.keyboard.up(key)
+    expect((await frame()) === first).toBe(false)
+  }
+  await expect(page.locator('#minus')).toBeEnabled()
+  await page.keyboard.press('-')
+  await expect(page.locator('#minus')).toBeEnabled()
+  await page.keyboard.press('-')
+  await expect(page.locator('#minus')).toBeDisabled()
+})
+
 test('Compared places share a camera; occluded labels leave no controls; Home restores both', async ({
   page,
 }) => {
@@ -256,6 +299,61 @@ for (const key of ['+', 'Home']) {
     expect((await frame()) === home).toBe(true)
   })
 }
+test('Leaving Explore releases the captured drag before hidden moves can corrupt the camera', async ({
+  page,
+}) => {
+  await page.goto('/explore/#topic=population')
+  await page.waitForSelector('#period')
+  const globe = page.locator('#globe'),
+    url = page.url(),
+    { x, y, width } = (await globe.boundingBox())!
+  await globe.evaluate((el: HTMLCanvasElement) => {
+    el.addEventListener('gotpointercapture', (e) => (el.dataset.owner = String(e.pointerId)))
+  })
+  const captured = () =>
+    globe.evaluate((el: HTMLCanvasElement) => el.hasPointerCapture(Number(el.dataset.owner)))
+  const camera = () =>
+    page.evaluate(() => [history.state.lon, history.state.lat, history.state.zoom])
+  const initial = await camera()
+  await page.mouse.move(x + width / 2, y + width / 2)
+  await page.mouse.down()
+  await page.mouse.move(x + width / 3, y + width / 2)
+  expect(await captured()).toBe(true)
+  await page.locator('#learn').press('Enter')
+  expect(await globe.evaluate((el) => el.clientWidth)).toBe(0)
+  const parked = await camera()
+  expect(parked).not.toEqual(initial)
+  expect(parked.every(Number.isFinite)).toBe(true)
+  expect.soft(await captured()).toBe(false)
+  await page.mouse.move(x + width / 4, y + width / 2)
+  await page.mouse.up()
+  // The next section writes the current camera to history, even while the map is hidden.
+  await page.locator('#play').press('Enter')
+  expect(await camera()).toEqual(parked)
+  await page.locator('#explore').press('Enter')
+  await expect(page).toHaveURL(url)
+  expect(await camera()).toEqual(parked)
+})
+test('Leaving Explore between pointerup and click discards a pending country tap', async ({
+  page,
+}) => {
+  await page.goto('/explore/#topic=population')
+  await page.waitForSelector('#period')
+  const globe = page.locator('#globe'),
+    { x, y, width } = (await globe.boundingBox())!
+  await globe.press('ArrowUp')
+  await page.mouse.move(x + width / 2, y + width / 2)
+  await expect(page.locator('#tip')).toBeVisible()
+  await globe.evaluate((el) => {
+    el.addEventListener('click', () => document.getElementById('learn')!.click(), {
+      capture: true,
+      once: true,
+    })
+  })
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(page).toHaveURL(/#learn$/, { timeout: 1500 })
+})
 test('An explicit reset retires the held gesture before the next pointer movement', async ({
   page,
 }) => {

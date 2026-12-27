@@ -1,0 +1,12 @@
+# Only for editions cleared for public display. Never mount a source archive.
+services:
+  server:
+    environment:
+      WL_ENABLE_UPDATES: '1'
+    volumes:
+      - type: bind
+        source: ${WL_UPDATES_DIR:?Set the approved publication directory}
+        target: /data/updates
+        read_only: true
+        bind:
+          create_host_path: false

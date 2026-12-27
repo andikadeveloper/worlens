@@ -68,7 +68,7 @@
   display: flex;
   align-items: center;
   background: var(--paper);
-  min-height: 44px;
+  min-height: var(--target);
   margin-top: 4px;
   font-weight: 500;
   border: 1px solid var(--line);
@@ -92,7 +92,7 @@
   opacity: 0;
 }
 .netPicker:focus-within {
-  outline: 3px solid var(--copper);
+  outline: var(--focus-width) solid var(--copper);
   outline-offset: 1px;
 }
 #netSum {

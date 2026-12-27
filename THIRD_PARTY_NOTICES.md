@@ -2,7 +2,7 @@
 
 ## Earthquake demo
 
-Credit: **U.S. Geological Survey**. The [event pack](src/lib/demo.json) contains selected numerical facts and event links from the [USGS Earthquake Catalog](https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2023-01-01&endtime=2025-01-01&minmagnitude=6.8&orderby=magnitude), retrieved 25 December 2026. All selected events had network code `us` and review status `reviewed` in that response. This refers to USGS catalog status, not a review of this app. Magnitudes may be revised. Worlens selected events, reduced origin timestamps to UTC dates, wrote short place labels and associated places for navigation, including nearby offshore events. No photographs, publisher prose or agency logos are bundled.
+Credit: **U.S. Geological Survey**. The [event pack](apps/web/src/lib/demo.json) contains selected numerical facts and event links from the [USGS Earthquake Catalog](https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2023-01-01&endtime=2025-01-01&minmagnitude=6.8&orderby=magnitude), retrieved 25 December 2026. All selected events had network code `us` and review status `reviewed` in that response. This refers to USGS catalog status, not a review of this app. Magnitudes may be revised. Worlens selected events, reduced origin timestamps to UTC dates, wrote short place labels and associated places for navigation, including nearby offshore events. No photographs, publisher prose or agency logos are bundled.
 
 USGS describes its own data and information as being in the U.S. public domain. This does not apply to all third-party content on USGS sites. See [USGS copyrights and credits](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits). No agency endorsement is implied.
 
@@ -39,6 +39,12 @@ The shipping demo uses original schematic geography and explanatory text. See [E
 
 - The Hormuz exercise uses a single historical EIA estimate from [World Oil Transit Chokepoints, table 3](https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints), based on Vortexa tanker tracking. The first-half 2025 average was 20.9 million barrels of oil per day. No tracking records are included. Days closed and rerouted shares are hypothetical.
 - The [USGS Minerals Yearbook, Indonesia 2024](https://pubs.usgs.gov/myb/vol3/2024/myb3-2024-indonesia.pdf) describes processing demand behind higher nickel output in 2024. The example does not attribute the next year's market share to a single cause.
+
+## Optional self-hosting
+
+The server and worker integrate node-postgres (`pg`), PostgreSQL and PostGIS. No database, container image or live feed is distributed with the source. Before distributing an image, review the base system, included libraries, license texts, notices and corresponding source obligations independently. See the [PostgreSQL licence](https://www.postgresql.org/about/licence/) and [PostGIS licensing FAQ](https://postgis.net/documentation/faq/gpl-license/).
+
+The optional USGS, World Bank and GOV.UK adapters are disabled by default. These services and their content are not covered by the project licence. Check [provider credits and terms](docs/providers.md#coverage-and-reuse) before enabling any retrieval, storage, display or redistribution. Official announcements are not independent reporting.
 
 ## Geography and software
 

@@ -15,21 +15,8 @@
     "jsx": "react-jsx",
     "forceConsistentCasingInFileNames": true,
     "allowImportingTsExtensions": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
     "incremental": true
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "tests/**/*.ts",
-    "playwright.config.ts",
-    ".next/types/**/*.ts",
-    "next-env.d.ts",
-    ".next/dev/types/**/*.ts"
-  ],
+  "include": ["apps/*/src/**/*", "packages/*/src/**/*", "tests/**/*.ts", "playwright.config.ts"],
   "exclude": ["node_modules"]
 }

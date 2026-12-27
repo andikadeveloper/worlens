@@ -219,6 +219,26 @@ for (const width of [320, 390, 1440]) {
     })
   })
 }
+for (const [lang, fixed, changing] of [
+  ['en', 'The color cutoffs stay fixed across years.', 'the cutoffs change with the period.'],
+  ['id', 'Batas warna tetap sama setiap tahun.', 'Batas tiap kelompok berubah menurut periode.'],
+]) {
+  test(`rank explains the color cutoffs during and after Through time (${lang})`, async ({
+    page,
+  }) => {
+    await page.goto(`/explore/?lang=${lang}#topic=population&country=IDN&year=2023&time=2016`)
+    const rank = page.locator('[data-why="rank"][data-for="IDN"]')
+    const explanation = page.locator('dialog .math')
+    await rank.click()
+    await expect(explanation).toContainText(fixed)
+    await expect(explanation).not.toContainText(changing)
+    await page.click('#close')
+    await page.click('#timeClose')
+    await rank.click()
+    await expect(explanation).toContainText(changing)
+    await expect(explanation).not.toContainText(fixed)
+  })
+}
 test('world population uses a fixed key over time and labels the midyear threshold only in its frame', async ({
   page,
 }) => {

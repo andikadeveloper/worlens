@@ -29,7 +29,27 @@ jobs:
       - run: pnpm test
       - run: python3 -IB -m unittest discover -s tests -p 'test_*.py'
       - run: pnpm build
+      - run: pnpm test:hosted
       - run: node scripts/package-pages.mjs && node scripts/check-pages.mjs
       - run: git diff --exit-code
       - run: pnpm exec playwright install --with-deps chromium
+      - run: WORLENS_TEST_REGISTRY_BROWSER=1 pnpm exec tsx --test tests/registry.test.ts
       - run: pnpm test:e2e
+  hosted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - run: node scripts/check-source.mjs
+      - run: npm install --global pnpm@12.15.0
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/build-atlas.mjs && node scripts/publish-index.mjs && node scripts/build-evidence.mjs
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:postgis
+      - run: git diff --exit-code

@@ -34,6 +34,38 @@ test('Tab follows the visible order from year to globe, scale and playback', asy
   await expect(page.locator('#globe')).toBeFocused({ timeout: 950 })
 })
 
+test('Preview keeps keyboard focus on the rendered controls for short period lists', async ({
+  page,
+}) => {
+  const { demo } = await import('../atlas/demo.mjs')
+  const { buildAtlas } = await import('../scripts/build-atlas.mjs')
+  const { gzipSync } = await import('node:zlib')
+  const snapshot = demo()
+  snapshot[3].earthquakes.years = ['2024-07', '2024-08', '2024-12']
+  const body = buildAtlas(gzipSync(JSON.stringify(snapshot)))
+  await page.route('/preview/', (route) => route.fulfill({ contentType: 'text/html', body }))
+  await page.goto('/preview/#topic=earthquakes')
+  const period = page.locator('#period')
+  const prev = page.locator('#prev')
+  await expect(period).toHaveValue('2024-12')
+  await prev.press('Enter')
+  await expect(period).toHaveValue('2024-08')
+  await expect(prev).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(period).toHaveValue('2024-07')
+  await expect(prev).toBeDisabled()
+  await expect(period).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(period).toHaveValue('2024-08')
+  await expect(period).toBeFocused()
+
+  await page.goto('/preview/#topic=oil')
+  const year = page.locator('#year2024')
+  await year.press('Enter')
+  await expect(year).toHaveAttribute('aria-pressed', 'true')
+  await expect(year).toBeFocused()
+})
+
 test('Short related topics and source dialogs keep their touch and reading space', async ({
   page,
 }) => {
@@ -347,6 +379,34 @@ test('The passage stands out against the ocean', async ({ page }) => {
   for (const c of colors)
     for (const sea of ['#2c859b', '#175578', '#123861', '#0c2548'])
       expect((luminance(c) + 0.05) / (luminance(sea) + 0.05), c).toBeGreaterThanOrEqual(3)
+})
+
+test('the finder leaves IME selection and confirmation to the input method', async ({ page }) => {
+  await page.goto('/explore/?lang=id#topic=population')
+  await page.click('#find')
+  const query = page.locator('#query')
+  await query.fill('IDN')
+  await expect(page.locator('#pick-IDN')).toBeVisible()
+  const ignored = await query.evaluate((field) =>
+    [
+      { key: 'ArrowDown', isComposing: true },
+      { key: 'Escape', isComposing: true },
+      { key: 'Enter', isComposing: true },
+      { key: 'ArrowDown', keyCode: 229 },
+      { key: 'Enter', keyCode: 229 },
+      { key: 'Escape', keyCode: 229 },
+    ].every((init) =>
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true }),
+      ),
+    ),
+  )
+  expect(ignored).toBe(true)
+  await expect(query).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('#pick-IDN')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/country=IDN/)
 })
 
 test('Empty search gives an example that works in the chosen language', async ({ page }) => {

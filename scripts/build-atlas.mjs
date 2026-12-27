@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { Script } from 'node:vm'
+import { buildSync } from 'esbuild'
 import { demo } from '../atlas/demo.mjs'
 const base = fileURLToPath(new URL('../atlas/', import.meta.url))
 const read = (dir, file) => readFileSync(join(dir, file), 'utf8')
@@ -23,35 +24,35 @@ const notices = [
   ['internmap', root(createRequire(array).resolve('internmap'))],
   ['@cublya/world-atlas', dirname(load.resolve('@cublya/world-atlas/countries-50m.json'))],
 ]
-const modules = [
-  'core',
-  'globe',
-  'reader',
-  'calculator',
-  'explain',
-  'meaning',
-  'summary',
-  'compare',
-  'explore',
-  'facts',
-  'reporting',
-  'learn',
-  'discover',
-  'study',
-  'journeys',
-  'fieldbook',
-  'connections',
-  'chains',
-  'trade',
-  'language',
-  'time',
-  'atlas',
-]
+function readerModule(sample, selfHosted) {
+  const { outputFiles } = buildSync({
+    absWorkingDir: dirname(base),
+    entryPoints: ['packages/atlas/src/index.ts'],
+    platform: 'browser',
+    target: 'es2022',
+    // Drop disabled branches before resolving their imports. Keep output readable.
+    dropLabels: [...(sample ? [] : ['COMMUNITY']), ...(selfHosted ? [] : ['SELF_HOSTED'])],
+    define: { 'import.meta.community': String(sample) },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    charset: 'utf8',
+    globalName: 'readerModule',
+  })
+  if (outputFiles.length !== 1) throw Error('Expected one portable reader script')
+  return outputFiles[0].text
+}
 const escapeText = (text) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 // A trusted operator may pass a separately reviewed, compressed snapshot in memory.
 // This is a build boundary, not a file upload or a general-purpose data parser.
 export function buildAtlas(trustedSnapshot, reporting = false) {
+  return assemble(trustedSnapshot, reporting, false)
+}
+export function buildHostedAtlas() {
+  return assemble(undefined, false, true)
+}
+function assemble(trustedSnapshot, reporting, selfHosted) {
   const sample = trustedSnapshot === undefined
   const extras = sample
     ? ['stories', 'eras', 'play', 'network', 'classroom', 'detail', 'navigation']
@@ -75,30 +76,31 @@ export function buildAtlas(trustedSnapshot, reporting = false) {
     LOGOMARK: source('imprint.svg'),
     ATLASDATA: data.toString('base64'),
     EDITION: sample ? 'Community Edition · Historical data' : 'Private preview · dated snapshot',
-    EXTRASTYLES:
-      source('explain.css') +
-      '\n' +
-      source('atlas.css') +
-      '\n' +
-      source('discover.css') +
-      '\n' +
-      source('journeys.css') +
-      '\n' +
-      source('study.css') +
-      '\n' +
-      source('chains.css') +
-      '\n' +
-      source('language.css') +
-      '\n' +
-      source('time.css') +
-      extras.map((name) => '\n' + source(name + '.css')).join('') +
-      (sample ? '\n' + typography + '\n' + source('workspace.css') : ''),
+    EXTRASTYLES: [
+      source('explain.css'),
+      source('atlas.css'),
+      source('discover.css'),
+      source('journeys.css'),
+      source('study.css'),
+      source('chains.css'),
+      source('language.css'),
+      source('time.css'),
+      ...extras.map((name) => source(name + '.css')),
+      ...(sample
+        ? [
+            typography,
+            source('../packages/ui/tokens.css'),
+            source('../packages/ui/controls.css'),
+            source('../packages/ui/navigation.css'),
+            source('workspace.css'),
+            ...(selfHosted ? [source('updates.css')] : []),
+          ]
+        : []),
+    ].join('\n'),
     APPCODE:
       `const sample = ${sample}, reportingEnabled = ${!sample && reporting === true};\n` +
-      modules
-        .flatMap((name) => (name === 'atlas' ? [...extras, name] : [name]))
-        .map((name) => source(name + '.js'))
-        .join('\n;\n'),
+      `;(() => {\n${readerModule(sample, selfHosted)}\n` +
+      'readerModule.mount({sample, reportingEnabled, topology, world, profiles, catalog, routes, sources, tradeProducts, eraData, topojson, d3});})();',
   }
   if (/<\/script/i.test(parts.LIBRARIES + parts.APPCODE))
     throw Error('Unexpected script terminator')
@@ -117,4 +119,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = new URL('../out/explore/', import.meta.url)
   mkdirSync(dir, { recursive: true })
   writeFileSync(new URL('index.html', dir), buildAtlas())
+  const hosted = new URL('../out/hosted/', import.meta.url)
+  mkdirSync(hosted, { recursive: true })
+  writeFileSync(new URL('index.html', hosted), buildHostedAtlas())
 }

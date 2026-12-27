@@ -281,6 +281,366 @@ for (const width of [320, 390, 1440])
       })
     })
   }
+for (const lang of ['en', 'id']) {
+  const conflict =
+    lang === 'en'
+      ? 'Another tab changed the saved copy. Changes here stay in this tab. Reload to use the saved copy.'
+      : 'Tab lain mengubah salinan tersimpan. Perubahan di sini hanya berlaku di tab ini. Muat ulang untuk menggunakan salinan tersimpan.'
+  const absent =
+    lang === 'en'
+      ? 'This tab only. Reloading clears your progress.'
+      : 'Hanya di tab ini. Memuat ulang akan menghapus kemajuanmu.'
+  for (const detection of ['storage event', 'locked update']) {
+    test(`conflicting study copy via ${detection}, then deletion (${lang})`, async ({
+      page,
+      context,
+    }) => {
+      await openStudy(page, lang)
+      await page.click('#saveStudy')
+      await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
+      const other = await context.newPage()
+      if (detection === 'locked update') {
+        // Miss the changed copy, but still receive the subsequent deletion.
+        await other.addInitScript((k) => {
+          window.addEventListener('storage', (event) => {
+            if (event.key === k && event.newValue !== null) event.stopImmediatePropagation()
+          })
+        }, key)
+      }
+      await openStudy(other, lang)
+      const save = other.locator('#saveStudy')
+      const status = other.locator('#studyStorage')
+      await expect(save).toHaveAttribute('aria-pressed', 'true')
+      await page.click('[data-interest=oil]')
+      const saved = () => page.evaluate((k) => localStorage.getItem(k), key)
+      await expect.poll(saved).toContain('"interest":"oil"')
+      const copy = await saved()
+      if (detection === 'storage event') await expect(save).toHaveAttribute('aria-pressed', 'false')
+      else await expect(save).toHaveAttribute('aria-pressed', 'true')
+      await other.click('[data-interest=gdp]')
+      await expect(save).toHaveAttribute('aria-pressed', 'false')
+      await expect(status).toHaveText(conflict, { timeout: 1500 })
+      await other.click('[data-try=JPN]')
+      expect(await saved()).toBe(copy)
+      await page.click('#resetStudy')
+      await expect(status).toHaveText(absent)
+      await other.click('[data-interest=population]')
+      expect(await saved()).toBeNull()
+    })
+  }
+}
+// Hold the reader's actual callback, not the other tab's storage operation.
+async function delayStudyEvents(page: Page) {
+  await page.addInitScript((k) => {
+    const add = window.addEventListener.bind(window)
+    window.addEventListener = ((
+      type: string,
+      listener: EventListener,
+      options?: AddEventListenerOptions | boolean,
+    ) => {
+      if (type !== 'storage') return add(type, listener, options)
+      add(
+        'storage',
+        (event) => {
+          if (event.key !== k && event.key !== null) return listener.call(window, event)
+          if (document.documentElement.dataset.held) return
+          document.documentElement.dataset.held =
+            event.key === null ? 'clear' : event.newValue === null ? 'removal' : 'update'
+          add('releaseStudy', () => listener.call(window, event), { once: true })
+        },
+        options,
+      )
+    }) as typeof window.addEventListener
+  }, key)
+}
+async function lockedCopy(page: Page) {
+  return page.evaluate((k) => navigator.locks.request(k, () => localStorage.getItem(k)), key)
+}
+for (const action of ['stop saving', 'reset']) {
+  for (const blocked of [false, true]) {
+    test(`${action} cancels queued study writes when deletion ${blocked ? 'fails' : 'succeeds'}`, async ({
+      page,
+      context,
+    }) => {
+      await openStudy(page)
+      const save = page.locator('#saveStudy')
+      const reset = page.locator('#resetStudy')
+      const withdraw = action === 'reset' ? reset : save
+      await save.click()
+      await expect(save).toHaveAttribute('aria-pressed', 'true')
+      const original = await lockedCopy(page)
+      expect(original).not.toBeNull()
+      const other = await context.newPage()
+      await other.goto('/explore/')
+      const held = await other.evaluateHandle(async (k) => {
+        const changes: [string | null, string | null][] = []
+        const events = new Promise<typeof changes>((done) => {
+          window.addEventListener('storage', (event) => {
+            if (event.key === k || event.key === null)
+              changes.push([event.oldValue, event.newValue])
+            if (event.key === 'end-study-check') done(changes)
+          })
+        })
+        const release = await new Promise<() => void>((ready) => {
+          void navigator.locks.request(k, () => new Promise<void>((unlock) => ready(unlock)))
+        })
+        return { release, events }
+      }, key)
+      if (blocked) {
+        await page.evaluate((k) => {
+          const remove = Storage.prototype.removeItem
+          Storage.prototype.removeItem = function (name) {
+            if (name === k) throw Error('Deletion blocked')
+            remove.call(this, name)
+          }
+        }, key)
+      }
+      await page.click('[data-interest=gdp]')
+      await expect
+        .poll(() =>
+          page.evaluate(
+            async (k) => (await navigator.locks.query()).pending?.some((lock) => lock.name === k),
+            key,
+          ),
+        )
+        .toBe(true)
+      await withdraw.click()
+      await expect(save).toBeDisabled()
+      await expect(reset).toBeDisabled()
+      if (action === 'reset') {
+        await expect(page.locator('[data-interest=gdp]')).toHaveAttribute('aria-pressed', 'false')
+        await page.click('[data-interest=gdp]')
+      }
+      await page.click('[data-try=JPN]')
+      await expect(page.locator('#studyResult')).toBeFocused()
+      expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(original)
+      await held.evaluate(({ release }) => release())
+      await expect(withdraw).toBeFocused()
+      await expect(save).toHaveAttribute('aria-pressed', 'false')
+      await expect(page.locator('#studyStorage')).toContainText(
+        blocked ? 'Storage unavailable' : 'This tab only',
+      )
+      await page.click('[data-interest=gdp]')
+      await expect(page.locator('#studyPath')).toContainText('2 / 3')
+      const final = await lockedCopy(page)
+      // A later storage event drains the stream even when deletion produced no event.
+      await page.evaluate(() => localStorage.setItem('end-study-check', 'done'))
+      expect
+        .soft(await held.evaluate(({ events }) => events))
+        .toEqual(blocked ? [] : [[original, null]])
+      expect(final).toBe(blocked ? original : null)
+    })
+  }
+}
+for (const change of ['removal', 'update', 'clear']) {
+  test(`delayed ${change} cannot revoke a fresh explicit grant`, async ({ page, context }) => {
+    await delayStudyEvents(page)
+    await openStudy(page)
+    const save = page.locator('#saveStudy')
+    await save.click()
+    await expect(save).toHaveAttribute('aria-pressed', 'true')
+    const first = JSON.parse((await lockedCopy(page))!)
+    const other = await context.newPage()
+    await openStudy(other)
+    if (change === 'clear') await other.evaluate(() => localStorage.clear())
+    else await other.click(change === 'removal' ? '#resetStudy' : '[data-interest=oil]')
+    await expect(page.locator('html')).toHaveAttribute('data-held', change)
+    if (change !== 'update') expect(await lockedCopy(page)).toBeNull()
+
+    await save.click()
+    await expect(save).toHaveAttribute('aria-pressed', 'false')
+    await save.click()
+    await expect(save).toHaveAttribute('aria-pressed', 'true')
+    const fresh = await lockedCopy(page)
+    const { generation } = JSON.parse(fresh!)
+    expect(generation).not.toBe(first.generation)
+    const writes = await page.evaluate(async (k) => {
+      const set = Storage.prototype.setItem
+      let count = 0
+      Storage.prototype.setItem = function (name, value) {
+        if (name === k) count++
+        set.call(this, name, value)
+      }
+      window.dispatchEvent(new Event('releaseStudy'))
+      await navigator.locks.request(k, () => {})
+      Storage.prototype.setItem = set
+      return count
+    }, key)
+    expect(writes).toBe(0)
+    expect(await lockedCopy(page)).toBe(fresh)
+    expect
+      .soft(await page.locator('#studyStorage').innerText())
+      .toBe('Saved in this browser profile.')
+    expect.soft(await save.getAttribute('aria-pressed')).toBe('true')
+    await page.click('[data-interest=gdp]')
+    expect(JSON.parse((await lockedCopy(page))!)).toMatchObject({ generation, interest: 'gdp' })
+    await page.reload()
+    await page.click('#study')
+    await expect(page.locator('[data-interest=gdp]')).toHaveAttribute('aria-pressed', 'true')
+    await expect(save).toHaveAttribute('aria-pressed', 'true')
+  })
+}
+async function holdStudyLockFailure(page: Page) {
+  await page.evaluate(() => {
+    const request = navigator.locks.request
+    navigator.locks.request = () => {
+      navigator.locks.request = request
+      return new Promise<never>((_, reject) => {
+        window.addEventListener('denyStudy', () => reject(Error('denied')), { once: true })
+        document.documentElement.dataset.pending = 'yes'
+      })
+    }
+  })
+}
+for (const superseded of [false, true]) {
+  test(`delayed automatic save failure ${superseded ? 'after' : 'without'} a newer same-grant save`, async ({
+    page,
+  }) => {
+    await openStudy(page)
+    const save = page.locator('#saveStudy')
+    await save.click()
+    await expect(save).toHaveAttribute('aria-pressed', 'true')
+    const first = JSON.parse((await lockedCopy(page))!)
+    await holdStudyLockFailure(page)
+    await page.click('[data-interest=oil]')
+    await expect(page.locator('html')).toHaveAttribute('data-pending', 'yes')
+    if (superseded) await page.click('[data-interest=gdp]')
+    const before = JSON.parse((await lockedCopy(page))!)
+    expect(before.generation).toBe(first.generation)
+    expect(before.interest).toBe(superseded ? 'gdp' : first.interest)
+    await page.evaluate(() => window.dispatchEvent(new Event('denyStudy')))
+    await lockedCopy(page)
+    expect(await save.getAttribute('aria-pressed')).toBe(String(superseded))
+    expect(await page.locator('#studyStorage').innerText()).toContain(
+      superseded ? 'Saved in this browser profile.' : 'Storage unavailable',
+    )
+    await page.click('[data-interest=oil]')
+    expect(JSON.parse((await lockedCopy(page))!).interest).toBe(superseded ? 'oil' : first.interest)
+    if (superseded) {
+      await page.reload()
+      await page.click('#study')
+      await expect(page.locator('[data-interest=oil]')).toHaveAttribute('aria-pressed', 'true')
+    }
+  })
+}
+for (const transition of ['withdrawal', 'conflict']) {
+  test(`stale study lock failure cannot override a completed ${transition}`, async ({
+    page,
+    context,
+  }) => {
+    await openStudy(page)
+    const save = page.locator('#saveStudy')
+    const status = page.locator('#studyStorage')
+    await expect(save).toHaveAttribute('aria-pressed', 'false')
+    const other = await context.newPage()
+    await openStudy(other)
+    await holdStudyLockFailure(page)
+    await other.click('#saveStudy')
+    await expect(page.locator('html')).toHaveAttribute('data-pending', 'yes')
+    if (transition === 'withdrawal') {
+      await save.click()
+      await expect(save).toHaveAttribute('aria-pressed', 'true')
+      await save.click()
+      await expect(save).toHaveAttribute('aria-pressed', 'false')
+      await expect(status).toHaveText('This tab only. Reloading clears your progress.')
+      expect(await lockedCopy(page)).toBeNull()
+    } else {
+      await other.click('[data-interest=oil]')
+      await expect(status).toContainText('Another tab changed the saved copy.')
+    }
+    const message = await status.innerText()
+    const saved = await lockedCopy(page)
+    await page.evaluate(() => window.dispatchEvent(new Event('denyStudy')))
+    expect(await lockedCopy(page)).toBe(saved)
+    expect(await status.innerText()).toBe(message)
+    await expect(save).toHaveAttribute('aria-pressed', 'false')
+  })
+}
+for (const renewed of [false, true]) {
+  test(`study event lock failure ${renewed ? 'after' : 'without'} a new grant`, async ({
+    page,
+    context,
+  }) => {
+    await openStudy(page, 'id')
+    const save = page.locator('#saveStudy')
+    await save.click()
+    await expect(save).toHaveAttribute('aria-pressed', 'true')
+    const other = await context.newPage()
+    await openStudy(other, 'id')
+    await holdStudyLockFailure(page)
+    await other.click('[data-interest=oil]')
+    await expect(page.locator('html')).toHaveAttribute('data-pending', 'yes')
+    if (renewed) {
+      await save.click()
+      await expect(save).toHaveAttribute('aria-pressed', 'false')
+      await save.click()
+      await expect(save).toHaveAttribute('aria-pressed', 'true')
+    }
+    const saved = await lockedCopy(page)
+    await page.evaluate(() => window.dispatchEvent(new Event('denyStudy')))
+    expect(await lockedCopy(page)).toBe(saved)
+    expect(await page.locator('#studyStorage').innerText()).toContain(
+      renewed ? 'Tersimpan di profil peramban ini.' : 'Penyimpanan tidak tersedia.',
+    )
+    await page.click('[data-interest=gdp]')
+    if (renewed) expect(await lockedCopy(page)).toContain('"interest":"gdp"')
+    else expect(await lockedCopy(page)).toBe(saved)
+  })
+}
+test('a queued answer cannot dismiss a failed study event read or write the other copy', async ({
+  page,
+  context,
+}) => {
+  await delayStudyEvents(page)
+  await openStudy(page)
+  await page.click('#saveStudy')
+  await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
+  const other = await context.newPage()
+  await openStudy(other)
+  await other.click('[data-interest=oil]')
+  await expect(page.locator('html')).toHaveAttribute('data-held', 'update')
+  const saved = await lockedCopy(page)
+  await page.evaluate((k) => {
+    const read = Storage.prototype.getItem
+    Storage.prototype.getItem = function (name) {
+      if (name !== k) return read.call(this, name)
+      Storage.prototype.getItem = read
+      throw Error('unavailable')
+    }
+    window.dispatchEvent(new Event('releaseStudy'))
+    document.querySelector<HTMLElement>('[data-interest=gdp]')!.click()
+  }, key)
+  expect(await lockedCopy(page)).toBe(saved)
+  expect(await page.locator('#studyStorage').innerText()).toContain('Storage unavailable')
+  await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'false')
+  await page.click('[data-try=JPN]')
+  expect(await lockedCopy(page)).toBe(saved)
+  await page.reload()
+  await page.click('#study')
+  await expect(page.locator('[data-interest=oil]')).toHaveAttribute('aria-pressed', 'true')
+})
+test('a delayed removal sees a different grant but never adopts it', async ({ page, context }) => {
+  await delayStudyEvents(page)
+  await openStudy(page)
+  await page.click('#saveStudy')
+  await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
+  const first = await lockedCopy(page)
+  const other = await context.newPage()
+  await openStudy(other)
+  await other.click('#resetStudy')
+  await expect(page.locator('html')).toHaveAttribute('data-held', 'removal')
+  await other.click('#saveStudy')
+  await expect(other.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'true')
+  const fresh = await lockedCopy(other)
+  expect(JSON.parse(fresh!).generation).not.toBe(JSON.parse(first!).generation)
+  // Only release the removal. The newer grant's notification was missed.
+  await page.evaluate(() => window.dispatchEvent(new Event('releaseStudy')))
+  expect(await lockedCopy(page)).toBe(fresh)
+  expect(await page.locator('#studyStorage').innerText()).toContain('Another tab changed')
+  await expect(page.locator('#saveStudy')).toHaveAttribute('aria-pressed', 'false')
+  await page.click('[data-interest=gdp]')
+  expect(await lockedCopy(page)).toBe(fresh)
+})
 test('a second tab cannot silently opt back in after reset', async ({ page, context }) => {
   await openStudy(page)
   await page.click('#saveStudy')
