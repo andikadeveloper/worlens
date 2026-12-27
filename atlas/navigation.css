@@ -7,8 +7,8 @@
   margin: auto;
 }
 #hub h1 {
-  font: 700 clamp(28px, 3.2vw, 40px)/1.16 var(--sans, sans-serif);
-  letter-spacing: -0.04em;
+  font: 700 clamp(30px, 3.2vw, 40px)/1.16 var(--sans, sans-serif);
+  letter-spacing: -0.05em;
   margin: 0 0 clamp(16px, 2vw, 26px);
 }
 #hub h1:focus-visible {
@@ -206,20 +206,6 @@ html {
   padding: clamp(16px, 2vw, 24px);
   border-radius: 8px;
 }
-#hub #passport progress {
-  display: block;
-  width: 100%;
-  height: 8px;
-  accent-color: var(--green);
-  margin-top: 8px;
-}
-#hub #passport p {
-  font-size: 14px;
-  color: var(--muted);
-}
-#hub #passport .btns:empty {
-  display: none;
-}
 #hub #studyProgress {
   padding-top: 0;
   border: 0;
@@ -251,7 +237,6 @@ html {
   background: var(--wash);
 }
 #hub .sug b,
-#hub .featureText b span,
 #hub #daily b {
   color: var(--green);
   font-size: 21px;
@@ -271,21 +256,25 @@ html {
   grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: 0;
-  color: var(--ink);
-  background: var(--wash);
+  color: #deeff2;
+  background: #0b3145;
   text-align: left;
   width: 100%;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 16px;
   overflow: hidden;
 }
 #hub .feature svg {
   grid-area: 1 / 2;
   display: block;
   width: 100%;
-  background: #e2f1f3;
-  color: var(--green);
-  stroke: white;
+  background-color: #103c53;
+  background-image:
+    linear-gradient(#ffffff12 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff12 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: center;
+  stroke: #0b3446;
   stroke-width: 0.6;
   align-self: stretch;
   height: 100%;
@@ -298,21 +287,32 @@ html {
   line-height: 1.45;
 }
 #hub .featureText strong {
-  font-size: clamp(24px, 2.4vw, 34px);
+  color: white;
+  font-size: clamp(25px, 2.4vw, 34px);
   line-height: 1.1;
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
-#hub .featureText :is(small, b),
+#hub .featureText small {
+  font: 700 12px/1.35 var(--sans, sans-serif);
+  color: var(--gold, #ffcf74);
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
 #hub #daily .kicker {
   color: var(--green);
   font-weight: 700;
 }
 #hub .featureText b {
+  color: #8ee5cf;
+  font-weight: 700;
   display: flex;
   align-items: center;
   gap: 8px;
   margin-top: 4px;
+}
+#hub .featureText b span {
+  font: 500 21px/1 var(--sans, sans-serif);
 }
 #hub .feature:is(:hover, :focus-visible) b {
   text-decoration: underline;
@@ -355,10 +355,173 @@ html {
   margin-bottom: 20px;
 }
 #hub #passport {
-  border-block: 1px solid var(--line);
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
 }
-#hub #passport p {
-  margin-block: 0 12px;
+#passport .passportCover {
+  --seal: clamp(84px, 28vw, 112px);
+  position: relative;
+  display: grid;
+  width: 100%;
+  padding: 22px calc(var(--seal) + 10px) 24px 20px;
+  gap: 6px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #103c4a, #092f42) #103c4a;
+  outline: 1px solid #e4d4a84d;
+  outline-offset: -6px;
+  color: white;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.45;
+  list-style: none;
+}
+#passport .passportCover::-webkit-details-marker {
+  display: none;
+}
+#passport .passportCover:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+.passportSeal {
+  width: var(--seal);
+  position: absolute;
+  top: 15px;
+  right: 12px;
+  color: #efd193;
+  transform: rotate(15deg);
+}
+.passportTitle {
+  font: 750 11px/1.4 var(--sans, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: 1.55px;
+  color: var(--gold, #ffcf74);
+  margin-bottom: 5px;
+}
+.passportCover strong {
+  color: white;
+  font-size: clamp(23px, 2.1vw, 30px);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.passportHint {
+  color: #deeff2;
+  font-size: 14px;
+}
+.passportCover b {
+  color: #9bf0da;
+  margin-top: 10px;
+}
+.passportCover:is(:hover, :focus-visible) b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#passport[open] .passportCover b span {
+  display: inline-block;
+  transform: rotate(180deg);
+}
+.passportCover progress {
+  width: 100%;
+  height: 7px;
+  margin-top: 4px;
+  accent-color: var(--gold, #ffcf74);
+  color-scheme: dark;
+}
+#chooseStamp progress {
+  display: none;
+}
+.stampBook {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 12px;
+  margin-top: 15px;
+}
+.stampBook .placeStamp {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 12px 8px;
+  border-radius: 11px;
+  color: #086353;
+  background: #ebf8f2;
+  border: 1px dashed currentColor;
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 0 #092f421c;
+}
+.stampBook .placeStamp:nth-child(3n + 2) {
+  color: #924317;
+  background: #fff2da;
+}
+.stampBook .placeStamp:nth-child(3n) {
+  color: #154e75;
+  background: #e8f4fa;
+}
+.stampMark {
+  width: 64px;
+  display: block;
+  flex: none;
+  transform: rotate(-8deg);
+}
+.placeStamp:nth-child(even) .stampMark {
+  transform: rotate(6deg);
+}
+.placeStamp small {
+  color: inherit;
+  font: 700 12px var(--sans, sans-serif);
+  letter-spacing: 2px;
+}
+.placeStamp:is(:hover, :focus-visible) b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.placeStamp:active {
+  box-shadow: inset 0 2px 4px #092f421c;
+}
+@media (max-width: 360px), (max-height: 650px) {
+  #hub #passport {
+    margin-bottom: 14px;
+  }
+  #passport .passportCover {
+    --seal: 78px;
+    padding: 15px 86px 15px 16px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .passportSeal {
+    right: 9px;
+  }
+  .passportTitle {
+    font-size: 10px;
+    letter-spacing: 1px;
+    margin: 0;
+  }
+  .passportCover strong {
+    font-size: 20px;
+  }
+  .passportCover b {
+    margin-top: 4px;
+  }
+}
+@media (max-height: 650px) and (max-width: 800px) {
+  #hub .savedViews:has(#directory) {
+    display: flex;
+    flex-direction: column;
+  }
+  #hub .savedViews > p {
+    margin-block: 4px;
+  }
+  #hub .savedViews > p + p {
+    order: 1;
+    margin-top: 12px;
+  }
+  #hub .savedViews > .btns {
+    margin-top: 6px;
+  }
 }
 .landing #reader details {
   margin: 0;
@@ -397,15 +560,24 @@ html {
     display: block;
   }
   #hub .feature svg {
-    height: clamp(100px, 34vw, 200px);
+    height: clamp(100px, 38vw, 240px);
   }
   #hub .featureText {
-    padding: 16px 18px;
-    gap: 8px;
+    padding: 18px 20px;
+    gap: 6px;
     font-size: 15px;
   }
   #hub .sug {
     padding-block: 15px;
+  }
+}
+@media (max-width: 360px) {
+  #hub .featureText {
+    padding: 14px 16px;
+    font-size: 14px;
+  }
+  #hub .featureText strong {
+    font-size: 22px;
   }
 }
 @media (max-width: 580px) {

@@ -1,16 +1,18 @@
 import { test, expect } from '@playwright/test'
+import wdi from '../atlas/wdi.json' with { type: 'json' }
+
 test('seven opening questions align with the dated globe and open the advertised pair', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   const pairs = [
-    ['IND', 'CHN', /India.*China/, /India.*Tiongkok/],
-    ['BRA', 'NGA', /Brazil.*Nigeria/, /Brasil.*Nigeria/],
-    ['MEX', 'JPN', /Mexico.*Japan/, /Meksiko.*Jepang/],
-    ['IDN', 'PAK', /Pakistan.*Indonesia/, /Pakistan.*Indonesia/],
-    ['FRA', 'GBR', /France.*UK/, /Prancis.*Inggris Raya/],
-    ['DEU', 'TUR', /Germany.*Türkiye/, /Jerman.*Turki/],
-    ['CAN', 'ESP', /Canada.*Spain/, /Kanada.*Spanyol/],
+    ['IND', 'CHN', ['India', 'China'], ['India', 'Tiongkok']],
+    ['BRA', 'NGA', ['Brazil', 'Nigeria'], ['Brasil', 'Nigeria']],
+    ['MEX', 'JPN', ['Mexico', 'Japan'], ['Meksiko', 'Jepang']],
+    ['IDN', 'PAK', ['Indonesia', 'Pakistan'], ['Indonesia', 'Pakistan']],
+    ['FRA', 'GBR', ['France', 'UK'], ['Prancis', 'Inggris Raya']],
+    ['DEU', 'TUR', ['Germany', 'Türkiye'], ['Jerman', 'Turki']],
+    ['CAN', 'ESP', ['Canada', 'Spain'], ['Kanada', 'Spanyol']],
   ] as const
   const seen = new Set<string>()
   for (const lang of ['en', 'id'])
@@ -23,11 +25,78 @@ test('seven opening questions align with the dated globe and open the advertised
       expect(seen.has(question)).toBe(false)
       seen.add(question)
       await expect(page.locator('#globe')).toBeInViewport({ ratio: 0.6, timeout: 1400 })
-      expect(question).toMatch(lang === 'en' ? en : id)
-      const path = await ask.getAttribute('data-view')
+      const local = lang === 'en' ? en : id
+      await expect(ask.locator('h2')).toHaveText(
+        lang === 'en'
+          ? 'Which country has more people?'
+          : 'Negara mana yang penduduknya lebih banyak?',
+      )
+      await expect(ask).toContainText(lang === 'en' ? '2025 estimates' : 'Estimasi 2025')
+      const choices = ask.locator('[data-guess]')
+      await expect(choices).toHaveCount(2)
+      const navTop = (await page.locator('#paths').boundingBox())!.y
+      for (const [i, code] of [country, vs].entries()) {
+        const choice = choices.nth(i)
+        await expect(choice).toHaveAttribute('data-guess', code)
+        await expect(choice).toHaveAccessibleName(local[i])
+        await expect(page.locator(`[data-globe-place=${code}] span`)).toHaveText(local[i], {
+          timeout: 1500,
+        })
+        const box = (await choice.boundingBox())!
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+        expect(box.y + box.height).toBeLessThanOrEqual(navTop)
+      }
+      const values = en.map(
+        (n) =>
+          wdi.population.rows[n === 'UK' ? 'United Kingdom' : n === 'Türkiye' ? 'Turkiye' : n][
+            '2025'
+          ],
+      )
+      const winner = values[0] > values[1] ? 0 : 1
+      const gap = (Math.abs(values[0] - values[1]) / 1e6).toFixed(2)
+      const pick = lang === 'en' ? 0 : 1
+      await choices.nth(pick).press('Enter')
+      await expect(page.locator('#discover')).toHaveAttribute(
+        'data-winner',
+        [country, vs][winner],
+        { timeout: 1200 },
+      )
+      await expect(ask).toContainText(
+        lang === 'en'
+          ? pick === winner
+            ? 'You got it'
+            : 'The answer'
+          : pick === winner
+            ? 'Tepat sekali'
+            : 'Jawabannya',
+      )
+      await expect(ask.locator('h2')).toHaveText(
+        lang === 'en'
+          ? `${local[winner]} has ${gap} million more people.`
+          : `Penduduk ${local[winner]} lebih banyak ${gap.replace('.', ',')} juta jiwa.`,
+      )
+      await expect(ask.locator('strong')).toHaveText(
+        values.map((n) =>
+          n.toLocaleString(lang === 'en' ? 'en-US' : 'id-ID', {
+            notation: 'compact',
+            maximumFractionDigits: 2,
+          }),
+        ),
+      )
+      const bars = await ask
+        .locator('.barline')
+        .evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().width))
+      expect(bars[winner]).toBeGreaterThan(0)
+      expect(bars[0] / bars[1]).toBeCloseTo(values[0] / values[1], 3)
+      const compare = page.locator('#compareAnswer')
+      await expect(compare).toBeFocused()
+      const target = (await compare.boundingBox())!
+      expect(target.height).toBeGreaterThanOrEqual(44)
+      expect(target.y + target.height).toBeLessThanOrEqual(navTop + 1)
+      const path = await compare.getAttribute('data-view')
       const expected = { topic: 'population', country, vs, year: '2025' }
       expect(Object.fromEntries(new URLSearchParams(path!.slice(1)))).toEqual(expected)
-      await ask.click()
+      await page.keyboard.press('Enter')
       await expect(page.locator('.pair').first()).toBeVisible()
       const view = new URLSearchParams(new URL(page.url()).hash.slice(1))
       for (const [key, value] of Object.entries(expected)) expect(view.getAll(key)).toEqual([value])
@@ -93,7 +162,9 @@ test('last atlas view is available in this tab only and clears with activity', a
   await page.keyboard.press('Escape')
   await expect(page.locator('#resumeView')).toHaveCount(0)
   await page.click('#brand')
-  await page.click('#askPopulation')
+  await page.locator('#askPopulation [data-guess]').first().click()
+  await page.click('#compareAnswer')
+  await expect(page.locator('.pair').first()).toBeVisible()
   await page.click('#brand')
   await page.click('#library')
   await page.reload()

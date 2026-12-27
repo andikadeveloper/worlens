@@ -60,13 +60,21 @@
   background: var(--wash);
   font-weight: 700;
 }
+#eraRanks button::before {
+  content: '';
+  width: 100%;
+  background: var(--line);
+}
+#eraRanks button::before,
 #eraRanks i {
   position: absolute;
   bottom: 4px;
   left: 0;
   height: 4px;
   border-radius: 4px;
-  background: var(--green);
+}
+#eraRanks i {
+  background: #2b937d;
 }
 #eraRanks button[aria-pressed='true'] i {
   background: var(--copper);
@@ -116,10 +124,12 @@
 }
 #eraContext {
   margin: 16px 0;
-  padding: 12px;
-  background: var(--wash);
-  border-radius: 8px;
+  padding-left: 12px;
+  border-left: 3px solid var(--gold, #ffcf74);
   font-size: 14px;
+}
+#eraEvent time {
+  font-weight: 650;
 }
 #eraContext select {
   background: var(--paper);
@@ -150,9 +160,24 @@
 #eraPanel .era-line b:first-child {
   text-align: left;
 }
-#eraFocus {
-  margin: 8px 0;
+#eraPanel .era-line[aria-pressed='true'],
+#eraPanel #eraFocus {
+  background: #e6f6f2;
+  color: var(--ink);
+  border-radius: 8px;
+}
+#eraPanel #eraFocus {
+  padding: 10px 12px;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.45;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
   scroll-margin-top: 100px;
+}
+#eraFocus b {
+  color: var(--green);
+  font-size: 14px;
 }
 #eraFocus:focus {
   outline: 2px solid var(--green);

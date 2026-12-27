@@ -31,8 +31,20 @@ function trend(p, peer = null) {
     max = Math.max(...vs),
     px = (i) => 9 + (288 * i) / (ys.length - 1),
     py = (v) => (max === min ? 48 : 85 - (72 * (v - min)) / (max - min)),
-    colors = ['#145b4e', '#b54f27']
-  return `<div class="trend">${eyebrow((p ? name(p) : 'Reference') + ' · ' + m.unit)}<svg viewBox="0 0 306 101" role="img" aria-label="Trend, readings in the table below">${[13, 49, 85].map((y) => `<path d="M8 ${y}H298" stroke="#d5ded6"/>`).join('')}${join(
+    colors = sample ? ['var(--green)', 'var(--copper)'] : ['#145b4e', '#b54f27']
+  // Don't fill across missing years, between two series or below zero.
+  const adjacent = (y, i) =>
+    m.years.indexOf(y) === m.years.indexOf(ys[i - 1]) + 1 &&
+    (!/^\d{4}$/.test(y) || +y - +ys[i - 1] === 1)
+  const area =
+    sample && !peer && min >= 0 && max > min && ys.every((y, i) => !i || adjacent(y, i))
+      ? `<polygon points="9,85 ${vs.map((v, i) => `${px(i)},${py(v)}`).join(' ')} 297,85"/>`
+      : ''
+  const zero =
+    sample && min < 0 && max > 0
+      ? `<line class="zero" x1="8" x2="298" y1="${py(0)}" y2="${py(0)}"/>`
+      : ''
+  return `<div class="trend">${eyebrow((p ? name(p) : 'Reference') + ' · ' + m.unit)}<svg viewBox="0 0 306 101" role="img" aria-label="Trend, readings in the table below">${[13, 49, 85].map((y) => `<path d="M8 ${y}H298" stroke="#d5ded6"/>`).join('')}${area}${zero}${join(
     rows.map((r, j) =>
       join(
         ys.map((y, i) => {
@@ -41,11 +53,8 @@ function trend(p, peer = null) {
             cx = px(i),
             prev = ys[i - 1]
           return (
-            (i &&
-            has(r, prev) &&
-            m.years.indexOf(y) === m.years.indexOf(prev) + 1 &&
-            (!/^\d{4}$/.test(y) || +y - +prev === 1)
-              ? `<path d="M${px(i - 1)} ${py(num(r, prev))}L${cx} ${cy}" stroke="${colors[j]}" stroke-width="2.3"/>`
+            (i && has(r, prev) && adjacent(y, i)
+              ? `<path d="M${px(i - 1)} ${py(num(r, prev))}L${cx} ${cy}" stroke="${colors[j]}" stroke-width="2.3"${sample && j ? ' stroke-dasharray="5 3"' : ''}/>`
               : '') +
             `<circle cx="${cx}" cy="${cy}" r="${period === y ? 5 : 3}" fill="${colors[j]}"/>`
           )

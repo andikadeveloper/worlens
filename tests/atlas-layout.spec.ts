@@ -242,6 +242,12 @@ test('Atlas workspace keeps the source and question together across screen sizes
     if (width === 1440) expect(rank.x).toBeGreaterThan(map.x + map.width)
     else expect(rank.y).toBeGreaterThan(map.y + map.height)
     await expect(page.locator('.worldSource')).toBeInViewport({ ratio: 1, timeout: 850 })
+    if (width < 940) {
+      const source = (await page.locator('.worldSource').boundingBox())!
+      expect(source.y + source.height).toBeLessThanOrEqual(
+        (await page.locator('#paths').boundingBox())!.y,
+      )
+    }
     const q = (await page.locator('#askPopulation').boundingBox())!
     expect(q.y + q.height).toBeLessThanOrEqual(
       width > 940 ? height : (await page.locator('#paths').boundingBox())!.y,
@@ -314,14 +320,14 @@ test('The passage stands out against the ocean', async ({ page }) => {
     const ctx = CanvasRenderingContext2D.prototype,
       stroke = ctx.stroke
     ctx.stroke = function (...args: [] | [Path2D]) {
-      if (this.canvas.id === 'globe' && !args.length && this.lineWidth === 4) {
+      if (this.canvas.id === 'globe' && !args.length && this.lineWidth === 2.5) {
         this.canvas.dataset.colors = (this.canvas.dataset.colors || '') + this.strokeStyle
       }
       Reflect.apply(stroke, this, args)
     }
   })
   await page.goto('/explore/#topic=routes&route=malacca')
-  await page.waitForSelector('#globe[data-colors]')
+  await expect(page.locator('#globe')).toHaveAttribute('data-colors', /#/, { timeout: 1500 })
   const colors = new Set(
     (await page.locator('#globe').getAttribute('data-colors'))!.match(/#[a-f0-9]{6}/g),
   )
@@ -339,7 +345,8 @@ test('The passage stands out against the ocean', async ({ page }) => {
       }, 0)
   }
   for (const c of colors)
-    expect((luminance('#e2f0f3') + 0.05) / (luminance(c) + 0.05), c).toBeGreaterThanOrEqual(3)
+    for (const sea of ['#2c859b', '#175578', '#123861', '#0c2548'])
+      expect((luminance(c) + 0.05) / (luminance(sea) + 0.05), c).toBeGreaterThanOrEqual(3)
 })
 
 test('Empty search gives an example that works in the chosen language', async ({ page }) => {
@@ -397,14 +404,14 @@ test('The current quick topic stays readable on hover and focus', async ({ page 
   const oil = page.locator('.quickTopics [data-topic=oil]')
   await current.hover()
   await expect(current).toHaveCSS('color', 'rgb(255, 255, 255)')
-  await expect(current).toHaveCSS('background-color', 'rgb(8, 104, 90)')
+  await expect(current).toHaveCSS('background-color', 'rgb(0, 103, 86)')
   await oil.hover()
-  await expect(oil).toHaveCSS('color', 'rgb(20, 45, 45)')
+  await expect(oil).toHaveCSS('color', 'rgb(18, 47, 56)')
   await expect(oil).toHaveCSS('background-color', 'rgb(222, 237, 232)')
   await current.focus()
   await expect(current).toBeFocused()
   await expect(current).toHaveCSS('color', 'rgb(255, 255, 255)')
-  await expect(current).toHaveCSS('background-color', 'rgb(8, 104, 90)')
+  await expect(current).toHaveCSS('background-color', 'rgb(0, 103, 86)')
 })
 
 test('Topic picker groups shortcuts separately from the subject directory', async ({ page }) => {

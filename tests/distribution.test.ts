@@ -45,3 +45,27 @@ test('distribution inventory rejects extra files, links and changes to demo byte
   assert.throws(() => checkEntry('README.md', '100644', Buffer.from([0, 5])), /binary/)
   assert.doesNotThrow(() => checkEntry('README.md', '100644', buf))
 })
+test('Atlas, install UI, reading guides and framed maps share the night theme offline', async () => {
+  const build = '../scripts/build-atlas.mjs',
+    offline = '../scripts/offline.mjs',
+    publish = '../scripts/publish-index.mjs'
+  const { buildAtlas } = await import(build)
+  const { installFiles } = await import(offline)
+  const { directory } = await import(publish)
+  const manifest = JSON.parse(installFiles['manifest.webmanifest'])
+  assert.equal(manifest.theme_color, '#071d2c')
+  assert.equal(manifest.background_color, manifest.theme_color)
+  const theme = '<meta name="theme-color" content="#071d2c"'
+  const atlas = buildAtlas()
+  assert.ok(atlas.includes(theme))
+  const pages = directory()
+  for (const [name, html] of pages) {
+    if (!name.endsWith('.html')) continue
+    assert.ok(html.includes(theme), name)
+    assert.match(html, /prefers-reduced-motion: no-preference/, name)
+    if (name.startsWith('embed/')) {
+      for (const [, color] of html.matchAll(/<path fill="(#[0-9a-f]+)"/g))
+        assert.ok(atlas.includes(color), color)
+    }
+  }
+})

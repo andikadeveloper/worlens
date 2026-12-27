@@ -80,6 +80,10 @@ atlas/navigation.js
 atlas/navigation.css
 atlas/workspace.css
 tests/atlas-layout.spec.ts
+tests/living.spec.ts
+tests/living-globe.spec.ts
+tests/living-hubs.spec.ts
+tests/living-reader.spec.ts
 tests/navigation.spec.ts
 atlas/detail.css
 atlas/detail.js

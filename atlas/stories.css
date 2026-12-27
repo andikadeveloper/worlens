@@ -12,13 +12,33 @@
   font-weight: bold;
 }
 #storyPanel progress {
+  appearance: none;
   width: 100%;
-  height: 7px;
-  accent-color: var(--green);
-  margin-top: -8px;
+  height: 5px;
+  margin: -8px 0 5px;
+  border: none;
+  border-radius: 4px;
+  background: var(--line);
+  mask: repeating-linear-gradient(
+    to right,
+    #000 0 calc(100% / 3 - 4px),
+    transparent 0 calc(100% / 3)
+  );
+}
+#storyPanel progress::-webkit-progress-bar {
+  background: var(--line);
+}
+#storyPanel progress::-webkit-progress-value {
+  background: var(--green);
+}
+#storyPanel progress::-moz-progress-bar {
+  background: var(--green);
 }
 #storyPanel .kicker {
   color: var(--green);
+  font: 650 13px/1.35 var(--sans);
+  text-transform: none;
+  letter-spacing: 0;
 }
 #storyPanel h2 {
   margin: 0;
@@ -31,8 +51,19 @@
   display: grid;
   gap: 16px;
   padding: clamp(14px, 2vw, 24px);
-  background: var(--wash);
-  border-radius: 8px;
+  background: linear-gradient(145deg, #e6f6f2, var(--wash));
+  border-radius: 14px;
+}
+#storyResult p {
+  padding-top: 12px;
+  border-top: 1px solid var(--control-line);
+  font-weight: 500;
+  text-wrap: pretty;
+}
+#storyResult .storyReading > span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
 }
 .storyReading {
   display: grid;
@@ -59,7 +90,13 @@
   background: var(--green);
 }
 .storyReading + .storyReading i {
-  background: #42a28b;
+  background: #328d7d;
+}
+#storyPanel button {
+  min-width: 44px;
+}
+#storyNext {
+  flex: 1;
 }
 #storyPanel nav button {
   min-height: 46px;
@@ -151,6 +188,11 @@
 }
 #storyPanel [data-story-choice] {
   flex: 1 1 108px;
+  min-height: 48px;
+  font-weight: 650;
+}
+#storyPanel [data-story-choice][aria-pressed='false'] {
+  box-shadow: 0 2px var(--control-line);
 }
 #storyPanel details {
   margin: 0;

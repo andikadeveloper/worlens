@@ -56,66 +56,148 @@ function surprise() {
     place = pick(places.filter((p) => num(p, y, series) > 0))
   visit(`#topic=${series.id}&year=${y}&country=${place.id}`, 'surprise')
 }
-function todaysPair() {
+function todaysPair(now = Date.now()) {
   return [
-    [
-      'IND',
-      'CHN',
-      'Which has more people, India or China?',
-      'Lebih banyak penduduk India atau Tiongkok?',
-    ],
-    [
-      'BRA',
-      'NGA',
-      'Does Brazil have more people than Nigeria?',
-      'Lebih banyak penduduk Brasil atau Nigeria?',
-    ],
-    [
-      'MEX',
-      'JPN',
-      'Which has more people, Mexico or Japan?',
-      'Lebih banyak penduduk Meksiko atau Jepang?',
-    ],
-    [
-      'IDN',
-      'PAK',
-      'Where do more people live, Pakistan or Indonesia?',
-      'Lebih banyak penduduk Pakistan atau Indonesia?',
-    ],
-    [
-      'FRA',
-      'GBR',
-      'Which has more people, France or the UK?',
-      'Lebih banyak penduduk Prancis atau Inggris Raya?',
-    ],
-    [
-      'DEU',
-      'TUR',
-      'Which has more people, Germany or Türkiye?',
-      'Lebih banyak penduduk Jerman atau Turki?',
-    ],
-    [
-      'CAN',
-      'ESP',
-      'Which country has more people, Canada or Spain?',
-      'Lebih banyak penduduk Kanada atau Spanyol?',
-    ],
-  ][new Date().getUTCDay()]
+    ['IND', 'CHN'],
+    ['BRA', 'NGA'],
+    ['MEX', 'JPN'],
+    ['IDN', 'PAK'],
+    ['FRA', 'GBR'],
+    ['DEU', 'TUR'],
+    ['CAN', 'ESP'],
+  ][new Date(now).getUTCDay()]
 }
-function openingPair() {
-  const [left, right, en, id] = todaysPair()
+function openingIDs() {
+  return landing && $('#askPopulation') ? openingQuestion.ids : todaysPair()
+}
+function openingName(id) {
+  if (id === 'FRA') return say('France', 'Prancis')
+  if (id === 'GBR') return say('UK', 'Inggris Raya')
+  if (id === 'TUR') return say('Türkiye', 'Turki')
+  return name(byID.get(id))
+}
+function questionLine(text) {
+  const year = esc(catalog.population.years.at(-1))
+  return `<div class="questionLine"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.7"/><path fill="currentColor" d="m17.5 6.5-3 8-8 3 3-8z"/><circle cx="12" cy="12" r="1.4" fill="white"/></svg>${text}<small>${say(year + ' estimates', 'Estimasi ' + year)}</small></div>`
+}
+function openingPair(ids) {
+  const buttons = ids.map(
+    (id, i) =>
+      `<button data-guess="${id}"><span aria-hidden="true">${'AB'[i]}</span>${esc(openingName(id))}</button>`,
+  )
+  return `${questionLine(say('Today’s question', 'Pertanyaan hari ini'))}
+    <h2 id="populationQuestion">${say('Which country has more people?', 'Negara mana yang penduduknya lebih banyak?')}</h2>
+    <div class="guess" role="group" aria-labelledby="populationQuestion">${join(buttons)}</div>`
+}
+function discoveries(ids) {
+  const links = [
+    [
+      'Density',
+      'population-density',
+      say('Which is more densely populated?', 'Mana yang lebih padat penduduknya?'),
+    ],
+    [
+      'Growth',
+      'population-growth',
+      say('Which grew faster?', 'Mana yang pertumbuhan penduduknya lebih cepat?'),
+    ],
+  ].map(([key, topic, title]) => {
+    const series = catalog[topic]
+    const year = series?.years.findLast((y) => ids.every((id) => has(byID.get(id), y, series)))
+    return year
+      ? `<button id="discover${key}" data-view="#topic=${topic}&amp;country=${ids[0]}&amp;vs=${ids[1]}&amp;year=${esc(year)}">${title} · ${esc(year)}</button>`
+      : ''
+  })
+  if (!links.some(Boolean)) return ''
+  return `<button id="moreDiscoveries" aria-controls="openingLinks" aria-expanded="${openingQuestion.more}">${say('More', 'Lainnya')}${atlasIcon('M6 9l6 6 6-6')}</button>
+   <div id="openingLinks" ${openingQuestion.more ? '' : 'hidden'}>${join(links)}</div>`
+}
+function showAnswer(ids, guess) {
   const year = catalog.population.years.at(-1)
-  return `${eyebrow(say('Today’s question', 'Pertanyaan hari ini') + ' · ' + esc(year))}<button id="askPopulation" data-view="#topic=population&amp;country=${left}&amp;vs=${right}&amp;year=${esc(year)}">${say(en, id)} <b>→</b></button>`
+  const values = ids.map((id) => num(byID.get(id), year, catalog.population))
+  const top = values[0] > values[1] ? 0 : 1
+  const winnerID = ids[top],
+    winner = esc(openingName(winnerID))
+  const gap = fixed(Math.abs(values[0] - values[1]) / 1e6, 2)
+  const label =
+    winnerID === guess ? say('You got it', 'Tepat sekali') : say('The answer', 'Jawabannya')
+  const bars = ids.map(
+    (id, i) =>
+      `<div class="answerRow${i === top ? ' winner' : ''}"><span>${esc(openingName(id))}</span><div aria-hidden="true"><i class="barline" style="width:${(100 * values[i]) / values[top]}%"></i></div><strong>${esc(short(values[i]))}</strong></div>`,
+  )
+  $('#discover').dataset.winner = winnerID
+  $('#askPopulation').innerHTML = `<div class="answerReveal">
+    <div id="populationResult">${questionLine(label)}
+    <h2>${say(`${winner} has ${gap} million more people.`, `Penduduk ${winner} lebih banyak ${gap} juta jiwa.`)}</h2></div>
+    <div class="answerRows">${join(bars)}</div>
+    <div class="answerActions"><button id="compareAnswer" aria-describedby="populationResult" data-view="#topic=population&amp;country=${ids[0]}&amp;vs=${ids[1]}&amp;year=${esc(year)}">${say('Explore the comparison', 'Jelajahi perbandingan')} <b aria-hidden="true">→</b></button>${discoveries(ids)}</div></div>`
+  return winnerID
 }
-function discover() {
+// Only the currently displayed UTC day lives in memory. Do not copy the guess
+// into a saved view, history, Play progress or the shared comparison URL.
+let openingQuestion, questionTimer
+function questionIsCurrent(now = Date.now()) {
+  return openingQuestion?.day === Math.floor(now / 86400000)
+}
+function scheduleQuestion(now) {
+  questionTimer = setTimeout(refreshQuestion, (openingQuestion.day + 1) * 86400000 - now)
+}
+function refreshQuestion() {
+  if (!landing) return
+  // The wall clock can move back while the timeout keeps counting down.
+  const now = Date.now()
+  if (questionIsCurrent(now)) return scheduleQuestion(now)
+  const focused = $('#discover').contains(document.activeElement)
+  discover(now)
+  // Refresh the labels without taking the camera away from a held pointer.
+  if (drag) invalidate()
+  else home()
+  if (focused) $('#askPopulation [data-guess]').focus()
+}
+function discover(now = Date.now()) {
   const box = $('#discover')
+  clearTimeout(questionTimer)
+  delete box.dataset.winner
   box.hidden = !landing
   document.body.classList.toggle('landing', landing)
   if (!landing) {
     box.replaceChildren()
     return
   }
-  box.innerHTML = `<div class="frontStory">${openingPair()}</div>`
+  const day = Math.floor(now / 86400000)
+  if (openingQuestion?.day !== day)
+    openingQuestion = { day, ids: todaysPair(now), guess: null, more: false }
+  scheduleQuestion(now)
+  box.innerHTML = '<div id="askPopulation"></div>'
+  const ids = openingIDs(),
+    { guess } = openingQuestion
+  if (guess) showAnswer(ids, guess)
+  else $('#askPopulation').innerHTML = openingPair(ids)
+  box.onclick = (event) => {
+    const button = event.target.closest('button')
+    if (!button) return
+    // A suspended tab may receive input before its midnight timer runs.
+    if (!questionIsCurrent()) {
+      event.stopPropagation()
+      return refreshQuestion()
+    }
+    if (button.id === 'moreDiscoveries') {
+      openingQuestion.more = !openingQuestion.more
+      button.setAttribute('aria-expanded', String(openingQuestion.more))
+      const links = $('#openingLinks')
+      links.hidden = !openingQuestion.more
+      if (openingQuestion.more) links.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    if (!button.dataset.guess) return
+    openingQuestion.guess = button.dataset.guess
+    const winnerID = showAnswer(ids, openingQuestion.guess)
+    $('#askPopulation').classList.add('justRevealed')
+    revealPlace(winnerID)
+    const compare = $('#compareAnswer')
+    compare.focus({ preventScroll: true })
+    compare.scrollIntoView({ block: 'nearest' })
+  }
 }
 function visit(hash, focusId) {
   if (hash !== '#home' && !parse(hash)) return

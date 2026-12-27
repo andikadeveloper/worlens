@@ -18,10 +18,11 @@ test('Explore prioritizes the globe, with one accessible question and phone util
     await expect(page.locator('#about')).toBeVisible({ timeout: 700 })
     await page.keyboard.press('Escape')
     await page.click('#library')
-    await expect(page.locator('#playStats')).toHaveCSS(
+    // XP is on paper here, not on the desktop navigation's night surface.
+    await expect(page.locator('#playStats')).toHaveCSS('color', 'rgb(0, 103, 86)')
+    await expect(page.locator('#library')).toHaveCSS(
       'color',
-      await page.locator('#library').evaluate((e) => getComputedStyle(e).color),
-      { timeout: 700 },
+      width > 940 ? 'rgb(167, 243, 229)' : 'rgb(0, 103, 86)',
     )
   }
 })
@@ -105,7 +106,14 @@ test('a single daily prompt leads Explore, with tools in their own destinations'
 }) => {
   await page.goto('/explore/')
   await expect(page.locator('#askPopulation')).toBeVisible()
-  await expect(page.locator('#discover button')).toHaveCount(1, { timeout: 1000 })
+  await expect(page.locator('#reader > #discover:first-child h2')).toHaveText(
+    'Which country has more people?',
+    { timeout: 1000 },
+  )
+  await expect(page.locator('#discover + .worldHeading')).toContainText('World population')
+  await expect(page.locator('#discover button')).toHaveCount(2, { timeout: 1000 })
+  await expect(page.locator('#askPopulation button[data-guess]')).toHaveCount(2)
+  await expect(page.locator('#compareAnswer')).toHaveCount(0)
   await expect(page.locator('#globe')).toBeVisible()
   await page.click('#utilities')
   await expect(page.locator('#about')).toBeVisible()

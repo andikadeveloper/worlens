@@ -14,9 +14,26 @@ const esc = (value) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
 const format = (n) => n.toLocaleString('en-US', { maximumSignificantDigits: 9 })
-const style = `body{max-width:760px;margin:0 auto;padding:24px 6%;background:#faf8f2;color:#183735;font:17px/1.5 Arial,sans-serif;overflow-wrap:anywhere}h1,h2,header{font:normal 32px/1.16 Georgia,serif;letter-spacing:-.03em}h2,header{font-size:24px}a{color:#145b4e;text-underline-offset:4px}header a{text-decoration:none}header,li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #cbd6cc;padding:12px 0}li{flex-wrap:wrap}li a,header a{padding:10px 0}ul{padding:0}small{color:#4b6162}p a{display:inline-block;padding:10px 0}.open{display:inline-block;margin:8px 0;padding:12px 18px;background:#145b4e;border-radius:28px;color:white;text-decoration:none}`
+const theme = `<meta name="theme-color" content="#071d2c">`
+const shared = `
+  body{margin:0 auto;color:#122f38;font:17px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+  h1,h2,header{font-weight:700;line-height:1.16;letter-spacing:-.035em}
+  h1{font-size:clamp(28px,5vw,36px)} h2,header{font-size:23px}
+  a{text-underline-offset:4px} a:focus-visible,summary:focus-visible{outline:3px solid #e78d35}
+  @media (prefers-reduced-motion: no-preference){a,path{transition:background-color 140ms,stroke 140ms}}
+`
+const style = `${shared}
+  body{max-width:760px;padding:0 6% 40px}a{color:#006756}
+  header,li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #dce4e1;padding:10px 0}
+  header{background:#071d2c;box-shadow:0 0 0 100vmax #071d2c;clip-path:inset(0 -100vmax);color:#effbf9}
+  header a{color:inherit;text-decoration:none}header a:last-child{font-size:16px;color:#a7f3e5;letter-spacing:0}
+  li{flex-wrap:wrap}li a,header a,p a,main>a,summary{display:inline-block;padding:10px 0;min-height:24px}
+  summary{display:list-item;cursor:pointer}ul{padding:0}small{color:#526563}
+  .open{margin:8px 0;padding:12px 18px;background:#006756;border-radius:9px;color:white;text-decoration:none;font-weight:600}
+  .open:hover{background:#075449}
+`
 function page(path, title, description, content) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(title)} | Worlens</title><link rel="canonical" href="${base}${path}"><meta name="twitter:card" content="summary"><meta property="og:type" content="website"><meta property="og:url" content="${base}${path}"><meta property="og:description" content="${esc(description)}"><meta property="og:title" content="${esc(title)} | Worlens"><meta name="description" content="${esc(description)}"><style>${style}</style></head><body><header><a href="../../">Worlens</a> <a href="../../api/v1/">Data &amp; API</a></header><main itemscope itemtype="https://schema.org/${path.startsWith('topic/') ? 'Dataset' : path.startsWith('read/') && path !== 'read/api/' ? 'Article' : 'WebPage'}"><h1 itemprop="name">${esc(title)}</h1><p itemprop="description">${esc(description)}</p>${content}</main><footer><p><a href="../../">Explore the globe</a> · <a href="https://github.com/andikadeveloper/worlens">Source code and credits</a></p><small>Community Edition · dated observations, not live data. Map outlines: Natural Earth.</small></footer></body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${theme}<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(title)} | Worlens</title><link rel="canonical" href="${base}${path}"><meta name="twitter:card" content="summary"><meta property="og:type" content="website"><meta property="og:url" content="${base}${path}"><meta property="og:description" content="${esc(description)}"><meta property="og:title" content="${esc(title)} | Worlens"><meta name="description" content="${esc(description)}"><style>${style}</style></head><body><header><a href="../../">Worlens</a> <a href="../../api/v1/">Data &amp; API</a></header><main itemscope itemtype="https://schema.org/${path.startsWith('topic/') ? 'Dataset' : path.startsWith('read/') && path !== 'read/api/' ? 'Article' : 'WebPage'}"><h1 itemprop="name">${esc(title)}</h1><p itemprop="description">${esc(description)}</p>${content}</main><footer><p><a href="../../">Explore the globe</a> · <a href="https://github.com/andikadeveloper/worlens">Source code and credits</a></p><small>Community Edition · dated observations, not live data. Map outlines: Natural Earth.</small></footer></body></html>`
 }
 function attribution(t) {
   return `<a href="${esc(t.url)}">${esc(t.source)}</a> ${esc(t.code || '')} · ${esc(t.credit || '')}${t.terms?.startsWith('https://') ? ` <a href="${esc(t.terms)}">Terms</a>` : ''}`
@@ -49,7 +66,7 @@ function framedMap(topology, t) {
   const cuts = (values.length ? [0.25, 0.5, 0.75] : [])
     .map((q) => Number(values[Math.floor(values.length * q)].toPrecision(3)))
     .filter((cut, i, rounded) => cut !== rounded[i - 1])
-  const colors = ['#c4caca', '#516d75', '#9dd2b8', '#f1d89c', '#eda055', '#b44326']
+  const colors = ['#889da8', '#fcb154', '#1c7581', '#2caba1', '#6adbb6', '#c4f6b8']
   const usedShades = new Set()
   const paths = mapShapes(topology)
     .map(({ n, id, d }) => {
@@ -74,7 +91,7 @@ function framedMap(topology, t) {
     .map((s, i) => `<span><i style="background:${colors[i]}"></i>${s}</span>`)
     .filter((_, i) => usedShades.has(i))
     .join('')
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(t.title)} · ${year} | Worlens</title><link rel="canonical" href="${base}topic/${t.id}/"><style>body{margin:0 auto;padding:12px;max-width:740px;background:#faf8f2;color:#183735;font:14px/1.35 Arial,sans-serif;overflow-wrap:anywhere}a{color:#145b4e}h1{font:normal 22px Georgia,serif;margin:3px 0}svg{display:block;width:100%;margin:8px 0}path{stroke:#faf8f2;stroke-width:.35}a:hover path,a:focus path{stroke:#102929;stroke-width:2}span{display:inline-block;margin:0 10px 4px 0}i{display:inline-block;margin-right:4px;width:10px;height:10px;border-radius:2px}p{margin:5px 0}</style></head><body><a href="${target}" target="_blank" rel="noopener noreferrer">Worlens · Open interactive globe ↗</a><h1>${esc(t.title)} · ${year}</h1>${esc(t.unit)} · Select a place to explore<svg viewBox="0 0 820 406" aria-label="World map by ${esc(t.title)}">${paths}</svg>${legend}<p>${esc(t.definition)}</p><small>Natural Earth · <a target="_blank" rel="noopener noreferrer" href="${esc(t.url)}">${esc(t.source)}</a> · <a target="_blank" rel="noopener noreferrer" href="../../topic/${t.id}/">Data, sources and coverage</a></small></body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${theme}<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(t.title)} · ${year} | Worlens</title><link rel="canonical" href="${base}topic/${t.id}/"><style>${shared}body{padding:12px;max-width:740px;background:#071d2c;color:#effbf9;font-size:14px;line-height:1.35}a{color:#a7f3e5}body>a{display:inline-block;padding:13px 0}h1{font-size:22px;margin:3px 0}svg{display:block;width:100%;margin:8px 0}path{stroke:#071d2c;stroke-width:.35}a:hover path,a:focus path{stroke:#ffcf74;stroke-width:2}span{display:inline-block;margin:0 10px 4px 0}i{display:inline-block;margin-right:4px;width:10px;height:10px;border-radius:2px}p{margin:5px 0}</style></head><body><a href="${target}" target="_blank" rel="noopener noreferrer">Worlens · Open interactive globe ↗</a><h1>${esc(t.title)} · ${year}</h1>${esc(t.unit)} · Select a place to explore<svg viewBox="0 0 820 406" aria-label="World map by ${esc(t.title)}">${paths}</svg>${legend}<p>${esc(t.definition)}</p><small>Natural Earth · <a target="_blank" rel="noopener noreferrer" href="${esc(t.url)}">${esc(t.source)}</a> · <a target="_blank" rel="noopener noreferrer" href="../../topic/${t.id}/">Data, sources and coverage</a></small></body></html>`
 }
 function embedCode(t) {
   const url = `${base}embed/${t.id}/`

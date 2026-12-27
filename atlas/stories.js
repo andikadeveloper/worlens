@@ -39,8 +39,7 @@ function parseStory(hash, choice) {
   return { hash, id: match[1], step: Number(match[2] || 1), choice: choice === 1 ? 1 : 0 }
 }
 function locateStory() {
-  ;[lon, lat, zoom] = activeStory.camera
-  invalidate()
+  moveGlobe(...activeStory.camera)
 }
 
 // Each chapter supplies a topic, observation date, camera and labeled comparison.
