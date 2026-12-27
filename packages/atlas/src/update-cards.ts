@@ -5,6 +5,7 @@ import {
   type GrantedMedia,
 } from '../../domain/src/updates.ts'
 import { localNumber, say } from './locale.ts'
+import type { Feed } from './feeds.ts'
 
 export function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '') {
   const node = document.createElement(tag)
@@ -36,6 +37,79 @@ export function matching(update: UpdateResponse, country: string, order: string)
 
 export function updateTime(iso: string) {
   return iso.slice(0, 16).replace('T', ' ') + ' UTC'
+}
+
+function feedTime(ms: number) {
+  return new Date(ms).toISOString().slice(0, 19).replace('T', ' ') + ' UTC'
+}
+export function feedCredit(feed: Feed) {
+  const credit = element('div'),
+    header = element('div')
+  header.lang = credit.lang = document.documentElement.lang
+  header.append(
+    element('strong', feed.key === 'population' ? 'World Bank · SP.POP.TOTL' : feed.attribution),
+    element(
+      'small',
+      (feed.key === 'population' ? say('Released', 'Dirilis') : say('Generated', 'Dibuat')) +
+        ' · ' +
+        feedTime(feed.source),
+    ),
+    element('small', say('Retrieved', 'Diambil') + ' · ' + feedTime(feed.fetched)),
+    element('small', say('Expires', 'Kedaluwarsa') + ' · ' + feedTime(feed.expires)),
+  )
+  if (feed.key === 'population') {
+    const links = element('div')
+    links.className = 'feedLinks'
+    links.append(
+      link('World Bank', 'https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ID'),
+      link(
+        say('Terms', 'Ketentuan'),
+        'https://www.worldbank.org/ext/en/legal/terms-conditions/datasets',
+      ),
+      link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'),
+    )
+    credit.append(
+      element('small', feed.attribution),
+      element(
+        'small',
+        say(
+          'Data selected, reordered and reformatted.',
+          'Data dipilih, diurutkan ulang, dan diformat ulang.',
+        ),
+      ),
+      links,
+    )
+  }
+  return { header, credit }
+}
+export function feedCard(row: Feed['items'][number]) {
+  const card = element('article')
+  card.lang = document.documentElement.lang
+  if ('year' in row) {
+    card.append(
+      element('strong', `Indonesia · ${row.year}`),
+      element('h3', `${localNumber(row.value, 0)} ${say('people', 'orang')}`),
+    )
+    if (row.observationStatus) {
+      const estimate = row.observationStatus === 'E' ? ' · ' + say('Estimate', 'Estimasi') : ''
+      card.append(element('small', `Status: ${row.observationStatus}${estimate}`))
+    }
+    return card
+  }
+  const number = (value: number) => localNumber(value, 15).replace('-', '−')
+  const review =
+    row.review === 'reviewed' ? say('Reviewed', 'Ditinjau') : say('Automatic', 'Otomatis')
+  card.append(
+    element('h3', `M ${number(row.magnitude)} (${row.magnitudeType}) · ${review}`),
+    element('p', say('Occurred', 'Terjadi') + ' · ' + feedTime(row.occurred)),
+    element(
+      'p',
+      `${say('Latitude', 'Lintang')} ${number(row.latitude)}° · ${say('Longitude', 'Bujur')} ${number(row.longitude)}° · ${say('Depth', 'Kedalaman')} ${number(row.depthKm)} km`,
+    ),
+    element('small', say('Updated', 'Diperbarui') + ' · ' + feedTime(row.updated)),
+    link('USGS · ' + row.id, row.url),
+  )
+  return card
 }
 
 export function updateNotFound() {
@@ -174,6 +248,7 @@ export function updateCard(item: UpdateResponse['items'][number], country: strin
     article.append(
       element('p', String(item.year) + (item.status ? ` · Status: ${item.status}` : '')),
       element('small', say('Source date', 'Tanggal sumber') + ' · ' + updateTime(item.sourceAt)),
+      element('small', say('Expires', 'Kedaluwarsa') + ' · ' + updateTime(item.expiresAt)),
     )
   } else {
     title.textContent = item.caption
