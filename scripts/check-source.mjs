@@ -92,7 +92,7 @@ packages/atlas/src/trade.js
 atlas/flows.json
 atlas/indicators.json
 atlas/places.json
-packages/atlas/src/language.js
+packages/atlas/src/language.ts
 atlas/language.css
 docs/README.md
 docs/event-packs.md

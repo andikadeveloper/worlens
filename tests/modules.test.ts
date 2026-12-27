@@ -56,6 +56,13 @@ test('the typed reader entry validates its mode before accessing browser APIs', 
   assert.throws(() => mount({ sample: false, reportingEnabled: false }), /mode/)
 })
 
+test('the Indonesian reader has a typed entry that loads without a browser', async () => {
+  const path = '../packages/atlas/src/language.ts'
+  assert.ok(existsSync(path.slice(3)), 'missing typed language factory')
+  const { createLanguage } = await import(path)
+  assert.equal(typeof createLanguage, 'function')
+})
+
 test('formatting retains small nonzero values in both locales', async () => {
   const locale = '../packages/atlas/src/locale.ts'
   assert.ok(existsSync(locale.slice(3)), 'missing formatting module')
