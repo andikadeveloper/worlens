@@ -1,4 +1,5 @@
 import { isIndonesian, type Language } from './locale.ts'
+import type { ExploreTopic } from './explore-types.ts'
 
 interface ProductLabel {
   title: string
@@ -10,8 +11,7 @@ interface Region {
   n: string
   two?: string
 }
-type Labels = Record<'title' | 'unit' | 'definition' | 'scope', string>
-type Topic = Labels & { group: string; idLabels?: Labels }
+type Topic = Pick<ExploreTopic, 'title' | 'unit' | 'definition' | 'group' | 'scope' | 'idLabels'>
 interface LanguageTools {
   coreApi: {
     $(selector: string): Element

@@ -1,9 +1,15 @@
-import type { Catalog } from '../../domain/src/index.ts'
+import type { ExploreTopic } from './explore-types.ts'
 import type { Place } from './reader-types.ts'
 import { topicRoute } from './routes.ts'
 
-interface SavedView {
-  t: Catalog[string]
+type WatchSeries = Pick<
+  Exclude<ExploreTopic, { kind: 'text' }>,
+  'id' | 'title' | 'kind' | 'rankable' | 'rows' | 'world' | 'unit' | 'definition' | 'source' | 'url'
+>
+
+export interface SavedView {
+  // Text views can supply a watched place, never a numeric reading.
+  t: WatchSeries | { kind: 'text'; id: string; title: string }
   u: URLSearchParams
   y: string
   x?: Place
@@ -12,7 +18,7 @@ interface SavedView {
 
 // Some USGS cells are estimated even in the earlier column. Keep a
 // series-level caveat where the two observations need not have the same flag.
-function qualification(t: Catalog[string], year: string): [string, string] | undefined {
+function qualification(t: WatchSeries, year: string): [string, string] | undefined {
   if (t.source === 'USGS' && t.id.endsWith('-reserves'))
     return ['Reporting cycle · estimates', 'Siklus pelaporan · estimasi']
   if (t.definition.startsWith('Estimated ') || (t.source === 'USGS' && year === '2025'))
@@ -38,9 +44,9 @@ export function watchComparison(views: readonly SavedView[], places: readonly Pl
     const share = u.get('measure') === 'share'
     const barrels = !share && t.id === 'oil'
     const value = (p: Place) => {
-      const raw = t.rows[p.n]?.[y]
+      const raw = t.rows[p.n]?.[y] ?? NaN
       if (!Number.isFinite(raw)) return NaN
-      if (share) return (100 * raw) / t.world[y]
+      if (share) return (100 * raw) / (t.world?.[y] ?? NaN)
       return barrels ? raw * 1000 : raw
     }
     const has = (p: Place) => Number.isFinite(value(p))

@@ -1,6 +1,8 @@
 import { isIndonesian } from './locale.ts'
 
 import type { Place, OilPlace, Series } from './reader-types.ts'
+import type { AtlasPlace } from './atlas-types.ts'
+import type { TopicView } from './routes.ts'
 
 type Topo = typeof import('topojson-client')
 type Feature = typeof import('topojson-client').feature<Attributes>
@@ -27,6 +29,72 @@ export function oilValue(place: Place, yearIndex: number) {
 
 // Static controls and the calculator's labelled inputs are supplied by their templates.
 function $(q: '#tank' | '#eff' | '#km'): HTMLInputElement & { parentElement: HTMLLabelElement }
+function $(q: '#modal'): HTMLDialogElement
+function $(q: '#globe' | '#classArt' | '#tradeGlobe' | '#cardArt'): HTMLCanvasElement
+function $(q: '#classDownload' | '#downloadCard'): HTMLAnchorElement
+function $(q: '#classCode' | '#classUrl' | '#tradeUrl'): HTMLTextAreaElement
+function $(
+  q:
+    | '#plus'
+    | '#minus'
+    | '#timePrev'
+    | '#timeNext'
+    | '#eraPrev'
+    | '#eraNext'
+    | '#eraPlay'
+    | '#shareTrade',
+): HTMLButtonElement
+function $(
+  q:
+    | '#begin'
+    | '#end'
+    | '#timeAnchor'
+    | '#eraMeasure'
+    | '#eraFollow'
+    | '#eraJump'
+    | '#classTopic'
+    | '#classYear'
+    | '#classPlace'
+    | '#classPeer'
+    | '#tradeProduct'
+    | '#tradePlace'
+    | '#tradeSide'
+    | '#tradePeer'
+    | '#netProduct'
+    | '#netBuyer'
+    | `#netSeller${number}`,
+): HTMLSelectElement
+function $(
+  q:
+    | '#query'
+    | '#days'
+    | '#divert'
+    | '#loss'
+    | '#cover'
+    | '#distance'
+    | '#speed'
+    | '#populationChange'
+    | '#timeScrub'
+    | '#eraScrub'
+    | '#storyShare'
+    | '#classInput'
+    | '#tradeCut'
+    | `#netCut${number}`,
+): HTMLInputElement
+function $(q: '#assumption' | '#tradeReplace'): HTMLInputElement | null
+function $(
+  q:
+    | '#studyRound'
+    | '#chooseStamp'
+    | '#passport'
+    | 'link[rel=canonical]'
+    | '#timeOpen'
+    | '#timePlay'
+    | '#timePanel'
+    | '#continueTrip'
+    | '#background'
+    | '#studySupplier',
+): HTMLElement | null
 function $(q: string): HTMLElement
 function $(q: string) {
   return document.querySelector<HTMLElement>(q)
@@ -52,7 +120,7 @@ export function createCore<Topic, Passage>(
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;')
         .replaceAll('"', '&quot;'),
-    places = topojson
+    places: AtlasPlace[] = topojson
       .feature<Attributes>(topology, topology.objects.countries)
       .features.map((f) => ({ ...f.properties, f })),
     byID = new Map(places.map((p) => [p.id, p])),
@@ -77,13 +145,13 @@ export function createCore<Topic, Passage>(
   let m = catalog.oil,
     period = '2025',
     profile = false,
-    shading: ((p: Place) => number) | null = null,
-    passage = routes[0],
-    flowDir = 'buyers'
+    shading: ((p: AtlasPlace) => number) | null = null,
+    passage: Passage | null | undefined = routes[0],
+    flowDir: NonNullable<TopicView['direction']> = 'buyers'
   let year = 5,
-    mode = 'output',
-    a: Place | null = null,
-    b: Place | null = null,
+    mode: TopicView['mode'] = 'output',
+    a: AtlasPlace | null = null,
+    b: AtlasPlace | null = null,
     producers: OilPlace[] = [],
     rank = new Map<string, number>(),
     paint = () => {}
@@ -107,7 +175,7 @@ export function createCore<Topic, Passage>(
       !p.v ? 'No data' : mode === 'share' ? percent(share(p, i)) : amount(value(p, i)),
     unit = () => (mode === 'share' ? 'World share' : 'Barrels/day'),
     limits = () => (mode === 'share' ? [0.1, 1, 5] : [100, 1000, 5000]),
-    bucket = (p: Place) =>
+    bucket = (p: AtlasPlace) =>
       shading
         ? shading(p)
         : !p.v

@@ -1,15 +1,35 @@
+import type {
+  Citation,
+  Direction,
+  ExploreData,
+  ExploreDeps,
+  ExploreLate,
+  ExplorePlace,
+  ExploreTopic,
+  Milestone,
+  Trade,
+} from './explore-types.ts'
+import type { TopicView } from './routes.ts'
 import { say, isIndonesian } from './locale.ts'
 
-export function createExplore(
-  { d3, profiles, catalog, sample },
-  { coreApi, globeApi, readerApi, explainApi },
-  late,
+type Target = Pick<ExplorePlace, 'n'> | null
+type Reading = number | null | undefined
+type Remembered = Pick<TopicView, 'filter' | 'mode' | 'period'> & { expanded: boolean }
+
+const finite = (x: Reading): x is number => Number.isFinite(x)
+const partners = (trade: Trade | null | undefined, direction: string) =>
+  direction === 'buyers' || direction === 'suppliers' ? trade?.[direction] : undefined
+
+export function createExplore<P extends ExplorePlace>(
+  { d3, profiles, catalog, sample }: ExploreData,
+  { coreApi, globeApi, readerApi, explainApi }: ExploreDeps<P>,
+  late: ExploreLate,
 ) {
   const { $, esc, places, tone } = coreApi
   const { ctx, proj } = globeApi
   const { modal, q, content, normal, pretty, select } = readerApi
   const { fmt } = explainApi
-  const groups = {
+  const groups: Readonly<Record<string, string>> = {
     Geopolitics: 'Geopolitics',
     Energy: 'Energy',
     Economy: 'Economy',
@@ -28,28 +48,30 @@ export function createExplore(
     war = () => coreApi.m.kind === 'conflict',
     onRoutes = () => coreApi.m.id === 'routes',
     tradeMap = () => coreApi.m.id === 'partners',
-    data = (p, t = coreApi.m) => (p ? t.rows[p.n] : t.world),
-    num = (p, y = coreApi.period, t = coreApi.m) => data(p, t)?.[y],
-    has = (p, y = coreApi.period, t = coreApi.m) =>
+    data = (p: Target, t = coreApi.m) => (p ? t.rows[p.n] : t.world),
+    text = (p: Pick<ExplorePlace, 'n'>, t = coreApi.m) =>
+      t.kind === 'text' ? t.rows[p.n] : undefined,
+    num = (p: Target, y = coreApi.period, t = coreApi.m) =>
+      t.kind === 'text' ? undefined : (p ? t.rows[p.n] : t.world)?.[y],
+    has = (p: Target, y = coreApi.period, t = coreApi.m) =>
       t.kind === 'text' ? !!data(p, t) : Number.isFinite(num(p, y, t)),
-    shares = () => !!coreApi.m.additive && num(null) > 0,
+    shares = () => !!coreApi.m.additive && (num(null) ?? 0) > 0,
     canPair = () =>
       coreApi.m.rankable !== false && !coreApi.profile && !records() && !war() && listed.length > 1,
-    shown = (p, y = coreApi.period) =>
-      coreApi.mode === 'share' && p
-        ? num(null, y) > 0
-          ? (100 * num(p, y)) / num(null, y)
-          : null
-        : num(p, y),
+    shown = (p: Target, y = coreApi.period) => {
+      if (coreApi.mode !== 'share' || !p) return num(p, y)
+      const total = num(null, y)
+      return total !== undefined && total > 0 ? (100 * (num(p, y) ?? NaN)) / total : null
+    },
     units = () => (coreApi.mode === 'share' ? '% of world' : coreApi.m.unit)
-  const nf = (x, precision = 3) =>
-      !Number.isFinite(x)
+  const nf = (x: Reading, precision = 3) =>
+      !finite(x)
         ? '—'
         : x !== 0 && Math.abs(x) < 10 ** -precision
           ? x.toPrecision(3)
           : fmt(x, precision),
-    short = (x) =>
-      !Number.isFinite(x)
+    short = (x: Reading) =>
+      !finite(x)
         ? '—'
         : Math.abs(x) < 10000
           ? nf(x, 2)
@@ -57,27 +79,30 @@ export function createExplore(
               notation: 'compact',
               maximumFractionDigits: 2,
             }),
-    cell = (p) =>
+    cell = (p: Pick<ExplorePlace, 'n'>) =>
       !has(p)
         ? 'No data'
         : records()
-          ? data(p).label || 'Read →'
+          ? text(p)?.label || 'Read →'
           : short(shown(p)) + (units() === '%' || coreApi.mode === 'share' ? '%' : ''),
-    join = (a) => a.join(''),
-    link = (u, n) =>
+    join = (a: readonly string[]) => a.join(''),
+    link = (u: string | null | undefined, n: string) =>
       typeof u === 'string' && /^https:\/\//.test(u)
         ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a>`
         : esc(n || ''),
-    refs = (r) => `<div class="refs">${join((r || []).map((t) => link(t.url, t.label)))}</div>`,
-    card = (k, t, style = 'pill') =>
+    refs = (r: readonly Citation[] | null | undefined) =>
+      `<div class="refs">${join((r || []).map((t) => link(t.url, t.label)))}</div>`,
+    card = (k: string, t?: string, style = 'pill') =>
       catalog[k]
         ? `<button class="${style}" data-topic="${esc(k)}">${esc(t || catalog[k].title)}</button>`
         : '',
-    placeLink = (n, id) =>
-      byName.has(n)
-        ? `<button class="plain" ${id ? `id="${esc(id)}" ` : ''}data-id="${byName.get(n).id}">${pretty(byName.get(n))} →</button>`
-        : esc(n),
-    eyebrow = (t) => `<p class="kicker">${esc(t)}</p>`
+    placeLink = (n: string, id?: string) => {
+      const place = byName.get(n)
+      return place
+        ? `<button class="plain" ${id ? `id="${esc(id)}" ` : ''}data-id="${place.id}">${pretty(place)} →</button>`
+        : esc(n)
+    },
+    eyebrow = (t: string) => `<p class="kicker">${esc(t)}</p>`
   const featured = ['oil', 'wars', 'population', 'gdp', 'nickel'],
     family = [
       [
@@ -134,10 +159,10 @@ export function createExplore(
       ],
       ['history', 'borders', 'civilizations', 'independence'],
     ]
-  let listed = [],
+  let listed: P[] = [],
     facet = '',
-    cut = [],
-    remember = {}
+    cut: number[] = []
+  const remember: Partial<Record<string, Remembered>> = {}
   const cluster = () =>
     family.find((l) => l.includes(coreApi.m.id)) ||
     [
@@ -157,7 +182,7 @@ export function createExplore(
         .map((k) => card(k)),
     )}</div></div>`
   }
-  const shortcutLabels = {
+  const shortcutLabels: Readonly<Record<string, string>> = {
     population: 'Population',
     oil: 'Oil',
     wars: 'Wars',
@@ -173,13 +198,14 @@ export function createExplore(
     const directory =
       '<button id="directory" class="sug">Explore country profiles <b>→</b></button>'
     const subjects = Object.entries(groups).filter(([k]) => all.some((t) => t.group === k))
-    const heading = (label) => (sample ? `<h3 class="pickerLabel">${label}</h3>` : eyebrow(label))
+    const heading = (label: string) =>
+      sample ? `<h3 class="pickerLabel">${label}</h3>` : eyebrow(label)
     return `${heading(sample ? 'Quick access' : 'Start here')}
   <div class="btns quickTopics" role="group" aria-label="Start here">${join(shortcuts)}</div>
   ${sample ? '' : directory}${heading('Browse by subject')}
   <div class="shelf">${join(subjects.map(([k, t]) => `<button data-group="${esc(k)}">${esc(t)} ${sample ? late.atlasApi.pickerNext : '<span>›</span>'}</button>`))}</div>${sample ? directory : ''}`
   }
-  function topicMatches(found) {
+  function topicMatches(found: ExploreTopic[]) {
     const count = found.length
     const label = `${groups[facet] || 'Search'} · ${count} ${sample ? say(count === 1 ? 'result' : 'results', 'hasil') : 'results'}`
     const heading = sample
@@ -205,7 +231,7 @@ export function createExplore(
   }
   function showTopics() {
     const term = normal(q.value)
-    const direct = new Set()
+    const direct = new Set<ExploreTopic>()
     if (sample && term) {
       for (const topic of all) {
         const alias = shortcutLabels[topic.id] || ''
@@ -271,7 +297,7 @@ export function createExplore(
   }
   function overlay() {
     if (coreApi.profile || (!onRoutes() && !tradeMap())) return
-    const drawLine = (coords, color, width) => {
+    const drawLine = (coords: [number, number][], color: string, width: number) => {
       ctx.beginPath()
       d3.geoPath(proj, ctx)({ type: 'LineString', coordinates: coords })
       ctx.lineWidth = width
@@ -280,9 +306,10 @@ export function createExplore(
     }
     if (onRoutes()) {
       if (!coreApi.passage) return
-      const t = [coreApi.passage.lng, coreApi.passage.lat]
-      for (let role of ['origins', 'destinations'])
-        for (let n of coreApi.passage[role]) {
+      const t: [number, number] = [coreApi.passage.lng, coreApi.passage.lat]
+      const roles: ('origins' | 'destinations')[] = ['origins', 'destinations']
+      for (const role of roles)
+        for (const n of coreApi.passage[role]) {
           const p = byName.get(n)
           if (p) drawLine([t, d3.geoCentroid(p.f)], role === 'origins' ? '#ffcd55' : '#7fe4cf', 1.7)
         }
@@ -292,54 +319,61 @@ export function createExplore(
         4,
       )
     } else if (coreApi.a)
-      for (const e of profiles[coreApi.a.n].trade?.[coreApi.flowDir] || []) {
+      for (const e of partners(profiles[coreApi.a.n].trade, coreApi.flowDir) || []) {
         const p = byName.get(e.country)
         if (p)
           drawLine([d3.geoCentroid(p.f), d3.geoCentroid(coreApi.a.f)], '#ffcd55', 1 + e.share / 8)
       }
   }
   function mapKey() {
-    let labels = [],
-      subtitle = units(),
-      values = (
-        late.timeApi.timeBase && !coreApi.profile
-          ? late.timeApi.timeScale()
-          : listed.map((p) => shown(p))
-      )
-        .filter(Number.isFinite)
-        .sort((a, b) => a - b)
+    let labels: string[] = [],
+      subtitle = units()
+    const values = (
+      late.timeApi.timeBase && !coreApi.profile
+        ? late.timeApi.timeScale()
+        : listed.map((p) => shown(p))
+    )
+      .filter(finite)
+      .sort((a, b) => a - b)
     cut = []
     if (coreApi.profile) {
-      labels = ['Other places', 'Selected']
       coreApi.shading = (p) => (p === coreApi.a ? 3 : 0)
       labels = ['Other places', '', '', 'Selected']
       subtitle = 'Country profile'
     } else if (onRoutes() && !coreApi.passage) {
       subtitle = 'No linked passage'
       coreApi.shading = () => 0
-    } else if (onRoutes()) {
+    } else if (onRoutes() && coreApi.passage) {
       subtitle = coreApi.passage.title + ' · illustrative links'
       labels = ['Other', '', 'Destination', 'Origin', 'Coast']
       coreApi.shading = (p) =>
-        coreApi.passage.coasts.includes(p.n)
+        coreApi.passage?.coasts.includes(p.n)
           ? 4
-          : coreApi.passage.origins.includes(p.n)
+          : coreApi.passage?.origins.includes(p.n)
             ? 3
-            : coreApi.passage.destinations.includes(p.n)
+            : coreApi.passage?.destinations.includes(p.n)
               ? 2
               : 0
     } else if (tradeMap() && coreApi.a) {
       subtitle = coreApi.flowDir === 'buyers' ? 'Export buyers' : 'Import suppliers'
       labels = ['Other', '', '', 'Linked partner']
       coreApi.shading = (p) =>
-        profiles[coreApi.a.n].trade?.[coreApi.flowDir]?.some((e) => e.country === p.n) ? 3 : 0
+        coreApi.a &&
+        partners(profiles[coreApi.a.n].trade, coreApi.flowDir)?.some((e) => e.country === p.n)
+          ? 3
+          : 0
     } else if (coreApi.m.id === 'crises') {
       subtitle = 'Highest assessed severity · not national safety'
       labels = ['Not listed', 'No score', 'Low', 'Medium', 'High', 'Very High']
       coreApi.shading = (p) => {
-        const row = data(p)
+        const row = text(p)
         return row
-          ? Math.max(1, ...(row.notes || []).map((note) => labels.indexOf(note.severity)))
+          ? Math.max(
+              1,
+              ...(row.notes || []).map((note) =>
+                note.severity ? labels.indexOf(note.severity) : -1,
+              ),
+            )
           : 0
       }
     } else if (coreApi.m.rankable === false || records() || war()) {
@@ -350,7 +384,7 @@ export function createExplore(
       subtitle = 'No mapped observations for this period'
       coreApi.shading = () => 0
     } else {
-      let vs = [...new Set(values.filter((v) => v !== 0))]
+      const vs = [...new Set(values.filter((v) => v !== 0))]
       cut = [
         ...new Set(
           [0.25, 0.5, 0.75]
@@ -366,7 +400,7 @@ export function createExplore(
           : []),
       ]
       coreApi.shading = (p) =>
-        !has(p) ? 0 : shown(p) === 0 ? 1 : 2 + cut.filter((n) => shown(p) >= n).length
+        !has(p) ? 0 : shown(p) === 0 ? 1 : 2 + cut.filter((n) => Number(shown(p)) >= n).length
     }
     if (sample) $('#legend').classList.toggle('warKey', !coreApi.profile && war())
     $('#legend').innerHTML =
@@ -375,13 +409,14 @@ export function createExplore(
         labels.map((l, i) => (l ? `<span><i style="--tone:${tone[i]}"></i>${esc(l)}</span>` : '')),
       )
   }
-  const storyLine = (h) =>
+  const storyLine = (h: Milestone) =>
     `<article class="entry"><small>${esc(h.period)} · ${esc(h.category)}</small><h3>${esc(h.title)}</h3><p>${esc(h.summary)}</p>${refs(h.sources)}</article>`
-  function partnerRows(t) {
+  function partnerRows(t: Trade | null | undefined) {
+    const directions: Direction[] = ['buyers', 'suppliers']
     return !t
       ? ''
       : join(
-          ['buyers', 'suppliers'].map((key) =>
+          directions.map((key) =>
             t[key]?.length
               ? `<h3>${key === 'buyers' ? 'Export buyers' : 'Import suppliers'}</h3>${join(t[key].map((e) => `<div class="split">${placeLink(e.country)}<span>${esc(e.share)}% · ${esc(e.year)}</span></div>`))}`
               : '',
@@ -391,18 +426,21 @@ export function createExplore(
   function routesView() {
     if (!coreApi.passage)
       return coreApi.a ? late.factsApi.missing(coreApi.a) : '<p>No passages listed.</p>'
+    const links: ('origins' | 'destinations' | 'coasts')[] = ['origins', 'destinations', 'coasts']
     const r = coreApi.passage,
-      flow = r.flow.filter((t) => Number.isFinite(t.oil) && t.oil >= 0),
+      flow = r.flow.filter(
+        (t): t is { period: string; oil: number } => finite(t.oil) && t.oil >= 0,
+      ),
       peak = Math.max(...flow.map((t) => t.oil), 0)
     return `<label>Passage ${select(
       'passage',
       late.atlasApi.linkedPassages(coreApi.a).map((t) => [t.id, t.title]),
       r.id,
       'Passage',
-    )}</label><p class="story">${esc(r.fact)}</p>${flow.length ? eyebrow('Million barrels / day · all oil') + join(flow.map((t) => `<div class="routebar"><small>${esc(t.period)}</small><span class="bar"><i style="width:${peak ? (t.oil / peak) * 100 : 0}%"></i></span><b>${nf(t.oil)}</b></div>`)) : '<p>No comparable flow series.</p>'}<p>${esc(coreApi.m.definition)}</p><details><summary>Who uses it? What if it closes?</summary>${join(['origins', 'destinations', 'coasts'].map((k) => eyebrow(k) + join(r[k].map((n, i) => placeLink(n, `passage-${r.id}-${k}-${i}`)))))}<p>${esc(r.impact)}</p><p>${esc(r.buffer)}</p>${link(coreApi.m.url, coreApi.m.source)}</details>`
+    )}</label><p class="story">${esc(r.fact)}</p>${flow.length ? eyebrow('Million barrels / day · all oil') + join(flow.map((t) => `<div class="routebar"><small>${esc(t.period)}</small><span class="bar"><i style="width:${peak ? (t.oil / peak) * 100 : 0}%"></i></span><b>${nf(t.oil)}</b></div>`)) : '<p>No comparable flow series.</p>'}<p>${esc(coreApi.m.definition)}</p><details><summary>Who uses it? What if it closes?</summary>${join(links.map((k) => eyebrow(k) + join(r[k].map((n, i) => placeLink(n, `passage-${r.id}-${k}-${i}`)))))}<p>${esc(r.impact)}</p><p>${esc(r.buffer)}</p>${link(coreApi.m.url, coreApi.m.source)}</details>`
   }
-  function contextRows(p) {
-    const d = data(p),
+  function contextRows(p: ExplorePlace) {
+    const d = text(p),
       c = profiles[p.n]
     if (!d || (onRoutes() && !coreApi.passage)) return late.factsApi.missing(p)
     if (onRoutes())
@@ -437,8 +475,8 @@ export function createExplore(
       )
     )
   }
-  function contextExtras(p) {
-    let c = profiles[p.n],
+  function contextExtras(p: ExplorePlace) {
+    const c = profiles[p.n],
       t = c.topics.find((x) => x.id === coreApi.m.resource || x.id === coreApi.m.id)
     return (
       (t && coreApi.period === coreApi.m.years.at(-1)
@@ -454,7 +492,7 @@ export function createExplore(
         : '')
     )
   }
-  function identity(p) {
+  function identity(p: ExplorePlace) {
     const keys = [
       'capitals',
       'currencies',
@@ -476,8 +514,9 @@ export function createExplore(
         .filter((k) => k === 'currencies' || k === 'capitals')
         .map((k) => {
           const t = catalog[k],
-            entry = data(p, t)
-          return `<button class="keyrow" data-topic="${esc(k)}"><span>${k === 'capitals' ? 'Capital / seat' : 'Currency'}<small>Source snapshot ↗</small></span><b>${esc(k === 'capitals' ? entry.text.split(' · ')[0] || entry.text : entry.text)} ›</b></button>`
+            entry = text(p, t)?.text
+          if (entry === undefined) return ''
+          return `<button class="keyrow" data-topic="${esc(k)}"><span>${k === 'capitals' ? 'Capital / seat' : 'Currency'}<small>Source snapshot ↗</small></span><b>${esc(k === 'capitals' ? entry.split(' · ')[0] || entry : entry)} ›</b></button>`
         }),
     )}<div class="btns">${join(
       topics
@@ -486,8 +525,8 @@ export function createExplore(
         .map((k) => card(k, k === 'archive-independence' ? 'State formation' : undefined)),
     )}</div></div>`
   }
-  function profileBody(p) {
-    let c = profiles[p.n],
+  function profileBody(p: ExplorePlace) {
+    const c = profiles[p.n],
       t = c.trade
     const quick = [
       'population',

@@ -1,9 +1,75 @@
 import { say, localNumber, isIndonesian } from './locale.ts'
+import type { TradeProduct, TradeScenario, TradeOption, TradeDeps, NetworkSeed } from './trade.ts'
+
+interface NetworkDeps {
+  coreApi: Pick<TradeDeps['coreApi'], 'esc' | 'places' | 'byID' | 'name'> & {
+    $(selector: '#netProduct' | '#netBuyer' | `#netSeller${number}`): HTMLSelectElement
+    $(selector: `#netCut${number}`): HTMLInputElement
+    $(
+      selector:
+        | '#close'
+        | '#netUse'
+        | '#netSource'
+        | '#netSource p[lang]'
+        | '#netModel'
+        | '#netOrder'
+        | '#netList'
+        | '#netDetail'
+        | '#netResults'
+        | '#netSum'
+        | '#netGraph',
+    ): HTMLElement
+  }
+  readerApi: Pick<TradeDeps['readerApi'], 'alph' | 'pretty' | 'select'> & {
+    modal: Pick<HTMLElement, 'scrollTop'>
+    content: Pick<HTMLElement, 'querySelectorAll'>
+  }
+  exploreApi: TradeDeps['exploreApi']
+  chainsApi: Pick<TradeDeps['chainsApi'], 'validTradePercent' | 'endUses'>
+  tradeApi: {
+    showTrade(scenario: TradeScenario): void
+    tradeCitation(product: TradeProduct): string
+  }
+  languageApi: { tradeDefinitions: ReadonlyMap<string, string | null> }
+}
+interface BuyerRow {
+  id: string
+  // Sparse by seller index: a missing edge is not a reported zero.
+  values: (number | undefined)[]
+  cents: number
+  base: number
+  sum: number
+}
+
+// Each edge is a unique seller/product/buyer aggregate in whole USD.
+// Keep losses in cents until presentation; never sum the two national totals.
+export function networkRows(
+  f: Pick<TradeProduct, 'edges' | 'imports'>,
+  sellers: readonly string[],
+  cuts: readonly number[],
+) {
+  const buyers = new Map<string, BuyerRow>()
+  for (const [from, to, value] of f.edges) {
+    const index = sellers.indexOf(from)
+    if (index < 0) continue
+    let row = buyers.get(to)
+    if (!row) {
+      row = { id: to, values: [], cents: 0, base: f.imports[to], sum: 0 }
+      buyers.set(to, row)
+    }
+    row.values[index] = value
+    row.cents += value * cuts[index]
+    row.sum += value
+  }
+  return Array.from(buyers.values()).sort(
+    (a, b) => b.cents - a.cents || b.sum - a.sum || a.id.localeCompare(b.id),
+  )
+}
 
 export function createNetwork(
-  { tradeProducts, sample },
-  { coreApi, readerApi, exploreApi, chainsApi, tradeApi, languageApi },
-  late,
+  { tradeProducts, sample }: { tradeProducts: readonly TradeProduct[]; sample: boolean },
+  { coreApi, readerApi, exploreApi, chainsApi, tradeApi, languageApi }: NetworkDeps,
+  late: { readonly atlasApi: { dialog(kind: 'info', title: string, body: string): void } },
 ) {
   const { $, esc, places, byID, name } = coreApi
   const { modal, content, alph, pretty, select } = readerApi
@@ -66,7 +132,7 @@ export function createNetwork(
       },
     ]
   }
-  function showNetwork(initial) {
+  function showNetwork(initial?: NetworkSeed) {
     if (!sample || !tradeProducts.length) return
     const examples = networkExamples()
     late.atlasApi.dialog(
@@ -89,14 +155,16 @@ export function createNetwork(
       modal.scrollTop = 0
       $('#close').focus({ preventScroll: true })
     }
-    function openProduct(id, seed) {
+    function openProduct(id: string, seed?: NetworkSeed) {
       menu.value = id
-      menu.previousElementSibling.textContent = menu.selectedOptions[0].textContent
+      sync(menu)
       const f = tradeProducts.find((p) => p.id === id),
         example = examples.find((e) => e.id === id)
-      for (const btn of content.querySelectorAll('[data-pathway]')) {
-        btn.setAttribute('aria-pressed', btn.dataset.pathway === id)
-        btn.onclick = () => openProduct(btn.dataset.pathway)
+      if (!f) return
+      for (const btn of content.querySelectorAll<HTMLElement>('[data-pathway]')) {
+        const pathway = btn.dataset.pathway
+        btn.setAttribute('aria-pressed', String(pathway === id))
+        if (pathway) btn.onclick = () => openProduct(pathway)
       }
       $('#netUse').innerHTML = example
         ? `<small>${say('Example use · not a traced shipment', 'Contoh saja · bukan jejak kiriman')}</small>
@@ -107,49 +175,43 @@ export function createNetwork(
       networkModel(f, seed?.pair || example?.pair, seed?.buyer)
       $('#netSource').innerHTML = tradeCitation(f)
       const definition = $('#netSource p[lang]')
-      if (isIndonesian() && tradeDefinitions.get(f.definition)) {
-        definition.textContent = tradeDefinitions.get(f.definition)
+      const translated = isIndonesian() && tradeDefinitions.get(f.definition)
+      if (translated) {
+        definition.textContent = translated
         definition.lang = 'id'
       }
     }
     openProduct(initial?.id || 'ferronickel', initial)
   }
 
-  const netMoney = (value) => `USD ${localNumber(value, 2)}`
-  function netShare(value, base) {
+  const netMoney = (value: number) => `USD ${localNumber(value, 2)}`
+  function netShare(value: number, base: number) {
     if (!(base > 0)) return say('Unavailable', 'Tidak tersedia')
     const ratio = (value / base) * 100
     if (value < base && ratio > 99.99) return '>' + localNumber(99.99, 2) + '%'
     return localNumber(ratio, 2) + '%'
   }
-  // Each edge is a unique seller/product/buyer aggregate in whole USD.
-  // Keep losses in cents until presentation; never sum the two national totals.
-  function networkRows(f, sellers, cuts) {
-    const buyers = new Map()
-    for (const [from, to, value] of f.edges) {
-      const index = sellers.indexOf(from)
-      if (index < 0) continue
-      if (!buyers.has(to))
-        buyers.set(to, { id: to, values: [], cents: 0, base: f.imports[to], sum: 0 })
-      const row = buyers.get(to)
-      row.values[index] = value
-      row.cents += value * cuts[index]
-      row.sum += value
-    }
-    return Array.from(buyers.values()).sort(
-      (a, b) => b.cents - a.cents || b.sum - a.sum || a.id.localeCompare(b.id),
-    )
+  function netPlace(id: string) {
+    const place = byID.get(id)
+    if (!place) throw Error(`Unknown network place: ${id}`)
+    return pretty(place)
   }
-  function netPlace(id) {
-    return pretty(byID.get(id))
-  }
-  function netPicker(label, id, options, selected) {
+  function netPicker(
+    label: string,
+    id: string,
+    options: readonly TradeOption[],
+    selected?: string,
+  ) {
     // The native menu stays keyboard and touch accessible. Its visible label can wrap.
     return `<label>${label}<span class="netPicker"><span aria-hidden="true"></span>${select(id, options, selected, label)}</span></label>`
   }
-  function networkModel(f, pair, initialBuyer) {
+  function sync(el: HTMLSelectElement) {
+    if (el.previousElementSibling)
+      el.previousElementSibling.textContent = el.selectedOptions[0].textContent
+  }
+  function networkModel(f: TradeProduct, pair?: readonly string[], initialBuyer?: string) {
     const exporters = new Set(f.edges.map((e) => e[0]))
-    const countries = [...places].sort(alph).map((p) => [p.id, name(p) + ' · ' + p.id])
+    const countries = [...places].sort(alph).map<TradeOption>((p) => [p.id, name(p) + ' · ' + p.id])
     const choices = countries.filter(([id]) => exporters.has(id))
     const start = pair || []
     const defaults = [...new Set([...start, ...f.edges.map((e) => e[0])])].slice(0, 2)
@@ -168,26 +230,23 @@ export function createNetwork(
     <button class="pill" id="netOrder" aria-pressed="false">${say('Rank by share', 'Urutkan menurut pangsa')}</button></div>
     <p class="hint">${say('Scenario gap · share of original product imports', 'Selisih skenario · pangsa impor awal produk')}</p>
     <div id="netList"></div></section></div>`
-    const selects = defaults.map((_, i) => $('#netSeller' + i)),
-      inputs = defaults.map((_, i) => $('#netCut' + i))
+    const selects = defaults.map((_, i) => $(`#netSeller${i}`)),
+      inputs = defaults.map((_, i) => $(`#netCut${i}`))
     const buyer = $('#netBuyer'),
       order = $('#netOrder'),
       list = $('#netList')
-    let rows,
-      sellers,
-      cuts,
+    let rows: BuyerRow[],
+      sellers: string[],
+      cuts: number[],
       byShare = false,
       pinned = initialBuyer
-    function sync(el) {
-      el.previousElementSibling.textContent = el.selectedOptions[0].textContent
-    }
-    function showBuyer(id) {
+    function showBuyer(id: string) {
       buyer.value = id
       sync(buyer)
       const row = rows.find((r) => r.id === id)
       $('#netDetail').innerHTML = networkDetail(f, sellers, cuts, id, row)
-      for (const btn of content.querySelectorAll('[data-buyer]'))
-        btn.setAttribute('aria-pressed', btn.dataset.buyer === id)
+      for (const btn of content.querySelectorAll<HTMLElement>('[data-buyer]'))
+        btn.setAttribute('aria-pressed', String(btn.dataset.buyer === id))
     }
     function drawList() {
       const ordered = byShare
@@ -201,9 +260,9 @@ export function createNetwork(
         .join('')
       list.scrollTop = 0
       for (const btn of list.children)
-        btn.setAttribute('aria-pressed', btn.dataset.buyer === buyer.value)
+        btn.setAttribute('aria-pressed', String(btn.getAttribute('data-buyer') === buyer.value))
     }
-    function update(focus) {
+    function update(focus?: string) {
       sellers = selects.map((el) => el.value)
       cuts = inputs.map((el) => el.valueAsNumber)
       selects.forEach((el, i) => {
@@ -236,33 +295,35 @@ export function createNetwork(
     }
     order.onclick = () => {
       byShare = !byShare
-      order.setAttribute('aria-pressed', byShare)
+      order.setAttribute('aria-pressed', String(byShare))
       drawList()
     }
     $('#netResults').onclick = (e) => {
-      const alternative = e.target.closest('[data-net-alt]')
+      if (!(e.target instanceof window.Element)) return
+      const alternative = e.target.closest<HTMLElement>('[data-net-alt]')?.dataset.netAlt
       if (alternative) {
         const from = sellers.find((x) => f.edges.some(([a, b]) => a === x && b === buyer.value))
+        if (!from) return
         return showTrade({
           id: f.id,
           direction: 'in',
           from,
           to: buyer.value,
-          alternative: alternative.dataset.netAlt,
+          alternative,
           cut: '20',
           replace: '0',
         })
       }
-      const btn = e.target.closest('[data-buyer]')
-      if (!btn) return
-      pinned = btn.dataset.buyer
+      const id = e.target.closest<HTMLElement>('[data-buyer]')?.dataset.buyer
+      if (!id) return
+      pinned = id
       showBuyer(pinned)
       buyer.focus({ preventScroll: true })
-      buyer.parentElement.scrollIntoView({ block: 'start' })
+      buyer.parentElement?.scrollIntoView({ block: 'start' })
     }
     update(initialBuyer)
   }
-  function networkGraph(f, sellers, rows) {
+  function networkGraph(f: TradeProduct, sellers: readonly string[], rows: readonly BuyerRow[]) {
     const high = Math.max(1, ...rows.map((row) => row.sum))
     const lines = rows
       .map(({ values }, i) =>
@@ -284,7 +345,13 @@ export function createNetwork(
     </div>
     <p class="hint">${say('Thicker lines show higher recorded sales. % = scenario gap ÷ imports. Select a buyer, largest gaps first.', 'Garis tebal berarti nilai penjualan tercatat lebih besar. % = selisih skenario ÷ impor. Pilih pembeli, dari selisih terbesar.')}</p>`
   }
-  function networkDetail(f, sellers, cuts, id, row) {
+  function networkDetail(
+    f: TradeProduct,
+    sellers: readonly string[],
+    cuts: readonly number[],
+    id: string,
+    row?: BuyerRow,
+  ) {
     const missing = say('Missing is not zero.', 'Data yang tidak ada bukan berarti nol.')
     const base = f.imports[id]
     const alternatives = f.edges
@@ -296,7 +363,9 @@ export function createNetwork(
         return `<div><b>${netPlace(x)} → ${netPlace(id)}</b><br>${v == null ? missing : `${netMoney(v)} · ${netShare(v, base)} ${say('of imports', 'dari impor')}<br><small>${say('Seller exports', 'Ekspor penjual')}: ${netMoney(v)} ÷ ${netMoney(f.exports[x])} ≈ ${netShare(v, f.exports[x])}</small>`}</div>`
       })
       .join('')
-    const calc = row ? row.values.flatMap((v, i) => `${netMoney(v)} × ${cuts[i]}%`).join(' + ') : ''
+    const calc = row
+      ? row.values.flatMap((v, i) => (v == null ? [] : `${netMoney(v)} × ${cuts[i]}%`)).join(' + ')
+      : ''
     return `<div class="netObserved">${eyebrow(say('Recorded trade · current USD', 'Perdagangan tercatat · USD berlaku'))}
     <p>${netPlace(id)} · ${esc(say(f.title, f.titleId))} · ${esc(f.year)}<br>${say('Total imports', 'Total impor')}: <b>${base == null ? say('Unavailable', 'Tidak tersedia') : netMoney(base)}</b></p>${observed}
     <small>${say('Totals include partners outside the map. These data do not identify routes, re-exports or end users.', 'Total mencakup mitra di luar peta. Data ini tidak menunjukkan rute, ekspor kembali, atau pengguna akhir.')}</small></div>

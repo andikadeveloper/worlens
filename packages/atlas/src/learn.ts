@@ -1,13 +1,46 @@
+import type { OilCore, Place } from './reader-types.ts'
+import type { createReader } from './reader.ts'
+import {
+  numericReading,
+  type createFacts,
+  type ReadingCatalog,
+  type ReadingCore,
+  type ReadingTools,
+} from './facts.ts'
 import { say } from './locale.ts'
 
+interface LearnDeps {
+  coreApi: ReadingCore &
+    Pick<OilCore, 'amount'> & {
+      readonly passage?: { id: string } | null
+      $(selector: '#days' | '#divert'): HTMLInputElement
+      $(selector: '#begin' | '#end'): HTMLSelectElement
+      $(selector: '#outcome' | '#feedback' | '#nextquiz' | '#interval-result'): HTMLElement
+    }
+  readerApi: Pick<ReturnType<typeof createReader>, 'pretty' | 'select' | 'content'>
+  exploreApi: Pick<
+    ReadingTools,
+    'records' | 'war' | 'num' | 'has' | 'nf' | 'short' | 'join' | 'link' | 'refs' | 'eyebrow'
+  > & {
+    oil(): boolean
+    onRoutes(): boolean
+  }
+  factsApi: Pick<ReturnType<typeof createFacts>, 'signed' | 'citation'>
+}
+interface LearnCallbacks {
+  readonly atlasApi: { dialog(mode: 'info' | 'quiz', title: string, html: string): void }
+  readonly discoverApi: { readonly today: number; answers: number; rightAnswers: number }
+}
+
 export function createLearn(
-  { catalog, sample },
-  { coreApi, readerApi, exploreApi, factsApi },
-  late,
+  { catalog, sample }: { catalog: ReadingCatalog; sample: boolean },
+  { coreApi, readerApi, exploreApi, factsApi }: LearnDeps,
+  late: LearnCallbacks,
 ) {
   const { $, esc, places, amount } = coreApi
   const { content, pretty, select } = readerApi
-  const { oil, records, war, onRoutes, num, has, nf, short, join, link, refs, eyebrow } = exploreApi
+  const { oil, records, war, onRoutes, has, nf, short, join, link, refs, eyebrow } = exploreApi
+  const num = numericReading(exploreApi.num)
   const { signed, citation } = factsApi
   function lessons() {
     return `<section class="lessons">${eyebrow('Try a question')}
@@ -56,7 +89,7 @@ export function createLearn(
       return '<button class="sug" id="hormuz">Try a closure scenario →</button>'
     if (!coreApi.a || !has(coreApi.a)) return ''
     if (coreApi.m.id === 'gdp' && coreApi.b && has(coreApi.b) && catalog.population) {
-      const people = (p) => num(p, coreApi.period, catalog.population)
+      const people = (p: Place) => num(p, coreApi.period, catalog.population)
       if (!(people(coreApi.a) > 0 && people(coreApi.b) > 0)) return ''
       const pair = [coreApi.a, coreApi.b].sort((x, y) => people(x) - people(y)),
         [x, y] = pair
@@ -83,11 +116,13 @@ export function createLearn(
       'Two places, one question',
       `${eyebrow(t.title + ' · ' + y)}<h3>Which had the higher reading?</h3><div class="btns">${join(pair.map((r) => `<button class="pill" data-answer="${r.id}">${pretty(r)}</button>`))}</div><div id="feedback" role="status"></div>`,
     )
-    content.querySelectorAll('[data-answer]').forEach((btn) => {
+    content.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach((btn) => {
       btn.onclick = () => {
         const winner = num(p, y, t) > num(peer, y, t) ? p : peer,
           ok = btn.dataset.answer === winner.id
-        content.querySelectorAll('[data-answer]').forEach((b) => (b.disabled = true))
+        content
+          .querySelectorAll<HTMLButtonElement>('[data-answer]')
+          .forEach((b) => (b.disabled = true))
         late.discoverApi.answers++
         if (ok) late.discoverApi.rightAnswers++
         $('#feedback').innerHTML =
@@ -102,7 +137,7 @@ export function createLearn(
   }
   function interval() {
     const years = commonYears(),
-      opts = years.map((y) => [y, y]),
+      opts = years.map<[string, string]>((y) => [y, y]),
       end =
         years.includes(coreApi.period) && years[0] !== coreApi.period
           ? coreApi.period
@@ -130,7 +165,7 @@ export function createLearn(
             rate = coreApi.m.unit.includes('%'),
             scale = oil() ? 1000 : 1
           const unit = oil() ? 'barrels/day' : esc(coreApi.m.unit)
-          const label = (n) => (oil() ? esc(amount(n)) : nf(n, 5))
+          const label = (n: number) => (oil() ? esc(amount(n)) : nf(n, 5))
           const pct =
             !rate && first > 0 && last >= 0
               ? nf((100 * diff) / first, 2).replace('-', '−') + '%'

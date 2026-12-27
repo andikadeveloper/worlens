@@ -1,21 +1,64 @@
+import type { OilCore, OilReader, Place } from './reader-types.ts'
+import type { GeoPermissibleObjects } from 'd3-geo'
+import {
+  numericReading,
+  type createFacts,
+  type ReadingCatalog,
+  type ReadingCore,
+  type ReadingTools,
+} from './facts.ts'
 import { say, localNumber, isIndonesian } from './locale.ts'
 
+type MappedPlace = Place & { readonly f: GeoPermissibleObjects }
+interface JourneyData {
+  readonly d3: Pick<typeof import('d3-geo'), 'geoCentroid' | 'geoOrthographic' | 'geoPath'>
+  readonly catalog: ReadingCatalog
+  readonly routes: readonly { id: string; title: string; coasts: readonly string[] }[]
+  readonly sources: readonly (string | null)[]
+  readonly sample: boolean
+}
+interface JourneyDeps {
+  coreApi: Omit<ReadingCore, 'a' | 'places'> &
+    Pick<OilCore, 'name'> & {
+      readonly a: MappedPlace | null
+      readonly places: readonly MappedPlace[]
+      $(
+        selector: '#loss' | '#cover' | '#distance' | '#speed' | '#populationChange',
+      ): HTMLInputElement
+      $(selector: '#gapResult' | '#detour' | '#newRatio'): HTMLElement
+      $(selector: '#cardArt'): HTMLCanvasElement
+      $(selector: '#downloadCard'): HTMLAnchorElement
+    }
+  readerApi: Pick<OilReader, 'pretty'>
+  exploreApi: Pick<ReadingTools, 'num' | 'has' | 'shares' | 'link' | 'eyebrow'> & { oil(): boolean }
+  factsApi: Pick<ReturnType<typeof createFacts>, 'prior'>
+}
+interface JourneyCallbacks {
+  readonly atlasApi: { dialog(mode: 'info', title: string, html: string): void }
+  readonly languageApi: { idLabel(text: string): string }
+}
+
 export function createJourneys(
-  { d3, catalog, routes, sources, sample },
-  { coreApi, readerApi, exploreApi, factsApi },
-  late,
+  { d3, catalog, routes, sources, sample }: JourneyData,
+  { coreApi, readerApi, exploreApi, factsApi }: JourneyDeps,
+  late: JourneyCallbacks,
 ) {
   const { $, esc, places, name } = coreApi
   const { pretty } = readerApi
-  const { oil, num, has, shares, link, eyebrow } = exploreApi
+  const { oil, has, shares, link, eyebrow } = exploreApi
+  const num = numericReading(exploreApi.num)
   const { prior } = factsApi
   function isNickelEstimate() {
     return (
       coreApi.m.id === 'nickel' &&
-      (coreApi.period === '2025' || (coreApi.period === '2024' && coreApi.a.id === 'CHN'))
+      (coreApi.period === '2025' || (coreApi.period === '2024' && coreApi.a?.id === 'CHN'))
     )
   }
-  const products = ['nickel', 'coal', 'oil']
+  const products = ['nickel', 'coal', 'oil'] as const
+  const scaleTopics = [...products, 'population', 'gdp'] as const
+  function scaleTopic(id: string): id is (typeof scaleTopics)[number] {
+    return scaleTopics.some((topic) => topic === id)
+  }
   function humanUnit() {
     return oil()
       ? say('barrels/day', 'barel/hari')
@@ -25,7 +68,7 @@ export function createJourneys(
           ? 'USD'
           : say('tonnes', 'ton')
   }
-  const inUnits = (v) => (['oil', 'coal'].includes(coreApi.m.id) ? v * 1000 : v)
+  const inUnits = (v: number) => (['oil', 'coal'].includes(coreApi.m.id) ? v * 1000 : v)
   function scaleStory() {
     if (
       !sample ||
@@ -35,7 +78,7 @@ export function createJourneys(
       !(num(coreApi.a) > 0) ||
       !shares() ||
       num(coreApi.a) > num(null) ||
-      ![...products, 'population', 'gdp'].includes(coreApi.m.id)
+      !scaleTopic(coreApi.m.id)
     )
       return ''
     const value = inUnits(num(coreApi.a)),
@@ -71,11 +114,11 @@ export function createJourneys(
         ? ''
         : say(
             change === 0
-              ? `That’s unchanged from ${coreApi.period - 1}.`
-              : `That’s ${n(Math.abs(change))}% ${change > 0 ? 'more' : 'less'} than in ${coreApi.period - 1}.`,
+              ? `That’s unchanged from ${Number(coreApi.period) - 1}.`
+              : `That’s ${n(Math.abs(change))}% ${change > 0 ? 'more' : 'less'} than in ${Number(coreApi.period) - 1}.`,
             change === 0
-              ? `Tidak berubah dari ${coreApi.period - 1}.`
-              : `${change > 0 ? 'Naik' : 'Turun'} ${n(Math.abs(change))}% dari ${coreApi.period - 1}.`,
+              ? `Tidak berubah dari ${Number(coreApi.period) - 1}.`
+              : `${change > 0 ? 'Naik' : 'Turun'} ${n(Math.abs(change))}% dari ${Number(coreApi.period) - 1}.`,
           )
     const note =
       coreApi.a.id === 'IDN' &&
@@ -83,9 +126,10 @@ export function createJourneys(
       ['2024', '2025'].includes(coreApi.period)
         ? `<p>${say('USGS links the 2024 rise to demand from new and existing processing plants. This does not explain the size of the 2025 increase.', 'Menurut USGS, permintaan pabrik pengolahan baru dan lama mendorong kenaikan pada 2024. Ini tidak menjelaskan besarnya kenaikan pada 2025.')} ${link('https://pubs.usgs.gov/myb/vol3/2024/myb3-2024-indonesia.pdf', 'USGS · 2024 Minerals Yearbook · Indonesia')}</p>`
         : ''
-    return `<section id="takeaway"><h3>${headline}</h3><span>${coreApi.period} · ${n(value, 0)} ${humanUnit()}${isNickelEstimate() ? say(' (estimate)', ' (estimasi)') : ''}. ${delta}</span><div class="bar"><i style="width:${part * 100}%"></i></div><details><summary>${say('How we know', 'Cara menghitung')}</summary><p>${n(value, 3)} ÷ ${n(total, 3)} ${humanUnit()} ≈ ${share} · ${coreApi.period}</p>${previous > 0 ? `<p>(${n(value, 3)} ÷ ${n(inUnits(previous), 3)} − 1) × 100 ≈ ${n(change)}% · ${coreApi.period - 1} → ${coreApi.period}</p>` : ''}${link(coreApi.m.url, coreApi.m.source)}${note}${supplyPath()}</details>${products.includes(coreApi.m.id) ? `<button id="model" class="pill">${say('What if output fell?', 'Jika produksi turun?')} →</button>` : pairValues() ? `<button id="perPerson" class="pill">${say('Change the population', 'Ubah jumlah penduduk')} →</button>` : ''}${oil() && coreApi.a.id === 'IDN' ? `<button id="passages" class="plain">${say('Compare sea routes', 'Bandingkan jalur laut')} →</button>` : ''}<button id="factCard" class="plain">${say('Make a fact card', 'Buat kartu fakta')}</button>${nextStop()}</section>`
+    return `<section id="takeaway"><h3>${headline}</h3><span>${coreApi.period} · ${n(value, 0)} ${humanUnit()}${isNickelEstimate() ? say(' (estimate)', ' (estimasi)') : ''}. ${delta}</span><div class="bar"><i style="width:${part * 100}%"></i></div><details><summary>${say('How we know', 'Cara menghitung')}</summary><p>${n(value, 3)} ÷ ${n(total, 3)} ${humanUnit()} ≈ ${share} · ${coreApi.period}</p>${change !== null ? `<p>(${n(value, 3)} ÷ ${n(inUnits(previous), 3)} − 1) × 100 ≈ ${n(change)}% · ${Number(coreApi.period) - 1} → ${coreApi.period}</p>` : ''}${link(coreApi.m.url, coreApi.m.source)}${note}${supplyPath()}</details>${products.some((id) => id === coreApi.m.id) ? `<button id="model" class="pill">${say('What if output fell?', 'Jika produksi turun?')} →</button>` : pairValues() ? `<button id="perPerson" class="pill">${say('Change the population', 'Ubah jumlah penduduk')} →</button>` : ''}${oil() && coreApi.a.id === 'IDN' ? `<button id="passages" class="plain">${say('Compare sea routes', 'Bandingkan jalur laut')} →</button>` : ''}<button id="factCard" class="plain">${say('Make a fact card', 'Buat kartu fakta')}</button>${nextStop()}</section>`
   }
   function supplyModel() {
+    if (!coreApi.a) return
     const n = localNumber,
       value = inUnits(num(coreApi.a)),
       total = inUnits(num(null)),
@@ -121,14 +165,14 @@ export function createJourneys(
       case 'oil':
         return (
           `<p>${say('Crude oil → refinery → fuels such as diesel. A barrel of crude does not yield a barrel of gasoline.', 'Minyak mentah → kilang → bahan bakar seperti solar. Satu barel minyak mentah tidak menghasilkan satu barel bensin.')} ${link('https://www.eia.gov/energyexplained/oil-and-petroleum-products/refining-crude-oil.php', 'EIA')}</p>` +
-          (coreApi.a.id === 'IDN' && coreApi.period >= '2024'
+          (coreApi.a?.id === 'IDN' && coreApi.period >= '2024'
             ? `<p>${say('EIA points to aging fields and limited exploration as factors in Indonesia’s 2024 decline.', 'Menurut EIA, lapangan tua dan keterbatasan eksplorasi turut memengaruhi penurunan produksi Indonesia pada 2024.')} ${energyBrief}</p>`
             : '')
         )
       case 'coal':
         return (
           `<p>${say('One use: coal → steam → turbine → electricity.', 'Salah satu penggunaan: batu bara → uap → turbin → listrik.')} ${link('https://www.eia.gov/energyexplained/coal/use-of-coal.php', 'EIA')}</p>` +
-          (coreApi.a.id === 'IDN' && coreApi.period >= '2024'
+          (coreApi.a?.id === 'IDN' && coreApi.period >= '2024'
             ? `<p>${say('Power plants were the biggest domestic users of coal in Indonesia in 2024. Domestic use excludes exports.', 'Pembangkit listrik merupakan pengguna batu bara domestik terbesar di Indonesia pada 2024. Penggunaan domestik tidak mencakup ekspor.')} ${energyBrief}</p>`
             : '')
         )
@@ -139,7 +183,7 @@ export function createJourneys(
     }
   }
   function nextStop() {
-    if (coreApi.a.id !== 'IDN' || coreApi.period !== '2025') return ''
+    if (coreApi.a?.id !== 'IDN' || coreApi.period !== '2025') return ''
     const i = [...products, 'population', 'gdp'].indexOf(coreApi.m.id),
       next = ['coal', 'oil', 'population', 'gdp', 'population'][i]
     const question = say(
@@ -178,7 +222,7 @@ export function createJourneys(
     const d = $('#distance'),
       speed = $('#speed'),
       out = $('#detour')
-    d.oninput = speed.oninput = () => {
+    function update() {
       const miles = d.valueAsNumber,
         knots = speed.valueAsNumber
       out.textContent =
@@ -194,12 +238,14 @@ export function createJourneys(
               'Masukkan bilangan bulat: 0–10.000 mil laut dan 1–50 knot.',
             )
     }
-    d.oninput()
+    d.oninput = speed.oninput = update
+    update()
   }
   function pairValues() {
     return ['population', 'gdp'].every((id) => num(coreApi.a, coreApi.period, catalog[id]) > 0)
   }
   function perPersonLab() {
+    if (!coreApi.a) return
     const population = num(coreApi.a, coreApi.period, catalog.population),
       gdp = num(coreApi.a, coreApi.period, catalog.gdp),
       n = localNumber
@@ -210,7 +256,7 @@ export function createJourneys(
     )
     const input = $('#populationChange'),
       out = $('#newRatio')
-    input.oninput = () => {
+    function update() {
       const delta = input.valueAsNumber
       if (!Number.isInteger(delta) || delta < -50 || delta > 100) {
         out.textContent = say(
@@ -222,9 +268,11 @@ export function createJourneys(
       const count = population * (1 + delta / 100)
       out.innerHTML = `<h3>USD ${n(gdp / count, 2)} (${n(100 * (population / count - 1), 2)}%)</h3>${n(population)} × ${n(1 + delta / 100, 2)} ≈ ${n(count, 0)}`
     }
-    input.oninput()
+    input.oninput = update
+    update()
   }
   function factCard() {
+    if (!coreApi.a || !scaleTopic(coreApi.m.id)) return
     const value = localNumber(inUnits(num(coreApi.a)), 2) + ' ' + humanUnit(),
       figure = localNumber((100 * num(coreApi.a)) / num(null), 2) + '%',
       title = {
@@ -254,7 +302,15 @@ export function createJourneys(
     )
     const canvas = $('#cardArt'),
       g = canvas.getContext('2d')
-    function text(s, y, size, color = '#183735', font = 'Arial', max = 1090) {
+    if (!g) throw Error('Missing fact card canvas context')
+    const text = (
+      s: string,
+      y: number,
+      size: number,
+      color = '#183735',
+      font = 'Arial',
+      max = 1090,
+    ) => {
       g.fillStyle = color
       g.font = `${size}px ${font}`
       g.fillText(s, 56, y, max)
@@ -264,7 +320,7 @@ export function createJourneys(
     const [x, y] = d3.geoCentroid(coreApi.a.f),
       projection = d3.geoOrthographic().translate([950, 273]).scale(190).rotate([-x, -y]),
       path = d3.geoPath(projection, g)
-    function fill(shape, color) {
+    const fill = (shape: GeoPermissibleObjects, color: string) => {
       g.beginPath()
       path(shape)
       g.fillStyle = color

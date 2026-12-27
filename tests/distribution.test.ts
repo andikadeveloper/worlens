@@ -7,9 +7,9 @@ test('distribution inventory rejects extra files, links and changes to demo byte
   const { checkEntry } = await import(entry)
   const buf = Buffer.from('anything')
   for (const name of [
-    'packages/atlas/src/fieldbook.js',
+    'packages/atlas/src/fieldbook.ts',
     'atlas/journeys.css',
-    'packages/atlas/src/journeys.js',
+    'packages/atlas/src/journeys.ts',
     'docs/journeys.md',
     'docs/README.md',
     'docs/nickel.svg',

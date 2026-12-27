@@ -1,9 +1,72 @@
 import { say } from './locale.ts'
+import type { Place } from './reader-types.ts'
+
+type Measure = 'gdp' | 'population' | 'fertility' | 'life' | 'oil'
+type Measures = Record<Measure, [label: string, unit: string]>
+type Rows = Readonly<Record<string, readonly (number | null)[] | undefined>>
+export type EraData = Readonly<
+  Record<Measure, { code: string; years: readonly number[]; rows: Rows }>
+>
+interface EraDeps {
+  coreApi: {
+    $(selector: '#eraMeasure' | '#eraFollow' | '#eraJump'): HTMLSelectElement
+    $(selector: '#eraScrub'): HTMLInputElement
+    $(selector: '#eraPrev' | '#eraNext' | '#eraPlay'): HTMLButtonElement
+    $(selector: string): HTMLElement
+    esc(text: string): string
+    readonly places: readonly Place[]
+    readonly byID: ReadonlyMap<string, Place>
+    readonly a: Place | null
+    readonly m: { id: string }
+    name(place: Place): string
+  }
+  readerApi: {
+    readonly modal: Pick<HTMLDialogElement, 'open' | 'addEventListener'>
+    readonly dialogMode: string
+    alph(a: Place, b: Place): number
+    pretty(place: Place): string
+  }
+  exploreApi: {
+    nf(value: number, precision?: number): string
+    short(value: number): string
+    join(rows: string[]): string
+    link(url: string, label: string): string
+  }
+  discoverApi: { readonly landing: boolean }
+}
+interface EraLate {
+  readonly atlasApi: { dialog(kind: string, title: string, body: string): void }
+  readonly navigationApi: { readonly section?: string }
+}
+
+function observed(value: number | null | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+// Rank raw observations before formatting. Equal readings share the first slot.
+export function rankSnapshot<P extends Pick<Place, 'id'>>(
+  places: readonly P[],
+  rows: Rows,
+  index: number,
+  alph: (a: P, b: P) => number,
+) {
+  const ordered = places
+    .flatMap((place) => {
+      const value = rows[place.id]?.[index]
+      return observed(value) ? [{ place, value }] : []
+    })
+    .sort((a, b) => b.value - a.value || alph(a.place, b.place))
+  let rank = 0
+  return ordered.map(({ place, value }, i) => {
+    if (i === 0 || ordered[i - 1].value !== value) rank = i + 1
+    return { place, value, rank }
+  })
+}
 
 export function createEras(
-  { eraData, sample },
-  { coreApi, readerApi, exploreApi, discoverApi },
-  late,
+  { eraData: snapshot, sample }: { eraData: EraData | undefined; sample: boolean },
+  { coreApi, readerApi, exploreApi, discoverApi }: EraDeps,
+  late: EraLate,
 ) {
   const { $, esc, places, byID, name } = coreApi
   const { modal, alph, pretty } = readerApi
@@ -91,7 +154,7 @@ export function createEras(
       text,
     }))
   }
-  function eraNotes(key) {
+  function eraNotes(eraData: EraData, key: Measure) {
     const demographic = key === 'fertility' || key === 'life'
     const caveat = say(
       'Only places with data are ranked. Bars scale to each year’s leader. Coverage, methods and territories change. Modern names do not imply statehood in that year.',
@@ -131,7 +194,8 @@ export function createEras(
             'Estimated residents at midyear, regardless of citizenship.',
             'Estimasi penduduk pada pertengahan tahun, terlepas dari kewarganegaraan.',
           )
-    const series = (demographic ? ['fertility', 'life'] : [key]).map((k) => {
+    const tracks: Measure[] = demographic ? ['fertility', 'life'] : [key]
+    const series = tracks.map((k) => {
       const code = eraData[k].code
       return link(
         `https://api.worldbank.org/v2/sources/2/series/${code}/metadata?format=json`,
@@ -140,25 +204,37 @@ export function createEras(
     })
     return `<p>${note}</p><p>${caveat}</p><p>The World Bank: World Development Indicators: ${providers}. 2026-12-16 · ${series.join(' · ')}. ${changes} ${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')} · ${link('https://www.worldbank.org/ext/en/legal/terms-conditions/datasets', say('World Bank dataset terms', 'Ketentuan data Bank Dunia'))}</p>`
   }
-  function eraTrend(key, selected, years, index, measures) {
+  function eraTrend(
+    eraData: EraData,
+    key: Measure,
+    selected: Place,
+    years: readonly number[],
+    index: number,
+    measures: Measures,
+  ) {
     const demographic = key === 'fertility' || key === 'life'
-    const tracks = demographic ? ['fertility', 'life'] : [key]
-    const row = (k, i) => eraData[k].rows[selected.id]?.[i]
+    const tracks: Measure[] = demographic ? ['fertility', 'life'] : [key]
+    const row = (k: Measure, i: number) => eraData[k].rows[selected.id]?.[i]
     const missing = say('No observation', 'Tidak ada data')
-    const peak = Math.max(0, ...(eraData[key].rows[selected.id] || []).filter(Number.isFinite))
-    function bar(i) {
+    const peak = Math.max(0, ...(eraData[key].rows[selected.id] || []).filter(observed))
+    function bar(i: number) {
       const v = row(key, i)
-      if (key !== 'oil' || !Number.isFinite(v)) return ''
+      if (key !== 'oil' || !observed(v)) return ''
       return `<i aria-hidden="true" style="width:${peak ? (v / peak) * 100 : 0}%"></i>`
+    }
+    function reading(k: Measure, i: number) {
+      const value = row(k, i)
+      return observed(value) ? esc(nf(value, 3)) : missing
     }
     return `<summary>${demographic ? say('Demographic transition', 'Transisi demografi') : say('All snapshots', 'Semua periode')} · ${pretty(selected)}</summary>
     ${key === 'oil' ? `<small>${say('Bars use this place’s highest displayed output as the scale.', 'Skala batang mengikuti produksi tertinggi wilayah ini dalam data yang ditampilkan.')}</small>` : ''}
     <div class="era-line"><b>${say('Year', 'Tahun')}</b>${join(tracks.map((k) => `<b>${measures[k][1]}</b>`))}</div>
-    ${join(years.map((year, i) => `<button class="era-line" data-snapshot="${year}" aria-pressed="${i === index}"><b>${year}</b>${join(tracks.map((k) => `<span>${Number.isFinite(row(k, i)) ? esc(nf(row(k, i), 3)) : missing}</span>`))}${bar(i)}</button>`))}`
+    ${join(years.map((year, i) => `<button class="era-line" data-snapshot="${year}" aria-pressed="${i === index}"><b>${year}</b>${join(tracks.map((k) => `<span>${reading(k, i)}</span>`))}${bar(i)}</button>`))}`
   }
   function showEras() {
-    if (!sample || !eraData) return
-    const measures = {
+    if (!sample || !snapshot) return
+    const eraData = snapshot
+    const measures: Measures = {
       gdp: [
         say('GDP', 'PDB'),
         say('current US$ · not real growth', 'US$ harga berlaku · bukan pertumbuhan riil'),
@@ -224,7 +300,19 @@ export function createEras(
     const play = $('#eraPlay'),
       prev = $('#eraPrev'),
       next = $('#eraNext')
-    let timer = null
+    function selectedMeasure(): Measure {
+      const key = measure.value
+      if (
+        key === 'gdp' ||
+        key === 'population' ||
+        key === 'fertility' ||
+        key === 'life' ||
+        key === 'oil'
+      )
+        return key
+      throw Error('Unknown historical measure')
+    }
+    let timer: number | null = null
     function stop() {
       if (timer === null) return
       window.clearInterval(timer)
@@ -262,31 +350,29 @@ export function createEras(
     }
     prev.onclick = () => frame(scrub.valueAsNumber - 1)
     next.onclick = () => frame(scrub.valueAsNumber + 1)
-    function frame(index, automatic = false) {
-      const key = measure.value,
+    function frame(index: number, automatic = false) {
+      const key = selectedMeasure(),
         { years, rows } = eraData[key],
         year = years[index]
       prev.disabled = index === 0
       next.disabled = index === years.length - 1
       if (!automatic || next.disabled) stop()
-      const value = (p) => rows[p.id]?.[index]
-      const ordered = places
-        .filter((p) => Number.isFinite(value(p)))
-        .sort((a, b) => value(b) - value(a) || alph(a, b))
-      const position = (p) => ordered.findIndex((q) => value(p) === value(q)) + 1
+      const ordered = rankSnapshot(places, rows, index, alph)
       const selected = byID.get(follow.value)
+      if (!selected) return
+      const reading = ordered.find((row) => row.place === selected)
       $('#eraPlaceLabel').textContent = `${name(selected)} · ${selected.id}`
-      scrub.max = years.length - 1
-      scrub.value = index
-      scrub.setAttribute('aria-valuetext', year)
-      $('#eraYear').textContent = year
-      $('#eraFirst').textContent = years[0]
-      $('#eraLast').textContent = years.at(-1)
+      scrub.max = String(years.length - 1)
+      scrub.value = String(index)
+      scrub.setAttribute('aria-valuetext', String(year))
+      $('#eraYear').textContent = String(year)
+      $('#eraFirst').textContent = String(years[0])
+      $('#eraLast').textContent = String(years.at(-1))
       $('#eraUnit').textContent = measures[key][1]
       $('#eraScope').textContent =
         `${say('Modern boundaries', 'Batas wilayah masa kini')} · ${ordered.length}/${places.length} ${say('places ranked', 'wilayah berperingkat')} · ${key === 'oil' ? 'EIA' : 'WDI'}`
       if (ranks.dataset.track !== key) {
-        $('#eraSource div').innerHTML = eraNotes(key)
+        $('#eraSource div').innerHTML = eraNotes(eraData, key)
         $('#eraInfo').textContent =
           say(
             'Top 8 · Coverage changes. Missing is not zero.',
@@ -312,25 +398,27 @@ export function createEras(
             'No event selected for this year.',
             'Tidak ada peristiwa yang dipilih untuk tahun ini.',
           )
-      trend.innerHTML = eraTrend(key, selected, years, index, measures)
+      trend.innerHTML = eraTrend(eraData, key, selected, years, index, measures)
       const animate =
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
         ranks.dataset.track === key &&
         ranks.dataset.year !== String(year)
-      const old = new Map(Array.from(ranks.children, (el) => [el.dataset.code, el.offsetTop]))
+      const old = new Map(
+        Array.from(ranks.querySelectorAll('button'), (el) => [el.dataset.code, el.offsetTop]),
+      )
       ranks.dataset.track = key
-      ranks.dataset.year = year
+      ranks.dataset.year = String(year)
       ranks.innerHTML = join(
         ordered
           .slice(0, 8)
           .map(
-            (p) =>
-              `<button data-code="${p.id}" aria-pressed="${selected === p}"><small>${position(p)}</small><span>${pretty(p)}</span><b>${esc(short(value(p)))}</b><i style="width:${(100 * value(p)) / value(ordered[0])}%"></i></button>`,
+            ({ place: p, value, rank }) =>
+              `<button data-code="${p.id}" aria-pressed="${selected === p}"><small>${rank}</small><span>${pretty(p)}</span><b>${esc(short(value))}</b><i style="width:${(100 * value) / ordered[0].value}%"></i></button>`,
           ),
       )
       // Only animate movement between slots. No interpolated figures or intermediate years.
       if (animate)
-        for (const row of ranks.children) {
+        for (const row of ranks.querySelectorAll('button')) {
           const from = old.get(row.dataset.code)
           const start =
             from === undefined
@@ -342,23 +430,25 @@ export function createEras(
           })
         }
       $('#eraFocus').innerHTML =
-        `<b>${pretty(selected)} · ${year}</b><br>${Number.isFinite(value(selected)) ? `#${position(selected)} · ${esc(nf(value(selected), 3))}` : say('No observation', 'Tidak ada data')}`
+        `<b>${pretty(selected)} · ${year}</b><br>${reading ? `#${reading.rank} · ${esc(nf(reading.value, 3))}` : say('No observation', 'Tidak ada data')}`
     }
     jump.onchange = () => {
-      const i = eraData[measure.value].years.indexOf(Number(jump.value))
+      const i = eraData[selectedMeasure()].years.indexOf(Number(jump.value))
       frame(i < 0 ? scrub.valueAsNumber : i)
     }
     trend.onclick = (e) => {
+      if (!(e.target instanceof window.Element)) return
       const snapshot = e.target.closest('button')?.dataset.snapshot
       if (!snapshot) return
-      frame(eraData[measure.value].years.indexOf(Number(snapshot)))
+      frame(eraData[selectedMeasure()].years.indexOf(Number(snapshot)))
       $('#eraFocus').focus()
     }
     measure.onchange = () => frame(0)
     scrub.oninput = follow.onchange = () => frame(scrub.valueAsNumber)
     ranks.onclick = (e) => {
+      if (!(e.target instanceof window.Element)) return
       const row = e.target.closest('button')
-      if (!row) return
+      if (!row?.dataset.code) return
       follow.value = row.dataset.code
       frame(scrub.valueAsNumber)
       $('#eraFocus').focus()

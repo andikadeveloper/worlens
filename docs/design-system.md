@@ -6,7 +6,7 @@ The four destinations share one Community reader. The [builder](../scripts/build
 
 - [Tokens](../packages/ui/tokens.css): use `--ink` on `--paper` and `--light` on `--night`. Use `--feature` for illustrated panels, `--green` for actions and `--gold` for emphasis. Keep the map’s data scale separate from interface colors.
 - [Controls](../packages/ui/controls.css): reuse `.pill`, `.solid`, native fields and the dialog frame. Keep interactive targets at least `--target` (44 CSS pixels) on both axes. Preserve `:focus-visible` and use `--focus-on-dark` over the globe or dark header.
-- [Navigation](../packages/ui/navigation.css): keep the Meridian mark, finder and destination icons together. The same four buttons move from the header to the bottom bar at 940px and below. [Navigation behavior](../packages/atlas/src/navigation.js) owns labels, SVG paths, active state and focus. Keep Topics with the globe in [workspace.css](../atlas/workspace.css).
+- [Navigation](../packages/ui/navigation.css): keep the Meridian mark, finder and destination icons together. The same four buttons move from the header to the bottom bar at 940px and below. [Navigation behavior](../packages/atlas/src/navigation.ts) owns labels, SVG paths, active state and focus. Keep Topics with the globe in [workspace.css](../atlas/workspace.css).
 
 Use `--dur-press` for control feedback, `--dur-panel` for entry and `--dur-reveal` for results, with `--ease-atlas`. Keep durations in milliseconds: panel entry reads the numeric value from CSS. Opt in under `prefers-reduced-motion: no-preference`; the result and keyboard focus must not depend on animation completion.
 
