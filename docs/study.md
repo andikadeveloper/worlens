@@ -16,6 +16,14 @@
 
 The opening population question also follows the UTC date. **Surprise me** opens a random place with a dated reading. For a single comparison, try **Play → Quiz**. Each answer reveals two same-year readings and their source.
 
+### Compare places from your watchlist
+
+Choose **Watch** on a dated reading, then **My World → Watchlist**. For example, save Japan’s GDP and then Indonesia’s 2024 population. The card compares both populations in 2024, not GDP with population. Choose **Explore the comparison** to change countries or use **More actions → Share**. Back returns to the card. The original saved views stay separate.
+
+The reader looks for two watched places with values for the same measure and year, checking the newest saved views first. Otherwise, it suggests the closest available value. A saved world topic starts with a watched place or the highest reading. The reader skips pairs already saved for that topic and year. Zero counts; a missing reading does not. Profiles can supply a place, not a date. If nothing is comparable, you still have your original views.
+
+The suggestion uses no additional storage. Sharing sends neither your watchlist nor your progress: the link contains the language and public comparison. A downloaded reader gives you a view code instead.
+
 ### Read the weekly digest
 
 **Learn → This week’s comparisons** rotates three historical comparisons on a three-week cycle. Opening it after Monday 00:00 UTC uses the new week according to your device clock. That’s not a data update. Each card gives its own observation year and source.
@@ -62,6 +70,14 @@ In **My World → Exploration passport**, revisit countries you answered correct
 - **Tantang teman:** kirim tautan atau kode untuk ditempel di **Masukkan kode tantangan**. Teman mendapat soal yang sama tanpa skor atau jawabanmu. Latihan, pengulangan, tantangan teman, dan ronde yang melewati tengah malam UTC tidak menambah XP atau hari beruntun.
 - **[Duniaku](https://andikadeveloper.github.io/worlens/?lang=id#my-world) → Paspor eksplorasi:** dapatkan stempel dari jawaban geografi yang benar atau pilih **Stempel paspor saya** pada profil. Membuka profil saja tidak menambah stempel. Paspor tidak melacak lokasi.
 
+### Bandingkan tempat dari daftar pantauan
+
+Pilih **Simpan** pada data yang mencantumkan tahun, lalu buka **Duniaku → Daftar pantauan**. Misalnya, simpan PDB Jepang lalu jumlah penduduk Indonesia tahun 2024. Kartu membandingkan jumlah penduduk kedua negara pada 2024. Pilih **Jelajahi perbandingan** untuk mengganti negara atau **Tindakan lainnya → Bagikan** untuk berbagi. Tombol Kembali membuka kartu tadi.
+
+Pembaca mengutamakan dua tempat yang kamu pantau, mulai dari simpanan terbaru. Jika tidak ada pasangan yang sesuai, pembaca mencari nilai terdekat untuk ukuran dan tahun yang sama. Untuk topik dunia, pembaca mulai dari tempat yang kamu pantau atau nilai tertinggi. Pasangan yang sudah disimpan untuk topik dan tahun itu dilewati. Nol tetap dihitung. Data yang tidak tersedia tidak dianggap nol. Profil hanya memberi nama tempat, bukan tahun. Simpanan asli tetap bisa dibuka meski tidak ada perbandingan.
+
+Saran ini tidak memakai penyimpanan tambahan. Tautan hanya memuat bahasa dan perbandingan, tanpa daftar pantauan atau kemajuanmu. Pembaca luring memberikan kode tampilan.
+
 ## Privacy and reset
 
 Progress stays in memory by default. The reader doesn’t infer interests or use accounts, analytics, AI or feeds. Anyone using the same browser profile can see saved progress. File storage support varies by browser. Progress doesn’t sync across devices or tabs.
@@ -94,7 +110,9 @@ Start with the full `pnpm build` so the loopback server can serve its root readi
 
 ```sh
 node scripts/build-atlas.mjs
+pnpm exec tsx --test tests/watch-comparison.test.ts
+pnpm exec playwright test tests/discover.spec.ts
 pnpm exec playwright test tests/play.spec.ts tests/study.spec.ts
 ```
 
-The suites cover English and Indonesian at 320, 390 and 1440 pixels, real map taps, keyboard answers, weekly and daily rollover, SVG text bounds, offline file play, replay, streak gaps, shared codes, scores and passport visits. Storage checks cover opt-in, legacy saves, reset, invalid data, blocked storage and consent withdrawal across tabs.
+The suites cover English and Indonesian at 320, 390 and 1440 pixels, watchlist comparisons and sharing, real map taps, keyboard answers, weekly and daily rollover, SVG text bounds, offline file play, replay, streak gaps, shared codes, scores and passport visits. Storage checks cover opt-in, legacy saves, reset, invalid data, blocked storage and consent withdrawal across tabs.

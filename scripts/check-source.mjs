@@ -156,6 +156,8 @@ atlas/battle-deaths.json
 atlas/conflict.json
 atlas/discover.css
 packages/atlas/src/discover.js
+packages/atlas/src/watch-comparison.ts
+tests/watch-comparison.test.ts
 packages/atlas/src/navigation.js
 atlas/navigation.css
 atlas/workspace.css

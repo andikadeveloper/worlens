@@ -55,6 +55,175 @@ test('watchlist stores a validated view locally and clears it', async ({ page })
   await page.reload()
   await expect(page.locator('#watch')).toHaveAttribute('aria-pressed', 'false')
 })
+for (const lang of ['en', 'id']) {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1440, 920],
+  ]) {
+    test.describe(`My World comparison ${lang} ${width}`, () => {
+      test.use({ viewport: { width, height }, hasTouch: width < 600 })
+      test('a watched place leads to a dated pair and a clean share link', async ({ page }) => {
+        const en = lang === 'en'
+        const base = `/explore/?lang=${lang}&ref=private`
+        await page.goto(base + '#topic=gdp&country=JPN&year=2023')
+        await page.press('#watch', 'Enter')
+        await page.goto(base + '#topic=population&year=2024&country=IDN&all=1&list=all')
+        await page.press('#watch', 'Enter')
+        const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+        const before = await storage()
+        await page.press('#library', 'Enter')
+        await expect(page.locator('#watchHeading')).toHaveText(
+          en ? 'Watchlist · 2' : 'Daftar pantauan · 2',
+        )
+        const card = page.locator('#watchComparison')
+        await expect(card).toContainText(
+          en ? 'Two places you watch' : 'Dua tempat yang kamu pantau',
+          { timeout: 1500 },
+        )
+        await expect(card).toContainText(en ? 'Population · 2024' : 'Jumlah penduduk · 2024', {
+          timeout: 1500,
+        })
+        await expect(card).toContainText(
+          en ? 'Higher value: Indonesia' : 'Nilai lebih tinggi: Indonesia',
+        )
+        await expect(card).toContainText(en ? '283,487,931' : '283.487.931')
+        await expect(card).toContainText(en ? 'Japan' : 'Jepang')
+        await expect(card).toContainText(en ? '123,975,371' : '123.975.371')
+        await expect(card).toContainText(en ? 'people' : 'jiwa')
+        await expect(card.getByRole('link')).toHaveAttribute(
+          'href',
+          'https://data.worldbank.org/indicator/SP.POP.TOTL',
+        )
+        expect(
+          await card.locator('small').evaluate((credit) => {
+            const label = document.createRange()
+            label.selectNodeContents(credit.firstChild!)
+            return label.getClientRects().length
+          }),
+        ).toBe(1)
+        const open = card.getByRole('button', {
+          name: en ? /Explore the comparison/ : /Jelajahi perbandingan/,
+        })
+        await open.scrollIntoViewIfNeeded()
+        for (const target of [open, card.getByRole('link')]) {
+          const box = (await target.boundingBox())!
+          expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+          expect(box.x + box.width).toBeLessThanOrEqual(width)
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+        const y = await page.evaluate(() => scrollY)
+        if (width < 600) await open.tap()
+        else await open.press('Enter')
+        await expect(page.locator('#reader .pair')).toContainText(en ? 'Japan' : 'Jepang')
+        await expect(page.locator('#period')).toHaveValue('2024')
+        await expect(page.locator('#compare')).toBeVisible()
+        await page.click('#viewActions > summary')
+        await page.click('#shareview')
+        const shared = new URL(
+          `/explore/?lang=${lang}#topic=population&year=2024&measure=output&country=IDN&vs=JPN`,
+          page.url(),
+        ).href
+        await expect(page.locator('#shareurl')).toHaveValue(shared)
+        await page.click('#close')
+        await page.goBack()
+        await expect(open).toBeFocused()
+        expect(await page.evaluate(() => scrollY)).toBe(y)
+        expect(await storage()).toBe(before)
+        await page.locator('.savedViews .pick').first().press('Enter')
+        await expect(page).toHaveURL(/country=IDN&all=1&list=all$/)
+        await expect(page.locator('#reader .pair')).toHaveCount(0)
+      })
+    })
+  }
+}
+test('a saved share compares the same measure without sharing list or time controls', async ({
+  page,
+}) => {
+  await page.goto('/explore/?lang=en#topic=oil&year=2024&measure=share&country=IDN&time=2021')
+  await page.press('#watch', 'Enter')
+  await page.press('#library', 'Enter')
+  const card = page.locator('#watchComparison')
+  await expect(card).toContainText('Indonesia: 0.708% of world', { timeout: 1500 })
+  await expect(card).toContainText('India: 0.718% of world')
+  await page.click('#language')
+  await expect(card).toContainText('India: 0,718% dari total dunia')
+  await card.getByRole('button').press('Enter')
+  await expect(page).toHaveURL(/#topic=oil&year=2024&measure=share&country=IDN&vs=IND$/)
+  await expect(page.locator('#reader .pair')).toContainText('0,71%')
+})
+test('missing readings stay unavailable; a pair of reported zeros is a tie', async ({ page }) => {
+  await page.goto('/explore/?lang=id#topic=nickel&year=2025&country=JPN')
+  await page.press('#watch', 'Enter')
+  await page.press('#library', 'Enter')
+  const card = page.locator('#watchComparison')
+  await expect(page.locator('.savedViews .pick')).toContainText('Jepang')
+  await expect(card).toHaveCount(0)
+  await page.goto('/explore/?lang=id#topic=copper&year=2025&country=DEU')
+  await page.press('#watch', 'Enter')
+  await page.press('#library', 'Enter')
+  await expect(card).toContainText('Nilai sama')
+  await expect(card).toContainText('Jerman: 0 ton')
+  await expect(card).toContainText('Jepang: 0 ton')
+  await expect(card).toContainText('2025 · Estimasi', { timeout: 1500 })
+  await expect(card).toContainText('USGS')
+  await card.getByRole('button').press('Enter')
+  await expect(page).toHaveURL(/#topic=copper&year=2025&measure=output&country=DEU&vs=JPN$/)
+  await expect(page.locator('.pair .amount')).toHaveText(['0', '0'])
+  await page.goBack()
+  await expect(card.getByRole('button')).toBeFocused()
+  await page.press('[data-remove="0"]', 'Enter')
+  await expect(card).toHaveCount(0)
+  await expect(page.locator('[data-remove="0"]')).toBeFocused()
+})
+test('offline watch comparison keeps close values distinct and shares only a view code', async ({
+  page,
+  context,
+}) => {
+  const { pathToFileURL } = await import('node:url')
+  await context.setOffline(true)
+  const file = pathToFileURL('out/explore/index.html').href
+  await page.goto(file + '?lang=en#topic=population-growth&year=2025&country=FIN')
+  await page.press('#watch', 'Enter')
+  await page.press('#library', 'Enter')
+  const card = page.locator('#watchComparison')
+  await expect(card).toContainText('Higher value: Finland')
+  await expect(card).toContainText('0.4353%', { timeout: 1500 })
+  await expect(card).toContainText('0.4352%')
+  await card.getByRole('button').press('Enter')
+  await page.click('#viewActions > summary')
+  await page.click('#shareview')
+  await expect(page.locator('#viewcode')).toHaveValue(
+    'Atlas#topic=population-growth&year=2025&measure=output&country=FIN&vs=BHS',
+  )
+})
+test('when storage is blocked a single watched reading still suggests the nearest peer', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new Error('Storage disabled')
+      },
+    })
+  })
+  await page.goto('/explore/?lang=en#topic=oil&year=2024&country=IDN')
+  await page.press('#watch', 'Enter')
+  await expect(page.locator('#modal')).toContainText('Storage unavailable')
+  await page.click('#close')
+  await page.press('#library', 'Enter')
+  await expect(page.locator('.savedViews')).toContainText('Storage unavailable')
+  const card = page.locator('#watchComparison')
+  await expect(card).toContainText('Closest reading', { timeout: 1500 })
+  await expect(card).toContainText('Indonesia: 581,981 barrels/day')
+  await expect(card).toContainText('India: 589,974 barrels/day')
+  await card.getByRole('button').press('Enter')
+  await expect(page.locator('#reader .pair')).toContainText('589,974')
+  await page.goBack()
+  await page.press('#forget', 'Enter')
+  await expect(card).toHaveCount(0)
+  await expect(page.locator('#directory')).toBeVisible()
+})
 test('learn from real numbers, then change a shipping assumption', async ({ page }) => {
   await page.goto('/explore/')
   await page.waitForSelector('#askPopulation')

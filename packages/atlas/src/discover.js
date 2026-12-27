@@ -1,5 +1,6 @@
-import { say, isIndonesian } from './locale.ts'
+import { say, isIndonesian, localNumber } from './locale.ts'
 import { combinedShare, populationLead } from './daily-discovery.ts'
+import { watchComparison } from './watch-comparison.ts'
 
 export function createDiscover(
   { topojson, topology, profiles, catalog, sample },
@@ -296,12 +297,34 @@ export function createDiscover(
       : ''
     return `<section id="usage" class="section">${eyebrow(say('Optional usage summary', 'Ringkasan penggunaan opsional'))}<small>${say('Count home shortcuts in this tab for manual feedback. No personal details or automatic submission. Reload to clear.', 'Hitung penggunaan pintasan beranda di tab ini untuk masukan manual. Tanpa data pribadi atau pengiriman otomatis. Muat ulang untuk menghapus.')}</small>${counts}<div><button id="countActivity" class="plain" aria-pressed="${!!usage}">${usage ? say('Stop and erase counts', 'Hentikan dan hapus hitungan') : say('Start counting', 'Mulai menghitung')}</button></div></section>`
   }
+  function comparisonCard(views) {
+    const match = watchComparison(views, places)
+    if (!match) return ''
+    const { t, y, x, peer, a, b, higher, route, unit } = match
+    const label = (text) => esc(say(text, late.languageApi.idLabel(text)))
+    const reading = (v) =>
+      localNumber(v, match.digits) + (unit.startsWith('%') ? '' : ' ') + label(unit)
+    const finding = higher
+      ? say('Higher value: ', 'Nilai lebih tinggi: ') + pretty(higher)
+      : say('Equal values', 'Nilai sama')
+    return `<article id="watchComparison" aria-labelledby="watchTopic">
+      <span class="watchReason">${match.bothSaved ? say('Two places you watch', 'Dua tempat yang kamu pantau') : say('Closest reading', 'Nilai terdekat')}</span>
+      <h3 id="watchTopic">${label(t.title)} · ${esc(y)}${match.note ? ' · ' + say(...match.note) : ''}</h3>
+      <strong>${finding}</strong>
+      <div>${pretty(x)}: ${reading(a)}</div>
+      <div>${pretty(peer)}: ${reading(b)}</div>
+      <small>${say('Source', 'Sumber')}: ${exploreApi.link(t.url, t.source)}</small>
+      <button id="openWatchComparison" class="solid" data-view="${esc(route)}" aria-describedby="watchTopic">${say('Explore the comparison', 'Jelajahi perbandingan')} <span aria-hidden="true">→</span></button>
+    </article>`
+  }
   function libraryBody() {
+    const views = watchlist.map(late.atlasApi.parse)
     return (
       `<p>${transient ? 'Storage unavailable. Changes last only in this tab.' : 'Views you save stay in this browser. Anyone using this browser profile can see them.'}</p>` +
+      (late.navigationApi.section === 'library' ? comparisonCard(views) : '') +
       (join(
         watchlist.map((v, i) => {
-          const { t, x, z, y, u } = late.atlasApi.parse(v)
+          const { t, x, z, y, u } = views[i]
           return `<div class="split"><button class="pick" data-view="${esc(v)}"><b>${x ? pretty(x) : 'World'}${z ? ' & ' + pretty(z) : ''}</b><small>${u.has('profile') ? 'Profile · ' : ''}${esc(t.title)} · ${esc(y)}${u.has('route') ? ' · ' + esc(u.get('route')) : ''}</small></button><button class="plain" aria-label="Remove view ${i + 1}" data-remove="${i}">Remove</button></div>`
         }),
       ) || '<p>Open a topic or place and choose ☆ Watch to save it here.</p>') +
