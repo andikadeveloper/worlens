@@ -2,6 +2,8 @@
 
 Start a small branch from `main`. For a behavior change, write a failing regression test first. In the pull request, describe what changes for readers and list the checks you ran. For UI changes, include phone and desktop screenshots using bundled data. Check the same task in English and Indonesian.
 
+If you use a coding agent, start with [AGENTS.md](AGENTS.md). If your tool doesn't load it automatically, ask it to read the file before proposing a change.
+
 ## Choose the right build
 
 Follow [Run locally](README.md#run-locally). Move any previous `pages/` output outside the checkout **before building**. Next.js treats it as a second router.
