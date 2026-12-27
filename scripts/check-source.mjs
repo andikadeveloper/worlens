@@ -133,6 +133,9 @@ docs/classroom.md
 tests/classroom.spec.ts
 docs/chains.md
 docs/offline.md
+docs/roadmap.md
+scripts/release.mjs
+tests/release.test.ts
 docs/study.md
 docs/time.md
 scripts/offline.mjs

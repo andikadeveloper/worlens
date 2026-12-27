@@ -22,7 +22,7 @@ Switch languages with **ID** or **EN**. The browser remembers your choice when s
 
 - [Follow a globe story](stories.md)
 - [Play a challenge or save learning progress](study.md)
-- [Prepare a classroom lesson](classroom.md)
+- [Prepare a classroom lesson](classroom.md) or [try the offline nickel pilot in English or Indonesian](classroom.md#offline-pilot).
 
 **Watch** saves up to 40 views in **My World → Watchlist**. On a shared computer, check [what stays in the browser](pages.md#reading-guides-and-local-feedback).
 
@@ -42,8 +42,15 @@ Browse [Indonesia](https://andikadeveloper.github.io/worlens/country/IDN/) or op
 
 Inflation here measures prices of domestic output, not consumer prices. The EIA crude import and export volumes, price and proved reserves cover only the US. Military spending covers only US Department of Defense military outlays.
 
+## Make a first contribution
+
+1. Choose one task from the [roadmap](roadmap.md). A small start: follow a classroom prompt in both languages and flag a confusing label. Include the topic, year, exact step and expected result, not personal data.
+2. For a fix, start a branch from `main`, [run locally](../README.md#run-locally) and reproduce the problem. Add a failing test before changing behavior. For a data correction, cite the source row, unit and terms.
+3. Follow the [contribution checks](../CONTRIBUTING.md#check-a-change). Describe what changed and what you tested in a small pull request. Keep generated files out of Git.
+
 ## Build and publish
 
+- [Package a versioned offline ZIP](offline.md#package-an-offline-candidate) without publishing it.
 - [Compare deployment modes and coverage](editions.md).
 - [Run the atlas locally](../README.md#run-locally) or [check a change](../CONTRIBUTING.md).
 - [Understand the architecture and release boundaries](architecture.md).

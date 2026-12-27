@@ -2,6 +2,41 @@
 
 [Open Classroom](https://andikadeveloper.github.io/worlens/?lang=en#classroom) · [Buka Ruang kelas](https://andikadeveloper.github.io/worlens/?lang=id#classroom)
 
+## Offline pilot
+
+**Teacher setup.** Use one approved offline ZIP for the whole class. Check its SHA-256 against the trusted copy, extract everything into a new folder and open `index.html` in a recent browser with the network off. Keep the credits with the file. Use a projector or copy the same folder to each device. On a shared computer, use a temporary browser profile and leave progress saving off. A paper prediction and a spoken answer work too.
+
+**Persiapan guru.** Gunakan satu ZIP luring yang sudah disetujui untuk seluruh kelas. Cocokkan SHA-256 dengan nilai dari sumber tepercaya. Ekstrak semua berkas ke folder baru, matikan koneksi, lalu buka `index.html` di peramban terbaru. Sertakan berkas atribusi. Gunakan proyektor atau salin folder yang sama ke setiap perangkat. Di komputer bersama, gunakan profil peramban sementara dan jangan aktifkan penyimpanan kemajuan. Siswa juga bisa menulis prediksi di kertas dan menjawab secara lisan.
+
+### Nickel / Nikel · 10 min
+
+`Lesson#lesson=v1.nickel-2025-IDN-PHL`
+
+1. **Open (2 min).** In **Learn → Classroom**, paste the code into **Open a lesson code** and choose **Open lesson**. Before revealing the answer, predict which country mined more nickel in 2025.
+2. **Compare (5 min).** Choose **Reveal answer**. Read both estimates aloud. Subtract the smaller from the larger. What does a tonne measure here? Who published the estimates?
+3. **Explain (3 min).** Give the gap, year, unit and source. If the grade falls but the weight of ore stays the same, what happens to the amount of nickel?
+
+**Teacher key.** [USGS, Mineral Commodity Summaries 2026](resources.md) estimates 2,600,000 tonnes for Indonesia and 270,000 for the Philippines in 2025. The estimated difference is **2,330,000 tonnes of nickel**, not ore. Lower grade means less nickel in the same weight of ore.
+
+### Pelajaran 10 menit
+
+1. **Buka (2 menit).** Pilih **ID** bila perlu. Di **Belajar → Ruang kelas**, tempel kode di atas pada **Buka kode pelajaran**, lalu pilih **Buka pelajaran**. Sebelum melihat jawaban, tebak negara mana yang menambang lebih banyak nikel pada 2025.
+2. **Bandingkan (5 menit).** Pilih **Lihat jawaban**. Bacakan kedua estimasi. Kurangi angka terbesar dengan angka terkecil. Apa yang diukur dalam ton? Siapa yang menerbitkan estimasi ini?
+3. **Jelaskan (3 menit).** Sebutkan selisih, tahun, satuan, dan sumbernya. Jika kadar nikel turun tetapi berat bijih tetap, apa yang terjadi pada jumlah nikelnya?
+
+**Kunci guru.** Menurut estimasi [USGS, Mineral Commodity Summaries 2026](resources.md), produksi 2025 mencapai 2.600.000 ton di Indonesia dan 270.000 ton di Filipina. Selisihnya sekitar **2.330.000 ton nikel**, bukan bijih. Jika kadar turun, kandungan nikel dalam bijih dengan berat yang sama berkurang.
+
+### Optional teacher note / Catatan guru opsional
+
+After the first unassisted attempt, the teacher may mark this **on paper only**. Skip it freely. Keep no names, student answers, scores or screenshots. Use the note to fix the first blocked step, then discard it. Nothing is submitted.
+
+Setelah percobaan pertama tanpa bantuan, guru boleh mengisi catatan ini **di kertas saja** atau melewatinya. Jangan catat nama, jawaban siswa, nilai, atau tangkapan layar. Perbaiki langkah pertama yang sulit, lalu buang catatan. Tidak ada yang dikirim.
+
+- Language / Bahasa: EN · ID
+- Opened offline / Berhasil dibuka luring: yes/ya · no/tidak
+- Explained the unit and source / Satuan dan sumber dapat dijelaskan: yes/ya · no/tidak
+- First obstacle / Kendala pertama: none/tidak ada · ZIP · code/kode · reveal/lihat jawaban · unit/satuan
+
 ## Run a lesson
 
 Open **Learn → Classroom** or append `#classroom` to the atlas address. Use **ID** or **EN** to present the same lesson in either language.

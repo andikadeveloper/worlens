@@ -2,6 +2,14 @@
 
 [English](#read-and-install) · [Bahasa Indonesia](#membaca-dan-memasang) · [Release checks](#release-and-privacy-checks)
 
+## Open a ZIP / Buka ZIP
+
+**No installation needed.** Extract the whole ZIP to a new folder, then open `index.html` in a recent browser. Keep the notices and [teacher guide](classroom.md#offline-pilot) with the file. External links still need a connection. An extracted copy does not update itself: keep the previous folder until you have tested its replacement.
+
+**Tidak perlu memasang aplikasi.** Ekstrak seluruh isi ZIP ke folder baru, lalu buka `index.html` di peramban terbaru. Sertakan berkas atribusi dan [panduan guru](classroom.md#offline-pilot). Tautan eksternal memerlukan koneksi. Salinan ini tidak diperbarui otomatis. Simpan folder lama sampai salinan baru selesai diuji.
+
+The steps below are for the **website**. / Langkah berikut berlaku untuk **situs web**.
+
 ## Read and install
 
 1. Open [Worlens](https://andikadeveloper.github.io/worlens/?lang=en) online in a regular browser window. Below the atlas, expand **Install Worlens & read offline**. Wait for **Ready offline**. If your browser blocks storage or service workers, you can still read online.
@@ -21,6 +29,28 @@
 **Perbarui.** Saat daring, pilih **Periksa pembaruan**. Jika muncul **Pembaruan siap**, tutup **semua** tab dan jendela aplikasi Worlens, lalu buka kembali. Unduhan yang belum lengkap tidak menggantikan versi sebelumnya. Jika gagal, coba lagi saat daring.
 
 **Pulihkan atau hapus.** Peramban bisa menghapus berkas luring. Coba buka kembali atlas saat daring. Jika masih gagal, hapus data situs lalu buka kembali saat daring untuk menyiapkan salinan baru. Untuk menghapus aplikasi, gunakan menu perangkat atau peramban. Hapus juga data situs untuk menghapus salinan luring. **Menghapus data situs bisa menghapus tampilan tersimpan, kemajuan belajar, dan preferensi serta memengaruhi halaman lain di alamat situs yang sama.**
+
+## Package an offline candidate
+
+Use a clean, reviewed Git checkout, the [pinned Node and pnpm versions](../README.md#run-locally), a frozen install and Python 3 (standard library). From the repository root:
+
+```sh
+pnpm exec tsx --test tests/release.test.ts
+pnpm release:offline
+```
+
+The [packager](../scripts/release.mjs) takes no arguments. It checks the source inventory and builds the standalone Community reader from the committed files with installed dependencies. It does not package an existing `out/`, local packs, the event demo, a hosted build or a Pages cache. It never tags, uploads or deploys.
+
+Open the printed directory under `out/releases/`. Its name includes the committed `package.json` version (`MAJOR.MINOR.PATCH`) and full Git commit. Inside, run:
+
+```sh
+sha256sum -c *.zip.sha256
+python3 -ISB -m zipfile -t *.zip
+```
+
+Compare the digest with a separately trusted value before sharing; a checksum is not a signature. Extract to a new folder. `RELEASE.json` identifies the version, commit and SHA-256 of every other member. Keep `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and the guides together. Source links not included in the ZIP point to that commit online and may not resolve before publication.
+
+For a repeat build, move the entire candidate directory outside the checkout first; the command refuses to overwrite it. Use the same toolchain and commit and compare both ZIP hashes. Try the [lesson](classroom.md#offline-pilot) offline in both languages. If a check fails, keep the previous verified edition. Review changes under a new commit rather than replacing an approved archive.
 
 ## Release and privacy checks
 
