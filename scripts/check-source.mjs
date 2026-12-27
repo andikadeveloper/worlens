@@ -113,6 +113,7 @@ tests/test_wdi.py
 .gitignore
 .prettierignore
 .prettierrc.json
+AGENTS.md
 CONTRIBUTING.md
 LICENSE
 NOTICE
