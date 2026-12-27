@@ -69,6 +69,18 @@ function renderPlayPage(panel) {
   panel.innerHTML = `<div class="study playPage">
   <h1 tabindex="-1">${say('Geography games', 'Permainan geografi')}</h1>
   <section class="playLead">
+    <svg class="ridge" viewBox="0 0 354 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs><linearGradient id="trailDawn" x2="0%" y2="100%"><stop stop-color="#145b74"/><stop offset="1" stop-color="#80d1c1"/></linearGradient></defs>
+      <rect width="354" height="90" fill="url(#trailDawn)"/><circle cx="258" cy="47" r="32" fill="#ffce77"/>
+      <path fill="#a9e3d3" d="M0 49 34 31 71 59 92 42 110 52 146 22 185 50 218 35 260 65 323 33 354 62V90H0Z"/>
+      <path fill="#418d8b" d="M0 54 48 41 72 56 135 38 184 59 225 50 273 72 314 47 354 41V90H0Z"/>
+      <path fill="#17546a" d="M0 58 38 50 78 66 138 53 198 65 290 33 354 64V90H0Z"/><path d="M0 54 33 57 60 69 132 61 199 73 240 59 303 51 354 36V90H0Z" fill="#0b3145"/>
+      <g fill="#fbeabd"><path d="M31 19h2v7h-2zM29 22h6v1h-6zM180 11h1v5h-1zm-2 2h5v1h-5z"/><circle cx="80" cy="11" r="1"/><circle cx="112" cy="28" r="1.5"/><circle cx="325" cy="16" r="1"/></g>
+      <path d="M68 69Q120 9 168 47T289 30" stroke="#fff8dc" stroke-width="1.8" stroke-dasharray="4 5" fill="none"/>
+      <g fill="#ffce77" stroke="#0b3145" stroke-width="2"><circle class="waypoint" cx="68" cy="69" r="5"/><circle class="waypoint" cx="168" cy="47" r="5"/><circle class="waypoint" cx="289" cy="30" r="5"/></g>
+      <path d="M289 26V6" stroke="#0b3145" stroke-width="2"/><path d="M290 6l18 6-18 6Z" fill="#ffbf58"/>
+      ${day === today ? '<g class="summitCheck"><circle cx="289" cy="30" r="10" fill="#ffcf74" stroke="#0b3145" stroke-width="2"/><path d="m284 30 3 3 6-7" fill="none" stroke="#0b3145" stroke-width="2.5"/></g>' : ''}
+    </svg>
     <div>${eyebrow(playDate(today) + ' · UTC')}
     <h2>${title}</h2><p>${rules}</p></div>
     <div class="dailyStart"><strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${today - day > 1 ? 0 : streak}</strong>
@@ -219,6 +231,7 @@ function playRound(game, index = 0, score = 0) {
           el.prepend('✓ ')
         } else if (el === button) el.classList.add('wrongAnswer')
       }
+      const award = correct ? newAchievement(map ? 'mapped' : 'guessed', p) : ''
       if (correct) {
         score++
         stampPlace(p)
@@ -229,7 +242,7 @@ function playRound(game, index = 0, score = 0) {
       const xp = last ? finishPlay(game, score) : 0
       if (correct || xp) saveProgress()
       const feedback = $('#playFeedback')
-      feedback.innerHTML = `${correct ? '' : `<small>${say('Your pick', 'Pilihanmu')}: ${pretty(byID.get(button.dataset.answer))}</small>`}<strong>${correct ? say('Correct!', 'Benar!') : say('Answer:', 'Jawaban:')} ${pretty(p)} · ${city}</strong>
+      feedback.innerHTML = `${correct ? '' : `<small>${say('Your pick', 'Pilihanmu')}: ${pretty(byID.get(button.dataset.answer))}</small>`}<strong>${correct ? say('Correct!', 'Benar!') : say('Answer:', 'Jawaban:')} ${pretty(p)} · ${city}</strong>${award}
     <button id="playNext" class="solid">${last ? say('Results', 'Hasil') : say('Next question', 'Pertanyaan berikutnya')} →</button>`
       $('#playNext').onclick = () =>
         last ? playResults(game, score, xp) : playRound(game, index + 1, score)
@@ -258,7 +271,12 @@ function playResults(game, score, xp) {
     'play',
     say('Round complete', 'Ronde selesai'),
     `<section class="study">
-  <h3 id="playResult" tabindex="-1">${score} / 3 · ${reward}</h3>
+  <div class="roundReward">
+    <svg viewBox="0 0 156 54" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      ${join([0, 1, 2].map((i) => `<path class="${i < score ? 'scored' : ''}" transform="translate(${i * 50 + 28} ${i === 1 ? 23 : 30}) rotate(${(i - 1) * 12})" d="M0-20 6-7 20-6 10 4 12 18 0 11-12 18-10 4-20-6-6-7Z"/>`))}
+    </svg>
+    <h3 id="playResult" tabindex="-1">${score} / 3 · ${reward}</h3>
+  </div>
   <button class="solid" id="playBack">${say('Back to games', 'Kembali ke permainan')}</button></section>`,
   )
   offerChallenge(game)
@@ -285,23 +303,61 @@ function offerStamp(p) {
     stampPlace(p)
     saveProgress()
     update()
+    button.insertAdjacentHTML(
+      'afterend',
+      `<div id="stampReceipt" tabindex="-1" role="status">${stampMark(p)}<strong>${say('New stamp', 'Stempel baru')}: ${pretty(p)}</strong></div>`,
+    )
+    $('#stampReceipt').focus()
   }
   update()
   $('#neighbors')?.before(button)
 }
+// Use the finder's cached outlines, including its pin for scattered islands.
+function stampMark(p) {
+  return `<svg class="stampMark" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor">
+    <circle cx="32" cy="32" r="30" stroke-width="2"/>
+    <circle cx="32" cy="32" r="26" stroke-dasharray="1 3" stroke-width="2"/>
+    <path d="${placePath(p)}" transform="translate(12 12)" stroke="none" fill="currentColor" fill-rule="evenodd"/>
+  </svg>`
+}
 function passport() {
   const { stamps } = studyState.play
   const title = say('Exploration passport', 'Paspor eksplorasi')
+  const count = say(
+    `${stamps.length} of ${places.length} places`,
+    `${stamps.length} dari ${places.length} wilayah`,
+  )
   const hint = stamps.length
     ? say('Choose a stamp to revisit a place.', 'Pilih stempel untuk membuka profilnya lagi.')
     : say(
-        'Collect your first stamp on a country profile or by answering a map or outline question correctly.',
-        'Ambil stempel pertamamu di profil negara atau jawab soal peta atau bentuk negara dengan benar.',
+        'Open a country profile to collect your first stamp.',
+        'Buka profil negara untuk stempel pertamamu.',
       )
-  return `<details id="passport"><summary>${title} · ${stamps.length} / ${places.length}
-    <progress aria-label="${title}" value="${stamps.length}" max="${places.length}"></progress></summary>
-    <p>${hint}</p>
-    <div class="btns">${join(stamps.map((id) => `<button class="pill" data-view="#topic=population&amp;country=${esc(id)}&amp;profile=1">${pretty(byID.get(id))}</button>`))}</div></details>`
+  const cover = `<svg class="passportSeal" viewBox="0 0 108 108" fill="none" stroke="currentColor" aria-hidden="true">
+      <circle cx="54" cy="54" r="51"/><circle cx="54" cy="54" r="48" stroke-dasharray="1 3" stroke-width="2"/>
+      <path id="passportRing" d="M54 91a37 37 0 1 1 0-74 37 37 0 1 1 0 74" stroke="none"/>
+      <text fill="currentColor" stroke="none" font-size="9.5" font-weight="650" letter-spacing="1.6"><textPath href="#passportRing" textLength="228">· WORLENS · ${title.toUpperCase()} </textPath></text>
+      <circle cx="54" cy="54" r="32"/>
+      <g stroke-width="2"><circle cx="54" cy="54" r="19"/><ellipse cx="54" cy="54" rx="9" ry="19"/>
+      <path d="M35 54h38M38 44q16 4 32 0M38 64q16-4 32 0"/>
+      <circle cx="60" cy="36" r="4.5" fill="#0b3645" stroke="white"/></g></svg>
+    <span class="passportTitle">${title}</span>
+    <strong>${count}</strong><span class="passportHint">${hint}</span>
+    <progress aria-label="${title}" value="${stamps.length}" max="${places.length}"></progress>`
+  if (!stamps.length)
+    return `<div id="passport"><button id="chooseStamp" class="passportCover" aria-haspopup="dialog">${cover}
+      <b>${say('Choose a country', 'Pilih negara')} <span aria-hidden="true">→</span></b></button></div>`
+  const collection = stamps
+    .slice()
+    .reverse()
+    .map((id) => {
+      const p = byID.get(id)
+      return `<button class="placeStamp" data-view="#topic=population&amp;country=${esc(id)}&amp;profile=1">
+      ${stampMark(p)}<small>${esc(id)}</small><b>${pretty(p)}</b></button>`
+    })
+  return `<details id="passport"><summary class="passportCover">${cover}
+    <b>${say('My stamps', 'Stempel saya')} <span aria-hidden="true">⌄</span></b></summary>
+    <div class="stampBook">${join(collection)}</div></details>`
 }
 
 function offerChallenge({ mode, level, seed }) {

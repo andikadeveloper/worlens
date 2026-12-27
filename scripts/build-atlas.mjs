@@ -71,6 +71,7 @@ export function buildAtlas(trustedSnapshot, reporting = false) {
         .map(([name, dir]) => name + '\n' + read(dir, 'LICENSE'))
         .join('\n\n'),
     ),
+    THEMECOLOR: sample ? '#071d2c' : '#faf8f2',
     LOGOMARK: source('imprint.svg'),
     ATLASDATA: data.toString('base64'),
     EDITION: sample ? 'Community Edition · Historical data' : 'Private preview · dated snapshot',

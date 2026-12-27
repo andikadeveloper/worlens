@@ -22,7 +22,13 @@
   margin-left: auto;
   text-wrap: balance;
 }
+#reader .readerTitle svg {
+  flex: none;
+  color: var(--green);
+}
 #reader .readerTitle h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font: 700 clamp(17px, 5cqi, 23px)/1.2 var(--serif);
   letter-spacing: -0.025em;
   margin: 0;
@@ -311,6 +317,15 @@
 #reader .pair > div + div :is(.name, h3) {
   color: var(--copper);
 }
+#reader .pair .bar {
+  margin-top: 9px;
+  background: var(--wash);
+  height: 5px;
+}
+#reader .pair .bar i {
+  background: currentColor;
+  min-width: 0;
+}
 #reader .pair .summary {
   grid-row: 2 / -1;
   align-self: start;
@@ -343,11 +358,13 @@
   font-size: 12px;
 }
 #reader :is([data-why='gap'], [data-explain='gap']) {
-  border-top: 1px solid var(--line);
   width: 100%;
-  padding: 10px 0 4px;
+  padding: 10px 12px;
+  background: var(--wash);
+  border-radius: 8px;
   color: var(--ink);
-  margin: 0;
+  margin: 4px 0 8px;
+  font-size: 15px;
 }
 #reader .lede {
   margin: 4px 0 0;
@@ -456,6 +473,16 @@
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
+#reader .trend polygon {
+  fill: #b6e8df;
+  mask-image: linear-gradient(#000b, transparent 90%);
+}
+#reader .trend .zero {
+  stroke: var(--muted);
+}
+#reader .trend svg path[stroke-width] {
+  stroke-linecap: round;
+}
 #reader:has(> .toolkit) .trend circle[r='5'] {
   stroke: var(--paper);
   stroke-width: 1.5;
@@ -489,6 +516,17 @@
 }
 #reader .seriesKey b:last-of-type {
   color: var(--copper);
+}
+#reader .seriesKey b::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-top: 2px solid;
+}
+#reader .seriesKey b:last-of-type::before {
+  border-top-style: dashed;
 }
 #reader .seriesKey b + span {
   text-align: right;
@@ -564,9 +602,9 @@
 }
 #reader:has(> .toolkit) #rows .bar i,
 #reader #takeaway .bar i {
-  background: #45ac95;
+  background: #2b937d;
 }
-#reader:has(> .toolkit) #rows .row:hover .bar i {
+#reader:has(> .toolkit) #rows .row:is(:hover, :focus-visible) .bar i {
   background: var(--green);
 }
 #reader:has(> .toolkit) #expand {
@@ -620,4 +658,55 @@
 }
 .readerSteps #continueTrip:hover {
   background: var(--line);
+}
+#readerStory {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-align: left;
+  color: var(--ink);
+}
+#readerStory small {
+  display: block;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: normal;
+  margin-bottom: 4px;
+}
+#readerStory svg {
+  flex: none;
+  color: var(--green);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes revealChart {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes revealBar {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  .landing #reader > .trend svg,
+  #reader.revealSeries:has(> .toolkit) :is(.trend svg, svg.trend) {
+    animation: revealChart var(--dur-reveal, 480ms) var(--ease-atlas, ease-out);
+  }
+  #leaders i i,
+  #storyResult .bar i,
+  #reader.revealSeries:has(> .toolkit) :is(#rows .row:nth-child(-n + 8), .pair, #takeaway) .bar i {
+    transform-origin: left center;
+    animation: revealBar var(--dur-reveal, 480ms) var(--ease-atlas, ease-out);
+  }
 }

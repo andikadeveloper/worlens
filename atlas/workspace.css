@@ -1,10 +1,20 @@
 /* The shared reader also has a separately styled, trusted preview build. */
 :root {
-  --ink: #142d2d;
+  --ink: #122f38;
+  --night: #071d2c;
+  --light: #effbf9;
+  --glass: #173548;
+  --edge: #37525e;
+  --gold: #ffcf74;
+  --seafoam: #a7f3e5;
+  --dur-press: 140ms;
+  --dur-panel: 260ms;
+  --dur-reveal: 480ms;
+  --ease-atlas: cubic-bezier(0.21, 0.7, 0.25, 1);
   --paper: #fff;
   --line: #dce4e1;
   --wash: #f3f7f6;
-  --green: #08685a;
+  --green: #006756;
   --muted: #526563;
   --copper: #a34121;
   --sans: 'DM Sans', Arial, Helvetica, sans-serif;
@@ -31,6 +41,9 @@ h3,
   white-space: nowrap;
 }
 header {
+  background: var(--night);
+  color: var(--light);
+  border-color: #ffffff20;
   height: var(--header);
   padding: 0 3.2%;
   gap: 3vw;
@@ -40,6 +53,16 @@ header {
   font-size: 25px;
   letter-spacing: -0.05em;
   gap: 8px;
+}
+header :is(#brand, #language, #utilities) {
+  color: inherit;
+}
+#brand svg g {
+  stroke: #91efdb;
+}
+#brand svg > circle {
+  fill: var(--gold);
+  stroke: var(--night);
 }
 #brand svg {
   width: 32px;
@@ -67,20 +90,34 @@ header #find {
   justify-content: flex-start;
   gap: 10px;
   font-weight: 500;
-  color: var(--muted);
-  background: #fff;
-  border-color: var(--line);
+  color: var(--light);
+  background: var(--glass);
+  border-color: var(--edge);
 }
-header #find:hover,
+@media (min-width: 941px) {
+  #paths button {
+    color: #bdd0d3;
+  }
+  #paths [aria-current] {
+    color: var(--seafoam);
+    border-color: #76dfcc;
+  }
+  #paths button:hover {
+    background: var(--glass);
+  }
+}
+header :is(#brand, #find, #language, #utilities):hover {
+  background: #204458;
+}
+header :is(#brand, #find, #language, #utilities):focus-visible {
+  outline-color: var(--gold);
+}
 .pill:hover,
 .sug:hover,
 .row:hover,
 .pick:hover,
 summary:hover,
-.plain:hover,
-#paths button:hover,
-#language:hover,
-#brand:hover {
+.plain:hover {
   background: var(--wash);
 }
 .pill,
@@ -234,7 +271,7 @@ button:disabled {
   box-shadow: 0 16px 70px #112c2933;
 }
 #modal::backdrop {
-  background: #112e2b66;
+  background: #071d2c85;
 }
 #modal .cap {
   border-bottom: 1px solid var(--line);
@@ -287,6 +324,12 @@ html {
     gap: 4px;
     border: none;
   }
+  #paths button:hover {
+    background: var(--wash);
+  }
+  #paths [aria-current] svg {
+    stroke-width: 2.1;
+  }
   #paths [aria-current] {
     position: relative;
   }
@@ -314,6 +357,9 @@ html {
   }
 }
 @media (max-width: 580px) {
+  header .tool #find:not(:hover) {
+    background: transparent;
+  }
   header .tool #find {
     width: 44px;
     min-width: 44px;
@@ -343,7 +389,7 @@ html {
   gap: 8px;
   display: inline-flex;
   align-items: center;
-  color: var(--ink);
+  color: var(--light);
   padding: 0;
   border: none;
   background: none;
@@ -362,33 +408,39 @@ html {
   font-size: clamp(16px, 4.6vw, 20px);
   gap: 5px;
 }
-.left #topics:hover {
-  color: var(--green);
+.left #topics:hover,
+.profile .left #topics,
+.left #timeOpen {
+  color: var(--seafoam);
 }
-.main .left #years {
-  border-radius: 9px;
-  background: white;
-  box-shadow: 0 2px 4px #0e403807;
+.main .left #years,
+.map .zoom {
+  color: var(--light);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--glass);
+  box-shadow: 0 2px 6px #0001;
   gap: 0;
 }
 .left #years select {
   font-weight: 650;
   font-size: 16px;
   width: 62px;
-  color: var(--ink);
+  color: inherit;
+  color-scheme: dark;
   text-align-last: center;
   padding: 0;
   text-align: center;
   appearance: none;
   border: 0;
-  background: #fff;
+  background: transparent;
 }
 .left #years button {
   min-width: 44px;
   min-height: 44px;
   display: grid;
   place-items: center;
-  color: var(--ink);
+  color: inherit;
   padding: 0;
 }
 .main .left #legend:has(details) {
@@ -407,7 +459,7 @@ html {
   gap: 14px;
   list-style: none;
   padding: 0;
-  color: var(--muted);
+  color: var(--mist);
   font: 500 13px var(--sans);
 }
 .left #legend summary:after {
@@ -454,13 +506,14 @@ html {
   height: 8px;
   width: 2px;
   transform: translateX(-1px);
-  background: white;
+  background: var(--night);
 }
 .left #legend .limits {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   font-size: 13px;
+  color: var(--ink);
   gap: 6px 15px;
   padding: 10px;
   background: white;
@@ -513,15 +566,65 @@ html {
   align-items: start;
 }
 .main .left {
-  background: var(--wash);
+  --mist: #d2e4e6;
+  isolation: isolate;
+  color: var(--light);
+  background: radial-gradient(ellipse at 42% 42%, #184e60, #0c2e43 40%, transparent 72%)
+    var(--night);
   padding: 24px clamp(20px, 2.6vw, 48px);
   min-width: 0;
   position: relative;
   top: 0;
 }
+/* Static sky under the globe. No extra canvas or animation loop. */
+.main .left::before {
+  content: '';
+  position: absolute;
+  grid-column: auto;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 27% 64%, #d1ebffae 0.6px, transparent 1.1px) 0 0/157px 113px,
+    radial-gradient(circle at 73% 80%, #b5e7ff80 0.5px, transparent 0.95px) 0 0/83px 109px,
+    radial-gradient(circle at 39% 28%, #d7f0ff52 0.5px, transparent 1px) 0 0/67px 57px,
+    radial-gradient(circle at 21% 30%, #e0f5ff42 0.4px, transparent 0.9px) 0 0/41px 53px,
+    radial-gradient(circle at 14% 71%, #e0f5ff47 0.3px, transparent 0.75px) 0 0/29px 35px;
+}
+.main .left .title h1 {
+  color: var(--light);
+}
+.left
+  :is(
+    #topics,
+    #years button,
+    #period,
+    .zoom button,
+    #globe,
+    #legend summary,
+    #timeOpen
+  ):focus-visible {
+  outline-color: var(--gold);
+}
+.left #legend summary:hover,
+.left #timeOpen:hover {
+  background: var(--glass);
+}
+.left #legend details {
+  border-color: var(--edge);
+}
+.left #studyRound,
+.left #timePanel {
+  color: var(--ink);
+  border-radius: var(--radius);
+}
+.left #tip {
+  background: var(--night);
+  border: 1px solid var(--edge);
+  z-index: 3;
+}
 .main .right {
   padding: 32px clamp(24px, 2.7vw, 50px) 42px;
-  border-left: 1px solid var(--line);
   margin: 0;
   width: 100%;
   min-width: 0;
@@ -529,20 +632,20 @@ html {
 .left .title h1 {
   font-size: clamp(23px, 2.2vw, 32px);
 }
+.left .note {
+  color: var(--mist);
+}
 .left .guide {
   margin: 8px 0;
   font: 500 13px/1.35 var(--sans);
-  color: var(--muted);
+  color: var(--mist);
 }
 .map .zoom {
   display: flex;
   flex-direction: column;
   right: 0;
   bottom: 4%;
-  gap: 0;
-  background: #fff;
-  border: 1px solid var(--line);
-  box-shadow: 0 2px 6px #163a4110;
+  z-index: 4;
 }
 .map .zoom button {
   font: 23px Arial;
@@ -552,17 +655,19 @@ html {
   width: 44px;
   height: 44px;
   padding: 0;
-  color: var(--ink);
+  color: inherit;
 }
 .map .zoom button + button {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--edge);
   border-radius: 0;
 }
-.map .zoom button:hover {
-  background: var(--wash);
+.map .zoom button:not(:disabled):hover,
+.left #years button:not(:disabled):hover,
+.left #years select:hover {
+  background: #ffffff17;
 }
 .map #globe {
-  filter: drop-shadow(0 10px 15px #123e4015);
+  filter: drop-shadow(0 0 7px #50d7ff70) drop-shadow(0 8px 26px #279dcd26);
   width: min(78%, 50vh, 580px);
 }
 .main .left {
@@ -593,7 +698,6 @@ html {
   grid-column: 2;
   grid-row: 1;
   margin: 0;
-  border: 1px solid var(--line);
   padding: 0;
 }
 .main .left .title:has(+ #years:not(:empty)) {
@@ -611,14 +715,13 @@ html {
   width: auto;
   white-space: nowrap;
   flex: none;
-  color: var(--muted);
+  color: var(--mist);
   font: 600 16px/1.35 var(--sans);
 }
 .profile .left #topics {
   flex: none;
   font-size: 16px;
   gap: 4px;
-  color: var(--green);
 }
 .main .left > :not(.title, #years) {
   grid-column: 1/-1;
@@ -652,11 +755,12 @@ html {
   font-size: 13px;
   font-weight: 500;
   line-height: 1.4;
-  color: var(--muted);
+  color: var(--mist);
   text-align: center;
   justify-content: center;
 }
 .main .left #legend:not(:has(details)) b {
+  color: inherit;
   width: 100%;
   font-size: 13px;
   font-weight: 550;
@@ -665,7 +769,7 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--ink);
+  color: var(--light);
 }
 .main .left #legend:not(:has(details)) i {
   border-radius: 2px;
@@ -693,8 +797,8 @@ html {
   }
 }
 @media (min-width: 941px) {
-  .main {
-    background: linear-gradient(to right, var(--wash) 50%, white 50%);
+  body:not(.classEditing) .main {
+    background: var(--night);
   }
   .main .right {
     background: white;
@@ -892,7 +996,7 @@ html {
   }
   .main .map {
     margin-right: -6px;
-    padding-right: 40px;
+    padding-right: 32px;
   }
   .main .map .zoom {
     right: 0;
@@ -921,7 +1025,13 @@ html {
     font-size: 12px;
   }
   .landing .main .left .map #globe {
-    width: min(100%, 36svh, 365px);
+    width: min(100%, 35svh, 365px);
+  }
+  .landing .main .right {
+    padding-top: 16px;
+  }
+  .landing .main .left {
+    padding-bottom: 8px;
   }
   .main .left .guide,
   .landing #reader > .trend {
@@ -997,9 +1107,15 @@ html {
   .landing .main .right {
     padding-top: 8px;
   }
+  /* Place the shared source directly below the question on short screens. */
+  .landing #reader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
   .landing .worldSource {
-    margin: 0 0 5px;
-    font-size: 11px;
+    grid-row: 2;
+    margin: 0 0 14px;
+    font-size: 12px;
   }
   .landing .worldFigure {
     margin: 0;
@@ -1302,5 +1418,41 @@ html {
 @media (max-width: 360px) {
   #content .quickTopics .pill {
     padding-inline: 11px;
+  }
+}
+/* Finder coordinates and keyboard focus stay fixed even during entry. */
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  summary,
+  select,
+  input,
+  .sug,
+  a {
+    transition-property: background-color, border-color, box-shadow, color, scale;
+    transition-duration: var(--dur-press);
+    transition-timing-function: var(--ease-atlas);
+  }
+  :is(.pill, .solid, .x, .zoom button, #years button, #paths svg, #find, #language, #utilities):not(
+      :disabled
+    ):active {
+    scale: 0.97;
+  }
+  #modal[open],
+  #modal[open]::backdrop,
+  #timePanel,
+  .limits,
+  #paths [aria-current] svg {
+    animation: atlas-in var(--dur-panel) var(--ease-atlas);
+  }
+  #legend summary:after {
+    transition: transform var(--dur-panel) var(--ease-atlas);
+  }
+  @keyframes atlas-in {
+    from {
+      opacity: 0.6;
+    }
+    to {
+      opacity: 1;
+    }
   }
 }

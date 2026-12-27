@@ -11,11 +11,12 @@ function chunk(type, data) {
   return Buffer.concat([uint(data.length), body, uint(crc32(body))])
 }
 
-// Rasterize the tilted Meridian mark from atlas/imprint.svg on paper, without
+// Rasterize the tilted Meridian mark from atlas/imprint.svg on navy, without
 // system fonts, native image dependencies or mutable binary source assets.
 function icon(size) {
-  const paper = [250, 248, 242],
-    ink = [24, 55, 53]
+  const paper = [7, 29, 44],
+    ink = [145, 239, 219],
+    gold = [255, 207, 116]
   const row = 1 + size * 3
   const pixels = Buffer.alloc(row * size)
   function marked(x, y) {
@@ -30,13 +31,14 @@ function icon(size) {
   }
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
+      const fill = (x / size - 0.75) ** 2 + (y / size - 0.2625) ** 2 < 0.09 ** 2 ? gold : ink
       let coverage = 0
       for (const dy of [0.25, 0.75])
         for (const dx of [0.25, 0.75]) {
           if (marked(((x + dx) / size - 0.5) * 80, ((y + dy) / size - 0.5) * 80)) coverage++
         }
       for (let i = 0; i < 3; i++)
-        pixels[y * row + 1 + 3 * x + i] = paper[i] + ((ink[i] - paper[i]) * coverage) / 4
+        pixels[y * row + 1 + 3 * x + i] = paper[i] + ((fill[i] - paper[i]) * coverage) / 4
     }
   return Buffer.concat([
     Buffer.from('89504e470d0a1a0a', 'hex'),
@@ -55,8 +57,8 @@ export const installFiles = {
         start_url: './',
         scope: './',
         display: 'standalone',
-        background_color: '#faf8f2',
-        theme_color: '#faf8f2',
+        background_color: '#071d2c',
+        theme_color: '#071d2c',
         icons: sizes.map((size) => ({
           src: `./icon-${size}.png`,
           type: 'image/png',

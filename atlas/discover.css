@@ -174,3 +174,263 @@
 #connections {
   min-height: 44px;
 }
+
+/* The daily question leads the Community reading, before the world figures. */
+.community.landing #reader #discover {
+  padding: 0 0 25px;
+  margin: 0 0 24px;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.community.landing #reader #discover button {
+  scroll-margin-block: 6px;
+}
+.community.landing #reader #discover #askPopulation {
+  display: block;
+  font: inherit;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+.community.landing #reader #discover .questionLine {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  letter-spacing: 1.55px;
+  font: 780 12px/1.35 var(--sans);
+  text-transform: uppercase;
+  color: #a64915;
+}
+.community.landing #reader #discover .questionLine small {
+  color: var(--muted);
+  font: 500 13px var(--sans);
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.community.landing #reader #discover h2 {
+  color: var(--ink);
+  font: 730 clamp(29px, 2.4vw, 36px)/1.1 var(--sans);
+  letter-spacing: -0.046em;
+  margin: 12px 0 20px;
+  text-wrap: balance;
+}
+.community.landing #reader #discover .guess {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.community.landing #reader #discover [data-guess] {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  background: #fff;
+  box-shadow: 0 2px 0 #c6d6d5;
+  border: 1px solid #c6d6d5;
+  color: var(--ink);
+  font: 660 18px/1.15 var(--sans);
+  padding: 11px 14px;
+  min-height: 60px;
+  border-radius: 13px;
+}
+.community.landing #reader #discover [data-guess] span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #ffcf74;
+  color: #262a2e;
+  font: 770 14px var(--sans);
+}
+.community.landing #reader #discover [data-guess]:nth-child(2) span {
+  background: #a2e9f9;
+}
+.community.landing #reader #discover [data-guess]:hover {
+  border-color: var(--green);
+  background: #f4faf8;
+}
+.community.landing #reader #discover [data-guess]:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+@media (max-width: 940px) {
+  .community.landing #reader #discover {
+    padding-bottom: 17px;
+    margin-bottom: 14px;
+  }
+  .community.landing #reader #discover h2 {
+    font-size: clamp(22px, 6.6vw, 27px);
+    margin: 7px 0 13px;
+    letter-spacing: -0.04em;
+  }
+  .community.landing #reader #discover [data-guess] {
+    min-height: 52px;
+    font-size: 17px;
+    padding: 8px 12px;
+    gap: 9px;
+  }
+  .community.landing #reader #discover [data-guess] span {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+  .community.landing #reader #discover .questionLine {
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  .community.landing #reader #discover .questionLine {
+    letter-spacing: 1px;
+  }
+  .community.landing #reader #discover .guess {
+    gap: 8px;
+  }
+  .community.landing #reader #discover [data-guess] {
+    padding-inline: 7px;
+    font-size: 15px;
+    gap: 6px;
+  }
+}
+@media (max-height: 700px) and (max-width: 940px) {
+  .community.landing #reader #discover h2 {
+    margin: 4px 0 9px;
+    font-size: 20px;
+  }
+  .community.landing #reader #discover [data-guess] {
+    min-height: 44px;
+    font-size: 15px;
+    padding-block: 4px;
+  }
+  .community.landing #reader #discover {
+    padding-bottom: 0;
+    margin-bottom: 8px;
+    border-bottom: none;
+  }
+}
+
+.community.landing #reader #discover .answerReveal .questionLine,
+.community.landing #reader #discover .winner {
+  color: var(--green);
+}
+.community.landing #reader #discover .answerRows {
+  display: grid;
+  grid-template-columns: minmax(4.3em, max-content) minmax(0, 1fr) minmax(4.2em, max-content);
+  gap: 8px 12px;
+  margin-bottom: 8px;
+  font: 600 15px/1.45 var(--sans);
+}
+.community.landing #reader #discover .answerRow {
+  display: grid;
+  grid-column: 1/-1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.community.landing #reader #discover .answerRow strong {
+  text-align: right;
+  font-size: inherit;
+}
+.community.landing #reader #discover .barline {
+  height: 9px;
+  display: block;
+  border-radius: 3px;
+  background: #a2bbbe;
+  transform-origin: left;
+}
+.community.landing #reader #discover .winner .barline {
+  background: #078673;
+}
+.community.landing #reader #discover #compareAnswer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  font-size: 15px;
+  min-height: 44px;
+  width: 100%;
+  padding: 0;
+  font-weight: 680;
+  color: var(--green);
+}
+@media (max-width: 940px) {
+  .community.landing #reader #discover[data-winner] {
+    padding-bottom: 10px;
+  }
+}
+@media (max-height: 700px) and (max-width: 940px) {
+  .community.landing #reader #discover[data-winner] {
+    padding-bottom: 0;
+  }
+  .community.landing #reader #discover .answerRows {
+    font-size: 13px;
+    gap: 4px 8px;
+    margin-bottom: 3px;
+  }
+}
+.community.landing #reader #discover .answerActions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+}
+.community.landing #reader #discover #moreDiscoveries {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0;
+  gap: 3px;
+  font: 650 14px var(--sans);
+  color: var(--green);
+  min-width: 44px;
+  min-height: 44px;
+}
+.community.landing #reader #discover #moreDiscoveries svg {
+  width: 16px;
+}
+.community.landing #reader #discover #moreDiscoveries[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.community.landing #reader #discover #openingLinks {
+  grid-column: 1/-1;
+}
+.community.landing #reader #discover #openingLinks button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: var(--green);
+  padding: 6px 0;
+  font: 600 14px/1.35 var(--sans);
+  border-top: 1px solid var(--line);
+  min-height: 44px;
+}
+.community.landing #reader #discover .answerActions button:hover {
+  text-decoration: underline;
+}
+@media (max-width: 370px) {
+  .community.landing #reader #discover #compareAnswer {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .community.landing #reader #discover .justRevealed {
+    animation: populationReveal var(--dur-reveal, 480ms)
+      var(--ease-atlas, cubic-bezier(0.21, 0.7, 0.25, 1)) both;
+  }
+  .community.landing #reader #discover .justRevealed .barline {
+    animation: populationBar var(--dur-reveal, 480ms)
+      var(--ease-atlas, cubic-bezier(0.21, 0.7, 0.25, 1)) both;
+  }
+  @keyframes populationReveal {
+    from {
+      opacity: 0;
+      transform: translateY(7px);
+    }
+  }
+  @keyframes populationBar {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}

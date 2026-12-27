@@ -239,12 +239,11 @@ function state(id = null) {
   return {
     id,
     landing,
+    ...(landing ? { questionDay: openingQuestion.day } : {}),
     ...(activeStory ? { storyChoice: activeStory.choice } : {}),
     ...(classMode ? classPosition() : {}),
     y: window.scrollY,
-    lon,
-    lat,
-    zoom,
+    ...globePosition(),
     origin,
     opened: [...reader.querySelectorAll('details')].map((t) => t.open),
   }
@@ -306,11 +305,13 @@ function parse(code) {
 function locate() {
   if (activeStory) return locateStory()
   if (onRoutes() && passage && !profile) {
-    lon = passage.lng
-    lat = passage.lat
-    zoom = 1.35
-    invalidate()
+    moveGlobe(passage.lng, passage.lat, 1.35)
   } else home()
+}
+function restoreCamera(s) {
+  if (Number.isFinite(s?.lon) && (!landing || s.questionDay === openingQuestion.day)) {
+    moveGlobe(s.lon, s.lat, s.zoom)
+  } else locate()
 }
 function load(s) {
   if (sample) {
@@ -321,6 +322,7 @@ function load(s) {
           ? location.hash.slice(1)
           : ''
     if (section) {
+      stopGlobeFlight()
       landing = false
       classMode = ''
       activeStory = null
@@ -356,12 +358,7 @@ function load(s) {
   expanded = u.has('all')
   origin = s?.origin || null
   render()
-  if (s && Number.isFinite(s.lon)) {
-    lon = s.lon
-    lat = s.lat
-    zoom = s.zoom
-    invalidate()
-  } else locate()
+  restoreCamera(s)
   restore(s)
   if (challenge) playRound(challenge)
   else if (sample && u.has('lab')) restoreModel(u)
@@ -377,12 +374,7 @@ function navigate(fn, id, ret) {
   classMode = ''
   fn(before)
   render()
-  if (ret) {
-    lon = ret.lon
-    lat = ret.lat
-    zoom = ret.zoom
-    invalidate()
-  } else locate()
+  restoreCamera(ret)
   restore(ret || { id: 'reader', y: 0 })
   write(true, state(ret?.id))
 }

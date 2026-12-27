@@ -21,7 +21,7 @@ const $ = (q) => document.querySelector(q),
   percent = (v, n = 2) =>
     v > 0 && v < 10 ** -n ? '<' + fixed(10 ** -n, n) + '%' : fixed(v, n) + '%',
   tone = sample
-    ? ['#a6afb4', '#d89446', '#d6e7c2', '#9ed8b2', '#42af92', '#05655d']
+    ? ['#889da8', '#fcb154', '#1c7581', '#2caba1', '#6adbb6', '#c4f6b8']
     : ['#8c979e', '#486e6d', '#abd5b9', '#f0d998', '#ee9c4d', '#d5532e']
 let m = catalog.oil,
   period = '2025',

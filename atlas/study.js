@@ -142,11 +142,12 @@ function studyQuestion(k, index) {
       answers++
       if (correct) rightAnswers++
       studyState.steps[k] = index + 1
+      const award = index === 2 ? newAchievement('finished') : ''
       if (index === 2) studyState.finished = true
       saveProgress()
       renderProgress()
       $('#studyResult').innerHTML =
-        `<p><b>${correct ? say('Correct!', 'Benar!') : say('Higher reading:', 'Angka lebih tinggi:')} ${pretty(winner)}</b></p><div class="summary">${studyComparison(row)}<p>${studyTakeaway(row, index)}</p></div><button class="solid" id="studyNext">${index === 2 ? say('Play again', 'Main lagi') : say('Next question', 'Pertanyaan berikutnya')}</button>`
+        `<p><b>${correct ? say('Correct!', 'Benar!') : say('Higher reading:', 'Angka lebih tinggi:')} ${pretty(winner)}</b></p>${award}<div class="summary">${studyComparison(row)}<p>${studyTakeaway(row, index)}</p></div><button class="solid" id="studyNext">${index === 2 ? say('Play again', 'Main lagi') : say('Next question', 'Pertanyaan berikutnya')}</button>`
       $('#studyNext').onclick = () => {
         studyQuestion(k, (index + 1) % 3)
         box.querySelector('[data-try]')?.focus()
@@ -269,9 +270,42 @@ async function saveProgress(action = 'update') {
   if (!update) studyPending = false
   if ((!update || !studyGeneration) && $('#studyProgress')) renderProgress()
 }
+function studyBadge(key) {
+  const [name, task, icon] = {
+    finished: [
+      say('Path finisher', 'Penuntas jalur'),
+      say('Answer all 3 questions in one path.', 'Jawab ketiga soal dalam satu jalur.'),
+      'M17 33V14Q22 10 26 14T34 14V25Q29 28 25 25T17 25M13 34H22',
+    ],
+    mapped: [
+      'Navigator',
+      say('Find a country on the map.', 'Temukan negara di peta.'),
+      'M14 34 21 21 34 14 27 27ZM21 21 27 27M24 10v3m14 11h-3M24 38v-3M10 24h3',
+    ],
+    guessed: [
+      say('Detective', 'Detektif'),
+      say('Identify a country by its shape.', 'Tebak negara dari bentuknya.'),
+      'M29 21a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM27 27l7 7M17 21q0-4 4-4',
+    ],
+  }[key]
+  const mark = `<svg class="badgeMark" aria-hidden="true" viewBox="0 0 48 48" stroke="currentColor" fill="none">
+    <circle cx="24" cy="24" r="22" fill="var(--medal)" stroke-width="1.5"/>
+    <circle cx="24" cy="24" r="19" stroke-dasharray="1 2"/>
+    <path d="${icon}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`
+  return { name, task, mark, completed: studyState[key] }
+}
+// Check the pre-answer state so a replay never celebrates the same award twice.
+function newAchievement(key, place) {
+  const badge = studyBadge(key)
+  const stamp = place && !studyState.play.stamps.includes(place.id)
+  if (badge.completed && !stamp) return ''
+  return `<div class="achievement">${badge.completed ? stampMark(place) : badge.mark}
+    <span>${badge.completed ? '' : `<b>${say('Badge earned', 'Lencana diraih')}: ${badge.name}</b>`}
+    ${stamp ? `<span>${say('New stamp', 'Stempel baru')}: ${pretty(place)}</span>` : ''}</span></div>`
+}
 function renderProgress() {
   if ($('#pathHint')) $('#pathHint').textContent = studyHint()
-  const done = studyState.finished
   const studySaved = studyGeneration !== null
   const status = studyWarning
     ? say(
@@ -289,23 +323,11 @@ function renderProgress() {
             'This tab only. Reloading clears your progress.',
             'Hanya di tab ini. Memuat ulang akan menghapus kemajuanmu.',
           )
-  const badges = [
-    [
-      done,
-      say('Path finisher', 'Penuntas jalur'),
-      say('Answer all 3 questions in one path.', 'Jawab ketiga soal dalam satu jalur.'),
-    ],
-    [studyState.mapped, 'Navigator', say('Find a country on the map.', 'Temukan negara di peta.')],
-    [
-      studyState.guessed,
-      say('Detective', 'Detektif'),
-      say('Identify a country by its shape.', 'Tebak negara dari bentuknya.'),
-    ],
-  ]
-  const earned = badges.filter(([completed]) => completed).length
+  const badges = ['finished', 'mapped', 'guessed'].map(studyBadge)
+  const earned = badges.filter(({ completed }) => completed).length
   $('#studyProgress').innerHTML = `<div id="studyBadges" role="status">
       <strong>${say('Badges', 'Lencana')} · ${earned} / ${badges.length}</strong>
-      ${join(badges.map(([completed, name, task]) => `<div class="${completed ? 'earned' : ''}"><b>${completed ? '✓' : '○'} ${name}</b><small>${completed ? say('Earned', 'Diraih') : task}</small></div>`))}
+      ${join(badges.map(({ completed, name, task, mark }) => `<div class="${completed ? 'earned' : ''}">${mark}<b>${completed ? '✓' : '○'} ${name}</b><small>${completed ? say('Earned', 'Diraih') : task}</small></div>`))}
     </div>
     <section class="studySettings" aria-labelledby="progressSettings">
     <h3 id="progressSettings">${say('Progress settings', 'Pengaturan kemajuan')}</h3>
@@ -381,7 +403,7 @@ function studyPick(p) {
     correct = p.id === studyRegions[index][0]
   round.querySelector('details').open = false
   $('#studyHit').innerHTML = correct
-    ? `✓ ${pretty(p)} · <button class="plain" id="nextMap">${say('Next country', 'Negara berikutnya')} →</button>`
+    ? `✓ ${pretty(p)} · <button class="plain" id="nextMap">${say('Next country', 'Negara berikutnya')} →</button>${newAchievement('mapped', p)}`
     : `${pretty(p)} · ${say('Try again', 'Coba lagi')}`
   if (correct) {
     stampPlace(p)
@@ -439,13 +461,14 @@ function studyGuess(index) {
     el.onclick = () => {
       choices.forEach((b) => (b.disabled = true))
       const correct = el.dataset.guess === id
+      const award = correct ? newAchievement('guessed', p) : ''
       if (correct) {
         stampPlace(p)
         studyState.guessed = true
         saveProgress()
       }
       $('#studyReveal').innerHTML =
-        `<strong>${correct ? '✓' : say('Answer:', 'Jawaban:')} ${pretty(p)}</strong><div class="btns"><button class="solid" id="nextGuess">${say('Next outline', 'Bentuk berikutnya')}</button><button class="plain" data-view="#topic=population&amp;country=${id}&amp;profile=1">${say('See profile', 'Lihat profil')} →</button></div>`
+        `<strong>${correct ? '✓' : say('Answer:', 'Jawaban:')} ${pretty(p)}</strong>${award}<div class="btns"><button class="solid" id="nextGuess">${say('Next outline', 'Bentuk berikutnya')}</button><button class="plain" data-view="#topic=population&amp;country=${id}&amp;profile=1">${say('See profile', 'Lihat profil')} →</button></div>`
       $('#nextGuess').onclick = () => studyGuess((index + 1) % studyMysteries.length)
       $('#nextGuess').focus()
     }

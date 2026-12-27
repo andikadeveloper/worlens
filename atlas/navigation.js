@@ -53,7 +53,39 @@ function mapHeading(fixedDate = false) {
   when.textContent = profile ? '' : period
   when.hidden = profile || (!fixedDate && m.years.length > 1)
 }
+// Only move between destinations. Filtering, language changes and playback
+// rebuild parts of the same view and must not restart a page entrance.
+const panelMotion = window.matchMedia('(prefers-reduced-motion: no-preference)')
+let panelKey = '',
+  panelEntrance
+panelMotion.addEventListener('change', () => panelEntrance?.cancel())
+function enterPanel() {
+  const key =
+    section ||
+    (activeStory?.hash ??
+      (classMode
+        ? `${classMode}:${classIndex}`
+        : [landing, m.id, profile, a?.id, b?.id, passage?.id].join(':')))
+  if (key === panelKey) return
+  panelKey = key
+  panelEntrance?.cancel()
+  const panel = section ? hub : reader
+  if (!panelMotion.matches || document.hidden || !panel.animate) return
+  const styles = window.getComputedStyle(document.documentElement)
+  panelEntrance = panel.animate(
+    [
+      { opacity: 0.65, transform: 'translateY(5px)' },
+      { opacity: 1, transform: 'none' },
+    ],
+    {
+      id: 'atlas-panel',
+      duration: parseFloat(styles.getPropertyValue('--dur-panel')),
+      easing: styles.getPropertyValue('--ease-atlas').trim(),
+    },
+  )
+}
 function navigation() {
+  enterPanel()
   restoreReading()
   if (reader.contains(promptBox)) $('.main').prepend(promptBox)
   $('#find').setAttribute('aria-label', say('Find a country', 'Cari negara'))
@@ -74,12 +106,16 @@ function navigation() {
     ],
     ['library', say('My World', 'Duniaku'), 'M5 3h14v18l-7-5-7 5Z'],
   ]
-  mainNav.innerHTML = join(
-    tabs.map(
-      ([id, label, icon]) =>
-        `<button id="${id}" ${id === active ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="${icon}"/></svg>${label}</button>`,
-    ),
-  )
+  const tabKey = active + ':' + isIndonesian()
+  if (mainNav.dataset.tabs !== tabKey) {
+    mainNav.dataset.tabs = tabKey
+    mainNav.innerHTML = join(
+      tabs.map(
+        ([id, label, icon]) =>
+          `<button id="${id}" ${id === active ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="${icon}"/></svg>${label}</button>`,
+      ),
+    )
+  }
   $('.main').hidden = !!section
   $('#topics').hidden = !!section
   hub.hidden = !section
@@ -148,7 +184,14 @@ function learningPage() {
   const path = d3.geoPath(projection).digits(1)
   const land = path({ type: 'FeatureCollection', features: places.map((p) => p.f) })
   return `<button id="featured" class="feature">
-    <svg viewBox="0 0 500 220" aria-hidden="true"><path fill="#bcdbce" d="${land}"/><path fill="currentColor" d="${path(indonesia)}"/></svg>
+    <svg viewBox="0 0 500 220" aria-hidden="true">
+      <path fill="#217779" d="${land}"/>
+      <path fill="#c2f2b1" stroke-width="1.3" d="${path(indonesia)}"/>
+      <g transform="translate(218 115)">
+        <rect x="-61" y="-17" width="122" height="34" rx="17" fill="#08283a" stroke="#9ce4d0"/>
+        <text y="6" font-size="17" font-weight="680" fill="white" text-anchor="middle" stroke="none">${esc(name(byID.get('IDN')))}</text>
+      </g>
+    </svg>
     <span class="featureText"><small>${say('Featured story', 'Cerita pilihan')} · 2024–25</small>
     <strong>${say(...storyBook.nickel)}</strong>
     ${say('Do the biggest nickel producers also have the largest reserves?', 'Apakah produsen nikel terbesar juga punya cadangan terbanyak?')}
@@ -168,7 +211,7 @@ function refreshLibrary() {
   const { xp, streak, day } = studyState.play
   const openPassport = $('#passport')?.open
   $('#sectionBody').innerHTML = `<div class="worldGrid">
-    <div><section class="savedViews" aria-labelledby="watchHeading">
+    <div>${passport()}<section class="savedViews" aria-labelledby="watchHeading">
       <h2 id="watchHeading">${say('Watchlist', 'Daftar pantauan')} · ${watchlist.length}</h2>
       ${libraryBody()}
       <div class="btns">
@@ -179,7 +222,7 @@ function refreshLibrary() {
     <div id="suggestions" hidden></div></div>
     <section class="study worldProgress" aria-labelledby="progressHeading"><div class="scoreHeading"><h2 id="progressHeading">${say('Your progress', 'Kemajuanmu')}</h2>
       <strong id="playStats">${xp} XP · ${say('Streak', 'Hari beruntun')}: ${playDay() - day > 1 ? 0 : streak}</strong></div>
-      ${passport()}<div id="studyProgress"></div>
+      <div id="studyProgress"></div>
     </section>
     <div class="worldActivity"></div>
   </div>`
@@ -187,7 +230,8 @@ function refreshLibrary() {
   const counters = $('.savedViews > .section')
   counters.append($('#forget'))
   $('.worldActivity').append(counters, $('#usage'))
-  if (openPassport) $('#passport').open = true
+  if ($('#chooseStamp')) $('#chooseStamp').onclick = () => actions.directory()
+  else if (openPassport) $('#passport').open = true
   updateSuggestions()
   renderProgress()
   if (focused.dataset.remove !== undefined) {
@@ -261,7 +305,7 @@ function openingReader() {
  <details id="connectionsGroup"><summary>${say('Trade & supply chains', 'Perdagangan & rantai pasok')}</summary><button id="connections" class="sug">${say('Explore trade', 'Jelajahi perdagangan')} · 2024 →</button><button id="network" class="sug">${say('What if supply falls?', 'Bagaimana jika pasokan berkurang?')} →</button></details>
  <div class="split"><button id="surprise" class="plain">${say('Surprise me', 'Topik acak')} ↗</button><button class="plain" id="notes">Sources & notes</button></div>
  <details id="homeTools"><summary>${say('Save, share or open a view', 'Simpan, bagikan, atau buka tampilan')}</summary><div class="btns"><button id="save" class="plain">Save view</button><button id="shareview" class="plain">Share</button><button id="restore" class="plain">Open saved view</button></div></details>`
-  $('#popRanks').before(promptBox)
+  reader.prepend(promptBox)
   // Keep the entire annual table and trend within reach on compact screens.
   const chart = reader.querySelector('.trend')
   const table = chart.querySelector('details')

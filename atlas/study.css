@@ -66,7 +66,55 @@
 }
 #studyBadges > div {
   display: grid;
-  gap: 2px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 12px;
+  align-items: center;
+}
+.badgeMark {
+  --medal: #eef4f3;
+  color: #54716f;
+  width: 44px;
+  flex: none;
+  grid-row: 1/3;
+}
+.earned .badgeMark,
+.achievement .badgeMark {
+  --medal: var(--gold, #ffcf74);
+  color: #6f4219;
+}
+.achievement {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #fff4da;
+  border: 1px solid #e8cc8c;
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #693910;
+}
+.achievement b {
+  display: block;
+}
+.achievement .stampMark {
+  width: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .achievement svg,
+  #stampReceipt .stampMark {
+    animation: awardPress var(--dur-reveal, 480ms) var(--ease-atlas, ease-out) both;
+  }
+  @keyframes awardPress {
+    from {
+      opacity: 0;
+      transform: scale(1.25) rotate(-18deg);
+    }
+    55% {
+      opacity: 1;
+      transform: scale(0.92) rotate(3deg);
+    }
+  }
 }
 #studyBadges > strong,
 #studyProgress h3 {

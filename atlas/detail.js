@@ -4,9 +4,30 @@ function restoreReading() {
   if (reader.contains($('#stats'))) $('.left').append($('#stats'), $('#reader .note'))
 }
 
+// A subject is not a map class. Keep the same line art in every language.
+const subjectMark = {
+  People:
+    'M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6m1 3a5 5 0 0 1 5 5v1',
+  Energy: 'M14 2 4 14h7l-1 8 10-12h-7z',
+  Economy: 'M3 21h18M5 17v-4h3v4m3 0V9h3v8m3 0V4h3v13',
+  Resources: 'M2 9l5-6h10l5 6-10 12zM2 9h20M12 21 8 9l4-6 4 6z',
+  Food: 'M12 22V10m0 8Q4 18 4 12q8 0 8 6Zm0-6Q4 12 4 6q8 0 8 6Zm0 6q8 0 8-6-8 0-8 6Zm0-6q8 0 8-6-8 0-8 6Zm0-3q-4-4 0-8 4 4 0 8Z',
+  Geopolitics: 'M5 22V3q4-2 8 0t7 0v11q-3 2-7 0t-8 0',
+  Technology: 'M2 9q10-10 20 0M5 13q7-7 14 0M8 17q4-4 8 0M12 20v.5',
+  Health: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  Environment: 'M4 20 15 9M6 18C0 7 12 7 20 3c1 10-1 20-14 15Z',
+}
+
 // Assemble once, after the reader and its optional lessons have rendered.
 // Move existing controls: the square PNG button has its own click handler.
 function organizeReader() {
+  // Redrawing a period, filter or translation is not a new chart.
+  const series = [m.id, a?.id, b?.id].join(':')
+  reader.classList.toggle('revealSeries', !timeBase && reader.dataset.series !== series)
+  reader.dataset.series = series
+  // Through time sorts both observations chronologically, even on rewind.
+  for (const dates of reader.querySelectorAll('.time-dates'))
+    dates.children[period > timeBase ? 1 : 0].setAttribute('aria-current', 'date')
   reader.insertAdjacentHTML(
     'afterbegin',
     `<nav class="toolkit" aria-label="${say('My atlas', 'Atlas saya')}">
@@ -39,6 +60,10 @@ function organizeReader() {
   const reference = reader.querySelector(':scope > .measure')
   if (reference || a) countryHeading(heading, tools, reference)
   else topicHeading(heading, tools)
+  if (!profile && subjectMark[m.group])
+    reader
+      .querySelector('.readerTitle h2')
+      .insertAdjacentHTML('beforebegin', atlasIcon(subjectMark[m.group]))
   if (tools.querySelector('#compare')) {
     tools.insertAdjacentHTML('afterend', '<div class="readerPath split"></div>')
     tools.nextElementSibling.append(notes)
@@ -49,6 +74,7 @@ function organizeReader() {
   for (const row of reader.querySelectorAll('.btns:empty')) row.remove()
   const trend = reader.querySelector('div.trend')
   if (trend) labelTrend(trend)
+  if (!profile && !timeBase) offerStory()
 
   // Place the next step after the observation and its evidence. Oil renders
   // its chart inside a section; other topics use a separate trend and definition.
@@ -61,6 +87,28 @@ function organizeReader() {
   next.append(...links)
   if (profile) $('#background').after(next)
   else reader.querySelector('#profile, #list').before(next)
+}
+
+// Offer a published three-step lesson, not a claim about the selected country.
+function offerStory() {
+  const story = {
+    nickel: 'nickel',
+    'nickel-reserves': 'nickel',
+    gdp: 'china',
+    'gdp-per-capita': 'income',
+    oil: 'income',
+    routes: 'hormuz',
+    population: 'population',
+  }[m.id]
+  if (!story) return
+  const [en, id, dates] = storyBook[story]
+  reader
+    .querySelector('#profile, #list')
+    .insertAdjacentHTML(
+      'beforebegin',
+      `<button id="readerStory"><span><small>${say('Globe story · 3 steps', 'Cerita di globe · 3 langkah')} · ${dates}</small>${esc(say(en, id))}</span>${atlasIcon('M3 12h18m-6-6 6 6-6 6')}</button>`,
+    )
+  $('#readerStory').onclick = () => classOpen('#story=' + story)
 }
 
 function readingDate(p) {
@@ -121,6 +169,19 @@ function countryHeading(heading, tools, reference) {
   if (!oil()) source.textContent = `${m.source} · ${m.title}`
   const lead = reader.querySelector('.lede')
   const pair = reader.querySelector('.pair')
+  if (pair && has(a) && has(b)) {
+    const values = [num(a), num(b)]
+    const high = Math.max(...values)
+    if (high > 0 && Math.min(...values) >= 0)
+      pair
+        .querySelectorAll('h3')
+        .forEach((title, i) =>
+          title.insertAdjacentHTML(
+            'beforeend',
+            `<span class="bar" aria-hidden="true"><i style="width:${(100 * values[i]) / high}%"></i></span>`,
+          ),
+        )
+  }
   const primary = lead?.querySelector('.fact')
   const gap = reader.querySelector('[data-why=gap], [data-explain=gap]')
   if (primary) {
