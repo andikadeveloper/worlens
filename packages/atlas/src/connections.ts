@@ -1,15 +1,54 @@
+import type { OilCore, OilReader, Place } from './reader-types.ts'
 import { say, isIndonesian } from './locale.ts'
 
-export function createConnections({ profiles }, { coreApi, readerApi, exploreApi }) {
+type Field =
+  | 'region'
+  | 'terrain'
+  | 'why'
+  | 'capital'
+  | 'government'
+  | 'industries'
+  | 'resources'
+  | 'relations'
+  | 'developments'
+type Localized<K extends string> = Partial<Record<K | `${K}Id`, string>>
+interface Source {
+  label: string
+  url: string
+}
+export interface Archive extends Localized<Field> {
+  readonly appointments: readonly { role: string; name: string; date: string; url: string }[]
+  readonly milestones: readonly { year: string; text: string; textId?: string; url: string }[]
+  readonly sources: readonly Source[]
+}
+interface ConnectionDeps {
+  coreApi: Pick<OilCore, 'esc'>
+  readerApi: Pick<OilReader, 'pretty'>
+  exploreApi: {
+    link(url: string, label: string): string
+    refs(sources: readonly Source[]): string
+    eyebrow(label: string): string
+  }
+}
+
+export function createConnections(
+  { profiles }: { profiles: Readonly<Record<string, { archive?: Archive }>> },
+  { coreApi, readerApi, exploreApi }: ConnectionDeps,
+) {
   const { esc } = coreApi
   const { pretty } = readerApi
   const { link, refs, eyebrow } = exploreApi
   // An archive entry never claims present-day office or territorial status.
-  function archiveBody(p) {
-    const d = profiles[p.n].archive,
-      localized = (row, k) => esc((isIndonesian() && row[k + 'Id']) || row[k])
-    const field = (k, en, id) => (d[k] ? `<p><b>${say(en, id)}</b> · ${localized(d, k)}</p>` : '')
-    const cite = (u) => link(u, say('Source', 'Sumber'))
+  function archiveBody(p: Place) {
+    const d = profiles[p.n].archive
+    if (!d) throw Error(`Missing archive: ${p.id}`)
+    function localized<K extends Field | 'text'>(row: Localized<K>, k: K) {
+      const translation: `${K}Id` = `${k}Id`
+      return esc((isIndonesian() && row[translation]) || row[k])
+    }
+    const field = (k: Field, en: string, id: string) =>
+      d[k] ? `<p><b>${say(en, id)}</b> · ${localized(d, k)}</p>` : ''
+    const cite = (u: string) => link(u, say('Source', 'Sumber'))
     const roles = d.appointments.map(
       (r) => `<li>${esc(r.role)} · ${esc(r.name)}<br>${esc(r.date)} · ${cite(r.url)}</li>`,
     )

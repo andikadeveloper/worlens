@@ -52,6 +52,17 @@ test('seven opening questions align with the dated globe and open the advertised
             '2025'
           ],
       )
+      const cue = (await ask.locator('.pairContext').boundingBox())!
+      expect(cue.y + cue.height).toBeLessThanOrEqual(navTop)
+      const source = (await page.locator('.worldSource').boundingBox())!
+      expect(source.y + source.height).toBeLessThanOrEqual(navTop)
+      const share = ((100 * (values[0] + values[1])) / wdi.population.world['2025']).toFixed(1)
+      await expect(ask.locator('.pairContext')).toHaveText(
+        lang === 'en'
+          ? `Combined: ${share}% worldwide · World Bank`
+          : `Total: ${share.replace('.', ',')}% penduduk dunia · Bank Dunia`,
+        { timeout: 1200 },
+      )
       const winner = values[0] > values[1] ? 0 : 1
       const gap = (Math.abs(values[0] - values[1]) / 1e6).toFixed(2)
       const pick = lang === 'en' ? 0 : 1
@@ -74,6 +85,20 @@ test('seven opening questions align with the dated globe and open the advertised
         lang === 'en'
           ? `${local[winner]} has ${gap} million more people.`
           : `Penduduk ${local[winner]} lebih banyak ${gap.replace('.', ',')} juta jiwa.`,
+      )
+      const earlier = en.map(
+        (n) =>
+          wdi.population.rows[n === 'UK' ? 'United Kingdom' : n === 'Türkiye' ? 'Turkiye' : n][
+            '2016'
+          ],
+      )
+      const previous = local[earlier[0] > earlier[1] ? 0 : 1]
+      const lead = (Math.abs(earlier[0] - earlier[1]) / 1e6).toFixed(2)
+      await expect(ask.locator('.pairContext')).toHaveText(
+        lang === 'en'
+          ? `In 2016, ${previous} had ${lead} million more people. · World Bank`
+          : `Pada 2016, penduduk ${previous} lebih banyak ${lead.replace('.', ',')} juta jiwa. · Bank Dunia`,
+        { timeout: 1200 },
       )
       await expect(ask.locator('strong')).toHaveText(
         values.map((n) =>

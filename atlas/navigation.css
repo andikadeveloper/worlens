@@ -259,6 +259,47 @@
   border-bottom: 0;
 }
 
+#watchComparison {
+  display: grid;
+  gap: 4px;
+  margin-block: 16px;
+  padding: clamp(14px, 2vw, 20px);
+  background: var(--wash);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#watchComparison .watchReason {
+  color: var(--muted);
+  font-size: 14px;
+}
+#watchComparison h3 {
+  margin: 0;
+  color: var(--green);
+  font: 700 15px/1.4 var(--sans);
+}
+#watchComparison strong {
+  margin-bottom: 4px;
+  font-size: 19px;
+}
+#watchComparison small {
+  display: flex;
+  overflow-wrap: normal;
+  gap: 6px;
+  align-items: center;
+}
+#watchComparison a {
+  display: flex;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  align-items: center;
+  min-height: var(--target);
+  min-width: var(--target);
+}
+#watchComparison button {
+  justify-self: start;
+  white-space: normal;
+}
 #hub .pick {
   min-width: 0;
 }

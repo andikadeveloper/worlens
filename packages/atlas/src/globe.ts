@@ -1,34 +1,124 @@
 import { say, isIndonesian } from './locale.ts'
 import { createMotionRenderer, GlobeDrag, ignoreAtlasKey, planFlight } from './globe-engine.ts'
 
-export function createGlobe({ d3, sample }, { coreApi }, late) {
+import type { GeoContext } from 'd3-geo'
+import type { AtlasPlace } from './atlas-types.ts'
+
+type Point = [number, number]
+type Land = {
+  type: 'Feature'
+  properties: { id: string; n: string }
+  geometry:
+    { type: 'Polygon'; coordinates: Point[][] } | { type: 'MultiPolygon'; coordinates: Point[][][] }
+}
+export type GlobePlace = AtlasPlace
+
+// Only two-dimensional land outlines can use the motion renderer. Keep
+// other GeoJSON on D3's full projection, just as on the settled globe.
+function motionLand(f: GlobePlace['f']): f is Land {
+  const geometry = f.geometry
+  if (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') return false
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+  return polygons.every(
+    (rings) => rings.length > 0 && rings.every((ring) => ring.every((point) => point.length === 2)),
+  )
+}
+type GlobeData = {
+  sample: boolean
+  d3: Pick<
+    typeof import('d3-geo'),
+    | 'geoOrthographic'
+    | 'geoGraticule'
+    | 'geoDistance'
+    | 'geoCentroid'
+    | 'geoPath'
+    | 'geoInterpolate'
+  >
+}
+interface GlobeCore {
+  $(selector: '#globe'): HTMLCanvasElement
+  $(selector: '#plus' | '#minus'): HTMLButtonElement
+  $(selector: '#studyRound'): HTMLElement | null
+  $(selector: '#reset' | '#find' | '#tip' | '#discover' | '.map .zoom'): HTMLElement
+  esc(s: string): string
+  readonly places: readonly GlobePlace[]
+  readonly byID: ReadonlyMap<string, GlobePlace>
+  readonly tone: readonly string[]
+  readonly a: GlobePlace | null
+  readonly b: GlobePlace | null
+  readonly profile: boolean
+  readonly m: { id: string }
+  readonly mode: string
+  readonly passage: { id: string } | null | undefined
+  name(p: GlobePlace): string
+  show(p: GlobePlace): string
+  bucket(p: GlobePlace): number
+  paint: () => void
+}
+interface GlobeLate {
+  readonly atlasApi: { locate(): void }
+  readonly discoverApi: {
+    readonly landing: boolean
+    openingIDs(): readonly string[]
+    openingName(id: string): string
+    questionIsCurrent(): boolean
+    refreshQuestion(): void
+  }
+  readonly exploreApi: {
+    records(): boolean
+    war(): boolean
+    onRoutes(): boolean
+    tradeMap(): boolean
+    overlay(): void
+    cell(p: GlobePlace): string
+  }
+}
+
+export function createGlobe(
+  { d3, sample }: GlobeData,
+  { coreApi }: { coreApi: GlobeCore },
+  late: GlobeLate,
+) {
   const { $, esc, places, byID, name, tone, show, bucket } = coreApi
   const globe = $('#globe'),
-    ctx = globe.getContext('2d'),
+    context = globe.getContext('2d'),
+    container = globe.parentElement,
     tip = $('#tip'),
     proj = d3.geoOrthographic().clipAngle(90).precision(0.5),
     grid = d3.geoGraticule().step([20, 20])(),
-    clamp = (n, x, y) => Math.max(x, Math.min(n, y))
-  let pendingTap = null,
-    drag = null,
+    clamp = (n: number, x: number, y: number) => Math.max(x, Math.min(n, y))
+  if (!context || !container) throw Error('Missing globe canvas or frame')
+  const ctx = context,
+    frameElement = container
+  let pendingTap: GlobePlace | null = null,
+    drag: GlobeDrag | null = null,
     zoom = 1,
     lon = 55,
     lat = 27,
-    hover = null,
-    paths = [],
-    choose = () => {},
+    hover: GlobePlace | null = null,
+    paths: [GlobePlace, Path2D][] = [],
+    gridPath = new Path2D(),
+    choose: (place: GlobePlace, origin: string) => void = () => {},
     memo = '',
     raf = 0
   const globeLabels = [document.createElement('button'), document.createElement('button')]
   function globePair() {
-    return late.discoverApi.openingIDs().map((id) => byID.get(id))
+    return late.discoverApi.openingIDs().map((id) => {
+      const p = byID.get(id)
+      if (!p) throw Error(`Missing opening place: ${id}`)
+      return p
+    })
   }
-  const globeCenters = new Map()
-  function globeCenter(p) {
-    if (!globeCenters.has(p)) globeCenters.set(p, d3.geoCentroid(p.f))
-    return globeCenters.get(p)
+  const globeCenters = new Map<GlobePlace, Point>()
+  function globeCenter(p: GlobePlace) {
+    let center = globeCenters.get(p)
+    if (!center) {
+      center = d3.geoCentroid(p.f)
+      globeCenters.set(p, center)
+    }
+    return center
   }
-  function globePin(x, y, size, color) {
+  function globePin(x: number, y: number, size: number, color: string) {
     ctx.beginPath()
     ctx.arc(x, y, size, 0, Math.PI * 2)
     ctx.fillStyle = color
@@ -36,12 +126,12 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
   }
   // Buttons are the visible labels, not transparent hit regions. Only the
   // leaders and their projected anchors live on the canvas.
-  function placeGlobeLabels(pins, w, r) {
+  function placeGlobeLabels(pins: readonly GlobePlace[], w: number, r: number) {
     if (!pins.length) {
       for (const button of globeLabels) button.remove()
       return
     }
-    const frame = globe.parentElement.getBoundingClientRect(),
+    const frame = frameElement.getBoundingClientRect(),
       box = globe.getBoundingClientRect(),
       controls = $('.map .zoom').getBoundingClientRect(),
       dx = box.x - frame.x,
@@ -49,10 +139,12 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
       maxX = Math.min(frame.width, controls.width ? controls.x - frame.x - 4 : frame.width),
       size = w >= 400 ? 16 : w >= 240 ? 13 : 11,
       font = `700 ${size}px "DM Sans", sans-serif`,
-      occupied = [],
+      occupied: { left: number; top: number; right: number }[] = [],
       spots = pins.map((p) => {
         const center = globeCenter(p),
-          [x, y] = proj(center)
+          point = proj(center)
+        if (!point) return null
+        const [x, y] = point
         return d3.geoDistance(center, [lon, lat]) < Math.PI / 2 &&
           Math.hypot(x - w / 2, y - w / 2) <= r &&
           x + dx < maxX
@@ -61,7 +153,8 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
       })
     ctx.save()
     ctx.font = font
-    for (let [i, button] of globeLabels.entries()) {
+    for (const i of globeLabels.keys()) {
+      let button = globeLabels[i]
       if (!spots[i]) {
         button.remove()
         continue
@@ -171,7 +264,7 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
         button.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`
         if (!button.isConnected) {
           if (i === 0 && globeLabels[1].isConnected) globeLabels[1].before(button)
-          else globe.parentElement.append(button)
+          else frameElement.append(button)
         }
       } else button.remove()
       globePin(x, y, w >= 400 ? 16 : 10, color + '52')
@@ -183,12 +276,33 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
   }
   // D3 still clips the horizon and draws every resting hit map.
   const renderMotion = createMotionRenderer()
+  const outlines = sample ? places.map(({ f }) => (motionLand(f) ? f : null)) : []
+  // D3 expects a resettable context. Each reset starts a new retained hit path.
+  let path = new Path2D()
+  const pen: GeoContext = {
+    beginPath() {
+      path = new Path2D()
+    },
+    moveTo(x, y) {
+      path.moveTo(x, y)
+    },
+    lineTo(x, y) {
+      path.lineTo(x, y)
+    },
+    closePath() {
+      path.closePath()
+    },
+    arc(x, y, radius, start, end, reverse) {
+      path.arc(x, y, radius, start, end, reverse)
+    },
+  }
+  const trace = d3.geoPath(proj, pen)
   function draw() {
     cancelAnimationFrame(raf)
     raf = 0
-    let w = globe.clientWidth
+    const w = globe.clientWidth
     if (!w) return
-    let r = w * 0.487,
+    const r = w * 0.487,
       moving = sample && !!(globeFlight || drag?.moved),
       d = moving ? Math.min(1.5, devicePixelRatio) : Math.max(2, Math.min(devicePixelRatio, 3)),
       s = Math.round(d * w)
@@ -203,15 +317,27 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
         .translate([w / 2, w / 2])
         .scale(r * zoom)
       const view = { lon, lat, half: w / 2, scale: r * zoom }
-      const collect = (f, animate = false) => {
-        const path = new Path2D()
-        const clip = (geometry) => d3.geoPath(proj, path)(geometry)
-        if (animate) renderMotion(f, view, path, clip)
-        else clip(f)
-        return path
-      }
-      paths = places.map((p) => [p, collect(p.f, moving)])
-      paths.grid = collect(grid)
+      paths = places.map((p, index) => {
+        pen.beginPath()
+        const outline = outlines[index]
+        if (moving && outline) {
+          renderMotion(outline, view, path, (polygon) => {
+            // D3 takes mutable GeoJSON arrays. Reuse the original rings that
+            // the motion renderer exposed as a read-only polygon.
+            const geometry = outline.geometry
+            const coordinates =
+              geometry.type === 'Polygon'
+                ? geometry.coordinates
+                : geometry.coordinates.find((rings) => rings === polygon.coordinates)
+            if (!coordinates) throw Error('Missing globe polygon')
+            trace({ type: 'Polygon', coordinates })
+          })
+        } else trace(p.f)
+        return [p, path]
+      })
+      pen.beginPath()
+      trace(grid)
+      gridPath = path
     }
     ctx.save()
     ctx.beginPath()
@@ -228,11 +354,11 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
     ctx.fillRect(0, 0, w, w)
     ctx.strokeStyle = sample ? '#b9e8ff54' : '#77929866'
     ctx.lineWidth = 0.55
-    ctx.stroke(paths.grid)
+    ctx.stroke(gridPath)
     ctx.lineJoin = 'round'
     const recordsLayer =
       sample && !coreApi.profile && (late.exploreApi.records() || late.exploreApi.war())
-    for (let [p, path] of paths) {
+    for (const [p, path] of paths) {
       const level = bucket(p)
       ctx.fillStyle = tone[level]
       ctx.fill(path)
@@ -276,10 +402,11 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
       ? []
       : late.discoverApi.landing
         ? globePair()
-        : [coreApi.a, coreApi.b].filter(Boolean)
+        : [coreApi.a, coreApi.b].filter((p) => p != null)
     for (const p of [...pins, hover]) {
       if (!p) continue
-      const path = paths.find((x) => x[0] === p)[1]
+      const path = paths.find((x) => x[0] === p)?.[1]
+      if (!path) continue
       const color = late.discoverApi.landing
         ? ['#ffcf74', '#a2e9f9'][pins.indexOf(p)]
         : p === coreApi.b
@@ -297,7 +424,9 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
       } else if (!sample) {
         const pt = globeCenter(p)
         if (d3.geoDistance(pt, [lon, lat]) < 1.56) {
-          const [x, y] = proj(pt)
+          const point = proj(pt)
+          if (!point) continue
+          const [x, y] = point
           globePin(x, y, 4.5, '#123937')
           globePin(x, y, 3.8, color)
         }
@@ -321,7 +450,8 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
   }
   // Keep the destination in navigation state, never a partial animation frame.
   const globeMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  let globeFlight = null,
+  let globeFlight: { target: { lon: number; lat: number; zoom: number }; frame: number } | null =
+      null,
     firstGlobeView = true
   function globePosition() {
     return globeFlight?.target || { lon, lat, zoom }
@@ -358,7 +488,7 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
     if (owner && globe.hasPointerCapture(owner.pointerId))
       globe.releasePointerCapture(owner.pointerId)
   }
-  function moveGlobe(x, y, k) {
+  function moveGlobe(x: number, y: number, k: number) {
     stopGlobeFlight()
     const opening = firstGlobeView && late.discoverApi.landing
     firstGlobeView = false
@@ -377,7 +507,8 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
       refreshGlobe()
       return
     }
-    function step(now) {
+    function step(now: number) {
+      if (!globeFlight) return
       const elapsed = now - start
       if (
         elapsed >= flight.duration ||
@@ -399,7 +530,7 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
   })
   // Only the question owns the answer. A reveal is a camera cue, never a
   // saved zoom or a new history entry. Retain the reader's magnification.
-  function revealPlace(id, start = [lon, lat], scale = globePosition().zoom) {
+  function revealPlace(id: string, start: Point = [lon, lat], scale = globePosition().zoom) {
     const place = byID.get(id)
     if (!late.discoverApi.landing || !place || !globePair().includes(place)) return
     $('#discover').dataset.winner = id
@@ -410,12 +541,15 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
     moveGlobe(...d3.geoInterpolate(start, end)(fraction), scale)
   }
   function home() {
-    let pt = coreApi.a ? globeCenter(coreApi.a) : [55, 27]
+    let pt: Point = coreApi.a ? globeCenter(coreApi.a) : [55, 27]
     let scale = coreApi.a ? (coreApi.b ? 1.3 : 1.55) : 1
-    if (late.discoverApi.landing || (sample && coreApi.b)) {
-      const [left, right] = (late.discoverApi.landing ? globePair() : [coreApi.a, coreApi.b]).map(
-        globeCenter,
-      )
+    const pair = late.discoverApi.landing
+      ? globePair()
+      : sample && coreApi.a && coreApi.b
+        ? [coreApi.a, coreApi.b]
+        : null
+    if (pair) {
+      const [left, right] = pair.map(globeCenter)
       pt = d3.geoInterpolate(left, right)(0.5)
       scale = Math.max(1, Math.min(scale, 0.8 / Math.sin(d3.geoDistance(left, right) / 2)))
     }
@@ -423,8 +557,8 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
     if (winner && globePair().some((p) => p.id === winner)) return revealPlace(winner, pt, scale)
     moveGlobe(...pt, scale)
   }
-  function hit(e) {
-    let rect = globe.getBoundingClientRect(),
+  function hit(e: PointerEvent) {
+    const rect = globe.getBoundingClientRect(),
       x = e.clientX - rect.left,
       y = e.clientY - rect.top,
       w = rect.width
@@ -458,7 +592,7 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
       return
     }
     if (!e.isPrimary || e.pointerType === 'touch' || globeFlight) return
-    let p = hit(e)
+    const p = hit(e)
     if (p === hover) return
     hover = p
     tip.hidden = !p
@@ -484,14 +618,14 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
     const tap = drag.isTap(e)
     drag = null
     draw()
-    pendingTap = tap && hit(e)
+    pendingTap = tap ? hit(e) : null
   }
   globe.onclick = () => {
     const p = pendingTap
     pendingTap = null
     if (p) choose(p, 'globe')
   }
-  function scaleBy(f) {
+  function scaleBy(f: number) {
     moveGlobe(lon, lat, clamp(globePosition().zoom * f, 1, 6))
   }
   $('#reset').onclick = home
@@ -499,7 +633,7 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
   $('#minus').onclick = () => scaleBy(1 / 1.5)
   globe.onkeydown = (e) => {
     if (ignoreAtlasKey(e)) return
-    const action = {
+    const actions: Partial<Record<string, () => void>> = {
       ArrowRight: () => (lon += 12 / zoom),
       ArrowLeft: () => (lon -= 12 / zoom),
       ArrowUp: () => (lat = clamp(lat + 10 / zoom, -89, 89)),
@@ -509,7 +643,8 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
       '-': () => scaleBy(1 / 1.5),
       Home: late.atlasApi.locate,
       Enter: () => $('#find').click(),
-    }[e.key]
+    }
+    const action = actions[e.key]
     if (action) {
       e.preventDefault()
       if (drag && e.key !== 'Enter') return
@@ -520,7 +655,7 @@ export function createGlobe({ d3, sample }, { coreApi }, late) {
   coreApi.paint = refreshGlobe
   const globeResize = new ResizeObserver(refreshGlobe)
   globeResize.observe(globe)
-  globeResize.observe(globe.parentElement)
+  globeResize.observe(frameElement)
   document.fonts.ready.then(refreshGlobe)
 
   return {

@@ -1,5 +1,74 @@
 import { say, localNumber } from './locale.ts'
 
+import type { Place } from './reader-types.ts'
+import type { AtlasPlace, Story as AtlasStory } from './atlas-types.ts'
+
+type Story = AtlasStory['id']
+interface DetailDeps {
+  coreApi: {
+    $(selector: string): HTMLElement
+    esc(value: string | undefined): string
+    readonly byID: ReadonlyMap<string, AtlasPlace>
+    readonly m: {
+      id: string
+      group: string
+      title: string
+      source: string
+      unit: string
+      scope?: string
+      rankable?: boolean
+    }
+    readonly period: string
+    readonly profile: boolean
+    readonly a: Place | null
+    readonly b: Place | null
+  }
+  globeApi: { choose(p: AtlasPlace, origin: 'compare'): void }
+  readerApi: {
+    reader: HTMLElement
+    modal: HTMLDialogElement
+    content: HTMLElement
+    readonly dialogMode: string
+    pretty(p: Place): string
+  }
+  exploreApi: {
+    oil(): boolean
+    records(): boolean
+    war(): boolean
+    num(p: Place | null, year?: string): number | undefined | null
+    has(p: Place | null): boolean
+    shares(): boolean
+    canPair(): boolean
+    nf(n: number): string
+    short(n: number | undefined | null): string
+    join(rows: string[]): string
+    readonly listed: readonly Place[]
+  }
+  factsApi: {
+    prior(p: Place): readonly string[]
+    why(kind: 'value' | 'share' | 'change' | 'rank', p: Place, text: string, hint?: string): string
+    fraction(value: number, total: number): string
+    changeOf(p: Place): string
+  }
+  learnApi: { commonYears(): readonly string[] }
+  discoverApi: { refreshTools(): void }
+  timeApi: { readonly timeBase: string; timeEstimate(p: Place | null, year: string): boolean }
+  storiesApi: { storyBook: Record<Story, readonly string[]> }
+  classroomApi: { classOpen(hash: string): void }
+}
+interface DetailLate {
+  readonly navigationApi: { atlasIcon(path: string): string }
+  readonly atlasApi: {
+    dialog(mode: 'pair', title: string): void
+    actions: { compare(): void }
+  }
+}
+
+function required<T>(value: T | null | undefined): T {
+  if (value == null) throw Error('Missing reader detail')
+  return value
+}
+
 export function createDetail(
   {
     coreApi,
@@ -12,8 +81,8 @@ export function createDetail(
     timeApi,
     storiesApi,
     classroomApi,
-  },
-  late,
+  }: DetailDeps,
+  late: DetailLate,
 ) {
   const { $, esc, byID } = coreApi
   const { reader, modal, content, pretty } = readerApi
@@ -31,7 +100,7 @@ export function createDetail(
   }
 
   // A subject is not a map class. Keep the same line art in every language.
-  const subjectMark = {
+  const subjectMark: Partial<Record<string, string>> = {
     People:
       'M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6m1 3a5 5 0 0 1 5 5v1',
     Energy: 'M14 2 4 14h7l-1 8 10-12h-7z',
@@ -75,30 +144,31 @@ export function createDetail(
       $('#compare').onclick = startComparison
     }
 
-    const save = reader.querySelector('#save')
-    const notes = reader.querySelector('#notes')
-    const heading = save.closest('.split') || reader.querySelector(':scope > .kicker')
+    const save = required(reader.querySelector('#save'))
+    const notes = required(reader.querySelector('#notes'))
+    const heading = required(save.closest('.split') || reader.querySelector(':scope > .kicker'))
     notes.className = 'plain'
     notes.textContent = 'Sources & notes'
     save.textContent = say('Save view code', 'Simpan kode tampilan')
     $('#shareview').after(save, $('#restore'))
-    more.querySelector('.btns').append(...reader.querySelectorAll('#factCard, #classFact'))
-    const tools = more.parentElement
+    required(more.querySelector('.btns')).append(
+      ...reader.querySelectorAll('#factCard, #classFact'),
+    )
+    const tools = required(more.parentElement)
     // Reference-only topics have no observation for the selected place. Keep
     // their reference label attached to the value, not the country name.
     const reference = reader.querySelector(':scope > .measure')
     if (reference || coreApi.a) countryHeading(heading, tools, reference)
     else topicHeading(heading, tools)
-    if (!coreApi.profile && subjectMark[coreApi.m.group])
-      reader
-        .querySelector('.readerTitle h2')
-        .insertAdjacentHTML(
-          'beforebegin',
-          late.navigationApi.atlasIcon(subjectMark[coreApi.m.group]),
-        )
+    const mark = subjectMark[coreApi.m.group]
+    if (!coreApi.profile && mark)
+      required(reader.querySelector('.readerTitle h2')).insertAdjacentHTML(
+        'beforebegin',
+        late.navigationApi.atlasIcon(mark),
+      )
     if (tools.querySelector('#compare')) {
       tools.insertAdjacentHTML('afterend', '<div class="readerPath split"></div>')
-      tools.nextElementSibling.append(notes)
+      required(tools.nextElementSibling).append(notes)
     } else {
       tools.classList.add('readerPath', 'split')
       more.before(notes)
@@ -118,12 +188,12 @@ export function createDetail(
     next.className = 'btns readerSteps'
     next.append(...links)
     if (coreApi.profile) $('#background').after(next)
-    else reader.querySelector('#profile, #list').before(next)
+    else required(reader.querySelector('#profile, #list')).before(next)
   }
 
   // Offer a published three-step lesson, not a claim about the selected country.
   function offerStory() {
-    const story = {
+    const stories: Partial<Record<string, Story>> = {
       nickel: 'nickel',
       'nickel-reserves': 'nickel',
       gdp: 'china',
@@ -131,19 +201,18 @@ export function createDetail(
       oil: 'income',
       routes: 'hormuz',
       population: 'population',
-    }[coreApi.m.id]
+    }
+    const story = stories[coreApi.m.id]
     if (!story) return
     const [en, id, dates] = storyBook[story]
-    reader
-      .querySelector('#profile, #list')
-      .insertAdjacentHTML(
-        'beforebegin',
-        `<button id="readerStory"><span><small>${say('Globe story · 3 steps', 'Cerita di globe · 3 langkah')} · ${dates}</small>${esc(say(en, id))}</span>${late.navigationApi.atlasIcon('M3 12h18m-6-6 6 6-6 6')}</button>`,
-      )
+    required(reader.querySelector('#profile, #list')).insertAdjacentHTML(
+      'beforebegin',
+      `<button id="readerStory"><span><small>${say('Globe story · 3 steps', 'Cerita di globe · 3 langkah')} · ${dates}</small>${esc(say(en, id))}</span>${late.navigationApi.atlasIcon('M3 12h18m-6-6 6 6-6 6')}</button>`,
+    )
     $('#readerStory').onclick = () => classOpen('#story=' + story)
   }
 
-  function readingDate(p) {
+  function readingDate(p: Place | null) {
     if (war()) return say(`${coreApi.period} records`, `Catatan ${coreApi.period}`)
     if (oil()) return say(`${coreApi.period} average`, `Rata-rata ${coreApi.period}`)
     if (!records() && has(p) && (timeEstimate(p, coreApi.period) || coreApi.m.id === 'population'))
@@ -151,7 +220,7 @@ export function createDetail(
     return coreApi.period
   }
 
-  function topicHeading(heading, tools) {
+  function topicHeading(heading: Element, tools: HTMLElement) {
     const stats = $('#stats')
     const source = $('.left .note')
     const value = stats.querySelector('[data-why=value], [data-explain=volume]')
@@ -169,7 +238,7 @@ export function createDetail(
     // Read amount, change, credit, then coverage in the same order as Tab.
     if (!oil()) source.textContent = coreApi.m.source
     stats.append(source)
-    if (value && coverage) stats.append(coverage.parentElement)
+    if (value && coverage) stats.append(required(coverage.parentElement))
     const scope = reader.querySelector(':scope > .hint')
     if (war() && scope) stats.after(scope, tools)
     else stats.after(tools)
@@ -177,8 +246,8 @@ export function createDetail(
 
   // Keep the full topic in the accessible name of the back button. The map
   // already has that title, so the reader can lead with the place and date.
-  function countryHeading(heading, tools, reference) {
-    const title = reference ? document.createElement('h2') : reader.querySelector('h2')
+  function countryHeading(heading: Element, tools: HTMLElement, reference: Element | null) {
+    const title = reference ? document.createElement('h2') : required(reader.querySelector('h2'))
     if (reference) title.textContent = say('World reference', 'Acuan dunia')
     reader.querySelector(':scope > .kicker')?.remove()
     heading.querySelector('.kicker')?.remove()
@@ -187,7 +256,7 @@ export function createDetail(
     if (back) back.innerHTML = `<span class="visuallyHidden">${esc(back.textContent)}</span>`
     const date = document.createElement('small')
     date.textContent = coreApi.profile
-      ? `${say('Place profile', 'Profil wilayah')} · ${coreApi.a.id}`
+      ? `${say('Place profile', 'Profil wilayah')} · ${required(coreApi.a).id}`
       : coreApi.b
         ? coreApi.period
         : readingDate(reference ? null : coreApi.a)
@@ -202,7 +271,7 @@ export function createDetail(
     const lead = reader.querySelector('.lede')
     const pair = reader.querySelector('.pair')
     if (pair && has(coreApi.a) && has(coreApi.b)) {
-      const values = [num(coreApi.a), num(coreApi.b)]
+      const values = [required(num(coreApi.a)), required(num(coreApi.b))]
       const high = Math.max(...values)
       if (high > 0 && Math.min(...values) >= 0)
         pair
@@ -218,7 +287,7 @@ export function createDetail(
     const gap = reader.querySelector('[data-why=gap], [data-explain=gap]')
     if (primary) {
       primary.after(source)
-      const amount = primary.querySelector('.amount')
+      const amount = required(primary.querySelector('.amount'))
       if (amount.textContent.length > 12) amount.classList.add('lengthy')
     }
     const measure = reader.querySelector('#measure')?.closest('.split')
@@ -247,12 +316,12 @@ export function createDetail(
     if (coreApi.m.scope && !reference && !oil() && !(coreApi.m.rankable === false && primary))
       section.insertAdjacentHTML('beforeend', `<p class="hint">${esc(coreApi.m.scope)}</p>`)
     const end = reader.querySelector('#profile, .view')
-    end.before(section)
+    required(end).before(section)
   }
 
   // Keep precise observations in the calculation. Spell out millions only
   // when the shorter amount is exact; never round a small positive to zero.
-  function singleMetric(p, v) {
+  function singleMetric(p: Place, v: number) {
     const millions = coreApi.m.unit === 'tonnes' && v >= 1e6 && v % 1000 === 0
     const amount = millions
       ? localNumber(v / 1e6, 3) + say(' million', ' juta')
@@ -270,7 +339,7 @@ export function createDetail(
         ? why(
             'share',
             p,
-            `<b>${fraction(v, num(null))}</b> ${coreApi.m.id === 'nickel' ? 'of world output' : say('of world total', 'dari total dunia')}`,
+            `<b>${fraction(v, required(num(null)))}</b> ${coreApi.m.id === 'nickel' ? 'of world output' : say('of world total', 'dari total dunia')}`,
             'How?',
           )
         : ''
@@ -278,8 +347,9 @@ export function createDetail(
     let change = ''
     if (first) {
       let delta = changeOf(p)
-      if (coreApi.m.unit === 'tonnes' && num(p, first) > 0 && v >= 0) {
-        const rate = ((v - num(p, first)) * 100) / num(p, first)
+      const baseline = coreApi.m.unit === 'tonnes' ? num(p, first) : null
+      if (baseline != null && baseline > 0 && v >= 0) {
+        const rate = ((v - baseline) * 100) / baseline
         delta = (rate > 0 ? '+' : '') + localNumber(rate, 2) + '%'
       }
       change = why('change', p, `<b>${delta}</b> since ${esc(first)}`, 'Why?')
@@ -298,22 +368,22 @@ export function createDetail(
 
   // A paired trend plots two series. Use the same first and last periods as
   // its table (including any missing cells), rather than labeling just line one.
-  function labelTrend(trend) {
-    const dates = [...trend.querySelectorAll('button[data-period-point]')]
+  function labelTrend(trend: Element) {
+    const dates = [...trend.querySelectorAll<HTMLButtonElement>('button[data-period-point]')]
     const selected = dates.find((button) => button.dataset.periodPoint === coreApi.period)
     if (selected) {
       selected.setAttribute('aria-current', 'true')
-      selected.closest('tr').classList.add('on')
+      required(selected.closest('tr')).classList.add('on')
     }
-    const label = trend.querySelector('.kicker')
+    const label = required(trend.querySelector('.kicker'))
     if (coreApi.b) label.textContent = `${say('Trend', 'Tren')} · ${coreApi.m.unit}`
     if (selected) label.append(` · ${coreApi.period}`)
-    if (!coreApi.b) return
+    if (!coreApi.a || !coreApi.b) return
     const first = dates[0].dataset.periodPoint
-    const last = dates.at(-1).dataset.periodPoint
-    trend.querySelector('.split').innerHTML =
+    const last = dates[dates.length - 1].dataset.periodPoint
+    required(trend.querySelector('.split')).innerHTML =
       `<small>${esc(first)}</small><small>${esc(last)}</small>`
-    const legend = trend.querySelector('.hint')
+    const legend = required(trend.querySelector('.hint'))
     legend.className = 'seriesKey'
     legend.innerHTML = join(
       [coreApi.a, coreApi.b].map(
@@ -325,15 +395,18 @@ export function createDetail(
 
   // A world view has no first country yet. Reuse the searchable pair picker
   // (including its eligibility filter), then hand off to normal country Compare.
-  function startComparison(event) {
+  function startComparison(event: MouseEvent) {
     event.stopPropagation()
     late.atlasApi.dialog('pair', say('Choose the first country', 'Pilih negara pertama'))
-    function pickFirst(e) {
-      const row = e.target.closest('[data-id]')
-      if (!row || readerApi.dialogMode !== 'pair' || coreApi.a) return
+    function pickFirst(e: MouseEvent) {
+      if (!(e.target instanceof window.Element)) return
+      const row = e.target.closest<HTMLElement>('[data-id]')
+      if (!row?.dataset.id || readerApi.dialogMode !== 'pair' || coreApi.a) return
+      const place = byID.get(row.dataset.id)
+      if (!place) return
       e.stopPropagation()
       content.removeEventListener('click', pickFirst)
-      globeApi.choose(byID.get(row.dataset.id), 'compare')
+      globeApi.choose(place, 'compare')
       late.atlasApi.actions.compare()
     }
     content.addEventListener('click', pickFirst)

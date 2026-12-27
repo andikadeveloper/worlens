@@ -1,16 +1,78 @@
 import { say, localNumber } from './locale.ts'
+import type { Place } from './reader-types.ts'
+
+type TimePlace = Pick<Place, 'id' | 'n'>
+type Reading = number | null | undefined
+interface TimeTopic {
+  readonly id: string
+  readonly title: string
+  readonly kind?: string
+  readonly rankable?: boolean
+  readonly rows: Readonly<Record<string, unknown>>
+  readonly years: readonly string[]
+  readonly source: string
+  readonly definition: string
+  readonly unit: string
+  readonly url: string
+  readonly scope?: string
+  readonly credit?: string
+}
+interface TimeDeps {
+  coreApi: {
+    readonly m: TimeTopic
+    readonly a: TimePlace | null
+    readonly b: TimePlace | null
+    readonly places: readonly TimePlace[]
+    readonly profile: boolean
+    readonly mode: string
+    period: string
+    esc(text: string): string
+    $(selector: '#timeOpen' | '#timePlay' | '#timePanel'): HTMLElement | null
+    $(selector: '#timeScrub'): HTMLInputElement
+    $(selector: '#timeAnchor'): HTMLSelectElement
+    $(selector: '#timePrev' | '#timeNext'): HTMLButtonElement
+    $(
+      selector: '#legend' | '#timeRewind' | '#timeClose' | '#eraFromTime' | '#timeFrame',
+    ): HTMLElement
+  }
+  readerApi: {
+    reader: Pick<HTMLElement, 'insertAdjacentHTML'>
+    modal: Pick<HTMLDialogElement, 'open'>
+    pretty(p: TimePlace): string
+    select(id: string, options: readonly [string, string][], value: string, label: string): string
+  }
+  exploreApi: {
+    num(p: TimePlace | null, year?: string): number | undefined
+    has(p: TimePlace | null, year?: string): boolean
+    shown(p: TimePlace | null, year?: string): Reading
+    short(value: Reading): string
+    join(rows: string[]): string
+    link(url: string, label: string): string
+  }
+  discoverApi: { readonly landing: boolean }
+  languageApi: { idLabel(text: string): string }
+}
+function isReading(value: Reading): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
 
 export function createTime(
-  { catalog, sample },
-  { coreApi, readerApi, exploreApi, discoverApi, languageApi },
-  late,
+  {
+    catalog,
+    sample,
+  }: { catalog: Readonly<Record<string, { years: readonly string[] }>>; sample: boolean },
+  { coreApi, readerApi, exploreApi, discoverApi, languageApi }: TimeDeps,
+  late: {
+    readonly atlasApi: { redraw(id: string): void }
+    readonly erasApi?: { showEras?(): void }
+  },
 ) {
   const { $, esc, places } = coreApi
   const { reader, modal, pretty, select } = readerApi
   const { num, has, shown, short, join, link } = exploreApi
   const { idLabel } = languageApi
   let timeBase = ''
-  function timeEligible(t) {
+  function timeEligible(t: Pick<TimeTopic, 'kind' | 'rankable' | 'rows' | 'years'>) {
     return (
       sample &&
       !t.kind &&
@@ -23,7 +85,7 @@ export function createTime(
   function timeEntry() {
     return `<button class="sug" id="timeEntry" data-view="#topic=nickel&amp;country=IDN&amp;year=2024&amp;time=2024">${say('Through time · Indonesia’s nickel', 'Lintas waktu · Nikel Indonesia')} <b>→</b></button>`
   }
-  let timeTimer = null,
+  let timeTimer: number | null = null,
     timeTick = false
   function timePlayLabel() {
     const btn = $('#timePlay')
@@ -35,14 +97,14 @@ export function createTime(
     timeTimer = null
     timePlayLabel()
   }
-  function timeSeek(index, automatic = false) {
+  function timeSeek(index: number, automatic = false) {
     if (!automatic) pauseTime()
     const y = coreApi.m.years[index]
     if (!y || y === coreApi.period) return
     coreApi.period = y
     timeTick = automatic
     try {
-      late.atlasApi.redraw(document.activeElement.id)
+      late.atlasApi.redraw(document.activeElement?.id ?? '')
     } finally {
       timeTick = false
     }
@@ -62,7 +124,7 @@ export function createTime(
     document.addEventListener(
       event,
       (e) => {
-        if (e.target.id !== 'timePlay') pauseTime()
+        if (!(e.target instanceof window.Element) || e.target.id !== 'timePlay') pauseTime()
       },
       true,
     )
@@ -78,10 +140,12 @@ export function createTime(
           'afterend',
           `<button id="timeOpen" class="plain">${say('Play through time', 'Putar lintas waktu')} →</button>`,
         )
-        $('#timeOpen').onclick = () => {
-          timeBase = coreApi.m.years[0]
-          late.atlasApi.redraw('timePlay')
-        }
+        const open = $('#timeOpen')
+        if (open)
+          open.onclick = () => {
+            timeBase = coreApi.m.years[0]
+            late.atlasApi.redraw('timePlay')
+          }
       }
       return
     }
@@ -107,14 +171,16 @@ export function createTime(
       $('#timeRewind').onclick = () => timeSeek(0)
       $('#timePrev').onclick = () => timeSeek(coreApi.m.years.indexOf(coreApi.period) - 1)
       $('#timeNext').onclick = () => timeSeek(coreApi.m.years.indexOf(coreApi.period) + 1)
-      $('#timeScrub').oninput = (e) => timeSeek(e.target.valueAsNumber)
-      $('#timePlay').onclick = toggleTime
+      const scrub = $('#timeScrub')
+      scrub.oninput = () => timeSeek(scrub.valueAsNumber)
+      const play = $('#timePlay')
+      if (play) play.onclick = toggleTime
       $('#timeClose').onclick = () => {
         timeBase = ''
         late.atlasApi.redraw('timeOpen')
       }
     }
-    $('#timeScrub').value = i
+    $('#timeScrub').value = String(i)
     $('#timeScrub').setAttribute('aria-valuetext', coreApi.period)
     $('#timePrev').disabled = i === 0
     $('#timeNext').disabled = i === coreApi.m.years.length - 1
@@ -124,20 +190,20 @@ export function createTime(
   }
 
   // Flags follow the public series definitions, including the USGS country exceptions.
-  function timeEstimate(p, y) {
+  function timeEstimate(p: Pick<TimePlace, 'id'> | null, y: string) {
     if (coreApi.m.source !== 'USGS') return coreApi.m.definition.startsWith('Estimated ')
     if (y === '2025') return true
     if (y !== '2024') return false
     if (coreApi.m.id === 'nickel') return p?.id === 'CHN'
-    if (coreApi.m.id === 'gold') return ['BRA', 'CAN', 'IDN', 'KAZ', 'RUS'].includes(p?.id)
-    return coreApi.m.id === 'lithium' && !['ARG', 'CHL'].includes(p?.id)
+    if (coreApi.m.id === 'gold') return ['BRA', 'CAN', 'IDN', 'KAZ', 'RUS'].includes(p?.id ?? '')
+    return coreApi.m.id === 'lithium' && !['ARG', 'CHL'].includes(p?.id ?? '')
   }
-  function timeUnit(p) {
+  function timeUnit(p: TimePlace | null) {
     if (coreApi.mode === 'share' && p) return say('world share', 'pangsa dunia')
     if (coreApi.m.unit === 'points') return say('points', 'poin')
     return say(coreApi.m.unit, idLabel(coreApi.m.unit))
   }
-  function timePair(p) {
+  function timePair(p: TimePlace | null) {
     const dates = [...new Set([timeBase, coreApi.period])].sort(),
       share = coreApi.mode === 'share' && !!p,
       pct = share || coreApi.m.unit === '%',
@@ -147,10 +213,10 @@ export function createTime(
       readings = dates.map((y, i) => {
         const v = values[i],
           est = timeEstimate(p, y) || (share && timeEstimate(null, y))
-        return `<div class="time-reading"><span>${dates.length === 1 ? say('Selected', 'Pilihan') : i ? say('After', 'Sesudah') : say('Before', 'Sebelum')} · ${y}</span><strong>${Number.isFinite(v) ? localNumber(v, pct ? 2 : 3) + (pct ? '%' : '') : missing}</strong>${Number.isFinite(v) && est ? `<small>${say('estimate', 'estimasi')}</small>` : ''}</div>`
+        return `<div class="time-reading"><span>${dates.length === 1 ? say('Selected', 'Pilihan') : i ? say('After', 'Sesudah') : say('Before', 'Sebelum')} · ${y}</span><strong>${isReading(v) ? localNumber(v, pct ? 2 : 3) + (pct ? '%' : '') : missing}</strong>${isReading(v) && est ? `<small>${say('estimate', 'estimasi')}</small>` : ''}</div>`
       })
     let change = ''
-    if (dates.length === 2 && values.every(Number.isFinite)) {
+    if (dates.length === 2 && values.every(isReading)) {
       const diff = values[1] - values[0]
       change = `<b>${diff > 0 ? '+' : ''}${localNumber(diff, pct ? 2 : 3)} ${esc(pct ? say('percentage points', 'poin persentase') : unit)}</b>`
     }
@@ -174,9 +240,10 @@ export function createTime(
     <button id="eraFromTime" class="sug">${say('Rankings through the decades', 'Peringkat lintas dekade')} · 1960–2025 <b>→</b></button>
   </section>`,
     )
-    $('#eraFromTime').onclick = late.erasApi.showEras
-    $('#timeAnchor').onchange = (e) => {
-      timeBase = e.target.value
+    $('#eraFromTime').onclick = late.erasApi?.showEras ?? null
+    const anchor = $('#timeAnchor')
+    anchor.onchange = () => {
+      timeBase = anchor.value
       late.atlasApi.redraw('timeAnchor')
     }
   }
@@ -192,7 +259,7 @@ export function createTime(
       ? `<small>${say('Years without data in this series', 'Tahun tanpa data dalam seri ini')}: ${gaps.join(', ')}.</small>`
       : ''
   }
-  function timeMissing(p, dates) {
+  function timeMissing(p: TimePlace | null, dates: readonly string[]) {
     const gaps = coreApi.m.years.filter((y) => y > dates[0] && y < dates[1] && !has(p, y))
     return gaps.length
       ? `<small>${say('Missing between readings', 'Tahun tanpa data di antara kedua angka')}: ${gaps.join(', ')}.</small>`
@@ -209,7 +276,7 @@ export function createTime(
       const estimate =
         timeEstimate(p, coreApi.period) || (share && timeEstimate(null, coreApi.period))
       const reading =
-        has(p) && Number.isFinite(v)
+        has(p) && isReading(v)
           ? value + unit + (estimate ? say(' · estimate', ' · estimasi') : '')
           : say('No observation', 'Tidak ada data')
       return `<span>${p ? pretty(p) : say('World', 'Dunia')} · ${esc(reading)}</span>`
@@ -223,32 +290,47 @@ export function createTime(
       coreApi.m.id === 'nickel' &&
       coreApi.a?.id === 'IDN' &&
       ['2024', '2025'].includes(coreApi.period) &&
-      has(coreApi.a) &&
-      num(null) > 0
+      has(coreApi.a)
     ) {
-      const share = localNumber((100 * num(coreApi.a)) / num(null), 1) + '%'
+      const output = num(coreApi.a),
+        world = num(null)
+      if (!isReading(output) || world === undefined || !(world > 0)) return ''
+      const share = localNumber((100 * output) / world, 1) + '%'
       return `<p>${say('Indonesia ranked second in nickel mining in 2017, with 16% of world output. In 2018 it led with 25%.', 'Pada 2017, Indonesia menempati urutan kedua dalam produksi tambang nikel dunia dengan pangsa 16%. Pada 2018, Indonesia memimpin dengan pangsa 25%.')} ${link('https://pubs.usgs.gov/myb/vol3/2017-18/myb3-2017-18-indonesia.pdf', 'USGS · 2017–18')}</p><p>${coreApi.period}${timeEstimate(coreApi.a, coreApi.period) ? say(' estimate', ' (estimasi)') : ''} · ${say(`Indonesia’s share was about ${share}, calculated from the rounded world total.`, `Pangsa Indonesia sekitar ${share}, dihitung dari total dunia yang dibulatkan.`)}</p>`
     }
     if (coreApi.m.id === 'gdp') {
+      const before = num(coreApi.a, '2016'),
+        after = num(coreApi.a)
       const crossed =
         coreApi.a?.id === 'IDN' &&
         coreApi.period === '2017' &&
         has(coreApi.a, '2016') &&
         has(coreApi.a) &&
-        num(coreApi.a, '2016') < 1e12 &&
-        num(coreApi.a) > 1e12
+        isReading(before) &&
+        before < 1e12 &&
+        isReading(after) &&
+        after > 1e12
       return `<p>${crossed ? say('Indonesia’s GDP rose above USD 1 trillion between 2016 and 2017. ', 'PDB Indonesia melampaui 1 triliun USD antara 2016 dan 2017. ') : ''}${say('GDP in current US dollars reflects prices and exchange rates as well as output. This is not a measure of real growth.', 'PDB dalam dolar AS berlaku mencerminkan harga, kurs, dan produksi. Ini bukan ukuran pertumbuhan riil.')}</p>`
     }
     if (coreApi.m.id === 'population') {
-      if (['SSD', 'SDN'].includes(coreApi.a?.id))
+      if (['SSD', 'SDN'].includes(coreApi.a?.id ?? ''))
         return `<p>${say('Map history · South Sudan separated from Sudan on 9 July 2011. Both appear separately throughout this series. The globe does not reconstruct past borders.', 'Riwayat peta · Sudan Selatan berpisah dari Sudan pada 9 Juli 2011. Keduanya ditampilkan terpisah di sepanjang seri ini. Globe tidak menggambarkan batas wilayah masa lalu.')} ${link('https://press.un.org/en/2011/sc10318.doc.htm', say('UN · 2011', 'PBB · 2011'))}</p>`
-      if (!coreApi.a && coreApi.period === '2023' && num(null, '2022') < 8e9 && num(null) >= 8e9)
+      const before = num(null, '2022'),
+        world = num(null)
+      if (
+        !coreApi.a &&
+        coreApi.period === '2023' &&
+        before !== undefined &&
+        before < 8e9 &&
+        world !== undefined &&
+        world >= 8e9
+      )
         return `<p>${say('The world midyear estimate passed 8 billion between the 2022 and 2023 observations. These annual estimates cannot give an exact date.', 'Estimasi penduduk dunia pada pertengahan tahun melewati 8 miliar antara pengamatan 2022 dan 2023. Angka tahunan ini tidak menentukan tanggal pastinya.')}</p>`
     }
     return ''
   }
   function timeChapters() {
-    const chapters = [
+    const chapters: [id: string, topic: string, country: string | null, label: string][] = [
       ['Nickel', 'nickel', 'IDN', say('Nickel · Indonesia', 'Nikel · Indonesia')],
       ['Economy', 'gdp', 'IDN', say('GDP · Indonesia', 'PDB · Indonesia')],
       ['People', 'population', 'SSD', say('Population · South Sudan', 'Penduduk · Sudan Selatan')],
@@ -272,7 +354,7 @@ export function createTime(
     get timeBase() {
       return timeBase
     },
-    set timeBase(next) {
+    set timeBase(next: string) {
       timeBase = next
     },
     timeEligible,

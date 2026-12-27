@@ -1,15 +1,8 @@
 import { localNumber, say } from './locale.ts'
+import type { ExploreTopic } from './explore-types.ts'
 
 interface Selection {
-  m: {
-    id: string
-    kind?: string
-    title: string
-    unit: string
-    source: string
-    rows: Record<string, Record<string, number>>
-    world: Record<string, number>
-  }
+  m: ExploreTopic
   a: { id: string; n: string } | null
   period: string
   profile: boolean
@@ -22,8 +15,8 @@ export function offerEditionCheck(
 ) {
   if (profile || m.kind === 'text' || !/^\d{4}$/.test(year) || !/^https?:$/.test(location.protocol))
     return
-  const value = a ? m.rows[a.n]?.[year] : m.world[year]
-  if (!Number.isFinite(value)) return
+  const value = a ? m.rows[a.n]?.[year] : m.world?.[year]
+  if (value === undefined || !Number.isFinite(value)) return
   const country = a?.id ?? 'WLD'
   const button = document.createElement('button')
   button.className = 'sug'

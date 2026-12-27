@@ -588,14 +588,351 @@ test('a revised grant leaves other images and focus intact and releases the time
 })
 
 test('portable reader excludes update controls and endpoints', async ({ page }) => {
-  expect(readFileSync('out/explore/index.html', 'utf8').includes('/api/live/v1/updates/')).toBe(
-    false,
-  )
+  const portable = readFileSync('out/explore/index.html', 'utf8')
+  for (const token of [
+    '/api/live/v1/',
+    '2.5_day.geojson',
+    'Earthquakes · USGS',
+    'Population · IDN',
+  ])
+    expect(portable.includes(token), token).toBe(false)
   await page.goto('/explore/#home')
   await page.locator('#utilities').click()
   await expect(page.locator('#modal #about')).toBeVisible()
   await expect(page.locator('#updates')).toHaveCount(0)
 })
+
+// Synthetic feed using the ISO offset form returned by PostgreSQL's to_jsonb(timestamptz).
+const quake = {
+  id: 'example1',
+  magnitude: 3.25,
+  magnitudeType: 'ml',
+  occurredAt: '2026-03-10T10:12:34.5+00:00',
+  updatedAt: '2026-03-10T11:25:00+00:00',
+  latitude: -8.125,
+  longitude: 112.5,
+  depthKm: 12.75,
+  review: 'automatic',
+  url: 'https://earthquake.usgs.gov/earthquakes/eventpage/example1',
+}
+const catalog = {
+  version: 1,
+  status: 'fresh',
+  expiresAt: '2026-03-10T12:10:00.000Z',
+  provenance: {
+    provider: 'usgs',
+    url: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson',
+    attribution: 'U.S. Geological Survey',
+    sourceAt: '2026-03-10T11:55:00.000Z',
+    fetchedAt: '2026-03-10T11:56:00.000Z',
+    sha256: 'a'.repeat(64),
+  },
+  items: [quake],
+}
+for (const lang of ['en', 'id'])
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1440, 920],
+  ]) {
+    test.describe(`${lang} ${width}: USGS catalog`, () => {
+      test.use({ hasTouch: width < 1000, viewport: { width, height } })
+      test('read a separate rolling day, not the selected country or a safety alert', async ({
+        page,
+      }) => {
+        const id = lang === 'id'
+        const requests = await open(page, lang, 'topic=oil&country=JPN&year=2025', (route) =>
+          route.fulfill({ json: catalog }),
+        )
+        const panel = page.locator('#updates'),
+          channel = panel.locator('#updateChannel')
+        await expect(channel.locator('option[value=earthquakes]')).toHaveText(
+          id ? 'Gempa · USGS' : 'Earthquakes · USGS',
+        )
+        await channel.selectOption('earthquakes')
+        await expect(panel).toContainText(id ? 'Bukan peringatan' : 'Not an alert')
+        expect(requests).toEqual([])
+        const load = panel.getByRole('button', { name: id ? 'Muat' : 'Load' })
+        if (width < 1000) await load.tap()
+        else await load.press('Enter')
+        const card = panel.locator('article')
+        await expect(card).toBeVisible()
+        await expect(panel.locator('#updatePlace')).toBeHidden()
+        await expect(panel.locator('#updateOrder')).toBeHidden()
+        expect(await panel.innerText()).not.toContain(id ? 'Jepang' : 'Japan')
+        for (const text of [
+          id ? '24 jam' : '24 hours',
+          id ? 'M ≥ 2,5' : 'M ≥ 2.5',
+          'U.S. Geological Survey',
+          '2026-03-10 11:55:00 UTC',
+          '11:56:00 UTC',
+          '12:10:00 UTC',
+        ])
+          await expect(panel).toContainText(text)
+        for (const text of [
+          id ? 'M 3,25' : 'M 3.25',
+          'ml',
+          '2026-03-10 10:12:34 UTC',
+          '11:25:00 UTC',
+          id ? 'Otomatis' : 'Automatic',
+          id ? 'Lintang −8,125°' : 'Latitude −8.125°',
+          id ? 'Bujur 112,5°' : 'Longitude 112.5°',
+          id ? 'Kedalaman 12,75 km' : 'Depth 12.75 km',
+        ])
+          await expect(card).toContainText(text)
+        const source = card.getByRole('link')
+        await expect(source).toHaveAttribute('href', quake.url)
+        await expect(source).toHaveAttribute('rel', 'noopener noreferrer')
+        await checkLayout(page)
+        expect(requests).toEqual(['GET /api/live/v1/earthquakes'])
+      })
+    })
+  }
+
+for (const lang of ['en', 'id'])
+  test(`${lang}: catalog expiry removes even an empty edition without polling`, async ({
+    page,
+  }) => {
+    const id = lang === 'id'
+    let attempt = 0
+    const requests = await open(page, lang, 'home', (route) => {
+      attempt++
+      if (attempt === 1) return route.fulfill({ status: 503, body: '' })
+      return route.fulfill({ json: id ? { ...catalog, items: [] } : catalog })
+    })
+    const panel = page.locator('#updates'),
+      status = panel.getByRole('status'),
+      action = panel.locator('button').first()
+    await panel.locator('#updateChannel').selectOption('earthquakes')
+    await action.click()
+    await expect(action).toHaveText(id ? 'Coba lagi' : 'Retry')
+    await expect(status).toHaveText(id ? 'Pembaruan tidak tersedia.' : 'Updates unavailable.')
+    await action.press('Enter')
+    await expect(panel).toContainText('U.S. Geological Survey')
+    if (id) {
+      await expect(status).toContainText('bukan berarti aman')
+      await page.clock.setSystemTime(new Date(catalog.expiresAt))
+      await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+    } else {
+      await panel.locator('article a').focus()
+      await page.clock.fastForward('10:01')
+      await expect(status).toBeFocused()
+    }
+    expect(await status.innerText()).toContain(id ? 'kedaluwarsa' : 'expired')
+    await expect(panel.locator('article')).toHaveCount(0)
+    await expect(panel).not.toContainText('U.S. Geological Survey')
+    await expect(action).toHaveText(id ? 'Coba lagi' : 'Retry')
+    await action.click()
+    await expect(status).toHaveText(id ? 'Pembaruan tidak tersedia.' : 'Updates unavailable.')
+    expect(requests).toEqual(Array(3).fill('GET /api/live/v1/earthquakes'))
+  })
+
+const population = {
+  version: 1,
+  status: 'fresh',
+  expiresAt: '2026-07-08T00:00:00.000Z',
+  provenance: {
+    provider: 'world-bank',
+    url: 'https://api.worldbank.org/v2/country/IDN/indicator/SP.POP.TOTL?format=json&per_page=100&source=2',
+    attribution:
+      'The World Bank: World Development Indicators: UN DESA Population Division, World Population Prospects; national statistical offices; Eurostat, Demographic Statistics; UN Statistics Division, Population and Vital Statistics Report.',
+    sourceAt: '2026-03-10T00:00:00.000Z',
+    fetchedAt: checkedAt,
+    sha256: 'b'.repeat(64),
+  },
+  items: Array.from({ length: 11 }, (_, i) => ({
+    indicator: 'SP.POP.TOTL',
+    country: 'IDN',
+    unit: 'people',
+    year: 2025 - i * 2,
+    value: i ? 0 : 1234567,
+    observationStatus: i ? null : 'E',
+  })),
+}
+for (const lang of ['en', 'id'])
+  test(`${lang}: Indonesia population is not the selected country's GDP or a live count`, async ({
+    page,
+  }) => {
+    const id = lang === 'id'
+    await page.setViewportSize({ width: 320, height: 568 })
+    const requests = await open(page, lang, 'topic=oil&country=JPN&year=2025', (route) =>
+      route.fulfill({
+        json: route.request().url().includes('/updates/')
+          ? { version: 1, channel: 'indicators', checkedAt, items: editions.indicators }
+          : population,
+      }),
+    )
+    const panel = page.locator('#updates'),
+      rows = panel.locator('article')
+    expect(
+      await panel
+        .locator('#updateChannel option')
+        .evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value)),
+    ).toContain('population')
+    await loadChannel(page, 'population')
+    await expect(panel.locator('#updatePlace')).toBeHidden()
+    await expect(rows).toHaveCount(10)
+    for (const text of [
+      'Indonesia',
+      '2025',
+      id ? '1.234.567 orang' : '1,234,567 people',
+      'Status: E',
+      id ? 'Estimasi' : 'Estimate',
+    ])
+      await expect(rows.first()).toContainText(text)
+    await expect(rows.nth(1)).toContainText(id ? '0 orang' : '0 people')
+    await expect(rows.nth(1)).toContainText('2023')
+    await expect(panel).toContainText(population.provenance.attribution)
+    await expect(panel).toContainText(id ? 'dipilih, diurutkan ulang' : 'selected, reordered')
+    await expect(panel.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by/4.0/',
+    )
+    await expect(panel.getByRole('link', { name: id ? 'Ketentuan' : 'Terms' })).toHaveAttribute(
+      'href',
+      'https://www.worldbank.org/ext/en/legal/terms-conditions/datasets',
+    )
+    await checkLayout(page)
+    const amount = rows.first().locator('h3')
+    const box = await amount.boundingBox()
+    expect(box!.y + box!.height).toBeLessThan(548)
+    await panel.getByRole('button', { name: id ? 'Berikutnya' : 'Next' }).press('Enter')
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toContainText('2005')
+    await expect(panel.getByRole('status')).toBeFocused()
+    await panel.locator('#updateChannel').selectOption('indicators')
+    expect(await panel.innerText()).toContain(
+      id ? 'Pertumbuhan PDB riil tahunan' : 'Annual real GDP growth',
+    )
+    await expect(panel).not.toContainText(population.provenance.attribution)
+    await panel.locator('button').first().click()
+    await expect(panel.locator('#updatePlace')).toHaveValue('JPN')
+    await expect(panel.getByRole('status')).toContainText(id ? 'bukan nol' : 'not zero')
+    await panel.locator('#updatePlace').selectOption('IDN')
+    await expect(rows.first()).toContainText(id ? '-0,75%' : '-0.75%')
+    await expect(rows.first()).toContainText(
+      id ? 'Kedaluwarsa · 2026-03-11' : 'Expires · 2026-03-11',
+    )
+    expect(requests).toEqual(['GET /api/live/v1/indicators', 'GET /api/live/v1/updates/indicators'])
+  })
+
+test('reject partial or mismatched feed responses, retry only the chosen channel', async ({
+  page,
+}) => {
+  const invalid = [
+    { status: 206, json: catalog },
+    { status: 404, json: catalog },
+    { status: 429, json: catalog },
+    { json: population },
+    { json: { ...catalog, status: 'stale' } },
+    { json: { ...catalog, expiresAt: citation.expiresAt } },
+    { json: { ...catalog, provenance: { ...catalog.provenance, fetchedAt: revised } } },
+    { json: { ...catalog, provenance: { ...catalog.provenance, url: 'https://example.org' } } },
+    ...[
+      { id: '../reporting' },
+      { url: 'https://example.org' },
+      { magnitude: 2.49 },
+      { depthKm: 1001 },
+      { review: 'alert' },
+      { latitude: 91 },
+      { longitude: -181 },
+      { place: 'Japan' },
+      { occurredAt: '2026-03-09T11:54:59+00:00' },
+      { updatedAt: checkedAt },
+    ].map((bad) => ({ json: { ...catalog, items: [{ ...quake, ...bad }] } })),
+    { json: { ...catalog, items: [quake, quake] } },
+  ]
+  let attempt = 0
+  const requests = await open(page, 'en', 'home', (route) =>
+    route.fulfill(invalid[attempt++] ?? { json: catalog }),
+  )
+  const panel = page.locator('#updates'),
+    action = panel.locator('button').first()
+  await panel.locator('#updateChannel').selectOption('earthquakes')
+  for (const response of invalid) {
+    await action.press('Enter')
+    await expect(action).not.toHaveAttribute('aria-busy')
+    expect(await action.innerText()).toBe('Retry')
+    await expect(panel.getByRole('status')).toHaveText(
+      'status' in response && response.status === 404 ? notFound.en : 'Updates unavailable.',
+    )
+    await expect(panel.locator('article')).toHaveCount(0)
+  }
+  await action.press('Enter')
+  await expect(panel.locator('article')).toHaveCount(1)
+  expect(requests).toEqual(Array(invalid.length + 1).fill('GET /api/live/v1/earthquakes'))
+})
+
+test('population requires a consistent series, including rows beyond page one', async ({
+  page,
+}) => {
+  const invalid = [
+    { ...population, items: [] },
+    { ...population, provenance: { ...population.provenance, attribution: 'Unknown' } },
+    ...[
+      { year: 2026 },
+      { country: 'JPN' },
+      { indicator: 'NY.GDP.MKTP.KD.ZG' },
+      { unit: 'years' },
+      { value: null },
+      { value: -1 },
+      { value: 0.1 },
+      { observationStatus: 'estimate' },
+    ].map((bad) => ({
+      ...population,
+      items: [...population.items.slice(0, 10), { ...population.items[10], ...bad }],
+    })),
+  ]
+  let attempt = 0
+  const requests = await open(page, 'en', 'home', (route) =>
+    route.fulfill({ json: invalid[attempt++] ?? population }),
+  )
+  const panel = page.locator('#updates'),
+    action = panel.locator('button').first()
+  await panel.locator('#updateChannel').selectOption('population')
+  for (let i = 0; i < invalid.length; i++) {
+    await action.press('Enter')
+    await expect(action).not.toHaveAttribute('aria-busy')
+    await expect(panel.getByRole('status')).toHaveText('Updates unavailable.')
+    await expect(panel.locator('article')).toHaveCount(0)
+  }
+  await action.press('Enter')
+  await expect(panel.locator('article')).toHaveCount(10)
+  await page.clock.setSystemTime(new Date(population.expiresAt))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(panel.getByRole('status')).toContainText('expired')
+  await expect(panel.locator('article')).toHaveCount(0)
+  await expect(panel.getByRole('link')).toHaveCount(0)
+  expect(requests).toEqual(Array(invalid.length + 1).fill('GET /api/live/v1/indicators'))
+})
+
+test('changing channels cancels the catalog, without redirecting or requesting reporting', async ({
+  page,
+}) => {
+  let attempt = 0
+  const requests = await open(page, 'en', 'home', async (route) => {
+    attempt++
+    if (attempt === 1)
+      return route.fulfill({ status: 302, headers: { location: '/api/live/v1/reporting' } })
+  })
+  const panel = page.locator('#updates'),
+    action = panel.locator('button').first()
+  await panel.locator('#updateChannel').selectOption('earthquakes')
+  await action.press('Enter')
+  await expect(action).toHaveText('Retry')
+  const started = page.waitForRequest('**/api/live/v1/earthquakes')
+  await action.press('Enter')
+  const pending = await started
+  const failed = page.waitForEvent('requestfailed', { predicate: (r) => r === pending })
+  await panel.locator('#updateChannel').selectOption('conditions')
+  await failed
+  await expect(panel.getByRole('status')).toHaveText('')
+  await expect(panel.locator('article')).toHaveCount(0)
+  await expect(panel).not.toContainText('USGS catalog')
+  await expect(action).toHaveText('Load')
+  expect(requests).toEqual(Array(2).fill('GET /api/live/v1/earthquakes'))
+})
+
 test.describe('touch filters', () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 568 } })
   test('keep a local place filter on reload and explain missing assessments', async ({ page }) => {

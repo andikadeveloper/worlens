@@ -1,9 +1,93 @@
+import type { NumericTopic } from '../../domain/src/index.ts'
+import type { AtlasPlace as Place, AtlasState, Story as ActiveStory } from './atlas-types.ts'
+import type { ExploreTopic, Passage } from './explore-types.ts'
 import { say } from './locale.ts'
 
+type StoryId = ActiveStory['id']
+type Step = ActiveStory['step']
+type Choice = ActiveStory['choice']
+type Camera = [longitude: number, latitude: number, zoom: number]
+type NumericKey = 'nickel' | 'nickel-reserves' | 'gdp' | 'gdp-per-capita' | 'oil' | 'population'
+type Topic = ExploreTopic & Pick<NumericTopic, 'url'>
+export type StoryCatalog = Record<
+  NumericKey,
+  Pick<NumericTopic, 'rows' | 'world' | 'terms' | 'code'> & Topic
+> & { routes: Topic }
+interface StoryData {
+  readonly catalog: StoryCatalog
+  readonly routes: readonly Passage[]
+}
+interface MapFrame {
+  topic: keyof StoryCatalog
+  year: string
+  pins: string[]
+  camera: Camera
+  unit: string
+  source: string
+  credit?: string
+  formula?: string
+  asPercent?: boolean
+}
+interface Readings {
+  rows: [label: string, value: number][]
+}
+interface Frame extends MapFrame, Readings {
+  title: string
+  prompt: string
+  insight: string
+  options?: [string, string]
+}
+interface StoryDeps {
+  coreApi: {
+    $(selector: '#storyShare'): HTMLInputElement
+    $(selector: string): HTMLElement
+    esc(text: string): string
+    readonly places: readonly Place[]
+    readonly byID: ReadonlyMap<string, Place>
+    fixed(value: number, digits: number): string
+    percent(value: number, digits: number): string
+    m: Topic
+    period: string
+    year: number
+    passage: Passage | null | undefined
+    a: Place | null
+    b: Place | null
+  }
+  globeApi: { invalidate(): void; moveGlobe(...camera: Camera): void }
+  readerApi: {
+    reader: Pick<HTMLElement, 'querySelectorAll' | 'innerHTML'>
+    modal: Pick<HTMLDialogElement, 'close'>
+    content: Pick<HTMLElement, 'querySelectorAll'>
+    restore(state: { id: string; y: number }): void
+  }
+  exploreApi: {
+    oil(): boolean
+    onRoutes(): boolean
+    has(place: Place): boolean
+    nf(value: number, digits?: number): string
+    join(rows: string[]): string
+    link(url: string, label: string): string
+    eyebrow(label: string): string
+    mapKey(): void
+    listed: Place[]
+  }
+  discoverApi: { visit(hash: string, focusId: string): void }
+}
+interface StoryLate {
+  readonly atlasApi: {
+    readonly activeStory: ActiveStory | null
+    dialog(kind: string, title: string, body: string): void
+    state(): AtlasState
+    write(push?: boolean, state?: AtlasState): void
+    load(state: null): void
+  }
+  readonly navigationApi: { mapHeading?(fixedDate: boolean): void }
+}
+
 export function createStories(
-  { catalog, routes },
-  { coreApi, globeApi, readerApi, exploreApi, discoverApi },
-  late,
+  { catalog, routes }: StoryData,
+  { coreApi, globeApi, readerApi, exploreApi, discoverApi }: StoryDeps,
+  late: StoryLate,
 ) {
   const { $, esc, places, byID, fixed, percent } = coreApi
   const { invalidate, moveGlobe } = globeApi
@@ -11,7 +95,7 @@ export function createStories(
   const { oil, onRoutes, has, nf, join, link, eyebrow, mapKey } = exploreApi
   const { visit } = discoverApi
   // The five notebook entries are only bundled in the Community Edition.
-  const storyBook = {
+  const storyBook: Record<StoryId, [string, string, string]> = {
     nickel: ['Indonesia’s nickel mines', 'Tambang nikel Indonesia', '2024–25'],
     hormuz: ['What if Hormuz closed?', 'Jika Selat Hormuz ditutup?', '2025'],
     china: ['The rise of manufacturing in China', 'Pertumbuhan manufaktur Tiongkok', '2016–25'],
@@ -36,37 +120,46 @@ export function createStories(
         ),
       ),
     )
-    for (const el of content.querySelectorAll('[data-story]'))
+    for (const el of content.querySelectorAll<HTMLButtonElement>('[data-story]'))
       el.onclick = () => {
         modal.close()
-        late.atlasApi.write(
-          false,
-          late.atlasApi.state(late.atlasApi.activeStory ? 'storyList' : 'stories'),
-        )
+        late.atlasApi.write(false, {
+          ...late.atlasApi.state(),
+          id: late.atlasApi.activeStory ? 'storyList' : 'stories',
+        })
         history.pushState(null, '', '#story=' + el.dataset.story)
         late.atlasApi.load(null)
         late.atlasApi.write()
       }
   }
-  function parseStory(hash, choice) {
+  function isStory(id: string): id is StoryId {
+    return Object.hasOwn(storyBook, id)
+  }
+  function parseStory(hash: string, choice?: unknown): ActiveStory | null {
     const match = /^#story=([a-z]+)(?:&step=([123]))?$/.exec(hash)
-    if (!match || !Object.hasOwn(storyBook, match[1])) return null
-    return { hash, id: match[1], step: Number(match[2] || 1), choice: choice === 1 ? 1 : 0 }
+    if (!match || !isStory(match[1])) return null
+    return {
+      hash,
+      id: match[1],
+      step: match[2] === '3' ? 3 : match[2] === '2' ? 2 : 1,
+      choice: choice === 1 ? 1 : 0,
+    }
   }
   function locateStory() {
-    moveGlobe(...late.atlasApi.activeStory.camera)
+    const camera = late.atlasApi.activeStory?.camera
+    if (camera) moveGlobe(...camera)
   }
 
   // Each chapter supplies a topic, observation date, camera and labeled comparison.
   // A white pin is the first place; a gold pin is the second. Bars share a zero baseline.
-  function nickelStory(step, choice) {
+  function nickelStory(step: Step, choice: Choice): Frame {
     const tonnes = say('tonnes', 'ton'),
       mine = catalog.nickel.rows,
       reserves = catalog['nickel-reserves'].rows,
       output = mine.Indonesia[2025],
       total = catalog.nickel.world[2025],
       other = choice ? 'Australia' : 'Philippines'
-    const frame = {
+    const frame: MapFrame = {
       topic: 'nickel',
       year: '2025',
       pins: ['IDN'],
@@ -132,14 +225,14 @@ export function createStories(
       ),
     }
   }
-  function hormuzStory(step, choice) {
+  function hormuzStory(step: Step, choice: Choice): Frame {
     const daily = 20.9,
       days = step === 1 ? 1 : 7,
       bypass = step === 1 ? 0 : choice * 10,
       planned = daily * days,
       waiting = planned * (1 - bypass / 100),
       million = say('million barrels', 'juta barel')
-    const frame = {
+    const frame: MapFrame & Readings = {
       topic: 'routes',
       year: '2026',
       pins: [],
@@ -199,14 +292,14 @@ export function createStories(
       ),
     }
   }
-  function chinaStory(step, choice) {
+  function chinaStory(step: Step, choice: Choice): Frame {
     // The World Bank: World Development Indicators, NV.IND.MANF.CD (see docs/stories.md).
     const industry = { 2016: 3153128508922.75, 2025: 4822731276479.18 },
       gdp = catalog.gdp.rows.China,
       y = step === 1 || (step === 2 && !choice) ? '2016' : '2025',
       trillion = say('trillion current US$', 'triliun dolar AS berjalan'),
       label = say('Manufacturing', 'Manufaktur'),
-      frame = {
+      frame: MapFrame = {
         topic: 'gdp',
         year: y,
         pins: ['CHN'],
@@ -278,14 +371,14 @@ export function createStories(
     }
   }
 
-  function incomeStory(step, choice) {
+  function incomeStory(step: Step, choice: Choice): Frame {
     const norway = say('Norway', 'Norwegia'),
       singapore = say('Singapore', 'Singapura'),
       gdp = catalog['gdp-per-capita'],
       oilRows = catalog.oil.rows,
-      places = [norway, singapore],
+      places: [string, string] = [norway, singapore],
       selected = choice ? 'SGP' : 'NOR',
-      frame = {
+      frame: MapFrame & Readings = {
         topic: 'gdp-per-capita',
         year: '2025',
         pins: ['NOR'],
@@ -357,13 +450,13 @@ export function createStories(
       ),
     }
   }
-  function populationStory(step, choice) {
+  function populationStory(step: Step, choice: Choice): Frame {
     const pop = catalog.population,
       india = pop.rows.India,
       china = pop.rows.China,
-      options = ['2020', '2021'],
+      options: [string, string] = ['2020', '2021'],
       y = step === 1 ? '2016' : step === 2 ? options[choice] : '2025',
-      frame = {
+      frame: MapFrame & Readings = {
         topic: 'population',
         year: y,
         pins: ['IND', 'CHN'],
@@ -400,7 +493,7 @@ export function createStories(
         ),
         insight: `${india[y] > china[y] ? 'India' : say('China', 'Tiongkok')} ${say('leads by', 'lebih banyak')} ${nf(Math.abs(india[y] - china[y]))} ${say('people. Annual estimates cannot pinpoint the day.', 'orang. Estimasi tahunan tidak menunjukkan tanggal persisnya.')}`,
       }
-    const share = (year) => (100 * india[year]) / pop.world[year]
+    const share = (year: number) => (100 * india[year]) / pop.world[year]
     return {
       ...frame,
       camera: [79, 22, 1.1],
@@ -423,18 +516,16 @@ export function createStories(
     }
   }
 
-  function storyBars(frame) {
+  function storyBars(frame: Frame, id: StoryId) {
     const max = Math.max(1, ...frame.rows.map(([, v]) => v))
     return join(
       frame.rows.map(([label, value]) => {
-        const number = frame.asPercent
-          ? percent(value, late.atlasApi.activeStory.id === 'population' ? 2 : 0)
-          : nf(value, 2)
+        const number = frame.asPercent ? percent(value, id === 'population' ? 2 : 0) : nf(value, 2)
         return `<div class="storyReading"><span>${esc(label)}</span><strong>${number} <small>${esc(frame.unit)}</small></strong><div class="bar" aria-hidden="true"><i style="width:${(100 * value) / max}%"></i></div></div>`
       }),
     )
   }
-  function storyMap(frame) {
+  function storyMap(frame: Frame, story: ActiveStory) {
     // Use the reader's projection, thematic layer, hover, keyboard and route overlay.
     document.body.classList.remove('detail', 'profile')
     coreApi.m = catalog[frame.topic]
@@ -444,8 +535,9 @@ export function createStories(
     coreApi.a = byID.get(frame.pins[0]) || null
     coreApi.b = byID.get(frame.pins[1]) || null
     exploreApi.listed = places.filter((p) => has(p))
-    late.atlasApi.activeStory.camera = frame.camera
+    story.camera = frame.camera
     $('.left .kicker').textContent = say('On the globe', 'Pada globe')
+    if (!late.navigationApi.mapHeading) throw Error('Story navigation unavailable')
     late.navigationApi.mapHeading(true)
     $('#years').replaceChildren()
     $('#stats').replaceChildren()
@@ -455,18 +547,19 @@ export function createStories(
     mapKey()
     invalidate()
   }
-  function storyTurn(step, choice, focusId) {
-    late.atlasApi.activeStory.step = step
-    late.atlasApi.activeStory.choice = choice
-    late.atlasApi.activeStory.hash =
-      '#story=' + late.atlasApi.activeStory.id + (step === 1 ? '' : '&step=' + step)
+  function storyTurn(step: number, choice: Choice, focusId?: string) {
+    const story = late.atlasApi.activeStory
+    if (!story || (step !== 1 && step !== 2 && step !== 3)) return
+    story.step = step
+    story.choice = choice
+    story.hash = '#story=' + story.id + (step === 1 ? '' : '&step=' + step)
     drawStory(!!focusId)
     locateStory()
-    if (focusId) document.getElementById(focusId).focus({ preventScroll: true })
+    if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true })
     else restore({ id: 'reader', y: 0 })
     late.atlasApi.write()
   }
-  function storyShare(id) {
+  function storyShare(id: StoryId) {
     const offline = location.protocol === 'file:',
       start = '#story=' + id,
       url = offline
@@ -476,7 +569,9 @@ export function createStories(
     return `<details id="storyLink"><summary>${label}</summary><input id="storyShare" readonly aria-label="${label}" value="${esc(url)}"><small>${offline ? say('Copy the fragment after the atlas filename in the address bar.', 'Salin fragmen ini setelah nama berkas atlas di bilah alamat.') : say('Select and copy the link.', 'Pilih dan salin tautan ini.')}</small></details>`
   }
   function drawStory(updateChoice = false) {
-    const { id, step, choice } = late.atlasApi.activeStory,
+    const story = late.atlasApi.activeStory
+    if (!story) return
+    const { id, step, choice } = story,
       [en, idn, dates] = storyBook[id],
       frame = {
         nickel: nickelStory,
@@ -490,11 +585,11 @@ export function createStories(
         ? `<div class="btns">${join(frame.options.map((label, i) => `<button id="storyChoice${i}" data-story-choice="${i}" aria-controls="storyResult" class="pill" aria-pressed="${i === choice}">${esc(label)}</button>`))}</div>`
         : '',
       next = step === 3 ? say('More stories', 'Cerita lain') : say('Next', 'Lanjut')
-    const result = `${storyBars(frame)}${frame.formula ? `<small>${esc(frame.formula)}</small>` : ''}<p>${esc(frame.insight)}</p>`
-    storyMap(frame)
+    const result = `${storyBars(frame, id)}${frame.formula ? `<small>${esc(frame.formula)}</small>` : ''}<p>${esc(frame.insight)}</p>`
+    storyMap(frame, story)
     if (updateChoice) {
-      for (const el of reader.querySelectorAll('[data-story-choice]'))
-        el.setAttribute('aria-pressed', Number(el.dataset.storyChoice) === choice)
+      for (const el of reader.querySelectorAll<HTMLButtonElement>('[data-story-choice]'))
+        el.setAttribute('aria-pressed', String(Number(el.dataset.storyChoice) === choice))
       $('#storyResult').innerHTML = result
       return
     }
@@ -510,14 +605,14 @@ export function createStories(
     ${frame.credit ? `<details><summary>${say('Data credits', 'Kredit data')}</summary><small>${esc(frame.credit)} ${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')} · ${link(catalog.gdp.terms, say('World Bank dataset terms', 'Ketentuan data Bank Dunia'))}</small></details>` : ''}
     ${storyShare(id)}
   </article>`
-    $('#storyShare').onclick = (e) => e.currentTarget.select()
+    const share = $('#storyShare')
+    share.onclick = () => share.select()
     $('#storyList').onclick = showStories
     $('#storyExit').onclick = () => visit('#home', 'storyExit')
-    $('#storyBack').onclick = () => storyTurn(step - 1, late.atlasApi.activeStory.choice)
-    $('#storyNext').onclick =
-      step === 3 ? showStories : () => storyTurn(step + 1, late.atlasApi.activeStory.choice)
-    for (const el of reader.querySelectorAll('[data-story-choice]'))
-      el.onclick = () => storyTurn(step, Number(el.dataset.storyChoice), el.id)
+    $('#storyBack').onclick = () => storyTurn(step - 1, story.choice)
+    $('#storyNext').onclick = step === 3 ? showStories : () => storyTurn(step + 1, story.choice)
+    for (const el of reader.querySelectorAll<HTMLButtonElement>('[data-story-choice]'))
+      el.onclick = () => storyTurn(step, el.dataset.storyChoice === '1' ? 1 : 0, el.id)
   }
 
   return { storyBook, storyEntry, showStories, parseStory, locateStory, drawStory }

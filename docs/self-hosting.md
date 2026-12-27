@@ -72,29 +72,58 @@ docker compose run --rm --no-deps worker node apps/worker/src/main.ts once
 
 ## Back up and restore
 
-Keep encrypted off-host backups, source revision, image digests, credentials and a recovery procedure. Before upgrades and on a regular schedule, dump the `live` schema (including migrations, grants, state and both generations). Use a new protected path outside the checkout. The dump does not contain cluster roles, PostGIS itself or static files.
+Backups are **off by default**. After first publication, run this from the checkout on the Linux Docker host with the project's three Compose passwords and `COMPOSE_PROJECT_NAME` exported as above. Install util-linux `flock` at `/usr/bin/flock`. Choose a **new**, dedicated directory on protected local storage outside the checkout, web roots and container mounts. Use a trusted parent and a filesystem supporting POSIX permissions, hard links, directory locks and directory `fsync`. The directory must already exist for scheduled runs; never let a missing mount fall back to an unprotected path.
 
 ```sh
+export WL_BACKUP_DIR=/mnt/encrypted/worlens-atlas
 umask 077
-: "${BACKUP:?Set BACKUP to a new absolute dump path}"
-docker compose exec -T db pg_dump -U postgres -Fc -n live worlens > "$BACKUP"
-docker compose exec -T db pg_restore --list < "$BACKUP"
+mkdir -m 700 "$WL_BACKUP_DIR" && node scripts/backup.ts run
+node scripts/backup.ts check
 ```
 
-Restore **only a trusted dump into a fresh recovery project**, with a new volume, different loopback port and the same release and DB image. Set new passwords for this project. Verify the target is empty before proceeding: `--clean` replaces the destination schema. Keep the original deployment untouched.
+Run `node scripts/backup.ts run` again before upgrades. [Schedule the job and monitor it](operations.md#schedule-and-monitor-backups) separately from the worker. **Monitor job starts and exit status independently of `check`.** An older dump can still pass if the schedule fails or the job cannot lock the directory or create its first file on unwritable storage.
+
+`run` uses the pinned database tools in the running `db` service, not a host database or new container. It dumps only `live` in PostgreSQL custom format. This includes the migration ledger, grants, publication state and retained generations, not cluster roles, PostGIS, static files or optional feeds. It checks the archive catalog, looks for an active generation **inside the archive** and reads the whole dump through `pg_restore` without executing SQL. This does **not** prove a restore works.
+
+The dump is **not encrypted by the script**. Keep independent encrypted, access-controlled off-host copies with separate retention. Record the filename, SHA-256, source revision, image digests, generation and representative readings privately with the recovery procedure. Preserve credentials and decryption keys separately. Never commit backups or send them to application logs. A daily job alone risks losing a day's changes or more if it fails.
+
+### Rehearse recovery
+
+Regularly restore an off-host copy, including after changing releases or storage. Use a **fresh dedicated recovery host/project**, new passwords, a new volume, an unused loopback port and the matching source and images. In a separate shell, export the three new passwords and set `BACKUP` to the absolute path of the decrypted file and `EXPECTED_SHA256` to the digest from the independent trusted record. A name or digest stored beside a dump isn't proof of origin: restoring an untrusted dump can execute arbitrary SQL. **Never target the original project**; `--clean` replaces the destination schema.
+
+Run the whole block from the trusted checkout. Use a local Docker Unix socket with the pinned PostGIS image already loaded and no concurrent project creators. First explicitly export `TMPDIR` (for example, `export TMPDIR=/mnt/encrypted/recovery-scratch`). It must be an existing directory outside the checkout, owned by the recovery user with mode `0700`. Use an absolute canonical path without symlinks or a trailing slash. Choose trusted parent directories and encrypted storage with room for another full dump. The script checks the path, owner and mode, not encryption or free space. There is no system temporary directory fallback.
+
+`rehearse` reads the source once, hashing it as it copies to an unlinked temporary file. Only a match against the recorded lowercase SHA-256 allows Docker startup. The same open file feeds `pg_restore` only after migration and confirmation that `live.releases` has zero rows.
 
 ```sh
-export COMPOSE_PROJECT_NAME=worlens_recovery
+set -eu
+: "${BACKUP:?Choose a trusted dump}" "${EXPECTED_SHA256:?Use the recorded SHA-256}"
+: "${TMPDIR:?Choose protected scratch storage}"
+export BACKUP EXPECTED_SHA256
+suffix=$(openssl rand -hex 12) || exit 1
+case "$suffix" in *[!0-9a-f]*) exit 1 ;; esac
+test "${#suffix}" = 24
+export COMPOSE_PROJECT_NAME="worlens_recovery_$suffix"
+export COMPOSE_DISABLE_ENV_FILE=1 COMPOSE_FILE=compose.yaml
 export WL_PORT=3081
-docker compose up -d --wait db
-docker compose run --rm --no-deps migrate
-docker compose exec -T db pg_restore -U postgres --single-transaction --exit-on-error --clean --if-exists -d worlens < "$BACKUP"
+node scripts/backup.ts rehearse
+sql() { docker compose exec -T db psql -XAt -v ON_ERROR_STOP=1 -U postgres -d worlens -c "$1"; }
+sql 'SELECT active, previous, paused FROM live.state; SELECT * FROM live.current_release; SELECT count(*) FROM live.current_countries;'
+sql "SELECT value FROM live.current_observations WHERE topic='oil' AND country='IDN' AND year='2025'"
+```
+
+The script refuses existing project containers (including stopped ones), volumes, networks or matching app tags. If any step fails, stop. Check the `configuration`, `snapshot`, `preflight`, `recovery` or `restore` stage and inspect only your own rehearsal resources. Never reuse a project or delete a colliding resource. Start a new rehearsal with a fresh name.
+
+Compare the restored state, generation, publication time, country coverage and readings with your record **before** starting the worker: it can republish the local build. Stop on any mismatch. Then check the matching application and sources in the same shell:
+
+```sh
 docker compose up --build -d --wait --wait-timeout 120
 curl -fsS http://127.0.0.1:3081/readyz
 curl -fsS http://127.0.0.1:3081/api/live/v1/freshness
+curl -fsS 'http://127.0.0.1:3081/api/live/v1/sources?topic=oil'
 ```
 
-Compare the restored generation, publication time, sources, country coverage and sample readings with your backup record before switching traffic. Keep the original deployment and backup until recovery is verified.
+Record the restore time and results privately. Keep the original deployment and backup until recovery is verified. A rehearsal does not switch traffic.
 
 ## Boundaries and verification
 

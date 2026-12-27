@@ -1,5 +1,17 @@
 const dayMs = 86_400_000
 
+// Use the published world total, not a sum over mapped economies.
+export function combinedShare([a, b]: readonly number[], world: number) {
+  if (![a, b, world].every(Number.isFinite) || a < 0 || b < 0 || world <= 0 || a + b > world)
+    return undefined
+  return (100 * (a + b)) / world
+}
+
+export function populationLead([a, b]: readonly number[]) {
+  if (![a, b].every(Number.isFinite) || a < 0 || b < 0 || a === b) return undefined
+  return { leader: a > b ? 0 : 1, millions: Math.abs(a - b) / 1e6 }
+}
+
 export function mountDailyDiscovery(slot: HTMLElement, dailyPick: (day: number) => string) {
   let renderedDay: number | undefined
   // Mouse, touch and pen can each have a primary press at the same time.

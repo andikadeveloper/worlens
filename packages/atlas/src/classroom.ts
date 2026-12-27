@@ -1,9 +1,77 @@
+import type { GeoPermissibleObjects } from 'd3-geo'
+import type { AtlasPlace as Place, AtlasState } from './atlas-types.ts'
+import type { ExploreTopic } from './explore-types.ts'
+import type { NumericTopic } from '../../domain/src/index.ts'
 import { say, localNumber } from './locale.ts'
 
+type ClassTopic = 'population' | 'gdp' | 'oil' | 'nickel' | 'coal'
+type Topic = ExploreTopic & Pick<NumericTopic, 'years' | 'source' | 'code' | 'url'>
+export type ClassroomCatalog = Readonly<Record<ClassTopic, Topic>>
+type Question =
+  | [topic: ClassTopic, year: string, place: string]
+  | [topic: ClassTopic, year: string, place: string, peer: string]
+type Option = [id: string, label: string]
+interface ClassroomData {
+  readonly d3: Pick<
+    typeof import('d3-geo'),
+    'geoCentroid' | 'geoOrthographic' | 'geoPath' | 'geoGraticule'
+  >
+  readonly catalog: ClassroomCatalog
+  readonly sample: boolean
+}
+interface ClassroomDeps {
+  coreApi: {
+    $(selector: '#classArt'): HTMLCanvasElement
+    $(selector: '#classDownload'): HTMLAnchorElement
+    $(selector: '#classInput'): HTMLInputElement
+    $(selector: '#classCode' | '#classUrl'): HTMLTextAreaElement
+    $(selector: '#classTopic' | '#classYear' | '#classPlace' | '#classPeer'): HTMLSelectElement
+    $(selector: string): HTMLElement
+    esc(text: string): string
+    readonly places: readonly Place[]
+    readonly byID: ReadonlyMap<string, Place>
+    name(place: Place): string
+    readonly a: Place | null
+    readonly b: Place | null
+    readonly profile: boolean
+    readonly mode: string
+    readonly m: { id: string }
+    readonly period: string
+  }
+  globeApi: { lon: number; lat: number; invalidate(): void }
+  readerApi: {
+    reader: Pick<
+      HTMLElement,
+      'querySelector' | 'querySelectorAll' | 'insertAdjacentHTML' | 'innerHTML'
+    >
+    modal: Pick<HTMLDialogElement, 'close'>
+    alph(a: Place, b: Place): number
+    pretty(place: Place): string
+    select(id: string, options: Option[], value: string, label: string): string
+  }
+  exploreApi: {
+    num(place: Place, year: string, topic: Topic): number | undefined
+    has(place: Place, year?: string, topic?: Topic): boolean
+    join(rows: string[]): string
+    link(url: string, label: string): string
+    eyebrow(label: string): string
+  }
+  discoverApi: { visit(hash: string, focusId: string): void }
+}
+interface ClassroomLate {
+  readonly atlasApi: {
+    classMode: string
+    dialog(kind: string, title: string, body: string): void
+    state(): AtlasState
+    write(push?: boolean, state?: AtlasState): void
+    load(state: { classIndex: number } | null): void
+  }
+}
+
 export function createClassroom(
-  { d3, catalog, sample },
-  { coreApi, globeApi, readerApi, exploreApi, discoverApi },
-  late,
+  { d3, catalog, sample }: ClassroomData,
+  { coreApi, globeApi, readerApi, exploreApi, discoverApi }: ClassroomDeps,
+  late: ClassroomLate,
 ) {
   const { $, esc, places, byID, name } = coreApi
   const { invalidate } = globeApi
@@ -11,35 +79,53 @@ export function createClassroom(
   const { num, has, join, link, eyebrow } = exploreApi
   const { visit } = discoverApi
   // Community lessons contain only ordered, dated references to the public catalog.
-  const classTopics = ['population', 'gdp', 'oil', 'nickel', 'coal']
+  const classTopics: ClassTopic[] = ['population', 'gdp', 'oil', 'nickel', 'coal']
   const classStarter = 'v1.nickel-2025-IDN.population-2025-IND-CHN.oil-2025-IDN-MYS'
   let classIndex = 0,
     classShown = false,
     classInvalid = false
-  let classPlan = null,
-    classPresentation = null,
-    classChoice = ['nickel', '2025', 'IDN', '']
+  let draft: Question[] | null = null,
+    classPresentation: Question[] = [],
+    classChoice: [ClassTopic, string, string, string] = ['nickel', '2025', 'IDN', '']
+  function isTopic(id: string): id is ClassTopic {
+    return classTopics.some((topic) => topic === id)
+  }
+  function place(id: string) {
+    const p = byID.get(id)
+    if (!p) throw Error('Unknown classroom place')
+    return p
+  }
+  function question(k: ClassTopic, y: string, x: string, z?: string): Question {
+    return z ? [k, y, x, z] : [k, y, x]
+  }
   const classPosition = () => ({ classIndex, classShown })
   const classroomEntry = () =>
     `<button class="sug" id="classroom">${say('Classroom', 'Ruang kelas')} <b>→</b></button>`
-  const classCode = () => 'v1.' + classPlan.map((row) => row.join('-')).join('.')
-  const classView = ([k, y, x, z]) => `#topic=${k}&year=${y}&country=${x}${z ? '&vs=' + z : ''}`
-  function parseLesson(code) {
+  const classCode = () =>
+    'v1.' +
+    getDraft()
+      .map((row) => row.join('-'))
+      .join('.')
+  const classView = ([k, y, x, z]: Question) =>
+    `#topic=${k}&year=${y}&country=${x}${z ? '&vs=' + z : ''}`
+  function parseLesson(code: string): Question[] | null {
     if (code.length > 200 || !code.startsWith('v1.')) return null
     const parts = code.slice(3).split('.')
     if (parts.length > 8) return null
-    const plan = []
+    const plan: Question[] = []
     for (const part of parts) {
       if (!/^[a-z]+-\d{4}-[A-Z]{3}(-[A-Z]{3})?$/.test(part)) return null
       const [k, y, ...ids] = part.split('-')
-      if (!classTopics.includes(k) || !catalog[k]?.years.includes(y) || ids[0] === ids[1])
-        return null
-      if (!ids.every((id) => byID.has(id) && has(byID.get(id), y, catalog[k]))) return null
-      plan.push([k, y, ...ids])
+      if (!isTopic(k) || !catalog[k]?.years.includes(y) || ids[0] === ids[1]) return null
+      if (!ids.every((id) => byID.has(id) && has(place(id), y, catalog[k]))) return null
+      plan.push(question(k, y, ids[0], ids[1]))
     }
     return plan
   }
-  function loadClassroom(s) {
+  function getDraft() {
+    return (draft ??= parseLesson(classStarter) || [])
+  }
+  function loadClassroom(s?: { classIndex?: unknown; classShown?: unknown } | null) {
     late.atlasApi.classMode = ''
     classInvalid = false
     const hash = location.hash
@@ -49,21 +135,23 @@ export function createClassroom(
       classInvalid = hash !== '#classroom'
       late.atlasApi.classMode = '#classroom'
       if (classInvalid) history.replaceState(null, '', late.atlasApi.classMode)
-      classPlan ??= parseLesson(classStarter) || []
       return '#topic=population'
     }
     classPresentation = plan
     late.atlasApi.classMode = hash
     classIndex =
-      Number.isInteger(s?.classIndex) && s.classIndex >= 0 && s.classIndex < plan.length
+      typeof s?.classIndex === 'number' &&
+      Number.isInteger(s.classIndex) &&
+      s.classIndex >= 0 &&
+      s.classIndex < plan.length
         ? s.classIndex
         : 0
     classShown = s?.classShown === true
     return classView(plan[classIndex])
   }
-  function classOpen(hash) {
+  function classOpen(hash: string) {
     modal.close()
-    late.atlasApi.write(false, late.atlasApi.state(document.activeElement.id))
+    late.atlasApi.write(false, { ...late.atlasApi.state(), id: document.activeElement?.id ?? null })
     history.pushState(null, '', hash)
     late.atlasApi.load(null)
     late.atlasApi.write()
@@ -71,7 +159,7 @@ export function createClassroom(
   function showClassroom() {
     if (sample) classOpen('#classroom')
   }
-  function classLabel(k) {
+  function classLabel(k: ClassTopic) {
     return {
       population: say('Population', 'Penduduk'),
       gdp: say('GDP', 'PDB'),
@@ -80,7 +168,7 @@ export function createClassroom(
       coal: say('Coal production', 'Produksi batu bara'),
     }[k]
   }
-  function classUnit(k) {
+  function classUnit(k: ClassTopic) {
     return {
       population: say('people', 'orang'),
       gdp: 'USD',
@@ -89,20 +177,20 @@ export function createClassroom(
       coal: say('tonnes', 'ton'),
     }[k]
   }
-  function classQuestion([k, y, x, z]) {
-    const target = name(byID.get(x))
+  function classQuestion([k, y, x, z]: Question) {
+    const target = name(place(x))
     const unit = classUnit(k)
     return z
       ? say(
-          `In ${y}, was the figure higher in ${target} or ${name(byID.get(z))}, or were they equal?`,
-          `Pada ${y}, mana yang lebih tinggi: ${target} atau ${name(byID.get(z))}? Atau sama?`,
+          `In ${y}, was the figure higher in ${target} or ${name(place(z))}, or were they equal?`,
+          `Pada ${y}, mana yang lebih tinggi: ${target} atau ${name(place(z))}? Atau sama?`,
         )
       : say(
           `Find ${target} on the globe. What would you predict for ${y} (${unit})?`,
           `Temukan ${target} di globe. Berapa perkiraanmu untuk ${y} (${unit})?`,
         )
   }
-  function classEvidence([k, y, ...ids]) {
+  function classEvidence([k, y, ...ids]: Question) {
     const t = catalog[k]
     const unit = classUnit(k)
     const note = {
@@ -131,8 +219,10 @@ export function createClassroom(
       ? `World Bank · WDI · ${t.code} · CC BY 4.0`
       : t.source + (k === 'nickel' ? ' · MCS 2026' : ' · International Energy Statistics')
     const rows = ids.map((id) => {
-      const p = byID.get(id)
-      const n = num(p, y, t) * (['oil', 'coal'].includes(k) ? 1000 : 1)
+      const p = place(id)
+      const value = num(p, y, t)
+      if (value === undefined) throw Error('Missing classroom observation')
+      const n = value * (['oil', 'coal'].includes(k) ? 1000 : 1)
       const estimate =
         ['population', 'coal'].includes(k) ||
         (k === 'nickel' && (y === '2025' || (y === '2024' && id === 'CHN')))
@@ -142,7 +232,7 @@ export function createClassroom(
     })
     return { rows, source, note, url: t.url }
   }
-  function classDiscussion(topic) {
+  function classDiscussion(topic: ClassTopic) {
     return {
       population: say(
         'What else would you need to calculate population density?',
@@ -166,7 +256,7 @@ export function createClassroom(
       ),
     }[topic]
   }
-  function classAnswer(row) {
+  function classAnswer(row: Question) {
     const { rows, source, note, url } = classEvidence(row)
     const high = Math.max(...rows.map((r) => r.n))
     const equal = rows.length === 2 && rows[0].n === rows[1].n
@@ -179,11 +269,12 @@ export function createClassroom(
   function classEditor() {
     const [k, y, x, z] = classChoice,
       t = catalog[k]
-    const opts = places
+    const classPlan = getDraft()
+    const opts: Option[] = places
       .filter((p) => /^[A-Z]{3}$/.test(p.id) && has(p, y, t))
       .sort(alph)
       .map((p) => [p.id, name(p)])
-    const field = (label, id, options, value) => {
+    const field = (label: string, id: string, options: Option[], value: string) => {
       const picker = select(id, options, value, label)
       const text = options.find(([key]) => key === value)?.[1] || ''
       return `<label>${label}<span class="classPicker"><span aria-hidden="true">${esc(text)}</span>${picker}</span></label>`
@@ -211,44 +302,50 @@ export function createClassroom(
   <button class="pill" id="classAdd" ${classPlan.length >= 8 ? 'disabled' : ''}>+ ${say('Add question', 'Tambah soal')}</button>
   <small>${say('Only places with a reading for this year are listed.', 'Hanya wilayah dengan data pada tahun ini yang ditampilkan.')}</small></div>
   </div><div><div class="split"><h2>${say('Questions', 'Soal')} · ${classPlan.length}/8</h2><button class="plain" id="classClear">${empty ? say('Use starter', 'Pakai contoh') : say('Clear all', 'Hapus semua')}</button></div>
-  <ol id="classList">${join(classPlan.map(([id, year, ...ids], i) => `<li><div><div>${esc(classLabel(id))} · ${year}<br><b>${ids.map((code) => pretty(byID.get(code))).join(' / ')}</b></div><div class="btns"><button data-up="${i}" aria-label="${say('Move up', 'Naikkan')} ${i + 1}" ${i ? '' : 'disabled'}>↑</button><button data-drop="${i}" aria-label="${say('Remove', 'Hapus')} ${i + 1}">×</button></div></div></li>`))}</ol>
+  <ol id="classList">${join(classPlan.map(([id, year, ...ids], i) => `<li><div><div>${esc(classLabel(id))} · ${year}<br><b>${ids.map((code) => pretty(place(code))).join(' / ')}</b></div><div class="btns"><button data-up="${i}" aria-label="${say('Move up', 'Naikkan')} ${i + 1}" ${i ? '' : 'disabled'}>↑</button><button data-drop="${i}" aria-label="${say('Remove', 'Hapus')} ${i + 1}">×</button></div></div></li>`))}</ol>
   <div class="btns"><button id="classStart" class="solid" ${empty ? 'disabled' : ''}>${say('Present lesson', 'Mulai presentasi')} →</button><button id="classShare" class="pill" ${empty ? 'disabled' : ''}>${say('Share lesson', 'Bagikan pelajaran')}</button></div>
     <div class="btns"><button class="plain" id="classPrint" ${empty ? 'disabled' : ''}>${say('Print worksheet', 'Cetak lembar kerja')}</button><button class="plain" id="classKey" ${empty ? 'disabled' : ''}>${say('Print answer key', 'Cetak kunci jawaban')}</button></div></div></div>
   <div class="classImport"><label>${say('Open a lesson code', 'Buka kode pelajaran')}<input id="classInput" type="text" placeholder="Lesson#lesson=…" maxlength="240" autocomplete="off" spellcheck="false"></label><button id="classOpen" class="pill">${say('Open lesson', 'Buka pelajaran')}</button><span id="classInputError" role="alert"></span></div>`
   }
   function classBindEditor() {
-    const update = (id) => {
+    const classPlan = getDraft()
+    const update = (id: string) => {
       const y = window.scrollY
       renderClassroom()
       const target = document.getElementById(id)
-      if (target?.disabled) {
+      if (target?.matches(':disabled')) {
         $('#classAdd:enabled, #classStart:enabled')?.focus()
         return
       }
       target?.focus({ preventScroll: true })
       scrollTo(0, y)
     }
-    const fields = ['classTopic', 'classYear', 'classPlace', 'classPeer']
+    const fields = ['classTopic', 'classYear', 'classPlace', 'classPeer'] as const
     for (const id of fields)
-      $('#' + id).onchange = () => {
-        let [k, y, x, z] = fields.map((key) => $('#' + key).value)
+      $(`#${id}`).onchange = () => {
+        const k = $('#classTopic').value
+        let y = $('#classYear').value,
+          x = $('#classPlace').value,
+          z = $('#classPeer').value
+        if (!isTopic(k)) return
         const t = catalog[k]
-        if (!t.years.includes(y)) y = t.years.at(-1)
-        if (!has(byID.get(x), y, t))
+        if (!t.years.includes(y)) y = t.years[t.years.length - 1]
+        if (!has(place(x), y, t))
           x = places.filter((p) => has(p, y, t) && /^[A-Z]{3}$/.test(p.id)).sort(alph)[0].id
-        if (z === x || (z && !has(byID.get(z), y, t))) z = ''
+        if (z === x || (z && !has(place(z), y, t))) z = ''
         classChoice = [k, y, x, z]
         update(id)
       }
     $('#classAdd').onclick = () => {
-      classPlan.push(classChoice.filter(Boolean))
+      classPlan.push(question(...classChoice))
       update('classAdd')
     }
     $('#classClear').onclick = () => {
-      classPlan = classPlan.length ? [] : parseLesson(classStarter)
+      draft = classPlan.length ? [] : parseLesson(classStarter)
       update('classClear')
     }
     $('#classList').onclick = (e) => {
+      if (!(e.target instanceof window.Element)) return
       const d = e.target.closest('button')?.dataset
       if (!d) return
       if (d.drop != null) classPlan.splice(+d.drop, 1)
@@ -274,7 +371,7 @@ export function createClassroom(
     return `<div class="split">${eyebrow(`${say('Question', 'Soal')} ${classIndex + 1} / ${classPresentation.length}`)}<button class="plain" id="classShare">${say('Share', 'Bagikan')}</button><button class="plain" id="classEdit">${say('Edit lesson', 'Ubah pelajaran')}</button></div>
   <h2 id="classQuestion">${esc(classLabel(row[0]))} · ${esc(classQuestion(row))}</h2>
   <div class="btns">${[coreApi.a, coreApi.b]
-    .filter(Boolean)
+    .filter((p) => p !== null)
     .map((p) => `<button class="plain" data-center="${p.id}">◎ ${pretty(p)}</button>`)
     .join('')}</div>
   <div class="btns"><button class="pill" id="classPrev" ${classIndex ? '' : 'disabled'}>${say('Previous', 'Kembali')}</button>
@@ -286,12 +383,12 @@ export function createClassroom(
   function classBindSlide() {
     // Only Edit and Finish copy the presented lesson into the in-memory draft.
     const edit = () => {
-      classPlan = classPresentation.slice()
+      draft = classPresentation.slice()
       showClassroom()
     }
     $('#classEdit').onclick = edit
     $('#classShare').onclick = classShare
-    const step = (i) => {
+    const step = (i: number) => {
       if (i === classPresentation.length) return edit()
       late.atlasApi.load({ classIndex: i })
       late.atlasApi.write()
@@ -304,9 +401,10 @@ export function createClassroom(
       $(classShown ? '#classAnswer' : '#classReveal').focus()
       late.atlasApi.write()
     }
-    for (const btn of reader.querySelectorAll('[data-center]'))
+    for (const btn of reader.querySelectorAll<HTMLButtonElement>('[data-center]'))
       btn.onclick = () => {
-        ;[globeApi.lon, globeApi.lat] = d3.geoCentroid(byID.get(btn.dataset.center).f)
+        if (!btn.dataset.center) return
+        ;[globeApi.lon, globeApi.lat] = d3.geoCentroid(place(btn.dataset.center).f)
         invalidate()
       }
     if ($('#classProject')) {
@@ -338,7 +436,7 @@ export function createClassroom(
         coreApi.a &&
         !coreApi.profile &&
         coreApi.mode === 'output' &&
-        classTopics.includes(coreApi.m.id) &&
+        isTopic(coreApi.m.id) &&
         has(coreApi.a) &&
         (!coreApi.b || has(coreApi.b))
       ) {
@@ -348,13 +446,10 @@ export function createClassroom(
             'afterend',
             `<button id="classFact" class="plain">${say('Square fact PNG', 'PNG fakta persegi')} →</button>`,
           )
-          $('#classFact').onclick = () =>
-            classFact([
-              coreApi.m.id,
-              coreApi.period,
-              coreApi.a.id,
-              ...(coreApi.b ? [coreApi.b.id] : []),
-            ])
+          $('#classFact').onclick = () => {
+            if (coreApi.a && isTopic(coreApi.m.id))
+              classFact(question(coreApi.m.id, coreApi.period, coreApi.a.id, coreApi.b?.id))
+          }
         }
       }
       return false
@@ -373,7 +468,7 @@ export function createClassroom(
   }
   function classShare() {
     const online = ['http:', 'https:'].includes(location.protocol)
-    const field = (key, label) =>
+    const field = (key: 'Url' | 'Code', label: string) =>
       `<label>${label}<textarea readonly id="class${key}" rows="3"></textarea></label><button class="pill" id="classCopy${key}">${say('Copy', 'Salin')} ${label.toLowerCase()}</button>`
     late.atlasApi.dialog(
       'classShare',
@@ -385,8 +480,8 @@ export function createClassroom(
     )
     const hash =
       late.atlasApi.classMode === '#classroom' ? '#lesson=' + classCode() : late.atlasApi.classMode
-    const bind = (key, value) => {
-      const input = $('#class' + key)
+    const bind = (key: 'Url' | 'Code', value: string) => {
+      const input = $(`#class${key}`)
       input.value = value
       $('#classCopy' + key).onclick = async () => {
         const status = $('#classCopyStatus')
@@ -410,13 +505,13 @@ export function createClassroom(
     bind('Code', 'Lesson' + hash)
   }
 
-  function classPrint(key) {
+  function classPrint(key: boolean) {
     $('#classSheet')?.remove()
     reader.insertAdjacentHTML(
       'beforeend',
       `<section id="classSheet" lang="${document.documentElement.lang}"><h1>Worlens · ${key ? say('Answer key', 'Kunci jawaban') : say('Worksheet', 'Lembar kerja')}</h1>
   <p>${say('Use the globe to predict each reading. Give a reason and check the units.', 'Gunakan globe untuk memperkirakan setiap angka. Berikan alasan dan periksa satuannya.')}</p>
-  <ol>${join(classPlan.map((row) => `<li><b>${esc(classLabel(row[0]))}</b> · ${esc(classQuestion(row))}${key ? classAnswer(row) : '<div class="classWrite"></div>'}</li>`))}</ol></section>`,
+  <ol>${join(getDraft().map((row) => `<li><b>${esc(classLabel(row[0]))}</b> · ${esc(classQuestion(row))}${key ? classAnswer(row) : '<div class="classWrite"></div>'}</li>`))}</ol></section>`,
     )
     window.print()
   }
@@ -432,7 +527,7 @@ export function createClassroom(
   // The reader's landscape card is single-place and assumes a world share.
   // This square card uses the same geography and number formatter but can pair
   // two observations, including a reported zero and independent estimate flags.
-  function classFact(row) {
+  function classFact(row: Question) {
     const [k, year] = row
     const { rows, source, note, url } = classEvidence(row)
     const title = classLabel(k),
@@ -451,31 +546,41 @@ export function createClassroom(
       `<div class="classSharing" lang="${lang}"><canvas id="classArt" width="1200" height="1200" role="img" aria-label="${esc(caption)}"></canvas><a id="classDownload" class="solid" download="worlens-${row.join('-')}-${lang}.png">${say('Download PNG', 'Unduh PNG')} · 1200 × 1200</a><small>${esc(caption)}</small></div>`,
     )
     const canvas = $('#classArt'),
-      g = canvas.getContext('2d')
+      context = canvas.getContext('2d')
+    if (!context) return
+    const g = context
     const paper = '#faf8f2',
       green = '#145b4e',
       ink = '#183735',
       copper = '#a34121'
-    function rect(x, y, w, h, color) {
+    function rect(x: number, y: number, w: number, h: number, color: string) {
       g.fillStyle = color
       g.fillRect(x, y, w, h)
     }
-    function type(text, x, y, size, width, color = ink, font = 'Arial, sans-serif') {
+    function type(
+      text: string,
+      x: number,
+      y: number,
+      size: number,
+      width: number,
+      color = ink,
+      font = 'Arial, sans-serif',
+    ) {
       g.font = `${size}px ${font}`
       const measured = g.measureText(text).width
       if (measured > width) g.font = `${Math.floor((size * width) / measured)}px ${font}`
       g.fillStyle = color
       g.fillText(text, x, y, width)
     }
-    function worldAt(p, x, y, r) {
+    function worldAt(p: Place, x: number, y: number, r: number) {
       const center = d3.geoCentroid(p.f)
       const projection = d3
         .geoOrthographic()
         .translate([x, y])
         .scale(r)
-        .rotate(center.map((v) => -v))
+        .rotate([-center[0], -center[1]])
       const path = d3.geoPath(projection, g)
-      function fill(shape, color) {
+      function fill(shape: GeoPermissibleObjects, color: string) {
         g.beginPath()
         path(shape)
         g.fillStyle = color

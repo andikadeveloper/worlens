@@ -13,7 +13,8 @@ const esc = (value) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
-const format = (n) => n.toLocaleString('en-US', { maximumSignificantDigits: 9 })
+const format = (n) =>
+  n.toLocaleString('en-US', Number.isSafeInteger(n) ? undefined : { maximumSignificantDigits: 9 })
 const theme = `<meta name="theme-color" content="#071d2c">`
 const shared = `
   body{margin:0 auto;color:#122f38;font:17px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -27,13 +28,13 @@ const style = `${shared}
   header,li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #dce4e1;padding:10px 0}
   header{background:#071d2c;box-shadow:0 0 0 100vmax #071d2c;clip-path:inset(0 -100vmax);color:#effbf9}
   header a{color:inherit;text-decoration:none}header a:last-child{font-size:16px;color:#a7f3e5;letter-spacing:0}
-  li{flex-wrap:wrap}li a,header a,p a,main>a,summary{display:inline-block;padding:10px 0;min-height:24px}
+  li{flex-wrap:wrap}li a,header a,p a,main>a,summary{display:inline-block;padding:10px 0;min-height:24px;min-width:44px}
   summary{display:list-item;cursor:pointer}ul{padding:0}small{color:#526563}
   .open{margin:8px 0;padding:12px 18px;background:#006756;border-radius:9px;color:white;text-decoration:none;font-weight:600}
   .open:hover{background:#075449}
 `
 function page(path, title, description, content) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${theme}<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(title)} | Worlens</title><link rel="canonical" href="${base}${path}"><meta name="twitter:card" content="summary"><meta property="og:type" content="website"><meta property="og:url" content="${base}${path}"><meta property="og:description" content="${esc(description)}"><meta property="og:title" content="${esc(title)} | Worlens"><meta name="description" content="${esc(description)}"><style>${style}</style></head><body><header><a href="../../">Worlens</a> <a href="../../api/v1/">Data &amp; API</a></header><main itemscope itemtype="https://schema.org/${path.startsWith('topic/') ? 'Dataset' : path.startsWith('read/') && path !== 'read/api/' ? 'Article' : 'WebPage'}"><h1 itemprop="name">${esc(title)}</h1><p itemprop="description">${esc(description)}</p>${content}</main><footer><p><a href="../../">Explore the globe</a> · <a href="https://github.com/andikadeveloper/worlens">Source code and credits</a></p><small>Community Edition · dated observations, not live data. Map outlines: Natural Earth.</small></footer></body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${theme}<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(title)} | Worlens</title><link rel="canonical" href="${base}${path}"><meta name="twitter:card" content="summary"><meta property="og:type" content="website"><meta property="og:url" content="${base}${path}"><meta property="og:description" content="${esc(description)}"><meta property="og:title" content="${esc(title)} | Worlens"><meta name="description" content="${esc(description)}"><style>${style}</style></head><body><header><a href="../../">Worlens</a> <a href="../../api/v1/">Data &amp; API</a></header><main itemscope itemtype="https://schema.org/${path.startsWith('topic/') ? 'Dataset' : path.startsWith('read/') && path !== 'read/api/' ? 'Article' : 'WebPage'}"><link itemprop="url" href="${base}${path}"><h1 itemprop="name">${esc(title)}</h1><p itemprop="description">${esc(description)}</p>${content}</main><footer><p><a href="../../">Explore the globe</a> · <a href="https://github.com/andikadeveloper/worlens">Source code and credits</a></p><small>Community Edition · dated observations, not live data. Map outlines: Natural Earth.</small></footer></body></html>`
 }
 function attribution(t) {
   return `<a href="${esc(t.url)}">${esc(t.source)}</a> ${esc(t.code || '')} · ${esc(t.credit || '')}${t.terms?.startsWith('https://') ? ` <a href="${esc(t.terms)}">Terms</a>` : ''}`
@@ -56,9 +57,25 @@ function mapShapes(topology) {
   shapes = land.features.map((f) => ({ ...f.properties, d: path(f) }))
   return shapes
 }
-function framedMap(topology, t) {
+const popup = 'target="_blank" rel="noopener noreferrer"'
+function mapDirectory(regions, labels, target, year) {
+  const groups = regions.map(([region, places]) => {
+    const links = places.map(({ name, id }) => {
+      const view = `${target}&amp;country=${id}`
+      return `<li><a href="../../${view}" ${popup}>${labels.get(id)} · ${year}</a>
+        <a lang="id" href="../../?lang=id${view}" ${popup} aria-label="Buka peta ${esc(name)} · ${year}">Peta</a>
+        <a href="../../country/${id}/" ${popup} aria-label="Profile: ${esc(name)}">Profile</a></li>`
+    })
+    return `<details name="region"><summary>${esc(region)}</summary><ul>${links.join('')}</ul></details>`
+  })
+  return `<nav aria-label="Countries and territories"><details><summary>Browse by region · <b lang="id">Telusuri menurut wilayah</b></summary>
+    <p>Choose a place for the dated globe or open its profile. Links open in a new tab.</p>
+    <p lang="id">Pilih Peta untuk membuka globe dalam bahasa Indonesia di tab baru.</p>
+    <div>${groups.join('')}</div></details></nav>`
+}
+function framedMap(topology, t, regions) {
   const year = t.years.at(-1),
-    target = `../../#topic=${t.id}&amp;year=${year}`
+    target = `#topic=${t.id}&amp;year=${year}`
   const values = Object.values(t.rows)
     .map((row) => row[year])
     .filter((v) => v > 0)
@@ -68,20 +85,20 @@ function framedMap(topology, t) {
     .filter((cut, i, rounded) => cut !== rounded[i - 1])
   const colors = ['#889da8', '#fcb154', '#1c7581', '#2caba1', '#6adbb6', '#c4f6b8']
   const usedShades = new Set()
+  const placeLabels = new Map()
+  const estimated =
+    t.id === 'population' || t.id === 'coal' || (t.id === 'nickel' && year === '2025')
   const paths = mapShapes(topology)
     .map(({ n, id, d }) => {
       const v = t.rows[n]?.[year],
         has = Number.isFinite(v)
       const label = esc(
-        n +
-          ' · ' +
-          (has
-            ? format(v) + ' ' + t.unit + (t.id === 'nickel' && year === '2025' ? ' (estimate)' : '')
-            : 'No data'),
+        n + ' · ' + (has ? format(v) + ' ' + t.unit + (estimated ? ' (estimate)' : '') : 'No data'),
       )
       const shade = !has ? 0 : v === 0 ? 1 : 2 + cuts.filter((c) => v >= c).length
       usedShades.add(shade)
-      return `<a href="${target}&amp;country=${id}" target="_blank" rel="noopener noreferrer" aria-label="${label}"><title>${label}</title><path fill="${colors[shade]}" d="${d}"/></a>`
+      placeLabels.set(id, label)
+      return `<a href="../../${target}&amp;country=${id}" ${popup} aria-label="${label} · ${year}"><title>${label}</title><path fill="${colors[shade]}" d="${d}"/></a>`
     })
     .join('')
   const labels = ['No data', '0']
@@ -91,12 +108,45 @@ function framedMap(topology, t) {
     .map((s, i) => `<span><i style="background:${colors[i]}"></i>${s}</span>`)
     .filter((_, i) => usedShades.has(i))
     .join('')
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${theme}<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(t.title)} · ${year} | Worlens</title><link rel="canonical" href="${base}topic/${t.id}/"><style>${shared}body{padding:12px;max-width:740px;background:#071d2c;color:#effbf9;font-size:14px;line-height:1.35}a{color:#a7f3e5}body>a{display:inline-block;padding:13px 0}h1{font-size:22px;margin:3px 0}svg{display:block;width:100%;margin:8px 0}path{stroke:#071d2c;stroke-width:.35}a:hover path,a:focus path{stroke:#ffcf74;stroke-width:2}span{display:inline-block;margin:0 10px 4px 0}i{display:inline-block;margin-right:4px;width:10px;height:10px;border-radius:2px}p{margin:5px 0}</style></head><body><a href="${target}" target="_blank" rel="noopener noreferrer">Worlens · Open interactive globe ↗</a><h1>${esc(t.title)} · ${year}</h1>${esc(t.unit)} · Select a place to explore<svg viewBox="0 0 820 406" aria-label="World map by ${esc(t.title)}">${paths}</svg>${legend}<p>${esc(t.definition)}</p><small>Natural Earth · <a target="_blank" rel="noopener noreferrer" href="${esc(t.url)}">${esc(t.source)}</a> · <a target="_blank" rel="noopener noreferrer" href="../../topic/${t.id}/">Data, sources and coverage</a></small></body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${theme}<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(t.title)} · ${year} | Worlens</title><link rel="canonical" href="${base}topic/${t.id}/"><style>${shared}
+  body{padding:12px;max-width:740px;background:#071d2c;color:#effbf9;font-size:14px;line-height:1.35}
+  a{color:#a7f3e5}body>a,footer a,summary,li a{display:inline-block;padding:13px 0;min-width:44px}
+  h1{font-size:22px;margin:3px 0}p{margin:5px 0}
+  nav{margin-top:8px;padding:0 10px;background:#123647;border-radius:8px}
+  summary{display:list-item;cursor:pointer;font-weight:700}summary:hover,li a:hover{color:#ffcf74}
+  nav div{max-height:50vh;overflow:auto;padding:3px}nav div :focus-visible{outline-offset:-3px}
+  details details,li{border-top:1px solid #476575}ul{padding:0;margin:0}
+  li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+  .skip:not(:focus){position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  svg{display:block;width:100%;margin:8px 0}path{stroke:#071d2c;stroke-width:.35}a:hover path,a:focus path{stroke:#ffcf74;stroke-width:2}
+  span{display:inline-block;margin:0 10px 4px 0}i{display:inline-block;margin-right:4px;width:10px;height:10px;border-radius:2px}
+  </style></head><body><a href="../../${target}" ${popup}>Worlens · Open interactive globe ↗</a>
+  <h1>${esc(t.title)} · ${year}</h1>${esc(t.unit)} · Select a place to explore
+  ${mapDirectory(regions, placeLabels, target, year)}
+  <a class="skip" href="#sources">Skip map links</a>
+  <svg viewBox="0 0 820 406" aria-label="World map by ${esc(t.title)}">${paths}</svg>${legend}
+  <footer id="sources" tabindex="-1"><p>${esc(t.definition)} ${esc(t.scope || '')}</p>Natural Earth · <a ${popup} href="${esc(t.url)}">${esc(t.source)}</a> · <a ${popup} href="../../topic/${t.id}/">Data, sources and coverage</a></footer></body></html>`
 }
 function embedCode(t) {
   const url = `${base}embed/${t.id}/`
   const snippet = `<iframe src="${url}" title="Worlens: ${esc(t.title)}" width="100%" height="640" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>`
   return `<details><summary>Embed this map</summary><p>Copy this code to your lesson or article. The linked map shows the latest listed year and may change with a release. <a href="../../embed/${t.id}/">Preview the map</a></p><pre style="white-space:pre-wrap"><code>${esc(snippet)}</code></pre></details>`
+}
+function placeEvidence(archive, latest, catalog) {
+  const topic = latest.population ? 'population' : 'oil'
+  const reading = latest[topic]
+  if (reading) {
+    const { source, url } = catalog[topic]
+    const measure = topic === 'population' ? 'Estimated midyear population' : 'Oil production'
+    return {
+      text: `${measure} (${reading.year}): ${format(reading.value)} ${reading.unit}.`,
+      source,
+      url,
+    }
+  }
+  const { year, text, url } = archive.milestones.at(-1)
+  const source = archive.sources.find((s) => s.url === url)?.label || 'Historical record'
+  return { text: `${year}: ${text}`, source, url }
 }
 export function directory() {
   const [topology, , profiles, catalog, routes, , products] = demo(),
@@ -105,6 +155,9 @@ export function directory() {
   const places = Object.values(profiles)
     .map((p) => ({ id: p.code, name: p.name }))
     .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+  const regions = [...Map.groupBy(places, (p) => profiles[p.name].archive.region)].sort(
+    ([a], [b]) => a.localeCompare(b, 'en'),
+  )
   const topics = Object.values(catalog)
   const json = (path, data) => files.set('api/v1/' + path + '.json', JSON.stringify(data) + '\n')
   function add(path, title, description, content) {
@@ -147,7 +200,7 @@ export function directory() {
           `<li><a href="../../country/${p.id}/">${esc(p.name)}</a>${kind === 'text' ? 'Linked record' : format(row[y]) + ' ' + esc(unit)}</li>`,
         )
     }
-    if (mapTopics.has(id)) files.set(`embed/${id}/index.html`, framedMap(topology, t))
+    if (mapTopics.has(id)) files.set(`embed/${id}/index.html`, framedMap(topology, t, regions))
     json(id, {
       id,
       title,
@@ -207,11 +260,17 @@ export function directory() {
       readings: latest,
     })
     placeLinks.push(`<li><a href="../../country/${p.id}/">${esc(p.name)}</a> ${p.id}</li>`)
+    const evidence = placeEvidence(archive, latest, catalog)
     add(
       `country/${p.id}/`,
       p.name + ' · map and figures',
-      `${p.name} · ${archive.region}. Explore its geography, historical milestones and dated statistics.`,
-      `<a class="open" href="../../#country=${p.id}&amp;profile=1">Open profile →</a> <a lang="id" href="../../?lang=id#country=${p.id}&amp;profile=1">Buka profil</a> · <a href="../../api/v1/places/${p.id}.json">JSON</a><h2>Historical snapshot</h2><p>${esc(archive.terrain)}</p><p>${archive.sources.map((r) => `<a href="${esc(r.url)}">${esc(r.label)}</a>`).join(' · ')}</p><ul>${timeline}</ul><h2>Latest listed readings</h2><p>Dates vary by topic. A missing entry does not mean zero. See the source for estimates and coverage.</p>${readings.length ? `<ul>${readings.join('')}</ul>` : '<p>No linked records in this edition.</p>'}`,
+      `${p.name} · ${archive.region}. ${evidence.text}`,
+      `<p>Source: <a itemprop="citation" href="${esc(evidence.url)}">${esc(evidence.source)}</a></p>
+      <a class="open" href="../../#country=${p.id}&amp;profile=1">Open profile →</a> <a lang="id" href="../../?lang=id#country=${p.id}&amp;profile=1">Buka profil</a> · <a href="../../api/v1/places/${p.id}.json">JSON</a>
+      <section itemprop="mainEntity" itemscope itemtype="https://schema.org/Place">
+      <h2>Historical snapshot · <span itemprop="name">${esc(p.name)}</span> (<span itemprop="identifier">${p.id}</span>)</h2>
+      <p itemprop="description">${esc(archive.terrain)}</p></section>
+      <p>${archive.sources.map((r) => `<a href="${esc(r.url)}">${esc(r.label)}</a>`).join(' · ')}</p><ul>${timeline}</ul><h2>Latest listed readings</h2><p>Dates vary by topic. A missing entry does not mean zero. See the source for estimates and coverage.</p>${readings.length ? `<ul>${readings.join('')}</ul>` : '<p>No linked records in this edition.</p>'}`,
     )
   }
   topicLinks.push(

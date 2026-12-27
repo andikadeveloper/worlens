@@ -1,21 +1,40 @@
-export function createReader({ world }, { coreApi }) {
+import type { OilCore, OilData, OilPlace, Place, Series } from './reader-types.ts'
+import type { TopicView } from './routes.ts'
+import type { Origin } from './atlas-types.ts'
+
+interface ReaderCore extends Omit<OilCore, 'byID'> {
+  readonly a: Place | null
+  readonly b: Place | null
+  $(selector: '#modal'): HTMLDialogElement
+  $(selector: '#query'): HTMLInputElement
+  $(selector: '#reader' | '#content' | '#licenses'): HTMLElement
+  show(p: Place): string
+  unit(): string
+}
+interface ReadingPosition {
+  readonly id?: string | null
+  readonly opened?: readonly boolean[]
+  readonly y?: number
+}
+
+export function createReader({ world }: OilData, { coreApi }: { coreApi: ReaderCore }) {
   const { $, esc, places, name, amount, percent, value, share, show, unit } = coreApi
   const reader = $('#reader'),
     modal = $('#modal'),
     q = $('#query'),
     content = $('#content'),
-    normal = (s) =>
+    normal = (s: string) =>
       s
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim(),
-    alph = (p, t) => name(p).localeCompare(name(t), 'en'),
-    pretty = (p) => esc(name(p))
-  let filter = 'positive',
+    alph = (p: Place, t: Place) => name(p).localeCompare(name(t), 'en'),
+    pretty = (p: Place) => esc(name(p))
+  let filter: TopicView['filter'] = 'positive',
     expanded = false,
     dialogMode = '',
-    origin = null,
+    origin: Origin | null = null,
     screenId = 0
   const listFor = () =>
     filter === 'positive'
@@ -23,7 +42,12 @@ export function createReader({ world }, { coreApi }) {
       : places
           .filter((p) => filter === 'all' || (filter === 'zero' ? value(p) === 0 : !p.v))
           .sort(alph)
-  const select = (id, opts, sel, label) =>
+  const select = (
+      id: string,
+      opts: readonly (readonly [string, string])[],
+      sel: string | undefined,
+      label: string,
+    ) =>
       `<select id="${esc(id)}" aria-label="${esc(label)}">${opts.map(([id, text]) => `<option value="${esc(id)}" ${id === sel ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select>`,
     measure = () =>
       select(
@@ -35,9 +59,9 @@ export function createReader({ world }, { coreApi }) {
         coreApi.mode,
         'Map and list measure',
       )
-  function row(p, idx, group = 'row', max = value(coreApi.producers[0])) {
-    let n = value(p)
-    return `<button class="row" data-id="${p.id}" id="${group}-${p.id}"><small>${coreApi.rank.get(p.id) ?? '–'}</small><span>${pretty(p)}${n > 0 ? `<span class="bar"><i style="width:${(100 * n) / max}%"></i></span>` : ''}</span><strong>${esc(show(p))}</strong><em aria-hidden="true">›</em></button>`
+  function row(p: Place, idx: number, group = 'row', max = value(coreApi.producers[0])) {
+    const n = value(p)
+    return `<button class="row" data-id="${p.id}" id="${group}-${p.id}"><small>${coreApi.rank.get(p.id) ?? '–'}</small><span>${pretty(p)}${n !== undefined && n > 0 ? `<span class="bar"><i style="width:${(100 * n) / max}%"></i></span>` : ''}</span><strong>${esc(show(p))}</strong><em aria-hidden="true">›</em></button>`
   }
   function showList() {
     const l = listFor(),
@@ -55,27 +79,28 @@ export function createReader({ world }, { coreApi }) {
     )}<span class="hint">${unit()} · ${2020 + coreApi.year}</span></div><div id="rows">${sub.map((p, i) => row(p, i)).join('')}</div>${l.length > 8 ? `<button class="pill full" id="expand" aria-expanded="${expanded}">${expanded ? 'Show top rows ↑' : `Show all ${l.length} ${filter === 'positive' ? 'producers' : 'places'} ↓`}</button>` : ''}`
   }
   function overview() {
-    let t = coreApi.producers.slice(0, 3)
+    const t = coreApi.producers.slice(0, 3)
     return `<p class="kicker">The global picture &nbsp; / &nbsp; ${2020 + coreApi.year}</p><p class="story">The ${pretty(t[0])}, ${pretty(t[1])} and ${pretty(t[2])} produced <span class="tag">${percent(
       t.reduce((sum, p) => sum + share(p), 0),
       1,
     )}</span> of the world’s crude oil.</p><button class="sug" data-id="IDN" id="story">${coreApi.year ? 'Did Indonesia follow the world trend?' : 'How much oil did Indonesia produce?'} <b>→</b></button>${showList()}<div class="btns view"><button id="save" class="plain">Save view</button><button id="restore" class="plain">Open saved view</button></div><button id="notes" class="plain full">Data, coverage & credits ↗</button>`
   }
-  const delta = (arr, i = coreApi.year) => (arr[0] > 0 ? 100 * (arr[i] / arr[0] - 1) : null),
-    deltaText = (d) =>
+  const delta = (arr: Series, i = coreApi.year) =>
+      arr[0] > 0 ? 100 * (arr[i] / arr[0] - 1) : null,
+    deltaText = (d: number | null) =>
       d == null ? 'No baseline' : d === 0 ? '0%' : (d < 0 ? '−' : '+') + percent(Math.abs(d), 1),
-    mark = (p) =>
+    mark = (p: Place) =>
       coreApi.rank.has(p.id)
         ? `#${coreApi.rank.get(p.id)} of ${coreApi.producers.length} producers`
         : p.v
           ? 'Reported zero'
           : 'No observation'
 
-  function chart(p, peer) {
+  function chart(p: OilPlace, peer?: OilPlace | null) {
     const index = !peer,
       curves = index ? [p.v, world] : [p.v, peer.v]
     const titles = [pretty(p), peer ? pretty(peer) : 'World']
-    let relative = index && p.v[0] > 0
+    const relative = index && p.v[0] > 0
     const ys = curves.map((h) =>
       h.map((n, i) => (relative ? delta(h, i) : index ? (h === world ? 0 : n) : n)),
     )
@@ -83,15 +108,16 @@ export function createReader({ world }, { coreApi }) {
       ys.pop()
       titles.pop()
     }
-    let lo = Math.min(0, ...ys.flat()),
-      hi = Math.max(0, ...ys.flat())
+    const points = ys.flat().filter((n) => n !== null)
+    const lo = Math.min(0, ...points)
+    let hi = Math.max(0, ...points)
     if (hi === lo) hi = 1
-    const x = (i) => 13 + 62 * i,
-      y = (n) => 97 - ((n - lo) / (hi - lo)) * 78
+    const x = (i: number) => 13 + 62 * i,
+      y = (n: number | null) => 97 - (((n ?? 0) - lo) / (hi - lo)) * 78
     const key = titles
       .map(
         (title, i) =>
-          `<button class="keyBtn" data-place="${i ? peer?.id || 'WORLD' : p.id}" data-chart="${relative ? 'change' : 'volume'}" aria-haspopup="dialog"><i></i>${title} <b>${relative ? esc(deltaText(ys[i][coreApi.year])) : esc(amount(ys[i][coreApi.year]))}</b></button>`,
+          `<button class="keyBtn" data-place="${i ? peer?.id || 'WORLD' : p.id}" data-chart="${relative ? 'change' : 'volume'}" aria-haspopup="dialog"><i></i>${title} <b>${relative ? esc(deltaText(ys[i][coreApi.year])) : esc(amount(curves[i][coreApi.year]))}</b></button>`,
       )
       .join('')
     const suffix = relative ? 'Change since 2020' : 'Barrels per day'
@@ -104,7 +130,7 @@ export function createReader({ world }, { coreApi }) {
       .join('')
     return `<div class="section"><div class="split"><h3>${suffix}</h3><span class="badge">${2020 + coreApi.year}</span></div><div class="chartKey">${key}</div><svg class="trend" viewBox="0 0 336 126" role="img" aria-label="${suffix}, 2020 to 2025. All values in annual figures below."><path d="M13 ${y(0)}H323" stroke="#9ab3a7"/><path d="M${x(coreApi.year)} 6V102" stroke="#a0aba1" stroke-dasharray="3 3"/>${sg}${world.map((v, i) => `<text x="${x(i)}" y="119" font-size="11" fill="${coreApi.year === i ? '#145b4e' : '#586763'}" font-weight="${coreApi.year === i ? 700 : 400}" text-anchor="middle">${2020 + i}</text>`).join('')}${world.map((v, i) => `<rect data-point="${i}" x="${i * 56}" y="0" width="56" height="126" fill="transparent" style="cursor:pointer"><title>${i + 2020} · ${pretty(p)}: ${amount(p.v[i])} · ${titles[1] || 'World'}: ${amount(curves[1][i])} barrels/day</title></rect>`).join('')}</svg><p class="subtle">${relative ? 'Each line starts at 0% in 2020.' : index ? 'No percentage change from a zero baseline.' : 'Both lines use the same scale.'} Select a year on the chart.</p><details><summary>Annual figures · barrels per day</summary><table><thead><tr><th>Year</th><th>${pretty(p)}</th><th>${peer ? pretty(peer) : 'World'}</th></tr></thead><tbody>${world.map((v, i) => `<tr class="${coreApi.year === i ? 'on' : ''}"><td>${2020 + i}</td><td>${amount(p.v[i])}</td><td>${amount(curves[1][i])}</td></tr>`).join('')}</tbody></table></details></div>`
   }
-  function story(p) {
+  function story(p: Place) {
     if (!p.v)
       return 'There is no matching EIA series for this place in the snapshot. It is not counted as zero.'
     if (!coreApi.year)
@@ -113,14 +139,15 @@ export function createReader({ world }, { coreApi }) {
       return value(p) === 0
         ? 'Output was reported as zero in both 2020 and the selected year.'
         : 'Output rose from zero in 2020. A percentage change can’t be calculated from zero.'
-    const phrase = (v) =>
+    const phrase = (v: number | null) =>
       v === 0
         ? 'was unchanged'
-        : `${v < 0 ? 'fell' : 'rose'} <strong>${esc(percent(Math.abs(v), 1))}</strong>`
+        : `${Number(v) < 0 ? 'fell' : 'rose'} <strong>${esc(percent(Math.abs(Number(v)), 1))}</strong>`
     return `From 2020 to ${2020 + coreApi.year}, output in ${pretty(p)} ${phrase(delta(p.v))}. World output ${phrase(delta(world))}.`
   }
-  let country
-  function restore(s) {
+  // Installed by createCompare before the first render.
+  let country: () => string
+  function restore(s?: ReadingPosition | null) {
     const id = ++screenId
     reader.querySelectorAll('details').forEach((t, i) => (t.open = !!s?.opened?.[i]))
     const focus = s?.id && document.getElementById(s.id)
@@ -138,7 +165,7 @@ export function createReader({ world }, { coreApi }) {
       coreApi.a,
       coreApi.b,
     ]
-      .filter(Boolean)
+      .filter((p) => !!p)
       .map((p) => `<p><b>${pretty(p)}</b> · ${esc(p.note || 'No series available.')}</p>`)
       .join(
         '',
