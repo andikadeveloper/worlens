@@ -5,7 +5,7 @@ interface CompareDeps {
   coreApi: Pick<
     OilCore,
     'year' | 'mode' | 'producers' | 'byID' | 'esc' | 'amount' | 'percent' | 'value' | 'share'
-  > & { readonly a: Place; readonly b: OilPlace | null }
+  > & { readonly a: Place | null; readonly b: Place | null }
   readerApi: Pick<OilReader, 'pretty' | 'mark'> & {
     measure(): string
     chart(p: OilPlace, peer: OilPlace | null): string
@@ -23,7 +23,7 @@ export function createCompare({ coreApi, readerApi, explainApi, meaningApi }: Co
   const { pretty, measure, mark, chart, story } = readerApi
   const { now, exButton } = explainApi
   const { pctChange } = meaningApi
-  function report(p: OilPlace) {
+  function report(p: OilPlace, paired: boolean) {
     const primary = coreApi.mode === 'output'
     const volume = esc(amount(value(p)))
     const portion = esc(percent(share(p)))
@@ -43,9 +43,9 @@ export function createCompare({ coreApi, readerApi, explainApi, meaningApi }: Co
       p,
       'change',
       `<b>${pctChange(p)}</b>${coreApi.year && p.v[0] ? ' since 2020' : ''}`,
-      !coreApi.b && coreApi.year ? 'Why?' : '',
+      !paired && coreApi.year ? 'Why?' : '',
     )
-    return `<div>${coreApi.b ? `<h3 class="name">${pretty(p)}</h3>` : ''}${reading}<div class="morefacts">${secondary}${change}</div>${exButton(p, 'rank', mark(p), '', 'rank')}</div>`
+    return `<div>${paired ? `<h3 class="name">${pretty(p)}</h3>` : ''}${reading}<div class="morefacts">${secondary}${change}</div>${exButton(p, 'rank', mark(p), '', 'rank')}</div>`
   }
   function diff(a: OilPlace, b: OilPlace) {
     const d = value(a) - value(b)
@@ -83,7 +83,9 @@ export function createCompare({ coreApi, readerApi, explainApi, meaningApi }: Co
     return `<div class="btns"><button id="compare" class="solid">Compare +</button><button id="suggest" class="pill" data-peer="${suggest.id}">${say('Compare with', 'Bandingkan dengan')} ${pretty(suggest)} →</button></div>`
   }
   readerApi.country = () => {
-    const { a, b } = coreApi
-    return `<div class="backrow split"><button class="back" id="back">← Oil production</button><button class="plain" id="save">Save view</button></div><div class="split"><h2>${b ? 'Comparison' : pretty(a)}</h2>${measure()}</div>${!a.v ? '<div class="amount">No data</div>' : b ? `<div class="pair">${report(a)}${report(b)}</div>` : `<div class="lede">${report(a)}</div>`}${b && a.v ? exButton(a, 'gap', diff(a, b), 'See the gap', 'summary') : !a.v ? `<p class="summary">${story(a)}</p>` : ''}${buttons(a, b)}${a.v ? chart(a, b) : ''}${b ? `<div class="btns"><button class="plain" id="unpair">Explore ${pretty(a)} →</button><button class="plain" id="peer">Explore ${pretty(b)} →</button></div>` : ''}<div class="section"><p class="subtle">EIA · ${coreApi.year + 2020} average · Crude oil including lease condensate</p><div class="btns"><button class="plain" id="notes">Data & credits</button><button class="plain" id="restore">Open saved view</button></div></div>`
+    const { a, b: peer } = coreApi
+    if (!a) return ''
+    const b = a.v && peer?.v ? peer : null
+    return `<div class="backrow split"><button class="back" id="back">← Oil production</button><button class="plain" id="save">Save view</button></div><div class="split"><h2>${b ? 'Comparison' : pretty(a)}</h2>${measure()}</div>${!a.v ? '<div class="amount">No data</div>' : b ? `<div class="pair">${report(a, true)}${report(b, true)}</div>` : `<div class="lede">${report(a, false)}</div>`}${b && a.v ? exButton(a, 'gap', diff(a, b), 'See the gap', 'summary') : !a.v ? `<p class="summary">${story(a)}</p>` : ''}${buttons(a, b)}${a.v ? chart(a, b) : ''}${b ? `<div class="btns"><button class="plain" id="unpair">Explore ${pretty(a)} →</button><button class="plain" id="peer">Explore ${pretty(b)} →</button></div>` : ''}<div class="section"><p class="subtle">EIA · ${coreApi.year + 2020} average · Crude oil including lease condensate</p><div class="btns"><button class="plain" id="notes">Data & credits</button><button class="plain" id="restore">Open saved view</button></div></div>`
   }
 }

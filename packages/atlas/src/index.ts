@@ -1,4 +1,4 @@
-import { createCore } from './core.js'
+import { createCore, type Geography } from './core.ts'
 import { createGlobe } from './globe.js'
 import { createReader } from './reader.js'
 import { createCalculator } from './calculator.ts'
@@ -39,9 +39,11 @@ declare global {
 interface Snapshot {
   readonly d3: typeof import('d3-geo')
   readonly topojson: typeof import('topojson-client')
-  readonly topology: { objects: { countries: unknown } }
+  readonly topology: Geography
   readonly world: readonly number[]
-  readonly profiles: Readonly<Record<string, { name: string; code: string; region: string }>>
+  readonly profiles: Readonly<
+    Record<string, { name: string; code: string; region: string; label?: string }>
+  >
   readonly catalog: Readonly<
     Record<string, { id: string; title: string; years: readonly string[] }>
   >

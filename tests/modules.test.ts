@@ -1,7 +1,75 @@
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
 import { buildSync } from 'esbuild'
+import * as topojson from 'topojson-client'
+import { createCore, oilValue } from '../packages/atlas/src/core.ts'
+
+const producer = { id: 'A', n: 'A', v: [0, 3] }
+
+test('typed core keeps zero production separate from an absent oil series', () => {
+  const zero: number = oilValue(producer, 0)
+  assert.equal(zero, 0)
+  assert.equal(oilValue(producer, 1), 3)
+  assert.equal(oilValue({ id: 'B', n: 'B' }, 0), undefined)
+})
+
+for (const index of [-1, 0.5, producer.v.length, NaN, Infinity]) {
+  test(`typed core rejects oil year index ${index}`, () => {
+    assert.throws(() => oilValue(producer, index), RangeError)
+  })
+}
+
+test('typed core rejects gaps and non-finite observations in a present oil series', () => {
+  for (const v of [new Array<number>(1), [NaN], [Infinity], [-Infinity]])
+    assert.throws(() => oilValue({ ...producer, v }, 0), TypeError)
+})
+
+function createOilCore(t: TestContext, world: readonly number[]) {
+  // The core wires the year control during setup, before any render.
+  assert.ok(!Object.hasOwn(globalThis, 'document'))
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: { querySelector: () => ({}) },
+  })
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, 'document')
+  })
+  return createCore(
+    {
+      topojson,
+      topology: {
+        type: 'Topology',
+        objects: { countries: { type: 'GeometryCollection', geometries: [] } },
+        arcs: [],
+      },
+      world,
+      profiles: {},
+      catalog: {},
+      routes: [],
+      sample: false,
+    },
+    { atlasApi: { render() {} } },
+  )
+}
+
+test('oil share requires both a place observation and a world total at the same index', (t) => {
+  const core = createOilCore(t, [10])
+  assert.equal(core.share(producer, 0), 0)
+  assert.equal(core.share({ ...producer, v: [3] }, 0), 30)
+  // Exercise an untyped caller without changing the OilPlace contract.
+  assert.throws(() => Reflect.apply(core.share, undefined, [{ id: 'B', n: 'B' }, 0]), TypeError)
+  assert.throws(() => core.share(producer, 1), RangeError)
+})
+
+for (const total of [0, -10]) {
+  for (const [index, output] of producer.v.entries()) {
+    test(`oil share rejects world total ${total} for country output ${output}`, (t) => {
+      const core = createOilCore(t, [total, total])
+      assert.throws(() => core.share(producer, index), RangeError)
+    })
+  }
+}
 
 test('route codec rejects duplicate fields and unknown locations and keeps zero-year comparisons', async () => {
   const path = '../packages/atlas/src/routes.ts'

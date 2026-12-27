@@ -242,7 +242,7 @@ atlas/atlas.css
 packages/atlas/src/atlas.js
 packages/atlas/src/calculator.ts
 packages/atlas/src/compare.ts
-packages/atlas/src/core.js
+packages/atlas/src/core.ts
 atlas/crude.json
 atlas/demo.mjs
 atlas/explain.css
