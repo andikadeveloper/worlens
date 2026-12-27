@@ -17,7 +17,7 @@ import { createFieldbook } from './fieldbook.js'
 import { createConnections } from './connections.js'
 import { createChains } from './chains.js'
 import { createTrade } from './trade.js'
-import { createLanguage } from './language.js'
+import { createLanguage } from './language.ts'
 import { createTime } from './time.js'
 import { createStories } from './stories.js'
 import { createEras } from './eras.js'
@@ -47,7 +47,12 @@ interface Snapshot {
   >
   readonly routes: readonly { id: string; title: string }[]
   readonly sources: readonly (string | null)[]
-  readonly tradeProducts: readonly { id: string; title: string }[]
+  readonly tradeProducts: readonly {
+    id: string
+    title: string
+    titleId: string
+    definition: string
+  }[]
 }
 
 type Eras = Readonly<Record<string, unknown>>
