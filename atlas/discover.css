@@ -268,6 +268,13 @@
     padding-bottom: 17px;
     margin-bottom: 14px;
   }
+  .community.landing #reader #discover:has(.guess + .pairContext) {
+    padding-bottom: 7px;
+    margin-bottom: 6px;
+  }
+  .community.landing #reader #discover .guess + .pairContext {
+    margin-top: 5px;
+  }
   .community.landing #reader #discover h2 {
     font-size: clamp(22px, 6.6vw, 27px);
     margin: 7px 0 13px;
@@ -302,6 +309,10 @@
   }
 }
 @media (max-height: 700px) and (max-width: 940px) {
+  .community.landing #reader #discover:has(.guess + .pairContext) {
+    padding-bottom: 0;
+    margin-bottom: 0;
+  }
   .community.landing #reader #discover h2 {
     margin: 4px 0 9px;
     font-size: 20px;

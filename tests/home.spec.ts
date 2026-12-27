@@ -54,6 +54,8 @@ test('seven opening questions align with the dated globe and open the advertised
       )
       const cue = (await ask.locator('.pairContext').boundingBox())!
       expect(cue.y + cue.height).toBeLessThanOrEqual(navTop)
+      const source = (await page.locator('.worldSource').boundingBox())!
+      expect(source.y + source.height).toBeLessThanOrEqual(navTop)
       const share = ((100 * (values[0] + values[1])) / wdi.population.world['2025']).toFixed(1)
       await expect(ask.locator('.pairContext')).toHaveText(
         lang === 'en'

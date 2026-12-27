@@ -709,7 +709,8 @@
     row-gap: 0;
   }
   .landing .main .left .map #globe {
-    width: min(100%, 30svh);
+    /* Leave room for the daily comparison and its source above navigation. */
+    width: min(100%, 28svh);
   }
   .landing .main .right {
     padding-top: 8px;
