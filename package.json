@@ -20,6 +20,7 @@
     "lint": "eslint . --max-warnings=0 && node scripts/boundaries.mjs && node scripts/lint-atlas.mjs",
     "format:check": "prettier --check .",
     "check:source": "node scripts/check-source.mjs",
+    "release:offline": "node scripts/release.mjs",
     "dev:events": "pnpm --filter @worlens/web dev"
   },
   "dependencies": {
