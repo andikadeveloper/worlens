@@ -74,11 +74,18 @@ Repeat the browser checks. The fallback lacks the expanded API and landing pages
 
 Open **••• (More actions)** beside the reading, then choose **Share** for a view without your watchlist. For a production, population, Hormuz or detour experiment, choose **Share scenario** to include the numeric assumptions. Generate a new link after any edit. In the standalone file, choose **Get scenario code**. In another copy of the same edition, paste it into **My World → Open view code** or use **Open saved view** on the opening map. A link saves a selection, not the data. Later releases may revise figures.
 
+### Find a country or territory
+
+Open [Countries and territories](https://andikadeveloper.github.io/worlens/api/v1/) and choose a place. Its summary cites the latest available midyear population estimate, or oil production if there is no population reading. If neither is available, it cites a dated milestone. A reported zero is still a reading. **Open profile** and **Buka profil** open the atlas; **JSON** links to the underlying place record.
+
+The builder uses this same summary for the page description and Open Graph preview. Schema.org microdata identifies the page’s main subject as a `Place`, not necessarily a sovereign state. Its identifier is the atlas code. The observation year is not the page’s publication date.
+
 ### Embed a map
 
 1. Open a static topic page for oil, population, GDP, nickel, coal or renewable electricity. Expand **Embed this map**.
 2. Copy the iframe exactly, including sandbox and attribution. The map uses no scripts. Place links open in a new tab. If your site blocks frames or pop-ups, link directly to the topic page.
-3. Check the definition and units. Positive values use approximate quartiles of the available positive readings, with thresholds rounded to three significant digits. Zero and missing are separate.
+3. Choose **Browse by region** and expand a region to read the values without pointing at map shapes. Regions use the labels in the place archives. Select a reading for that topic, year and place on the globe, **Peta** for Indonesian or **Profile** for the static place page. With a keyboard, use Tab and Enter. **Skip map links** moves past the outlines to the definition and sources.
+4. Check the definition and units. Positive values use approximate quartiles of the available positive readings, with thresholds rounded to three significant digits. Zero and missing are separate.
 
 ### Read the static API
 

@@ -19,6 +19,108 @@ import { directory } from '../scripts/publish-index.mjs'
 const generated = directory()
 const revision = 'a'.repeat(40)
 const reader = buildAtlas()
+test('country metadata describes the actual place with a dated reading or a cited milestone', () => {
+  const api = JSON.parse(generated.get('api/v1/index.json'))
+  for (const { id, name, path } of api.places) {
+    const { region, readings, milestones } = JSON.parse(generated.get(`api/v1/${path}`))
+    const html: string = generated.get(`country/${id}/index.html`)
+    const url = `https://andikadeveloper.github.io/worlens/country/${id}/`
+    assert.ok(html.includes(`<link itemprop="url" href="${url}">`), id)
+    // The map includes territories and non-sovereign places, not just countries.
+    const place = html
+      .split('itemprop="mainEntity" itemscope itemtype="https://schema.org/Place">')[1]
+      ?.split('</section>')[0]
+    assert.ok(place?.includes(`itemprop="name">${name}<`), id)
+    assert.ok(place.includes(`itemprop="identifier">${id}<`), id)
+    assert.match(place, /<p itemprop="description">[^<]+<\/p>/)
+    const description = html.match(/<meta name="description" content="([^"]+)"/)![1]
+    assert.ok(description.startsWith(`${name} · ${region}.`), id)
+    assert.ok(html.includes(`property="og:description" content="${description}"`), id)
+    assert.ok(html.includes(`<p itemprop="description">${description}</p>`), id)
+    const topic = readings.population ? 'population' : 'oil'
+    const reading = readings[topic]
+    if (reading) {
+      const series = JSON.parse(generated.get(`api/v1/${topic}.json`))
+      assert.ok(description.includes(reading.year), id)
+      assert.ok(
+        description.includes(`${reading.value.toLocaleString('en-US')} ${reading.unit}`),
+        id,
+      )
+      assert.ok(
+        html.includes(`<a itemprop="citation" href="${series.url}">${series.source}</a>`),
+        id,
+      )
+      if (topic === 'population') assert.match(description, /estimated midyear population/i)
+      else assert.match(description, /oil production/i)
+    } else {
+      const event = milestones.at(-1)
+      assert.ok(description.includes(`${event.year}: ${event.text}`), id)
+      assert.ok(html.includes(`<a itemprop="citation" href="${event.url}">`), id)
+      assert.doesNotMatch(description, /0 people|0 thousand barrels/)
+    }
+  }
+})
+
+test('script-free maps offer the same dated readings by region, with globe and profile links', async () => {
+  const { checkExtra } = await import('../scripts/check-pages.mjs')
+  const api = JSON.parse(generated.get('api/v1/index.json'))
+  const places = api.places.map(({ path }: { path: string }) =>
+    JSON.parse(generated.get(`api/v1/${path}`)),
+  )
+  for (const { id, embed, path } of api.topics) {
+    if (!embed) continue
+    const name = `embed/${id}/index.html`
+    const html: string = generated.get(name)
+    checkExtra(name, html)
+    const { rows, years, unit, source, url, scope } = JSON.parse(generated.get(`api/v1/${path}`))
+    const year = years.at(-1)
+    assert.ok(html.includes(`href="${url}">${source}</a>`), id)
+    const nav = html.match(/<nav[^>]*>(.*?)<\/nav>/s)?.[1]
+    assert.ok(nav, id)
+    assert.match(nav, /<summary>Browse by region/)
+    assert.ok(html.indexOf('<nav') < html.indexOf('<svg'))
+    assert.ok(html.includes('href="#sources"') && html.includes('id="sources"'))
+    const groups = new Map(
+      Array.from(
+        nav.matchAll(/<details name="region"><summary>([^<]+)<\/summary>(.*?)<\/details>/gs),
+        ([, region, links]) => [region, links],
+      ),
+    )
+    assert.equal(nav.match(/href="[^"]*country\/[A-Z]{3}\/"/g)?.length, places.length)
+    const labels = new Map(
+      Array.from(
+        html.matchAll(/country=([A-Z]{3})" [^>]+><title>([^<]+)<\/title>/g),
+        ([, code, label]) => [code, label],
+      ),
+    )
+    assert.equal(labels.size, places.length)
+    for (const place of places) {
+      const links = groups.get(place.region)
+      assert.ok(links, place.region)
+      const target = `#topic=${id}&amp;year=${year}&amp;country=${place.id}`
+      assert.ok(links.includes(`href="../../${target}"`), place.id)
+      assert.ok(links.includes(`lang="id" href="../../?lang=id${target}"`), place.id)
+      assert.ok(links.includes(`href="../../country/${place.id}/"`), place.id)
+      const value = rows[place.id]?.[year]
+      const label = labels.get(place.id)
+      assert.ok(label && links.includes(`${label} · ${year}`), place.id)
+      if (value === undefined) assert.equal(label, `${place.name} · No data`)
+      else {
+        const number = value.toLocaleString('en-US', {
+          maximumSignificantDigits: Number.isSafeInteger(value) ? 16 : 9,
+        })
+        assert.ok(label.startsWith(`${place.name} · ${number} ${unit}`), label)
+      }
+    }
+    if (['population', 'coal', 'nickel'].includes(id)) assert.ok(nav.includes('(estimate)'), id)
+    if (id === 'renewables') assert.ok(html.includes(scope), id)
+    for (const [link] of nav.matchAll(/<a [^>]+>/g))
+      assert.match(link, /target="_blank" rel="noopener noreferrer"/)
+    const topic = generated.get(`topic/${id}/index.html`)
+    assert.ok(topic.includes('sandbox=&quot;allow-popups allow-popups-to-escape-sandbox&quot;'))
+  }
+})
+
 function fixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), 'pages-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
