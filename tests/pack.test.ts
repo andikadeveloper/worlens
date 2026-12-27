@@ -2,11 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFileSync } from 'node:fs'
-const entry = '../src/lib/pack.ts'
+const entry = '../apps/web/src/lib/pack.ts'
 test('loads the built-in USGS selection and validates local packs', async () => {
-  assert.ok(existsSync('src/lib/pack.ts'), 'missing pack validator')
+  assert.ok(existsSync('apps/web/src/lib/pack.ts'), 'missing pack validator')
   const { parsePack, readPack } = await import(entry)
-  const raw = readFileSync('src/lib/demo.json', 'utf8')
+  const raw = readFileSync('apps/web/src/lib/demo.json', 'utf8')
   const pack = readPack(raw)
   assert.equal(pack.events.length, 18)
   assert.equal(pack.events[0].date, '2024-12-17')
@@ -37,7 +37,7 @@ test('loads the built-in USGS selection and validates local packs', async () => 
 
 test('accepts 500 unique events and rejects 501 before reading any event', async () => {
   const { parsePack, readPack } = await import(entry)
-  const pack = readPack(readFileSync('src/lib/demo.json', 'utf8'))
+  const pack = readPack(readFileSync('apps/web/src/lib/demo.json', 'utf8'))
   const events = Array.from({ length: 501 }, (_, i) => ({ ...pack.events[0], id: `event-${i}` }))
   assert.equal(parsePack({ ...pack, events: events.slice(0, 500) }).events.length, 500)
   assert.throws(() => parsePack({ ...pack, events }), /Invalid pack/)

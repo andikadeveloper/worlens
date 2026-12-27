@@ -349,5 +349,7 @@ test('an owned HTTPS root can be rehearsed without accepting runtime host overri
   const { installScript } = await import(offline)
   assert.match(installScript, /canonical/)
   assert.ok(!installScript.includes('/worlens/'))
-  assert.ok(!readFileSync('atlas/discover.js', 'utf8').includes("pathname === '/worlens/'"))
+  assert.ok(
+    !readFileSync('packages/atlas/src/discover.js', 'utf8').includes("pathname === '/worlens/'"),
+  )
 })

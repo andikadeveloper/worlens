@@ -9,25 +9,24 @@
     "node": ">=24.14.0"
   },
   "scripts": {
-    "dev": "next dev --webpack --hostname 127.0.0.1",
-    "build": "next build --webpack && node scripts/build-atlas.mjs && node scripts/publish-index.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "pnpm --filter @worlens/web build && node scripts/build-atlas.mjs && node scripts/publish-index.mjs && node scripts/build-evidence.mjs",
     "start": "node scripts/serve.mjs",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test tests/*.test.ts tests/providers/*.test.ts tests/hosted/request.test.ts",
+    "test:hosted": "tsx --test tests/hosted/snapshot.test.ts tests/hosted/evidence.test.ts tests/hosted/feeds.test.ts",
+    "test:postgis": "node tests/hosted/integration.mjs --browser",
     "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint . --max-warnings=0 && node scripts/lint-atlas.mjs",
+    "typecheck": "tsc --noEmit && pnpm --filter @worlens/web typecheck",
+    "lint": "eslint . --max-warnings=0 && node scripts/boundaries.mjs && node scripts/lint-atlas.mjs",
     "format:check": "prettier --check .",
-    "check:source": "node scripts/check-source.mjs"
+    "check:source": "node scripts/check-source.mjs",
+    "dev:events": "pnpm --filter @worlens/web dev"
   },
   "dependencies": {
     "@cublya/world-atlas": "3.0.0",
-    "next": "16.5.3",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
     "topojson-client": "3.1.0",
     "zod": "4.6.7",
-    "d3-geo": "3.1.2",
-    "radix-ui": "1.9.1"
+    "d3-geo": "3.1.2"
   },
   "devDependencies": {
     "@fontsource-variable/dm-sans": "6.0.0",
@@ -41,6 +40,7 @@
     "typescript-eslint": "8.77.0",
     "prettier": "3.10.3",
     "@playwright/test": "1.66.1",
-    "tsx": "4.23.16"
+    "tsx": "4.23.16",
+    "esbuild": "0.28.2"
   }
 }

@@ -11,6 +11,40 @@ const openBuilder = async (page: Page) => {
   await expect(page.locator('#reader')).toContainText('Build a lesson')
 }
 
+test('adding the eighth question moves keyboard focus to Present lesson', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await openBuilder(page)
+  const add = page.locator('#classAdd')
+  const start = page.locator('#classStart')
+  await add.focus()
+  for (let count = 3; count < 8; count++) {
+    await expect(add).toBeFocused()
+    await page.keyboard.press('Enter')
+  }
+  await expect(page.locator('#classList li')).toHaveCount(8)
+  await expect(add).toBeDisabled()
+  await expect(start).toBeEnabled()
+  await expect(start).toBeFocused({ timeout: 1500 })
+  await expect(start).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#classQuestion')).toBeVisible()
+})
+
+test('removing the only question returns keyboard focus to Add question', async ({ page }) => {
+  await page.goto('/explore/?lang=id#classroom')
+  await page.locator('#classClear').press('Enter')
+  const add = page.locator('#classAdd')
+  await add.press('Enter')
+  await page.locator('#classList [data-drop]').press('Enter')
+  await expect(page.locator('#classList li')).toHaveCount(0)
+  await expect(page.locator('#classStart')).toBeDisabled()
+  await expect(add).toBeEnabled()
+  await expect(add).toBeFocused({ timeout: 1500 })
+  await expect(add).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#classList li')).toHaveCount(1)
+})
+
 test('build, order, present and explore; Back restores the revealed pair', async ({ page }) => {
   await openBuilder(page)
   await page.click('#classClear')

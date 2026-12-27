@@ -7,16 +7,16 @@ test('distribution inventory rejects extra files, links and changes to demo byte
   const { checkEntry } = await import(entry)
   const buf = Buffer.from('anything')
   for (const name of [
-    'atlas/fieldbook.js',
+    'packages/atlas/src/fieldbook.js',
     'atlas/journeys.css',
-    'atlas/journeys.js',
+    'packages/atlas/src/journeys.js',
     'docs/journeys.md',
     'docs/README.md',
     'docs/nickel.svg',
     'tests/journeys.spec.ts',
   ])
     assert.doesNotThrow(() => checkEntry(name, '100644', buf))
-  assert.throws(() => checkEntry('src/lib/demo.json', '100644', buf), /demo digest/)
+  assert.throws(() => checkEntry('apps/web/src/lib/demo.json', '100644', buf), /demo digest/)
   assert.throws(() => checkEntry('atlas/crude.json', '100644', buf), /Oil demo digest/)
   for (const pack of [
     'wdi',
@@ -33,11 +33,15 @@ test('distribution inventory rejects extra files, links and changes to demo byte
     'atlas/snapshot.gz',
     'atlas/private.json',
     'private/notes.md',
-    'src/lib/people.json',
+    'apps/web/src/lib/people.json',
     '.env',
     'public/cover.jpg',
-    'src/features/t.ts',
+    'apps/web/src/features/t.ts',
     'tests/snapshot.sql',
+    'packages/database/migrations/dump.sql',
+    'packages/providers/src/feed.json',
+    'apps/server/.env',
+    'infrastructure/credentials.yaml',
     'packs/personal.json',
   ])
     assert.throws(() => checkEntry(name, '100644', buf), /unexpected path/)

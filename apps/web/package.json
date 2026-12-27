@@ -1,0 +1,21 @@
+{
+  "name": "@worlens/web",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "next build --webpack",
+    "dev": "next dev --webpack --hostname 127.0.0.1",
+    "typecheck": "next typegen --webpack && tsc --noEmit"
+  },
+  "dependencies": {
+    "@cublya/world-atlas": "3.0.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "topojson-client": "3.1.0",
+    "zod": "4.6.7",
+    "d3-geo": "3.1.2",
+    "radix-ui": "1.9.1"
+  }
+}

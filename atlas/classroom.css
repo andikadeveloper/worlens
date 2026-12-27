@@ -37,7 +37,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  min-height: 44px;
+  min-height: var(--target);
   padding: 8px 10px;
   margin-top: 6px;
   background: var(--paper);
@@ -58,7 +58,7 @@
   transform: rotate(45deg);
 }
 .classPicker:focus-within {
-  outline: 3px solid var(--green);
+  outline: var(--focus-width) solid var(--green);
   outline-offset: 2px;
 }
 .classPicker select {
@@ -101,7 +101,7 @@
 #classList button {
   font-size: 20px;
   padding: 0;
-  width: 44px;
+  width: var(--target);
 }
 #classQuestion {
   font-size: clamp(25px, 3vw, 42px);
@@ -135,7 +135,7 @@
 #classDesk a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--target);
   max-width: 100%;
   overflow-wrap: anywhere;
 }
@@ -150,7 +150,7 @@
   font-size: 14px;
 }
 #classDesk a:not(.solid) {
-  min-width: 44px;
+  min-width: var(--target);
   text-underline-offset: 3px;
 }
 .classPicker:hover,

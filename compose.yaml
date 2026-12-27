@@ -1,0 +1,84 @@
+x-postgis: &postgis postgis/postgis:17-3.6@sha256:1ac10b2551ba84ae05db8e7da477afcd0a3fede99bcb7705da2ee157390cb095
+x-db-client: &db-client
+  PGHOST: db
+  PGDATABASE: worlens
+x-service: &service
+  build:
+    context: .
+    dockerfile: infrastructure/Dockerfile
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  restart: unless-stopped
+  stop_grace_period: 35s
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+
+services:
+  db:
+    image: *postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: worlens
+      POSTGRES_PASSWORD: ${WL_ADMIN_PASSWORD:?Set a unique database password}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - atlas:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'worlens']
+      interval: 3s
+      retries: 30
+      timeout: 2s
+  migrate:
+    image: *postgis
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      <<: *db-client
+      PGUSER: postgres
+      PGPASSWORD: ${WL_ADMIN_PASSWORD:?Set a unique database password}
+      WL_READER_PASSWORD: ${WL_READER_PASSWORD:?Set a unique reader password}
+      WL_WRITER_PASSWORD: ${WL_WRITER_PASSWORD:?Set a unique writer password}
+    volumes:
+      - ./packages/database/migrations:/migrations:ro
+    entrypoint: [psql, -X, --no-password, -q, -v, ON_ERROR_STOP=1, -f, /migrations/apply.sql]
+  worker:
+    <<: *service
+    # Stay on the internal network unless the operator adds the feeds override.
+    networks: [default]
+    environment:
+      <<: *db-client
+      PGPASSWORD: ${WL_WRITER_PASSWORD:?Set a unique writer password}
+      REFRESH_SECONDS: ${WL_REFRESH_SECONDS:-3600}
+    command: ['node', 'apps/worker/src/main.ts']
+  server:
+    <<: *service
+    environment:
+      <<: *db-client
+      PGPASSWORD: ${WL_READER_PASSWORD:?Set a unique reader password}
+      HOST: 0.0.0.0
+      WL_ENABLE_REPORTING: ${WL_ENABLE_REPORTING:-0}
+      WL_ENABLE_MARKETS: ${WL_ENABLE_MARKETS:-0}
+      WL_REPORTING_TOKEN: ${WL_REPORTING_TOKEN:-}
+      REFRESH_SECONDS: ${WL_REFRESH_SECONDS:-3600}
+    command: ['node', 'apps/server/src/main.ts']
+    networks: [default, front]
+    ports: ['127.0.0.1:${WL_PORT:-3080}:8080']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8080/readyz').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+      start_period: 20s
+volumes:
+  atlas:
+networks:
+  front: {}
+  default:
+    internal: true

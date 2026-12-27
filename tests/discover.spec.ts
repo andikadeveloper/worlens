@@ -198,6 +198,249 @@ test('a reveal survives translation and comparison Back without saving a guess o
   await expect(question.locator('[data-guess]')).toHaveCount(2)
   await expect(page.locator('#discover')).not.toHaveAttribute('data-winner')
 })
+test('reopening Learn after UTC midnight matches a fresh tab’s daily discovery', async ({
+  page,
+  context,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-02-03T23:59:59Z'))
+  await page.goto('/explore/?lang=en#learn')
+  const daily = page.locator('#daily')
+  const yesterday = await daily.getAttribute('data-view')
+  await page.click('#explore')
+  await expect(daily).toBeHidden()
+
+  await page.clock.setFixedTime(new Date('2026-02-04T00:00:00Z'))
+  await page.click('#learn')
+  await expect(daily).toBeVisible()
+  const fresh = await context.newPage()
+  await fresh.goto('/explore/?lang=en#learn')
+  const today = fresh.locator('#daily')
+  await expect(today).toHaveAttribute('data-view', /^#topic=population&/)
+  const expected = await today.getAttribute('data-view')
+  expect(expected).not.toBe(yesterday)
+  expect(await daily.getAttribute('data-view')).toBe(expected)
+  expect(await daily.innerText()).toBe(await today.innerText())
+})
+test.describe('Learn daily discovery', () => {
+  test.use({ timezoneId: 'Asia/Jakarta', viewport: { width: 320, height: 568 }, hasTouch: true })
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-02-03T23:58:00Z') })
+    await page.clock.pauseAt(new Date('2026-02-03T23:59:55Z'))
+  })
+
+  test('an open card rolls over at UTC midnight without moving the reader', async ({ page }) => {
+    await page.goto('/explore/?lang=id#learn')
+    const daily = page.locator('#daily')
+    await expect(daily).toHaveAttribute('data-view', /^#topic=liquids-use&/)
+    await daily.focus()
+    await page.evaluate(() => window.scrollBy(0, -100))
+    const y = await page.evaluate(() => window.scrollY)
+    expect(y).toBeGreaterThan(0)
+    await page.clock.fastForward(4999)
+    await expect(daily).toHaveAttribute('data-view', /^#topic=liquids-use&/)
+    await page.clock.fastForward(1)
+    await expect(daily).toHaveAttribute('data-view', '#topic=population&country=CHN&year=2025', {
+      timeout: 1200,
+    })
+    await expect(daily).toContainText('Temuan hari ini')
+    await expect(daily).toContainText('Tiongkok')
+    await expect(daily).toContainText('jiwa')
+    await expect(daily).toBeFocused()
+    expect(await page.evaluate(() => window.scrollY)).toBe(y)
+    await page.focus('#studyWeek')
+    await page.clock.fastForward(86400000)
+    await expect(daily).toHaveAttribute('data-view', /^#topic=gdp&/)
+    await expect(page.locator('#studyWeek')).toBeFocused()
+    await expect(page).toHaveURL(/lang=id#learn$/)
+  })
+
+  test('holding Space across midnight cannot choose the replacement', async ({ page }) => {
+    await page.goto('/explore/?lang=en#learn')
+    const daily = page.locator('#daily')
+    await daily.focus()
+    const previous = await daily.evaluateHandle((button: HTMLButtonElement) => button)
+    await page.keyboard.down('Space')
+    await page.clock.fastForward(5000)
+    await page.keyboard.down('Space') // auto-repeat after the card changes
+    await page.keyboard.up('Space')
+    expect(await page.evaluate(() => location.hash)).toBe('#learn')
+    expect(await previous.evaluate((button) => button.isConnected)).toBe(false)
+    await previous.evaluate((button) => button.click())
+    await expect(daily).toBeFocused()
+    await expect(daily).toContainText('China')
+    await page.keyboard.press('Space')
+    await expect(page).toHaveURL(/#topic=population.*year=2025.*country=CHN/)
+    await page.goBack()
+    await expect(page).toHaveURL(/#learn$/)
+    await expect(daily).toBeFocused()
+  })
+
+  for (const input of ['tap', 'Enter']) {
+    test(`a stale ${input} before the timer only refreshes the card`, async ({ page }) => {
+      await page.goto('/explore/?lang=en#learn')
+      const daily = page.locator('#daily')
+      await daily.focus()
+      await page.clock.setSystemTime(new Date('2026-02-04T00:00Z'))
+      await expect(daily).toHaveAttribute('data-view', /^#topic=liquids-use&/)
+      if (input === 'tap') await daily.locator('strong').tap()
+      else {
+        await page.keyboard.down('Enter')
+        expect(await page.evaluate(() => location.hash)).toBe('#learn')
+        await page.keyboard.down('Enter') // auto-repeat on the newly focused button
+        await page.keyboard.up('Enter')
+      }
+      expect(await page.evaluate(() => location.hash)).toBe('#learn')
+      await expect(daily).toBeFocused()
+      await expect(daily).toContainText('China')
+      await page.clock.fastForward(5000)
+      if (input === 'tap') await daily.tap()
+      else await page.keyboard.press('Enter')
+      await expect(page).toHaveURL(/#topic=population.*year=2025.*country=CHN/)
+      await page.goBack()
+      await expect(page).toHaveURL(/#learn$/)
+      await expect(daily).toBeFocused()
+    })
+  }
+
+  for (const event of ['focus', 'visibilitychange']) {
+    test(`resuming on ${event} refreshes before the timer and rearms for UTC`, async ({ page }) => {
+      await page.goto('/explore/?lang=en#learn')
+      await page.click('#language')
+      const daily = page.locator('#daily')
+      await daily.focus()
+      await page.clock.setSystemTime(new Date('2026-02-04T23:59:58Z'))
+      await page.evaluate((type) => {
+        const target = type === 'focus' ? window : document
+        target.dispatchEvent(new Event(type))
+      }, event)
+      await expect(daily).toContainText('Tiongkok', { timeout: 1200 })
+      await expect(daily).toBeFocused()
+      await page.clock.fastForward(2000)
+      await expect(daily).toHaveAttribute('data-view', /^#topic=gdp&/)
+      await expect(daily).toContainText('Temuan hari ini')
+      await expect(daily).toBeFocused()
+    })
+  }
+
+  test('a cancelled touch does not swallow a current mouse click', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/explore/?lang=en#learn')
+    const daily = page.locator('#daily')
+    await daily.scrollIntoViewIfNeeded()
+    const box = (await daily.boundingBox())!
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    const cdp = await page.context().newCDPSession(page)
+    await page.mouse.move(point.x, point.y)
+    await page.mouse.down()
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+    await page.mouse.up()
+    await expect(page).toHaveURL(/#topic=liquids-use.*year=2025.*country=USA/)
+  })
+
+  for (const end of ['pointercancel', 'pointerup']) {
+    test(`a delayed touch click survives an unrelated ${end} outside the card`, async ({
+      page,
+    }) => {
+      await page.goto('/explore/?lang=en#learn')
+      const daily = page.locator('#daily')
+      const touch = { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true }
+      await daily.evaluate(
+        (button, { touch, end }) => {
+          const pen = { ...touch, pointerType: 'pen', pointerId: 8 }
+          button.dispatchEvent(new PointerEvent('pointerdown', touch))
+          button.dispatchEvent(new PointerEvent('pointerdown', pen))
+          button.dispatchEvent(new PointerEvent('pointerup', touch))
+          document.body.dispatchEvent(new PointerEvent(end, pen))
+        },
+        { touch, end },
+      )
+      await page.clock.fastForward(250)
+      await daily.evaluate((button, init) => {
+        button.dispatchEvent(new PointerEvent('click', { ...init, detail: 1 }))
+      }, touch)
+      await expect(page).toHaveURL(/#topic=liquids-use.*year=2025.*country=USA/)
+    })
+
+    test(`a ${end} without a click cannot authorize a later click with the same ID`, async ({
+      page,
+    }) => {
+      await page.goto('/explore/?lang=en#learn')
+      const daily = page.locator('#daily')
+      const touch = { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true }
+      await daily.evaluate(
+        (button, { touch, end }) => {
+          button.dispatchEvent(new PointerEvent('pointerdown', touch))
+          button.dispatchEvent(new PointerEvent(end, touch))
+        },
+        { touch, end },
+      )
+      if (end === 'pointerup') await page.clock.fastForward(1000)
+      await daily.evaluate((button, init) => {
+        button.dispatchEvent(new PointerEvent('click', { ...init, detail: 1 }))
+      }, touch)
+      expect(new URL(page.url()).hash).toBe('#learn')
+      // A fresh tap or a pointer-free assistive click still works.
+      if (end === 'pointerup') await daily.tap()
+      else await daily.evaluate((button: HTMLButtonElement) => button.click())
+      await expect(page).toHaveURL(/#topic=liquids-use&/)
+    })
+  }
+
+  test('overlapping releases authorize only their own click, once each', async ({ page }) => {
+    await page.goto('/explore/?lang=en#learn')
+    const accepted = await page.locator('#daily').evaluate((button) => {
+      // Observe clicks that reached the hub without navigating away after the first one.
+      const clicks: number[] = []
+      document.querySelector('#sectionBody')!.addEventListener('click', (event) => {
+        event.stopPropagation()
+        clicks.push(event instanceof PointerEvent ? event.pointerId : -1)
+      })
+      const touch = { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true }
+      const pen = { ...touch, pointerType: 'pen', pointerId: 8 }
+      for (const pointer of [touch, pen]) {
+        button.dispatchEvent(new PointerEvent('pointerdown', pointer))
+        button.dispatchEvent(new PointerEvent('pointerup', pointer))
+      }
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+      for (const pointer of [touch, touch, pen, pen])
+        button.dispatchEvent(new PointerEvent('click', { ...pointer, detail: 1 }))
+      return clicks
+    })
+    expect(accepted).toEqual([7, 8])
+  })
+
+  for (const withMouse of [false, true]) {
+    const suffix = withMouse ? ' even with a new mouse press' : ''
+    test(`a touch started before midnight cannot open the next discovery${suffix}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto('/explore/?lang=en#learn')
+      const daily = page.locator('#daily')
+      await daily.scrollIntoViewIfNeeded()
+      const box = (await daily.boundingBox())!
+      const point = { x: box.x + 35, y: box.y + 32 }
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+      await page.clock.fastForward(5000)
+      await expect(daily).toContainText('China')
+      if (withMouse) {
+        await page.mouse.move(point.x, point.y)
+        await page.mouse.down()
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      expect(await page.evaluate(() => location.hash)).toBe('#learn')
+      if (withMouse) {
+        await page.mouse.move(0, 0)
+        await page.mouse.up()
+      }
+      await daily.tap()
+      await expect(page).toHaveURL(/#topic=population.*year=2025.*country=CHN/)
+    })
+  }
+})
 test('Back preserves the Home camera on the same UTC day and recenters it after midnight', async ({
   page,
 }) => {

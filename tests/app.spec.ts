@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import demo from '../src/lib/demo.json' with { type: 'json' }
+import demo from '../apps/web/src/lib/demo.json' with { type: 'json' }
 for (const width of [1440, 390, 320])
   test(`atlas and local import at ${width}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 1440 ? 900 : 780 })

@@ -5,8 +5,8 @@
   font-variant-numeric: tabular-nums;
 }
 #reader:has(> .toolkit) :is(button, select, summary) {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--target);
+  min-height: var(--target);
 }
 #reader .readerTitle {
   display: flex;
@@ -213,7 +213,7 @@
   color: var(--green);
 }
 #viewActions {
-  flex: 0 0 44px;
+  flex: 0 0 var(--target);
   min-width: 0;
   margin: 0;
   border: 0;
@@ -245,7 +245,7 @@
   gap: 8px;
   padding: 5px 2px 5px 0;
   list-style: none;
-  min-height: 44px;
+  min-height: var(--target);
   font-weight: 600;
   line-height: 1.35;
   scroll-margin-block: 82px;
@@ -552,7 +552,7 @@
 }
 #reader:has(> .toolkit) :is(#measure, #filter) {
   flex: none;
-  min-height: 44px;
+  min-height: var(--target);
   font-size: 13px;
   border-radius: 8px;
   border: 1px solid var(--line);
@@ -570,7 +570,7 @@
 }
 #reader:has(> .toolkit) #rows .row {
   grid-template-columns: 2.8ch minmax(0, 1fr) auto;
-  min-height: 44px;
+  min-height: var(--target);
   padding: 6px 0;
   border: 0;
   gap: 7px;
@@ -701,12 +701,12 @@
   }
   .landing #reader > .trend svg,
   #reader.revealSeries:has(> .toolkit) :is(.trend svg, svg.trend) {
-    animation: revealChart var(--dur-reveal, 480ms) var(--ease-atlas, ease-out);
+    animation: revealChart var(--dur-reveal) var(--ease-atlas);
   }
   #leaders i i,
   #storyResult .bar i,
   #reader.revealSeries:has(> .toolkit) :is(#rows .row:nth-child(-n + 8), .pair, #takeaway) .bar i {
     transform-origin: left center;
-    animation: revealBar var(--dur-reveal, 480ms) var(--ease-atlas, ease-out);
+    animation: revealBar var(--dur-reveal) var(--ease-atlas);
   }
 }

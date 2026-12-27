@@ -12,7 +12,9 @@
 2. Choose one answer. Check both dated readings, proportional bars and source, then open the same pair in the atlas. The three questions cover the meaning of the measure, an absolute gap and a ratio.
 3. Finish all three to earn **Path finisher**, regardless of accuracy. Replaying a path changes its current step without removing the badge.
 
-**Daily discovery** and the opening population question change with the UTC date when you reopen the reader. **Surprise me** opens a random place with a dated reading. For a single comparison, try **Play → Quiz**. Each answer reveals two same-year readings and their source.
+**Daily discovery** changes at midnight UTC even if Learn stays open. If a sleeping tab still shows yesterday’s card, the first press refreshes it. Check the new card and press again. Older browsers that don’t identify the pointer on a click can’t reliably distinguish simultaneous mouse and touch input during this change. Use one input at a time.
+
+The opening population question also follows the UTC date. **Surprise me** opens a random place with a dated reading. For a single comparison, try **Play → Quiz**. Each answer reveals two same-year readings and their source.
 
 ### Read the weekly digest
 
@@ -52,6 +54,8 @@ In **My World → Exploration passport**, revisit countries you answered correct
 
 ## Belajar dan bermain
 
+**Temuan hari ini** berganti pukul 00.00 UTC meski halaman Belajar tetap terbuka. Jika tab yang baru aktif masih menampilkan kartu kemarin, tekan sekali untuk memperbaruinya. Baca kartu baru, lalu tekan lagi. Pada peramban lama yang tidak mengenali asal klik, gunakan tetikus atau layar sentuh secara bergantian saat kartu berubah.
+
 - **[Belajar](https://andikadeveloper.github.io/worlens/?lang=id#learn) → Jalur belajar:** pilih Penduduk, PDB, atau Produksi minyak. Jawab tiga soal tentang arti angka, selisih, dan perbandingan untuk mendapat lencana Penuntas jalur. Periksa tahun, satuan, dan sumber. **Perbandingan pekan ini** berganti setiap Senin pukul 00.00 UTC. Itu bukan pembaruan data. **Unduh cerita** menyimpan SVG dwibahasa.
 - **[Main](https://andikadeveloper.github.io/worlens/?lang=id#play) → Mulai tantangan harian:** selesaikan tiga soal sebelum pukul 00.00 UTC. Ronde harian pertama yang selesai memberi 10 XP ditambah 5 XP per jawaban benar. Selesaikan setiap hari agar hitungan hari beruntun bertambah, meski semua jawaban salah. Lewat satu hari, hitungan kembali ke nol. Jika hari berganti saat menu terbuka, tekan sekali untuk memperbarui tanggal, lalu tekan lagi untuk bermain.
 - **Latihan:** pilih **Permainan peta** atau **Bentuk negara**. Pada peta kawasan, cari negara berwarna hijau tua dengan garis tepi putih yang lebih tebal. Tingkat Mudah memberi tiga pilihan dan petunjuk kota, Sedang empat pilihan, Sulit enam pilihan dari satu kawasan. Pada dua tingkat terakhir, petunjuk bersifat opsional. Untuk permainan singkat, pilih **Kuis**, **Tantangan peta**, atau **Tebak negara**.
@@ -70,9 +74,9 @@ Progress stays in memory by default. The reader doesn’t infer interests or use
 
 **Older saves are read-only.** Interests, steps and badges return. A copy without game data starts with no XP or stamps. Playing, stamping or answering won’t change it. Choose Save again to replace it with this tab’s progress, including games. Otherwise new progress disappears on reload. You can reset without opting in.
 
-Other open tabs may keep progress in memory. Revoking saving stops their automatic writes. Learning quizzes also count toward tab-only quiz counters. Learning reset never erases those counters, the watchlist or language preference. Clearing watchlist and activity doesn’t remove learning progress.
+Both actions stop automatic saves in this tab immediately, including saves waiting for another tab. If deletion fails, the old copy may remain and load again on reload. Once the copy is deleted, other open tabs can keep progress in memory but can’t save it automatically. Learning quizzes also count toward tab-only quiz counters. Learning reset never erases those counters, the watchlist or language preference. Clearing watchlist and activity doesn’t remove learning progress.
 
-**Di Duniaku**, kemajuan hanya berlaku di tab ini kecuali kamu memilih **Simpan kemajuan di peramban ini**. Pengguna profil peramban yang sama bisa melihat minat, langkah, lencana, XP, hari beruntun, tanggal tantangan terakhir, dan stempel paspor. Simpanan lama hanya dibaca. Pilih simpan lagi untuk menggantinya dengan kemajuan saat ini, termasuk permainan. **Berhenti dan hapus salinan** menghapus simpanan tetapi mempertahankan kemajuan di tab hingga dimuat ulang. **Hapus kemajuan dan hentikan penyimpanan** juga menghapus kemajuan di tab ini. Daftar pantauan dan pilihan bahasa tidak berubah.
+**Di Duniaku**, kemajuan hanya berlaku di tab ini kecuali kamu memilih **Simpan kemajuan di peramban ini**. Pengguna profil peramban yang sama bisa melihat minat, langkah, lencana, XP, hari beruntun, tanggal tantangan terakhir, dan stempel paspor. Simpanan lama hanya dibaca. Pilih simpan lagi untuk menggantinya dengan kemajuan saat ini, termasuk permainan. **Berhenti dan hapus salinan** menghapus simpanan tetapi mempertahankan kemajuan di tab hingga dimuat ulang. **Hapus kemajuan dan hentikan penyimpanan** juga menghapus kemajuan di tab ini. Kedua tindakan langsung menghentikan penyimpanan otomatis di tab ini, termasuk yang masih mengantre. Jika penghapusan gagal, salinan lama mungkin masih ada dan terbaca lagi saat halaman dimuat ulang. Daftar pantauan dan pilihan bahasa tidak berubah.
 
 ## How the numbers work
 

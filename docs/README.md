@@ -44,7 +44,13 @@ Inflation here measures prices of domestic output, not consumer prices. The EIA 
 
 ## Build and publish
 
+- [Compare deployment modes and coverage](editions.md).
 - [Run the atlas locally](../README.md#run-locally) or [check a change](../CONTRIBUTING.md).
+- [Understand the architecture and release boundaries](architecture.md).
+- [Add an annual indicator](adding-a-topic.md) or [use the shared design system](design-system.md).
+- [Self-host the atlas and read API](self-hosting.md) or [work with providers](providers.md).
+- [Query historical evidence](evidence-api.md), [configure optional feeds](feed-operations.md) or [test recovery](operations.md).
+- [Publish approved updates](updates.md), [manage economic and health data](indicator-refresh.md) or [configure markets](markets.md).
 - [Load an event pack](event-packs.md) in the separate local demo.
 - [Deploy or recover Community Pages](pages.md).
 - [Operate the optional access-controlled preview](../atlas/README.md). This is separate from the public atlas.

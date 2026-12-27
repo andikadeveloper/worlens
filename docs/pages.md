@@ -6,7 +6,7 @@ For readers: [share a view or embed a map](#sharing-and-reuse) · [use the API](
 
 ## Check the candidate offline
 
-Use a clean checkout, Node.js 26.15.1 and pnpm 12.15.0. **Move any previous `pages/` outside the checkout before building.** Next.js treats `pages/` as a second router and refuses to build beside `src/app/`. Never commit generated output.
+Use a clean checkout, Node.js 26.15.1 and pnpm 12.15.0. **Move any previous `pages/` outside the checkout before packaging.** The packager expects a fresh destination. Never commit generated output.
 
 ```sh
 pnpm install --frozen-lockfile

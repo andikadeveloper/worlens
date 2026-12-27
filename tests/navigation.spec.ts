@@ -26,6 +26,25 @@ test('Explore prioritizes the globe, with one accessible question and phone util
     )
   }
 })
+test('holding Enter on the globe opens the finder without choosing its first result', async ({
+  page,
+}) => {
+  await page.goto('/explore/?lang=en#topic=population')
+  await page.focus('#globe')
+  const url = page.url()
+  await page.keyboard.down('Enter')
+  const query = page.locator('#query')
+  await expect(query).toBeFocused()
+  await expect(page.locator('#content [data-id]').first()).toBeVisible()
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  expect(page.url()).toBe(url)
+  await expect(query).toBeFocused()
+  await query.fill('IDN')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/country=IDN/)
+})
+
 test('country stays in Explore across sections, history and language changes', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/#topic=nickel&year=2024&country=IDN')

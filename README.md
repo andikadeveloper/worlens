@@ -45,16 +45,26 @@ Use Node.js 26.15.1 and pnpm 12.15.0. If needed, install pnpm with `npm install 
 git clone https://github.com/andikadeveloper/worlens.git
 cd worlens
 pnpm install --frozen-lockfile
-pnpm build
-pnpm start
+pnpm dev
 ```
 
 <a name="bring-your-own-data"></a>
 
-- [Open the atlas](http://127.0.0.1:3000/explore/) at `/explore/`. Rebuild after changing files in `atlas/`.
-- [Open the event demo](http://127.0.0.1:3000/) at `/` to load a [local event pack](docs/event-packs.md). `pnpm dev` serves this demo only.
+- [Open the atlas](http://127.0.0.1:3000/). Refresh to rebuild from source. Stop the development server before switching modes.
+- For the [local event demo](docs/event-packs.md), run `pnpm dev:events` instead.
+- To check both exports together, run `pnpm build` then `pnpm start`. The [atlas](http://127.0.0.1:3000/explore/) is at `/explore/` and the [event demo](http://127.0.0.1:3000/) is at `/`.
 
-Use a recent browser with `DecompressionStream` and `Intl.Segmenter`. Keep the preview on loopback. For public hosting, see [Community Pages](docs/pages.md).
+Use a recent browser with `DecompressionStream` and `Intl.Segmenter`. Keep the preview on loopback. For public static hosting, see [Community Pages](docs/pages.md).
+
+## Self-host or extend the atlas
+
+[Compare deployment modes and coverage](docs/editions.md) before choosing a build.
+
+The [optional Docker stack](docs/self-hosting.md) serves the same globe at `/` and adds a PostgreSQL/PostGIS read API at `/api/live/v1/`. A separate worker validates and publishes the historical data. The reader still opens when the database is down. Neither the portable file nor GitHub Pages needs this stack.
+
+Use the [evidence API](docs/evidence-api.md) for country history, trade, passages and conflict records. [External feeds](docs/feed-operations.md) are off by default. Enabling one adds a separate endpoint, not live updates to the map. Run the [recovery drill](docs/operations.md) before relying on an installation.
+
+To add a topic, start with the [worked example](docs/adding-a-topic.md). It uses existing observations to exercise search, rankings, both languages and the static API without publishing anything. See [architecture](docs/architecture.md) for the workspace layout and [providers](docs/providers.md) for optional server-side adapters.
 
 <a name="scope-and-license"></a>
 

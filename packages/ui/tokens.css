@@ -1,0 +1,41 @@
+/* Community reader only. The optional preview keeps its own theme. */
+:root {
+  --ink: #122f38;
+  --paper: #fff;
+  --muted: #526563;
+  --line: #dce4e1;
+  --wash: #f3f7f6;
+  --green: #006756;
+  --copper: #a34121;
+  --control-line: #b8cdc7;
+
+  --night: #071d2c;
+  --light: #effbf9;
+  --glass: #173548;
+  --edge: #37525e;
+  --gold: #ffcf74;
+  --seafoam: #a7f3e5;
+  --feature: #0b3145;
+  --feature-text: #deeff2;
+
+  --sans: 'DM Sans', Arial, Helvetica, sans-serif;
+  --serif: var(--sans);
+  --header: 74px;
+  --radius: 9px;
+  --target: 44px;
+  --focus-width: 3px;
+  --focus-offset: 1px;
+  --focus: #b6531b;
+  --focus-on-dark: var(--gold);
+
+  /* navigation.js also reads these times in milliseconds for panel entry. */
+  --dur-press: 140ms;
+  --dur-panel: 260ms;
+  --dur-reveal: 480ms;
+  --ease-atlas: cubic-bezier(0.21, 0.7, 0.25, 1);
+}
+@media (max-width: 940px) {
+  :root {
+    --header: 58px;
+  }
+}

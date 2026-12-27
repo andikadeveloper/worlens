@@ -1,6 +1,3 @@
-[hidden] {
-  display: none !important;
-}
 #hub {
   max-width: 1160px;
   padding: clamp(24px, 4vw, 48px) clamp(18px, 4vw, 48px) 48px;
@@ -25,7 +22,7 @@
   margin: 0 0 6px;
 }
 #hub :is(button, summary) {
-  min-height: 44px;
+  min-height: var(--target);
 }
 #hub .learnGrid {
   display: grid;
@@ -35,86 +32,6 @@
 }
 #hub .learnGrid section + section {
   margin-top: 28px;
-}
-#paths {
-  display: flex;
-  gap: 8px;
-  align-self: stretch;
-}
-#paths button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  font-size: 15px;
-  font-weight: 600;
-  min-height: 44px;
-  border-bottom: 3px solid transparent;
-  color: var(--muted);
-}
-#paths [aria-current] {
-  color: var(--green);
-  border-color: var(--copper);
-}
-#paths svg {
-  flex: none;
-}
-@media (max-width: 1090px) {
-  #paths {
-    gap: 0;
-  }
-  #paths button {
-    padding-inline: 7px;
-  }
-  #paths svg {
-    display: none;
-  }
-}
-@media (max-width: 940px) {
-  #paths {
-    position: fixed;
-    inset: auto 0 0;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    background: var(--paper);
-    border-top: 1px solid var(--line);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  #paths button {
-    flex-direction: column;
-    gap: 2px;
-    min-height: 58px;
-    font-size: 13px;
-    border-bottom: 0;
-    border-top: 3px solid transparent;
-    padding: 4px 1px;
-  }
-  #paths [aria-current] {
-    background: var(--wash);
-    border-color: var(--copper);
-  }
-  #paths svg {
-    display: block;
-  }
-  body {
-    padding-bottom: calc(64px + env(safe-area-inset-bottom));
-  }
-  html {
-    scroll-padding-bottom: 72px;
-  }
-}
-html {
-  scroll-padding-top: 72px;
-}
-@media print {
-  #paths {
-    display: none;
-  }
-}
-#utilities {
-  width: 44px;
-  font-weight: bold;
-  letter-spacing: 2px;
 }
 #hub .worldGrid {
   display: grid;
@@ -256,8 +173,8 @@ html {
   grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: 0;
-  color: #deeff2;
-  background: #0b3145;
+  color: var(--feature-text);
+  background: var(--feature);
   text-align: left;
   width: 100%;
   padding: 0;
@@ -295,13 +212,9 @@ html {
 }
 #hub .featureText small {
   font: 700 12px/1.35 var(--sans, sans-serif);
-  color: var(--gold, #ffcf74);
+  color: var(--gold);
   letter-spacing: 0.7px;
   text-transform: uppercase;
-}
-#hub #daily .kicker {
-  color: var(--green);
-  font-weight: 700;
 }
 #hub .featureText b {
   color: #8ee5cf;
@@ -328,6 +241,7 @@ html {
   color: var(--green);
 }
 #hub #daily .kicker {
+  color: var(--green);
   font: 600 13px var(--sans, sans-serif);
   text-transform: none;
   letter-spacing: 0;
@@ -382,7 +296,7 @@ html {
   display: none;
 }
 #passport .passportCover:focus-visible {
-  outline: 3px solid var(--green);
+  outline: var(--focus-width) solid var(--green);
   outline-offset: 3px;
 }
 .passportSeal {
@@ -397,7 +311,7 @@ html {
   font: 750 11px/1.4 var(--sans, sans-serif);
   text-transform: uppercase;
   letter-spacing: 1.55px;
-  color: var(--gold, #ffcf74);
+  color: var(--gold);
   margin-bottom: 5px;
 }
 .passportCover strong {
@@ -407,7 +321,7 @@ html {
   line-height: 1.2;
 }
 .passportHint {
-  color: #deeff2;
+  color: var(--feature-text);
   font-size: 14px;
 }
 .passportCover b {
@@ -426,7 +340,7 @@ html {
   width: 100%;
   height: 7px;
   margin-top: 4px;
-  accent-color: var(--gold, #ffcf74);
+  accent-color: var(--gold);
   color-scheme: dark;
 }
 #chooseStamp progress {
@@ -537,7 +451,7 @@ html {
 }
 #content #about {
   display: flex;
-  min-height: 44px;
+  min-height: var(--target);
   align-items: center;
 }
 #sectionBody #playStats {
@@ -578,33 +492,5 @@ html {
   }
   #hub .featureText strong {
     font-size: 22px;
-  }
-}
-@media (max-width: 580px) {
-  header .tool {
-    gap: 4px;
-  }
-  header .tool #find {
-    font-size: 0;
-    gap: 0;
-    min-width: 44px;
-    padding: 0;
-  }
-  header .tool #find svg {
-    display: block;
-    width: 20px;
-    height: 20px;
-    flex: none;
-  }
-}
-@media (max-width: 350px) {
-  header #brand svg {
-    display: none;
-  }
-  header .tool {
-    gap: 1px;
-  }
-  header .tool #topics {
-    padding-inline: 6px;
   }
 }

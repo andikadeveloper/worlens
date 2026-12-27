@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { geoCentroid } from 'd3-geo'
 import { feature } from 'topojson-client'
+import { additionalIndicators, createTopicRegistry } from '../packages/domain/src/index.ts'
 import eras from './eras.json' with { type: 'json' }
 import oil from './crude.json' with { type: 'json' }
 import indicators from './wdi.json' with { type: 'json' }
@@ -10,7 +11,7 @@ import flows from './flows.json' with { type: 'json' }
 import resources from './resources.json' with { type: 'json' }
 import conflicts from './conflict.json' with { type: 'json' }
 import deaths from './battle-deaths.json' with { type: 'json' }
-import events from '../src/lib/demo.json' with { type: 'json' }
+import events from '../apps/web/src/lib/demo.json' with { type: 'json' }
 const sources = [
   null,
   'https://www.eia.gov/international/data/world',
@@ -127,7 +128,7 @@ export function demo() {
     Object.keys(quakes).length !== 11
   )
     throw Error('Unexpected geography coverage')
-  const catalog = {
+  const builtins = {
     oil: {
       id: 'oil',
       title: 'Oil production',
@@ -176,24 +177,12 @@ export function demo() {
       unit: 'Places in the sample',
     },
   }
-  for (const pack of [indicators, resources, conflicts, deaths, extension]) {
-    for (const [id, topic] of Object.entries(pack)) {
-      if (
-        Object.hasOwn(catalog, id) ||
-        !/^[a-z0-9-]+$/.test(id) ||
-        id !== topic.id ||
-        !topic.years.length ||
-        topic.years.some((y, i) => !/^\d{4}$/.test(y) || (i && y <= topic.years[i - 1])) ||
-        ![topic.url, topic.terms].every((url) => new URL(url).protocol === 'https:') ||
-        Object.keys(topic.rows).some((n) => !Object.hasOwn(profiles, n)) ||
-        [topic.world, ...Object.values(topic.rows)].some((row) =>
-          Object.entries(row).some(([y, v]) => !topic.years.includes(y) || !Number.isFinite(v)),
-        )
-      )
-        throw Error('Invalid public topic: ' + id)
-      catalog[id] = Object.keys(topic.rows).length === 1 ? { ...topic, rankable: false } : topic
-    }
-  }
+  const catalog = createTopicRegistry({
+    profiles,
+    builtins,
+    packs: [indicators, resources, conflicts, deaths, extension],
+    indicators: additionalIndicators,
+  })
   const codes = new Set(Object.values(profiles).map((p) => p.code))
   if (Object.keys(background).length !== codes.size) throw Error('Profile count mismatch')
   for (const p of Object.values(profiles)) {

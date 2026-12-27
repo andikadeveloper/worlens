@@ -11,13 +11,15 @@ Worlens is an account-free educational atlas. Help readers explore the world, co
 
 ## Work on the right app
 
-- **Atlas:** edit `atlas/`. [The builder](scripts/build-atlas.mjs) combines ordered browser scripts in one scope. Check for name collisions. Rebuild after edits and open `http://127.0.0.1:3000/explore/`.
-- **Event demo:** edit `src/`. `pnpm dev` serves this separate app at `/`, not the atlas.
-- **Local setup:** use the versions in [Run locally](README.md#run-locally). Run `pnpm install --frozen-lockfile`, then `pnpm build` and `pnpm start`. Move any previous generated `pages/` outside the checkout before building. Next.js treats it as another router. Never edit generated output as the fix.
+- **Atlas:** edit `packages/atlas/src/` for interactions and `atlas/` for templates, styles and reviewed inputs. [The builder](scripts/build-atlas.mjs) bundles explicit modules into a portable reader. Use `pnpm dev` and reload `http://127.0.0.1:3000/`. Keep domain calculations browser-independent and add new logic in strict TypeScript. Read the [architecture decisions](docs/architecture.md).
+- **Event demo:** edit `apps/web/src/`. `pnpm dev:events` serves this separate app at `/`.
+- **New topics and UI:** follow [the indicator example](docs/adding-a-topic.md) and [shared design tokens](docs/design-system.md). Reuse the registry, not per-screen lists.
+- **Optional service:** follow [self-hosting](docs/self-hosting.md). Keep requests read-only, writes in the worker, migrations separate and provider access opt-in. Test on a new disposable database only. Never copy operator data into Git, Pages, logs or test fixtures. Verify the public reader independently with the service unavailable.
+- **Local setup:** use the versions in [Run locally](README.md#run-locally). Run `pnpm install --frozen-lockfile`, then `pnpm build` and `pnpm start` for the event demo at `/` and the atlas at `/explore/`. Move any previous generated `pages/` outside the checkout before packaging. Never edit generated output as the fix.
 
 ## Keep the atlas consistent
 
-- Reuse the Meridian mark, embedded DM Sans, shared styles in [workspace.css](atlas/workspace.css) and controls in [navigation.js](atlas/navigation.js). Check every affected screen, including dialogs, empty results and errors.
+- Reuse the Meridian mark, embedded DM Sans, shared styles in [workspace.css](atlas/workspace.css) and controls in [navigation.js](packages/atlas/src/navigation.js). Check every affected screen, including dialogs, empty results and errors.
 - Keep Explore, Learn, Play and My World at the top on desktop and bottom on phones. Explore returns to the last map. The brand opens `#home`: a globe and one daily question.
 - Keep Topics above the globe on the left, never in global navigation. Keep the date intact on the right. Let long titles wrap. Preserve direct date selection and arrows for multiple periods. Don't invent a date for a profile.
 - In country search, keep the input, clear and close controls still while results scroll. Use a full-screen phone picker and a top-anchored desktop dialog. Keep ranks and bars in rankings, not search results.
