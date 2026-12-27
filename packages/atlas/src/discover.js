@@ -1,4 +1,5 @@
 import { say, isIndonesian } from './locale.ts'
+import { combinedShare, populationLead } from './daily-discovery.ts'
 
 export function createDiscover(
   { topojson, topology, profiles, catalog, sample },
@@ -97,9 +98,22 @@ export function createDiscover(
       (id, i) =>
         `<button data-guess="${id}"><span aria-hidden="true">${'AB'[i]}</span>${esc(openingName(id))}</button>`,
     )
+    const series = catalog.population
+    const year = series.years.at(-1)
+    const share = combinedShare(
+      ids.map((id) => num(byID.get(id), year, series)),
+      num(null, year, series),
+    )
+    const context =
+      share === undefined
+        ? ''
+        : say(
+            `Combined: ${fixed(share)}% worldwide · World Bank`,
+            `Total: ${fixed(share)}% penduduk dunia · Bank Dunia`,
+          )
     return `${questionLine(say('Today’s question', 'Pertanyaan hari ini'))}
     <h2 id="populationQuestion">${say('Which country has more people?', 'Negara mana yang penduduknya lebih banyak?')}</h2>
-    <div class="guess" role="group" aria-labelledby="populationQuestion">${join(buttons)}</div>`
+    <div class="guess" role="group" aria-labelledby="populationQuestion">${join(buttons)}</div>${context ? `<small class="pairContext">${esc(context)}</small>` : ''}`
   }
   function discoveries(ids) {
     const links = [
@@ -124,6 +138,20 @@ export function createDiscover(
     return `<button id="moreDiscoveries" aria-controls="openingLinks" aria-expanded="${openingQuestion.more}">${say('More', 'Lainnya')}${late.navigationApi.atlasIcon('M6 9l6 6 6-6')}</button>
    <div id="openingLinks" ${openingQuestion.more ? '' : 'hidden'}>${join(links)}</div>`
   }
+  function earlierComparison(ids) {
+    const series = catalog.population
+    const first = series.years[0]
+    if (series.years.length < 2) return ''
+    const lead = populationLead(ids.map((id) => num(byID.get(id), first, series)))
+    if (!lead) return ''
+    const place = openingName(ids[lead.leader])
+    const gap = fixed(lead.millions, 2)
+    const text = say(
+      `In ${first}, ${place} had ${gap} million more people. · World Bank`,
+      `Pada ${first}, penduduk ${place} lebih banyak ${gap} juta jiwa. · Bank Dunia`,
+    )
+    return `<small class="pairContext">${esc(text)}</small>`
+  }
   function showAnswer(ids, guess) {
     const year = catalog.population.years.at(-1)
     const values = ids.map((id) => num(byID.get(id), year, catalog.population))
@@ -141,7 +169,7 @@ export function createDiscover(
     $('#askPopulation').innerHTML = `<div class="answerReveal">
     <div id="populationResult">${questionLine(label)}
     <h2>${say(`${winner} has ${gap} million more people.`, `Penduduk ${winner} lebih banyak ${gap} juta jiwa.`)}</h2></div>
-    <div class="answerRows">${join(bars)}</div>
+    <div class="answerRows">${join(bars)}</div>${earlierComparison(ids)}
     <div class="answerActions"><button id="compareAnswer" aria-describedby="populationResult" data-view="#topic=population&amp;country=${ids[0]}&amp;vs=${ids[1]}&amp;year=${esc(year)}">${say('Explore the comparison', 'Jelajahi perbandingan')} <b aria-hidden="true">→</b></button>${discoveries(ids)}</div></div>`
     return winnerID
   }
