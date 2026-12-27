@@ -3,6 +3,7 @@
 #updates [role='status'] {
   scroll-margin-top: 76px;
 }
+#updates .feedLinks,
 #updates .updateFields:not([hidden]),
 #updates article div {
   display: flex;
@@ -40,6 +41,7 @@
   margin: 4px 0 8px;
 }
 #updates a {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   min-width: var(--target);

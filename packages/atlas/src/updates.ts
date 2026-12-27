@@ -1,10 +1,20 @@
 import {
+  channels,
   readUpdateResponse,
   type GrantedMedia,
   type UpdateResponse,
 } from '../../domain/src/updates.ts'
 import { say } from './locale.ts'
-import { element, matching, updateCard, updateNotFound, updateTime } from './update-cards.ts'
+import { readFeed, type Feed } from './feeds.ts'
+import {
+  element,
+  feedCard,
+  feedCredit,
+  matching,
+  updateCard,
+  updateNotFound,
+  updateTime,
+} from './update-cards.ts'
 
 function select(id: string, label: string, choices: [string, string][]) {
   const field = element('select')
@@ -19,7 +29,7 @@ function select(id: string, label: string, choices: [string, string][]) {
 }
 
 async function requestUpdate(path: string, signal: AbortSignal) {
-  const response = await fetch('/api/live/v1/updates/' + path, {
+  const response = await fetch(path, {
     mode: 'same-origin',
     credentials: 'omit',
     cache: 'no-store',
@@ -27,7 +37,7 @@ async function requestUpdate(path: string, signal: AbortSignal) {
     referrerPolicy: 'no-referrer',
     signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
   })
-  if (!response.ok) throw response.status
+  if (response.status !== 200) throw response.status
   const json: unknown = await response.json()
   return json
 }
@@ -48,7 +58,11 @@ export function offerUpdates<T extends { id: string }>(
     ['rates', say('Policy rates', 'Suku bunga acuan')],
     ['indicators', say('Indicators', 'Indikator')],
     ['media', say('Images', 'Gambar')],
+    ['earthquakes', say('Earthquakes · USGS', 'Gempa · USGS')],
+    ['population', say('Population · IDN', 'Penduduk · IDN')],
   ])
+  const scope = element('p')
+  scope.hidden = true
   const load = element('button', say('Load', 'Muat'))
   load.className = 'solid'
   const status = element('p')
@@ -75,6 +89,7 @@ export function offerUpdates<T extends { id: string }>(
   panel.append(
     element('summary', say('Server updates', 'Pembaruan server')),
     controls,
+    scope,
     filters,
     status,
     results,
@@ -96,6 +111,8 @@ export function offerUpdates<T extends { id: string }>(
     place.value = channel.value === 'brief' ? '' : (selected ?? '')
     order.value = 'picks'
     order.hidden = channel.value !== 'brief'
+    scope.textContent = channelScope(channel.value)
+    scope.hidden = !scope.textContent
   }
   panel.ontoggle = () => {
     if (!panel.open) reset()
@@ -116,10 +133,16 @@ export function offerUpdates<T extends { id: string }>(
     load.setAttribute('aria-busy', 'true')
     status.textContent = say('Loading…', 'Memuat…')
     try {
-      const json = await requestUpdate(channel.value, signal)
-      if (!current()) return
-      const update = readUpdateResponse(channel.value, json, codes, Date.now())
-      display(update, signal)
+      const key = channel.value
+      if (key === 'earthquakes' || key === 'population') {
+        const path = key === 'earthquakes' ? '/api/live/v1/earthquakes' : '/api/live/v1/indicators'
+        const json = await requestUpdate(path, signal)
+        if (current()) displayFeed(readFeed(key, json, Date.now()), signal)
+      } else {
+        if (!channels.some((c) => c === key)) throw Error('Unknown channel')
+        const json = await requestUpdate('/api/live/v1/updates/' + key, signal)
+        if (current()) display(readUpdateResponse(key, json, codes, Date.now()), signal)
+      }
     } catch (error) {
       if (!current()) return
       status.textContent =
@@ -129,17 +152,57 @@ export function offerUpdates<T extends { id: string }>(
       if (!signal.aborted) load.removeAttribute('aria-busy')
     }
   }
+  const size = 10
+  function displayFeed(feed: Feed, signal: AbortSignal) {
+    load.textContent = say('Reload', 'Muat ulang')
+    const { header, credit } = feedCredit(feed)
+    // The entire edition expires at once, including a valid empty catalog.
+    const refresh = watchDeadline(signal, (now) => {
+      if (now < feed.expires) return feed.expires
+      const focused = results.contains(document.activeElement)
+      reset()
+      status.textContent = say('This edition has expired.', 'Edisi ini sudah kedaluwarsa.')
+      load.textContent = say('Retry', 'Coba lagi')
+      if (focused) status.focus()
+      return Infinity
+    })
+    const render = (offset: number) => {
+      refresh()
+      if (signal.aborted) return
+      const visible = feed.items.slice(offset, offset + size)
+      status.textContent = visible.length
+        ? `${offset + 1}–${offset + visible.length} / ${feed.items.length}`
+        : say(
+            'No qualifying events in this catalog. This does not mean it is safe.',
+            'Tidak ada kejadian yang memenuhi kriteria dalam katalog ini. Ini bukan berarti aman.',
+          )
+      results.replaceChildren(header, ...visible.map(feedCard))
+      if (feed.key === 'population') results.append(credit)
+      paginate(offset, feed.items.length, render)
+    }
+    render(0)
+  }
+  function paginate(offset: number, count: number, render: (to: number) => void) {
+    if (count <= size) return
+    const prev = element('button', say('Previous', 'Sebelumnya')),
+      next = element('button', say('Next', 'Berikutnya'))
+    prev.className = next.className = 'pill'
+    prev.disabled = !offset
+    next.disabled = offset + size >= count
+    function move(to: number) {
+      render(to)
+      status.focus()
+    }
+    prev.onclick = () => move(offset - size)
+    next.onclick = () => move(offset + size)
+    results.append(prev, next)
+  }
   function display(update: UpdateResponse, signal: AbortSignal) {
     filters.hidden = false
     load.textContent = say('Reload', 'Muat ulang')
-    const size = 10
     let offset = 0
     let images = new Map<GrantedMedia, HTMLElement>()
-    function move(to: number) {
-      offset = to
-      render()
-      status.focus()
-    }
+
     function render() {
       const rows = matching(update, place.value, order.value)
       if (offset >= rows.length) offset = 0
@@ -157,7 +220,7 @@ export function offerUpdates<T extends { id: string }>(
           const card =
             ('sha256' in item ? previous.get(item) : undefined) ??
             updateCard(item, names.get(item.country)!, {
-              getImage: (grant) => requestUpdate('media/' + grant, signal),
+              getImage: (grant) => requestUpdate('/api/live/v1/updates/media/' + grant, signal),
               refresh,
             })
           if ('sha256' in item) images.set(item, card)
@@ -166,16 +229,10 @@ export function offerUpdates<T extends { id: string }>(
       )
       if (focused?.isConnected) focused.focus({ preventScroll: true })
       else if (focused) status.focus()
-      if (rows.length > size) {
-        const prev = element('button', say('Previous', 'Sebelumnya')),
-          next = element('button', say('Next', 'Berikutnya'))
-        prev.className = next.className = 'pill'
-        prev.disabled = !offset
-        next.disabled = offset + size >= rows.length
-        prev.onclick = () => move(offset - size)
-        next.onclick = () => move(offset + size)
-        results.append(prev, next)
-      }
+      paginate(offset, rows.length, (to) => {
+        offset = to
+        render()
+      })
     }
     place.onchange = order.onchange = () => {
       offset = 0
@@ -190,7 +247,31 @@ export function offerUpdates<T extends { id: string }>(
   }
 }
 
+function channelScope(channel: string) {
+  if (channel === 'earthquakes')
+    return say(
+      'USGS catalog · M ≥ 2.5 in the 24 hours before generation. No place filter. Not an alert or a safety assessment. The map stays historical.',
+      'Katalog USGS · M ≥ 2,5 dalam 24 jam sebelum katalog dibuat. Tanpa filter wilayah. Bukan peringatan atau penilaian keselamatan. Peta tetap historis.',
+    )
+  if (channel === 'population')
+    return say(
+      'Indonesia · Annual population, not a live count. Missing years are omitted. The map stays historical.',
+      'Indonesia · Data tahunan, bukan jumlah saat ini. Tahun tanpa data dilewati. Peta tetap historis.',
+    )
+  if (channel === 'indicators')
+    return say(
+      'Annual real GDP growth and life expectancy at birth for selected economies. A new check does not change the observation year.',
+      'Pertumbuhan PDB riil tahunan dan angka harapan hidup saat lahir untuk wilayah tertentu. Pemeriksaan baru tidak mengubah tahun pengamatan.',
+    )
+  return ''
+}
+
 function emptyUpdate(channel: UpdateResponse['channel']) {
+  if (channel === 'indicators')
+    return say(
+      'No current observations for this selection. Missing values are not zero.',
+      'Belum ada data terkini untuk pilihan ini. Data yang tidak tersedia bukan nol.',
+    )
   if (channel === 'conditions')
     return say(
       'No current assessment. Missing data does not mean safe.',
@@ -207,11 +288,7 @@ function emptyUpdate(channel: UpdateResponse['channel']) {
 // Browser timers can pause in the background. Recheck on resume without a request
 // or replacing focused links and images if no records have expired.
 function watchExpiry(update: UpdateResponse, signal: AbortSignal, render: () => void) {
-  let timer: number
-  function refresh() {
-    if (signal.aborted) return
-    clearTimeout(timer)
-    const now = Date.now()
+  return watchDeadline(signal, (now) => {
     const count = update.items.length
     let deadline = Infinity
     // Image rechecks can shorten a grant. Keep one timer for the entire edition.
@@ -220,9 +297,19 @@ function watchExpiry(update: UpdateResponse, signal: AbortSignal, render: () => 
       if (end <= now) update.items.splice(i, 1)
       else deadline = Math.min(deadline, end)
     }
-    if (deadline !== Infinity)
-      timer = window.setTimeout(refresh, Math.min(deadline - now, 2_147_483_647))
     if (update.items.length !== count) render()
+    return deadline
+  })
+}
+
+function watchDeadline(signal: AbortSignal, check: (now: number) => number) {
+  let timer: number
+  function refresh() {
+    if (signal.aborted) return
+    clearTimeout(timer)
+    const deadline = check(Date.now())
+    if (deadline !== Infinity && !signal.aborted)
+      timer = window.setTimeout(refresh, Math.min(deadline - Date.now(), 2_147_483_647))
   }
   signal.addEventListener('abort', () => clearTimeout(timer))
   window.addEventListener('pageshow', refresh, { signal })

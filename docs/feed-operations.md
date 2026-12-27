@@ -26,6 +26,18 @@ Keep the same project and both `-f` options on subsequent operations. Run one wa
 
 For reporting only, supply `WL_ENABLE_REPORTING=1` and a separate `WL_REPORTING_TOKEN` generated with `openssl rand -hex 32` to the server through the deployment secret environment. Recreate the server. Keep that secret outside the repository, URLs, frontend, screenshots and logs; Docker administrators can inspect environment settings. Authenticate individual users and apply request limits at the proxy. The bearer is a shared service credential, not an end-user identity. Never have a proxy insert intent or automatically request reporting on page load.
 
+## Read an edition in the atlas
+
+On the self-hosted root, open **About Worlens → Server updates** (**Tentang Worlens → Pembaruan server**). Choose a channel, then **Load** (**Muat**). Opening the panel or choosing a channel does not request anything. Each load reads one fixed route on this server, not a provider. No map location, query, credentials or referrer are sent. External evidence links open only when followed.
+
+- **Earthquakes · USGS** (**Gempa · USGS**) reads `earthquakes`. The window ends at catalog generation, not when you open it. Read the magnitude and type, review status, event and revision times, latitude, longitude and depth together. Follow the USGS event link for the source record. A selected country never filters the catalog. Coordinates are not a country assignment or an assessment of who felt shaking. Records can be revised. No qualifying events does not mean safe.
+- **Population · IDN** (**Penduduk · IDN**) reads `indicators` for Indonesia only. Check the observation year and status beside each value and the World Bank credits, terms and licence below each page. Missing years are omitted. The release date is not a live count.
+- **Indicators** (**Indikator**) reads the separate `updates/indicators` edition of annual real GDP growth and life expectancy at birth. Only configured economies are covered. The place filter operates locally. Missing observations are not zero.
+
+Check the source date, retrieval time and expiry in UTC. The worker can publish a replacement while the panel is open. **Reload** reads the latest available edition; it does not start a worker job. There is no polling or saved feed copy. Closing the panel or changing channels clears the results. At expiry, including on return to a suspended tab, the catalog or population edition disappears. **Retry** is manual; a disabled, unavailable, invalid or expired edition is not an empty catalog.
+
+These channels do not supply humanitarian assessments, officeholders, images or news. Those require [separately approved editions](updates.md). The reader does not access the request-only reporting API. The portable and Pages readers include neither these controls nor the hosted read endpoints.
+
 ## HTTP contract
 
 The following contract covers only the three switches in the table above. All paths below are under `/api/live/v1/`. No query string, input URL, paging or request body is needed. Responses use `Cache-Control: private, no-store`, including errors. A disabled feed returns 404. Unsupported methods return 405; query strings return 400 on enabled routes. Missing or expired data and upstream failures return 503, not an empty success. A full read queue or exhausted reporting budget returns 429 with `Retry-After`.

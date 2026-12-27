@@ -29,6 +29,7 @@ tests/update-api.test.ts
 tests/updates.spec.ts
 tests/updates.test.ts
 packages/atlas/src/edition.ts
+packages/atlas/src/feeds.ts
 tests/self-hosted.spec.ts
 apps/server/src/main.ts
 apps/server/src/feeds.ts
