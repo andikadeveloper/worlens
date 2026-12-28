@@ -1,0 +1,623 @@
+import type { FeedCard } from './feed-catalog.ts'
+import { say } from './locale.ts'
+
+export interface FeedScene {
+  choices: readonly string[]
+  prompt: string
+  result: string
+  label: string
+  focus?: string
+  play?: boolean
+  secret?: boolean
+  values?: readonly number[]
+  unit?: string
+}
+
+const yesNo = /^(?:Yes|No|Ya|Tidak)\. /
+
+export function evidenceQuestion(card: FeedCard, prompt: string) {
+  const title = say(...card.title)
+  const needsQuestion = yesNo.test(say(...card.insight)) || card.id === 'vietnam-solar'
+  return title !== prompt && needsQuestion ? title : undefined
+}
+
+export function scene(card: FeedCard, selection: number | undefined): FeedScene {
+  const title = say(...card.title)
+  const insight = say(...card.insight)
+  function show(
+    label: string,
+    prompt: string,
+    choices: readonly string[],
+    answer: (i: number) => string,
+    places: readonly string[] = [],
+  ): FeedScene {
+    const base = { label, prompt, choices }
+    if (selection === undefined || !Number.isInteger(selection) || !choices[selection])
+      return { ...base, result: '' }
+    return { ...base, result: answer(selection), focus: places[selection] }
+  }
+  function verdict(correct: number, explanation = insight) {
+    return (i: number) =>
+      `${i === correct ? say('Right.', 'Benar.') : say('Not quite.', 'Belum tepat.')} ${explanation}`
+  }
+  function countryVerdict(correct: number) {
+    // The catalog may ask a yes/no question. A country guess needs only the
+    // evidence after that answer, with the original figures and caveats intact.
+    return verdict(correct, insight.replace(yesNo, ''))
+  }
+  function battle(choices: string[], correct: number, prompt = title) {
+    return show(
+      say('Country battle', 'Adu negara'),
+      prompt,
+      choices,
+      countryVerdict(correct),
+      card.countries,
+    )
+  }
+  function clue(choices: string[], correct: number, prompt: string) {
+    return {
+      secret: true,
+      ...show(
+        say('Guess the country', 'Tebak negara'),
+        prompt,
+        choices,
+        countryVerdict(correct),
+        choices.map(() => card.countries[0]),
+      ),
+    }
+  }
+  function levels(
+    start: string,
+    endpoints: [number, number],
+    unit: string,
+    digits: number,
+    prompt: string,
+    note: string,
+    middle?: [year: string, value: number],
+  ) {
+    const years = middle ? [start, middle[0], card.year] : [start, card.year]
+    const values = middle ? [endpoints[0], middle[1], endpoints[1]] : endpoints
+    const frame = show(say('Time map', 'Peta waktu'), prompt, years, (i) => {
+      const n = values[i].toLocaleString(say('en-US', 'id-ID'), {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      })
+      const when =
+        card.id === 'us-defense' ? say('in fiscal', 'pada tahun anggaran') : say('in', 'pada')
+      return `${n}${unit === '%' ? '' : ' '}${unit} ${when} ${years[i]}. ${note}`
+    })
+    return { ...frame, play: true, values, unit }
+  }
+  const explainer = say('Map explainer', 'Baca peta')
+  function explain(choices: [string, string], first: string, focus = card.countries[0]) {
+    return show(explainer, title, choices, (i) => (i === 0 ? first : insight), [
+      focus,
+      card.countries[0],
+    ])
+  }
+  function quiz(choices: string[], correct: number, prompt = title) {
+    return show(say('Quick quiz', 'Kuis singkat'), prompt, choices, verdict(correct))
+  }
+  if (card.field) {
+    const { places, values, start, digits, unit, note, prompt } = card.field
+    if (card.format === 'compare')
+      return battle(
+        places.map((names) => {
+          const name = say(...names)
+          return name === 'Afrika Selatan' ? 'Afsel' : name
+        }),
+        Number(values[1] > values[0]),
+        say(...prompt),
+      )
+    if (card.format === 'quiz')
+      return quiz(say(['Higher', 'Lower'], ['Naik', 'Turun']), Number(values[1] < values[0]))
+    return levels(start, values, say(...unit), digits, title, say(...note))
+  }
+  switch (card.id) {
+    case 'chad-ethiopia-asylum':
+      return battle(['Chad', say('Ethiopia', 'Etiopia')], 0)
+    case 'indonesia-coal-exports':
+      return battle(
+        ['Indonesia', 'Australia'],
+        0,
+        say('Who exported more coal?', 'Siapa yang lebih banyak mengekspor batu bara?'),
+      )
+    case 'hormuz-week':
+      return show(
+        say('Hormuz · Scenario', 'Hormuz · Skenario'),
+        say('What if the strait closed?', 'Jika selat ini ditutup?'),
+        say(['1 day', '3 days', '7 days'], ['1 hari', '3 hari', '7 hari']),
+        (i) => {
+          const amount = ([1, 3, 7][i] * 20.9).toFixed(1)
+          return say(
+            `${amount} million barrels of oil to reroute or delay, not lost production. Based on Jan–Jun 2025 average flows.`,
+            `${amount.replace('.', ',')} juta barel minyak perlu dialihkan atau ditunda, bukan produksi yang hilang. Berdasarkan rata-rata arus Jan–Jun 2025.`,
+          )
+        },
+      )
+    case 'brazil-forest':
+      return levels(
+        '2016',
+        [61.4, 58.5],
+        '%',
+        1,
+        say(
+          'How much of Brazil’s land was forest?',
+          'Berapa persen daratan Brasil yang tertutup hutan?',
+        ),
+        say(
+          'Includes natural and planted forests. The map highlights Brazil, not forest locations.',
+          'Termasuk hutan alam dan hutan tanaman. Peta menandai Brasil, bukan lokasi hutan.',
+        ),
+      )
+    case 'kenya-power':
+      return levels(
+        '2016',
+        [53.1, 77],
+        '%',
+        1,
+        say(
+          'What share of Kenya’s population had electricity access?',
+          'Berapa persen penduduk Kenya yang memiliki akses listrik?',
+        ),
+        say(
+          'Access to electricity doesn’t tell us how many hours the lights stayed on.',
+          'Akses listrik tidak menunjukkan berapa jam lampu menyala.',
+        ),
+      )
+    case 'vietnam-solar':
+      return levels(
+        '2020',
+        [11.2, 33.8],
+        'TWh',
+        1,
+        say(
+          'How much solar electricity did Vietnam generate?',
+          'Berapa produksi listrik tenaga surya Vietnam?',
+        ),
+        say(
+          'Ember includes estimates. This is electricity generated, not panel capacity.',
+          'Data Ember mencakup estimasi. Ini produksi listrik, bukan kapasitas panel.',
+        ),
+      )
+    case 'vietnam-exports':
+      return levels(
+        '2016',
+        [74.1, 98.2],
+        '%',
+        1,
+        title,
+        say(
+          'Exports of goods and services as a share of GDP, not the share of output sent abroad.',
+          'Nilai ekspor barang dan jasa dibandingkan dengan PDB, bukan porsi produksi yang dikirim ke luar negeri.',
+        ),
+      )
+    case 'china-gdp':
+      return levels(
+        '2016',
+        [11.46, 19.5],
+        say('trillion USD', 'triliun USD'),
+        2,
+        say('How big was China’s economy?', 'Seberapa besar ekonomi Tiongkok?'),
+        say(
+          'GDP in current dollars covers the whole economy, not just factories.',
+          'PDB dalam dolar atas dasar harga berlaku mencakup seluruh ekonomi, bukan hanya pabrik.',
+        ),
+      )
+    case 'us-defense':
+      return levels(
+        '2016',
+        [565.4, 868.4],
+        say('billion USD', 'miliar USD'),
+        1,
+        title,
+        say(
+          'Defense Department military outlays in current dollars are only part of US defense spending.',
+          'Realisasi belanja militer Departemen Pertahanan atas dasar harga berlaku hanya sebagian dari belanja pertahanan AS.',
+        ),
+      )
+    case 'venezuela-liquids':
+      return levels(
+        '2016',
+        [2.33, 1.01],
+        say('million barrels/day', 'juta barel/hari'),
+        2,
+        title,
+        say(
+          'EIA estimate of the annual average for petroleum and other liquids, not just crude oil.',
+          'Estimasi EIA untuk rata-rata tahunan produksi minyak bumi dan cairan lainnya, bukan hanya minyak mentah.',
+        ),
+        ['2020', 0.55],
+      )
+    case 'guyana-crude':
+      return levels(
+        '2020',
+        [0.07, 0.75],
+        say('million barrels/day', 'juta barel/hari'),
+        2,
+        title,
+        say(
+          'This rounded annual average includes lease condensate. It can’t tell us when wells opened.',
+          'Rata-rata tahunan ini mencakup kondensat lapangan. Angka ini tidak menunjukkan kapan sumur mulai berproduksi.',
+        ),
+      )
+    case 'us-crude-price':
+      return levels(
+        '2020',
+        [36.86, 63.41],
+        say('USD/barrel', 'USD/barel'),
+        2,
+        say(
+          'What did the first buyer pay for US crude?',
+          'Berapa harga minyak mentah AS bagi pembeli pertama?',
+        ),
+        say(
+          'Annual average at first sale, not a price at the pump.',
+          'Rata-rata tahunan saat penjualan pertama, bukan harga di SPBU.',
+        ),
+      )
+    case 'argentina-lithium':
+      return levels(
+        '2024',
+        [13800, 23000],
+        say('tonnes', 'ton'),
+        0,
+        title,
+        say(
+          'Mined lithium content, not compound weight. The later figure is an estimate.',
+          'Ini kandungan litium hasil tambang, bukan berat senyawa. Angka tahun kedua berupa estimasi.',
+        ),
+      )
+    case 'sudan-displacement':
+      return levels(
+        '2023',
+        [1496923, 2820737],
+        say('people', 'orang'),
+        0,
+        title,
+        say(
+          'UNHCR’s refugee mandate includes people in refugee-like situations. This counts people from Sudan, not crossings.',
+          'UNHCR juga menghitung orang asal Sudan yang situasinya serupa dengan pengungsi. Ini bukan jumlah penyeberangan perbatasan.',
+        ),
+      )
+    case 'myanmar-conflicts':
+      return levels(
+        '2024',
+        [6, 5],
+        say('armed conflicts', 'konflik bersenjata'),
+        0,
+        say(
+          'How many conflicts involved Myanmar’s government?',
+          'Berapa konflik yang melibatkan pemerintah Myanmar?',
+        ),
+        say(
+          'UCDP lists the government as a primary party. The count doesn’t measure intensity.',
+          'UCDP mencatat pemerintah sebagai pihak utama. Jumlah konflik tidak mengukur intensitas pertempuran.',
+        ),
+      )
+    case 'india-china-population':
+      return {
+        play: true,
+        ...show(
+          say('History replay', 'Putar sejarah'),
+          say(
+            'Who had more residents, India or China?',
+            'Negara mana yang berpenduduk lebih banyak, India atau Tiongkok?',
+          ),
+          ['2016', '2020', '2021'],
+          (i) =>
+            [
+              say(
+                'Mid-2016 estimates: China led with 1,387.8 million residents to India’s 1,343.9 million.',
+                'Estimasi pertengahan 2016: Tiongkok unggul dengan 1.387,8 juta penduduk, sedangkan India 1.343,9 juta.',
+              ),
+              say(
+                'Mid-2020 estimates: China still led, with 1,411.1 million residents to India’s 1,402.6 million.',
+                'Estimasi pertengahan 2020: Tiongkok masih unggul dengan 1.411,1 juta penduduk, sedangkan India 1.402,6 juta.',
+              ),
+              insight,
+            ][i],
+          ['CHN', 'CHN', 'IND'],
+        ),
+      }
+    case 'argentina-growth':
+      return {
+        play: true,
+        ...show(say('History replay', 'Putar sejarah'), title, ['2024', '2025'], (i) =>
+          i === 0
+            ? say(
+                'Argentina’s real GDP growth was -1.4% in 2024. The economy shrank.',
+                'Pertumbuhan PDB riil Argentina sebesar -1,4% pada 2024. Ekonomi menyusut.',
+              )
+            : insight,
+        ),
+      }
+    case 'singapore-norway-crude':
+      return battle(say(['Singapore', 'Norway'], ['Singapura', 'Norwegia']), 0)
+    case 'congo-peru-copper':
+      return battle([say('DR Congo', 'RD Kongo'), 'Peru'], 0)
+    case 'france-poland-power':
+      return battle(
+        say(['France', 'Poland'], ['Prancis', 'Polandia']),
+        1,
+        say(
+          'Which had higher lifecycle emissions per kWh?',
+          'Di mana emisi daur hidup per kWh lebih tinggi?',
+        ),
+      )
+    case 'mongolia-density':
+      return battle(['Mongolia', 'Kazakhstan'], 0)
+    case 'zimbabwe-lithium':
+      return battle(['Zimbabwe', say('Chile', 'Cile')], 1)
+    case 'central-asia-internet':
+      return battle(['Kazakhstan', 'Uzbekistan'], 0)
+    case 'central-asia-gold':
+      return battle(
+        ['Uzbekistan', 'Kazakhstan', say('Tie', 'Seri')],
+        2,
+        say(
+          'Which mined more gold in the estimates?',
+          'Siapa yang diperkirakan menambang lebih banyak emas?',
+        ),
+      )
+    case 'australia-spain-solar':
+      return battle(['Australia', say('Spain', 'Spanyol')], 1)
+    case 'philippines-nickel':
+      return battle(
+        [say('Philippines', 'Filipina'), 'Australia'],
+        0,
+        say('Which country mined more nickel?', 'Negara mana yang menambang lebih banyak nikel?'),
+      )
+    case 'bangladesh-density':
+      return battle(
+        ['Bangladesh', 'India'],
+        0,
+        say(
+          'Where did more people live per km² of land?',
+          'Di mana penduduk per km² daratan lebih banyak?',
+        ),
+      )
+    case 'andes-lithium-stock':
+      return battle(
+        [say('Chile', 'Cile'), 'Argentina'],
+        1,
+        say(
+          'Which reported smaller lithium reserves?',
+          'Siapa yang melaporkan cadangan litium lebih kecil?',
+        ),
+      )
+    case 'mexico-germany-exports':
+      return battle(
+        say(['Mexico', 'Germany'], ['Meksiko', 'Jerman']),
+        1,
+        say(
+          'Where were exports larger relative to GDP?',
+          'Di mana rasio ekspor terhadap PDB lebih tinggi?',
+        ),
+      )
+    case 'japan-nigeria-growth':
+      return battle([say('Japan', 'Jepang'), 'Nigeria'], 0)
+    case 'finland-sweden-forest':
+      return battle(say(['Finland', 'Sweden'], ['Finlandia', 'Swedia']), 0)
+    case 'nigeria-brazil':
+      return battle(['Nigeria', say('Brazil', 'Brasil')], 0)
+    case 'japan-korea-coal':
+      return battle(say(['Japan', 'South Korea'], ['Jepang', 'Korea Selatan']), 0)
+    case 'west-africa-gold':
+      return battle(
+        ['Ghana', say('South Africa', 'Afsel')],
+        1,
+        say('Which mined less gold?', 'Siapa yang menambang lebih sedikit emas?'),
+      )
+    case 'us-saudi-oil':
+      return battle(say(['US', 'Saudi Arabia'], ['AS', 'Arab Saudi']), 0)
+    case 'australia-nickel-stock':
+      return battle(['Australia', say('Philippines', 'Filipina')], 0)
+    case 'india-brazil-imports':
+      return battle(['India', say('Brazil', 'Brasil')], 0)
+    case 'egypt-ukraine-grain':
+      return battle(
+        say(['Egypt', 'Ukraine'], ['Mesir', 'Ukraina']),
+        1,
+        say(
+          'Which harvested less dry cereal grain per hectare?',
+          'Di mana hasil serealia kering per hektare lebih rendah?',
+        ),
+      )
+    case 'indonesia-nickel':
+      return clue(
+        [say('Philippines', 'Filipina'), 'Indonesia', 'Australia'],
+        1,
+        say(
+          'Which country mined about two thirds of the world’s nickel?',
+          'Negara mana yang menambang sekitar dua pertiga nikel dunia?',
+        ),
+      )
+    case 'mexico-migration':
+      return clue(
+        say(['Mexico', 'Brazil', 'Argentina'], ['Meksiko', 'Brasil', 'Argentina']),
+        0,
+        say(
+          'Net migration was -108,037 people. Whose outline is this?',
+          'Migrasi netonya -108.037 jiwa. Ini bentuk negara mana?',
+        ),
+      )
+    case 'kazakhstan-land':
+      return clue(
+        ['Mongolia', 'Uzbekistan', 'Kazakhstan'],
+        2,
+        say(
+          'Which country used 79.2% of its land area for agriculture?',
+          'Negara mana yang menggunakan 79,2% dari luas daratannya untuk pertanian?',
+        ),
+      )
+    case 'new-zealand-renewables':
+      return clue(
+        say(['Japan', 'New Zealand', 'Philippines'], ['Jepang', 'Selandia Baru', 'Filipina']),
+        1,
+        say(
+          'Ember puts renewable electricity generation here at 39.1 TWh. Which country is it?',
+          'Menurut Ember, produksi listrik terbarukan di sini 39,1 TWh. Negara mana ini?',
+        ),
+      )
+    case 'philippines-medical-credit':
+      return clue(
+        say(['Philippines', 'Japan', 'Indonesia'], ['Filipina', 'Jepang', 'Indonesia']),
+        0,
+        say(
+          'Here, 37.7% of respondents aged 15+ borrowed for healthcare in the past year. Where?',
+          'Di sini, 37,7% responden usia 15 tahun ke atas meminjam untuk berobat dalam setahun terakhir. Di mana?',
+        ),
+      )
+    case 'yemen-red-sea':
+      return show(
+        explainer,
+        title,
+        say(['Red Sea', 'Israel', 'Count'], ['Laut Merah', 'Israel', 'Jumlah']),
+        (i) =>
+          [
+            say(
+              'In 2025, UCDP linked the UK, US and Yemeni governments to one dispute over the Red Sea, Bab al Mandab and the Gulf of Aden.',
+              'Pada 2025, UCDP mencatat pemerintah Inggris Raya, AS, dan Yaman dalam satu sengketa terkait Laut Merah, Bab al Mandab, dan Teluk Aden.',
+            ),
+            say(
+              'In 2025, UCDP listed the governments of Israel and Yemen in a separate conflict over government, not the Red Sea dispute.',
+              'Pada 2025, UCDP mencatat pemerintah Israel dan Yaman dalam konflik terpisah terkait pemerintahan, bukan sengketa Laut Merah.',
+            ),
+            insight,
+          ][i],
+        ['GBR', 'ISR', 'YEM'],
+      )
+    case 'pakistan-border':
+      return show(
+        explainer,
+        title,
+        say(['Kashmir', 'Durand Line', 'Scope'], ['Kashmir', 'Garis Durand', 'Cakupan']),
+        (i) =>
+          [
+            say(
+              'In 2025, India’s government was also a party to the Kashmir dispute with Pakistan.',
+              'Pada 2025, pemerintah India juga menjadi pihak dalam sengketa Kashmir dengan Pakistan.',
+            ),
+            say(
+              'In 2025, Afghanistan’s government was also a party to the Durand Line dispute with Pakistan.',
+              'Pada 2025, pemerintah Afganistan juga menjadi pihak dalam sengketa Garis Durand dengan Pakistan.',
+            ),
+            insight,
+          ][i],
+        ['IND', 'AFG', 'PAK'],
+      )
+    case 'cambodia-border':
+      return explain(
+        say(['Parties', 'World count'], ['Pihak', 'Total dunia']),
+        say(
+          'In 2025, UCDP linked both the Thai and Cambodian governments to the same border dispute.',
+          'Pada 2025, UCDP mencatat pemerintah Thailand dan Kamboja sebagai pihak dalam sengketa perbatasan yang sama.',
+        ),
+        'THA',
+      )
+    case 'ukraine-war':
+      return explain(
+        say(['Parties', 'Threshold'], ['Pihak', 'Ambang']),
+        say(
+          'In 2025, UCDP listed the governments of Russia and Ukraine as parties. The markers don’t locate battles.',
+          'Pada 2025, UCDP mencatat pemerintah Rusia dan Ukraina sebagai pihak. Penanda bukan lokasi pertempuran.',
+        ),
+        'RUS',
+      )
+    case 'mali-government':
+      return explain(
+        say(['Azawad', 'Count'], ['Azawad', 'Jumlah']),
+        say(
+          'In 2025, UCDP classified Azawad under both government and territory.',
+          'Pada 2025, UCDP menggolongkan konflik Azawad sebagai sengketa kekuasaan sekaligus wilayah.',
+        ),
+      )
+    case 'haiti-threshold':
+      return explain(
+        say(['Parties', 'Threshold'], ['Pihak', 'Ambang']),
+        say(
+          'In 2025, UCDP listed Haiti’s government and Viv Ansanm as parties to a war.',
+          'Pada 2025, UCDP mencatat pemerintah Haiti dan Viv Ansanm sebagai pihak dalam perang.',
+        ),
+      )
+    case 'syria-origin':
+      return explain(
+        say(['Origin', 'Count'], ['Asal', 'Jumlah']),
+        say(
+          'In 2025, Syria marks the country of origin, not where people found asylum.',
+          'Pada 2025, Suriah menandai negara asal, bukan tempat orang memperoleh suaka.',
+        ),
+      )
+    case 'uganda-asylum':
+      return explain(
+        say(['Asylum', 'Count'], ['Suaka', 'Jumlah']),
+        say(
+          'Uganda marks the host country in 2025. This is not a tally of new arrivals.',
+          'Uganda menandai negara penampung pada 2025. Ini bukan jumlah kedatangan baru.',
+        ),
+      )
+    case 'bangladesh-pakistan-asylum': {
+      const hosts = ['Bangladesh', 'Pakistan']
+      return show(
+        explainer,
+        title,
+        [...hosts, say('Compare', 'Bandingkan')],
+        (i) => {
+          if (i === 2) return insight
+          const count = [1178038, 1159038][i].toLocaleString(say('en', 'id'))
+          return say(
+            `In 2025, ${hosts[i]} hosted ${count} people under UNHCR’s refugee mandate, including people in refugee-like situations.`,
+            `Pada 2025, ${hosts[i]} menampung ${count} orang dalam mandat pengungsi UNHCR, termasuk mereka yang situasinya serupa dengan pengungsi.`,
+          )
+        },
+        card.countries,
+      )
+    }
+    case 'kenya-phones':
+      return quiz(say(['SIM cards', 'People'], ['Kartu SIM', 'Orang']), 1)
+    case 'singapore-exports':
+      return quiz(
+        say(['Full sale', 'Value added'], ['Nilai jual', 'Nilai tambah']),
+        0,
+        say('What counts toward Singapore’s exports?', 'Apa yang dihitung dalam ekspor Singapura?'),
+      )
+    case 'qatar-income':
+      return quiz(
+        say(['Wages', 'GDP'], ['Upah', 'PDB']),
+        1,
+        say(
+          'What did Qatar divide by its population to get about US$75,019 per person?',
+          'Apa yang dibagi jumlah penduduk Qatar untuk mendapatkan sekitar US$75.019 per orang?',
+        ),
+      )
+    case 'indonesia-internet':
+      return quiz(say(['1 week', '3 months', '1 year'], ['1 minggu', '3 bulan', '1 tahun']), 1)
+    case 'south-asia-phones':
+      return quiz(
+        say(['Yes', 'No'], ['Ya', 'Tidak']),
+        0,
+        say(
+          'Did a basic phone for personal calls count in this survey?',
+          'Apakah ponsel biasa untuk panggilan pribadi dihitung dalam survei ini?',
+        ),
+      )
+    case 'malaysia-imports':
+    case 'indonesia-power':
+      return quiz(say(['Yes', 'No'], ['Ya', 'Tidak']), 1)
+    case 'turkiye-prices':
+      return quiz(
+        say(['Output', 'Shopping'], ['Produksi', 'Belanja']),
+        0,
+        say(
+          'Which prices did Türkiye’s GDP deflator track?',
+          'Harga apa yang diukur oleh deflator PDB Turki?',
+        ),
+      )
+    default:
+      return explain(
+        say(['Location', 'Evidence'], ['Lokasi', 'Bukti']),
+        `${say('Map', 'Peta')}: ${card.countries.join(' · ')} · ${card.year} · ${card.source}`,
+      )
+  }
+}

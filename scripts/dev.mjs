@@ -1,6 +1,7 @@
 // Serve only the portable reader. A fresh worker sees changed modules and JSON on reload.
 import { createServer } from 'node:http'
 import { Worker, isMainThread, parentPort } from 'node:worker_threads'
+import { feedFirst } from './build-atlas.mjs'
 
 function compile() {
   return new Promise((resolve, reject) => {
@@ -18,7 +19,8 @@ if (!isMainThread) {
   let pending
   const server = createServer(async (req, res) => {
     if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end()
-    if (!['/', '/explore/'].includes(req.url.split('?')[0])) return res.writeHead(404).end()
+    const path = req.url.split('?')[0]
+    if (!['/', '/explore/', '/feed/'].includes(path)) return res.writeHead(404).end()
     try {
       pending ??= compile().finally(() => {
         pending = undefined
@@ -33,7 +35,7 @@ if (!isMainThread) {
           'Content-Security-Policy':
             "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
         })
-        .end(req.method === 'HEAD' ? undefined : reader)
+        .end(req.method === 'HEAD' ? undefined : path === '/feed/' ? feedFirst(reader) : reader)
     } catch (error) {
       console.error(error)
       res.writeHead(500).end('Atlas build failed. See your terminal.')

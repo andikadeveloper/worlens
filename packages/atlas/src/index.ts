@@ -26,6 +26,7 @@ import { createNetwork } from './network.ts'
 import { createClassroom, type ClassroomCatalog } from './classroom.ts'
 import { createDetail } from './detail.ts'
 import { createNavigation } from './navigation.ts'
+import { createStream } from './stream.ts'
 import { createAtlas, hasMapOptions, hasListOptions } from './atlas.ts'
 import type { ExploreProfile, Passage } from './explore-types.ts'
 import type { AtlasSnapshot } from './atlas-types.ts'
@@ -66,6 +67,7 @@ type Mode =
     }
 
 type Community = {
+  streamApi: ReturnType<typeof createStream>
   storiesApi: ReturnType<typeof createStories>
   erasApi: ReturnType<typeof createEras>
   playApi: ReturnType<typeof createPlay>
@@ -225,7 +227,17 @@ export function mount(data: Snapshot & Mode) {
       },
       late,
     )
-    community = { storiesApi, erasApi, playApi, networkApi, classroomApi, detailApi, navigationApi }
+    const streamApi = createStream(coreApi, data.d3, navigationApi.atlasIcon)
+    community = {
+      storiesApi,
+      erasApi,
+      playApi,
+      networkApi,
+      classroomApi,
+      detailApi,
+      navigationApi,
+      streamApi,
+    }
   }
   if (!hasMapOptions(coreApi) || !hasListOptions(readerApi)) throw Error('Invalid reader options')
   const atlasApi = createAtlas(data, {

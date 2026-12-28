@@ -4,13 +4,21 @@
 
 # Worlens: Your Window to the World
 
-An interactive atlas for comparing countries over time.
+Explore the world one question at a time. Make a prediction, check the evidence and see how countries compare on the globe.
 
 [Open Worlens](https://andikadeveloper.github.io/worlens/) · [Guides](docs/README.md) · [Data & API](https://andikadeveloper.github.io/worlens/api/v1/) · [Run locally](#run-locally)
 
-[English](https://andikadeveloper.github.io/worlens/?lang=en) · [Bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id)
+[English](https://andikadeveloper.github.io/worlens/?lang=en) · [Bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id) · [Go straight to the globe](https://andikadeveloper.github.io/worlens/#home)
 
 </div>
+
+## Try a story
+
+[How much oil would need another route if Hormuz closed for a week?](https://andikadeveloper.github.io/worlens/?lang=en#read=hormuz-week) Try an answer, then open the evidence to see the dates, assumptions and source. [Coba dalam bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id#read=hormuz-week).
+
+The [personalized feed](docs/README.md#try-the-personalized-feed) has **207 bilingual questions covering 100 countries**. Choose interests or skip to start. Swipe up for another story, rotate the map sideways or use the arrow keys. Follow places and topics from the story menu. **Today** offers a short lesson from the same historical collection, not a live news feed.
+
+The [reader ranks stories locally](docs/feed-ranking.md). You can save a copy of your choices on this device. No account is required. Choose **Globe** to explore the full atlas or open an existing map link directly.
 
 <a name="try-a-journey"></a>
 
@@ -50,15 +58,17 @@ pnpm dev
 
 <a name="bring-your-own-data"></a>
 
-- [Open the atlas](http://127.0.0.1:3000/). Refresh to rebuild from source. Stop the development server before switching modes.
+- [Open the feed](http://127.0.0.1:3000/feed/) or [open the atlas](http://127.0.0.1:3000/). Refresh to rebuild from source. Stop the development server before switching modes.
 - For the [local event demo](docs/event-packs.md), run `pnpm dev:events` instead.
-- To check both exports together, run `pnpm build` then `pnpm start`. The [atlas](http://127.0.0.1:3000/explore/) is at `/explore/` and the [event demo](http://127.0.0.1:3000/) is at `/`.
+- Run `pnpm build` then `pnpm start` to serve the feed at `/feed/`, the [atlas](http://127.0.0.1:3000/explore/) at `/explore/` and the [event demo](http://127.0.0.1:3000/) at `/`. For a standalone reader, open `out/feed/index.html` directly.
 
 Use a recent browser with `DecompressionStream` and `Intl.Segmenter`. Keep the preview on loopback. For public static hosting, see [Community Pages](docs/pages.md).
 
 ## Self-host or extend the atlas
 
 [Compare deployment modes and coverage](docs/editions.md) before choosing a build.
+
+The [reader](packages/atlas/src/stream.ts) handles navigation and gestures, the [catalog](docs/feed-catalog.md) builds questions from the atlas data and the [ranking module](packages/domain/src/feed-rank.ts) orders cards in memory. GitHub Pages serves the static reader. It does not run the optional account or reporting services.
 
 The [optional Docker stack](docs/self-hosting.md) serves the same globe at `/` and adds a PostgreSQL/PostGIS read API at `/api/live/v1/`. A separate worker validates and publishes the historical data. The reader still opens when the database is down. Neither the portable file nor GitHub Pages needs this stack.
 

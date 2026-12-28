@@ -1,0 +1,580 @@
+import { mountMap, type StreamCore } from './feed-map.ts'
+export type { StreamCore } from './feed-map.ts'
+import { bindMotion } from './feed-motion.ts'
+import { evidenceQuestion, scene } from './feed-scenes.ts'
+import { say } from './locale.ts'
+import { limitMessage, toggle, toggleChoice, type Profile, type Labels } from './feed-profile.ts'
+import type { FeedCard } from './feed-catalog.ts'
+import { byCard, readId, type Deck } from './feed-deck.ts'
+import type { AtlasSnapshot } from './atlas-types.ts'
+export function isReadRoute(hash: string) {
+  return hash.startsWith('#read=')
+}
+export function cardTitle(c: FeedCard) {
+  const opening = scene(c, undefined)
+  return opening.secret ? opening.prompt : say(...c.title)
+}
+export function cardPeriod(c: FeedCard) {
+  return c.id === 'hormuz-week' ? 'Jan–Jun 2025' : c.year
+}
+function explanation(reason: string) {
+  const reasons = new Map([
+    ['interest', say('Matches your chosen topics.', 'Sesuai topik pilihanmu.')],
+    ['place', say('Matches a place you chose.', 'Sesuai wilayah pilihanmu.')],
+    ['following', say('You follow this place or topic.', 'Kamu mengikuti wilayah atau topik ini.')],
+    ['related', say('Connected to your recent interests.', 'Terkait dengan minat terbarumu.')],
+    ['format', say('Matches how you like to learn.', 'Sesuai cara belajarmu.')],
+    ['review', say('Revisit a familiar subject.', 'Ulas kembali topik yang dikenal.')],
+    ['link', say('You opened this story directly.', 'Kamu membuka cerita ini langsung.')],
+  ])
+  return (
+    reasons.get(reason) ??
+    say('A different subject from the daily mix.', 'Topik lain dari pilihan harian.')
+  )
+}
+interface SlideContext {
+  root: HTMLElement
+  profile: Profile
+  names: Labels
+  core: StreamCore
+  d3: AtlasSnapshot['d3']
+  deck: Deck
+  preferredRelated?: string
+  render: () => void
+  revealIfNeeded: (target: HTMLElement) => void
+  icon: (path: string) => string
+}
+export function mountSlide({
+  root,
+  profile,
+  names,
+  core,
+  d3,
+  deck,
+  preferredRelated,
+  render,
+  revealIfNeeded,
+  icon,
+}: SlideContext) {
+  const hash = location.hash,
+    following = hash === '#following',
+    single = isReadRoute(hash)
+  // An empty story link must not start a ranked feed.
+  const choice = single && !readId(hash) ? undefined : deck.current(hash, profile),
+    card = choice && byCard.get(choice.id),
+    visit = deck.visit(hash)
+  const { esc } = core
+  const tabs = `<div class="feedTabs"><a class="feedBrand" href="#home" aria-label="Worlens"><span>Worlens</span></a><a href="#feed" ${!following && !single ? 'aria-current="page"' : ''}>${say('For You', 'Untukmu')}</a><a href="#following" ${following ? 'aria-current="page"' : ''}>${say('Following', 'Mengikuti')}</a><a href="#brief">${say('Today', 'Hari ini')}</a><button data-lang>${say('ID', 'EN')}</button></div>`
+  root.innerHTML = `<div class="feedStage">${tabs}<div class="feedFrame"></div></div>`
+  const box = root.querySelector<HTMLElement>('.feedFrame')
+  if (!box) throw Error('Missing story')
+  if (single && !card) {
+    box.innerHTML = `<div class="feedFinish"><h1 tabindex="-1">${say('This story is unavailable', 'Cerita ini tidak tersedia')}</h1><a href="#browse">${say('Discover other stories', 'Temukan cerita lain')} →</a></div>`
+    return
+  }
+  if (!choice || !card) {
+    box.innerHTML = `<div class="feedFinish"><h1 tabindex="-1">${following && !profile.following.length ? say('Follow a topic to start', 'Ikuti topik untuk mulai') : say('You’re caught up', 'Semua sudah dibaca')}</h1><a href="#browse">${say('Find stories', 'Cari cerita')} →</a><a href="#you">${say('Your interests', 'Minatmu')}</a></div>`
+    return
+  }
+  const { id, topics, countries } = card
+  const label = (key: string) => esc(names.get(key) ?? key)
+  const feedbackLabel = say('Why this story?', 'Mengapa cerita ini?')
+  function period(c: FeedCard, frame: ReturnType<typeof scene>, selection: number | undefined) {
+    if (!frame.play) return cardPeriod(c)
+    return selection === undefined
+      ? `${frame.choices[0]}–${frame.choices.at(-1)}`
+      : frame.choices[selection]
+  }
+  const button = (key: string, title: string, path: string, attrs = '') =>
+    `<button data-${key} aria-label="${title}" title="${title}" ${attrs}>${icon(path)}</button>`
+  function updateRelated(page: HTMLElement, { id, countries, topics }: FeedCard) {
+    const notes = page.querySelector('.feedNotes')
+    if (!notes) return
+    const suggestions = deck
+      .order(profile, following)
+      .map((row) => byCard.get(row.id))
+      .filter(
+        (c) =>
+          c &&
+          c.id !== id &&
+          (c.countries.some((k) => countries.includes(k)) ||
+            c.topics.some((k) => topics.includes(k))),
+      )
+    const related = suggestions.find((c) => c?.id === preferredRelated) ?? suggestions[0]
+    let suggestion = notes.querySelector<HTMLDetailsElement>('[data-related]')
+    if (!related) return suggestion?.remove()
+    // A follow edit need not replace a link the reader has already focused.
+    if (suggestion?.querySelector('a')?.hash === '#read=' + related.id) return
+    if (!suggestion) {
+      suggestion = document.createElement('details')
+      suggestion.dataset.related = ''
+      suggestion.open = window.matchMedia('(min-width: 941px)').matches
+      notes.append(suggestion)
+    }
+    suggestion.innerHTML = `<summary>${say('Related story', 'Cerita terkait')}</summary><a href="#read=${esc(related.id)}">${esc(cardTitle(related))} →</a>`
+  }
+  function build(c: FeedCard, preview = false) {
+    const { id, topics, countries, insight, source, url, story } = c
+    const details = deck.shown(id)
+    const selection = deck.answer(id)
+    const frame = scene(c, selection)
+    const hidden = !!frame.secret && selection === undefined && !details
+    const openLabel = say('Open in Globe', 'Buka di Globe')
+    const text = say(insight[0], insight[1])
+    const question = details && evidenceQuestion(c, frame.prompt)
+    const evidence = question
+      ? `<strong id="question-${esc(id)}">${esc(question)}</strong>
+        <div data-insight tabindex="-1" role="group" aria-labelledby="question-${esc(id)}" aria-describedby="answer-${esc(id)}"><span id="answer-${esc(id)}">${esc(text)}</span></div>`
+      : `<p data-insight tabindex="-1">${esc(text)}</p>`
+    const page = document.createElement('article')
+    if (preview) {
+      page.dataset.preview = id
+      page.inert = true
+      page.setAttribute('aria-hidden', 'true')
+    } else {
+      page.dataset.card = id
+      page.dataset.position = String(deck.position(hash))
+    }
+    const colors: Readonly<Record<string, string>> = {
+      energy: '#ffbe81',
+      climate: '#98e8b0',
+      security: '#ffc596',
+      technology: '#9ad2ff',
+      population: '#8de5e7',
+      geography: '#a7f3b4',
+      history: '#ebc697',
+    }
+    const color = colors[topics[0]] ?? '#ffcf74'
+    page.style.setProperty('--accent', color)
+    page.className = 'feedScene' + (details ? ' isRevealed' : '')
+    const places = hidden
+      ? say('Mystery country', 'Negara misteri')
+      : countries.map(label).join(' · ')
+    const play = say('Play through time', 'Putar linimasa')
+    page.innerHTML = `<div class="feedVisual"><div class="feedPlanet"><canvas tabindex="0" role="img" aria-label="${places} · ${say('Drag horizontally or use left and right arrows to rotate. Home resets.', 'Geser mendatar atau gunakan panah kiri dan kanan untuk memutar. Home mengatur ulang.')}"></canvas></div>
+    <div class="feedTools">${button('save', say('Save', 'Simpan'), 'M5 3h14v18l-7-5-7 5Z', `aria-pressed="${profile.saved.includes(id)}"`)}${button('share', say('Share', 'Bagikan'), 'M12 16V2M5 9L12 2L19 9M3 14V21H21V14')}${button('reveal', say('Evidence and sources', 'Penjelasan dan sumber'), 'M12 11v6M12 7h.01M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Z', `aria-expanded="${details}"`)}${button('feedback', feedbackLabel, 'M5 12h.2M12 12h.2M19 12h.2', 'aria-haspopup="dialog"')}</div>
+    <div class="feedPicks">${frame.choices.map((name, n) => `<button data-pick="${n}" aria-pressed="${n === selection}">${esc(name)}</button>`).join('')}${frame.play ? button('play-time', play, 'M6 4l13 8L6 20z') : ''}</div></div>
+    <div class="feedEvidence"><div class="feedMeta">${esc(frame.label)} · ${esc(period(c, frame, selection))}</div>
+    <h1 tabindex="-1">${esc(frame.prompt)}</h1>
+    <div data-outcome aria-live="polite">${esc(frame.result)}</div>
+    <div class="feedPlaces">${places} · ${esc(source.split(' · ')[0])}</div>
+    <div role="status" data-notice></div>
+    ${
+      details
+        ? `<div class="feedNotes">${evidence}
+      <a class="feedSource" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(source)} ↗</a>
+      <a data-globe-link href="${esc(c.hash)}">${openLabel} →</a>
+      ${story ? `<a data-story-link href="${esc(story)}">${say('Try the story', 'Coba cerita')} →</a>` : ''}</div>`
+        : ''
+    }</div>`
+    box?.append(page)
+    if (details) updateRelated(page, c)
+    const canvas = page.querySelector('canvas')
+    const map =
+      canvas &&
+      mountMap(canvas, core, d3, c, view(c, frame, selection, hidden), () =>
+        deck.record(id, 'open'),
+      )
+    return { page, map, hidden }
+  }
+  function view(
+    c: FeedCard,
+    frame: ReturnType<typeof scene>,
+    selection: number | undefined,
+    secret: boolean,
+  ) {
+    let level: number | undefined
+    let tag: string | undefined
+    const choice = selection === undefined ? '' : frame.choices[selection]
+    if (frame.values && selection !== undefined) {
+      const max = frame.unit === '%' ? 100 : Math.max(...frame.values)
+      if (max > 0) level = Math.max(0, Math.min(1, frame.values[selection] / max))
+      tag =
+        choice +
+        ' · ' +
+        frame.values[selection].toLocaleString(say('en-US', 'id-ID')) +
+        (frame.unit === '%' ? '%' : ' ' + (frame.unit ?? ''))
+    }
+    if (c.id === 'hormuz-week' && choice) tag = 'Hormuz · ' + choice
+    const place = secret
+      ? say('Mystery country', 'Negara misteri')
+      : c.countries.map((k) => names.get(k) ?? k).join(' · ')
+    const description = [
+      place,
+      choice,
+      frame.result,
+      say(
+        'Drag horizontally or use left and right arrows to rotate. Home resets.',
+        'Geser mendatar atau gunakan panah kiri dan kanan untuk memutar. Home mengatur ulang.',
+      ),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    return { focus: frame.focus, secret, level, tag, description }
+  }
+  const { page, map, hidden } = build(card)
+  const shareHint = say(
+    'Guess the country or open Evidence and sources before sharing.',
+    'Tebak negaranya atau buka Penjelasan dan sumber sebelum membagikan cerita.',
+  )
+  const resize = new ResizeObserver(() => map?.draw())
+  resize.observe(page.querySelector('canvas') ?? page)
+  let timer: number | undefined
+  const play = page.querySelector<HTMLButtonElement>('[data-play-time]')
+  const picks = Array.from(page.querySelectorAll<HTMLButtonElement>('[data-pick]'))
+  function stop() {
+    window.clearTimeout(timer)
+    timer = undefined
+    play?.setAttribute('aria-pressed', 'false')
+  }
+  function select(c: FeedCard, n: number) {
+    deck.choose(c.id, n)
+    if (hidden && page.querySelector('[data-notice]')?.textContent === shareHint) notice('')
+    const frame = scene(c, n)
+    const meta = page.querySelector('.feedMeta')
+    if (meta) meta.textContent = frame.label + ' · ' + period(c, frame, n)
+    const outcome = page.querySelector('[data-outcome]')
+    if (outcome) outcome.textContent = frame.result
+    const places = page.querySelector('.feedPlaces')
+    if (places)
+      places.textContent =
+        c.countries.map((k) => names.get(k) ?? k).join(' · ') + ' · ' + c.source.split(' · ')[0]
+    for (const [j, pick] of picks.entries()) pick.setAttribute('aria-pressed', String(j === n))
+    map?.update(view(c, frame, n, false))
+  }
+  picks.forEach(
+    (b, n) =>
+      (b.onclick = () => {
+        stop()
+        select(card, n)
+      }),
+  )
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  if (play)
+    play.onclick = () => {
+      if (timer !== undefined) {
+        stop()
+        return
+      }
+      const tick = (n: number) => {
+        if (!page.isConnected) return
+        select(card, n)
+        if (n + 1 === picks.length) {
+          stop()
+          return
+        }
+        play.setAttribute('aria-pressed', 'true')
+        timer = window.setTimeout(() => tick(n + 1), 1250)
+      }
+      tick(motion.matches ? picks.length - 1 : 0)
+    }
+  const finish = () => {
+    if (timer !== undefined && motion.matches) {
+      stop()
+      select(card, picks.length - 1)
+    }
+  }
+  motion.addEventListener('change', finish)
+  // Update explanations live, but prune only once the final selection is known.
+  // Hide and history navigation can detach the dialog before its close event.
+  let feedback: { modal: HTMLDialogElement; edited: boolean } | undefined
+  function finishFollows() {
+    const edited = feedback?.edited
+    feedback = undefined
+    if (edited) deck.refreshFollows(profile)
+    return edited
+  }
+  const refreshFollowing = (message: string | null = '') => {
+    // Pruning can move a retained visit. Keep its map and reading position mounted.
+    if (deck.visit(hash) !== visit) {
+      render()
+      return
+    }
+    page.dataset.position = String(deck.position(hash))
+    updateRelated(page, card)
+    if (message !== null) notice(message)
+    return true
+  }
+  function restoreFeedbackFocus() {
+    const trigger = page.querySelector<HTMLElement>('[data-feedback]')
+    if (
+      !trigger ||
+      (document.activeElement !== document.body && document.activeElement !== trigger)
+    )
+      return
+    trigger.focus({ preventScroll: true })
+    // The viewport may have shrunk while the dialog was open.
+    const row = trigger.getBoundingClientRect()
+    const bounds = root.getBoundingClientRect()
+    const top = root.querySelector('.feedTabs')?.getBoundingClientRect().bottom ?? bounds.top
+    if (row.top < top) root.scrollTop += Math.floor(row.top - top)
+    else if (row.bottom > bounds.bottom) root.scrollTop += Math.ceil(row.bottom - bounds.bottom)
+  }
+  function cleanup() {
+    finishFollows()
+    stop()
+    motion.removeEventListener('change', finish)
+    resize.disconnect()
+    map?.destroy()
+  }
+  const globe = page.querySelector('canvas')
+  globe?.addEventListener('pointerdown', stop)
+  globe?.addEventListener('keydown', (event) => {
+    if (!event.defaultPrevented) return
+    stop()
+    if (single) return
+    if (isHeld()) retireDrag()
+    else reset()
+  })
+  const status = page.querySelector('[data-notice]')
+  function notice(value: string | HTMLInputElement) {
+    status?.replaceChildren(value)
+    return status
+  }
+  box.querySelector('[data-reveal]')?.addEventListener('click', () => {
+    deck.reveal(card)
+    render()
+    const insight = root.querySelector<HTMLElement>('[data-insight]')
+    if (!insight) return
+    insight.focus()
+    revealIfNeeded(insight)
+  })
+  box.querySelector('[data-save]')?.addEventListener('click', (e) => {
+    if (!toggle(profile.saved, id))
+      return notice(limitMessage())?.scrollIntoView({ block: 'center' })
+    if (profile.saved.includes(id)) deck.record(id, 'save')
+    if (e.currentTarget instanceof window.HTMLElement)
+      e.currentTarget.setAttribute('aria-pressed', String(profile.saved.includes(id)))
+    notice(
+      profile.saved.includes(id)
+        ? say('Saved in You for this tab.', 'Tersimpan di Kamu untuk tab ini.')
+        : say('Removed from saved.', 'Dihapus dari simpanan.'),
+    )
+  })
+  for (const link of box.querySelectorAll('[data-globe-link],[data-story-link]'))
+    link.addEventListener('click', () => deck.record(id, 'open'))
+  box.querySelector('[data-share]')?.addEventListener('click', () => {
+    // Both the URL and the offline code contain the country in the story ID.
+    if (hidden && deck.answer(id) === undefined)
+      return notice(shareHint)?.scrollIntoView({ block: 'center' })
+    const code = '#read=' + id
+    const field = document.createElement('input')
+    field.readOnly = true
+    field.setAttribute('aria-label', say('Story link or offline code', 'Tautan atau kode cerita'))
+    // Back can restore a query from before the reader switched languages.
+    const requested = new URLSearchParams(location.search).get('lang')
+    const query = requested === 'en' || requested === 'id' ? say('?lang=en', '?lang=id') : ''
+    field.value =
+      location.protocol === 'file:' ? code : location.origin + location.pathname + query + code
+    notice(field)
+    field.focus()
+    field.select()
+  })
+  box.querySelector('[data-feedback]')?.addEventListener('click', () => {
+    if (!box.isConnected || feedback?.modal.open) return
+    // close() queues its event. Finish the previous edits before reopening,
+    // and only reopen if the same story survived pruning.
+    if (finishFollows() && following && !refreshFollowing()) return
+    // A keyboard opening can interrupt a captured rotation. Retire both owners
+    // without replacing the visit or resetting the camera.
+    map?.cancelDrag()
+    if (!single) reset()
+    const modal = document.createElement('dialog')
+    const session = { modal, edited: false }
+    feedback = session
+    modal.className = 'feedFeedback'
+    const mystery =
+      scene(card, undefined).secret && deck.answer(id) === undefined && !deck.shown(id)
+    const options = mystery
+      ? topics
+      : [...topics, ...countries, ...card.regions.map((r) => 'region-' + r)]
+    modal.setAttribute('aria-label', feedbackLabel)
+    const actions = [
+      ['useful', say('I learned something', 'Saya belajar hal baru')],
+      ['known', say('I knew this', 'Saya sudah tahu')],
+      ['hard', say('Too difficult', 'Terlalu sulit')],
+      ['more', say('More like this', 'Lebih banyak seperti ini')],
+      ['less', say('Show less like this', 'Kurangi yang serupa')],
+      ['hide', say('Not interested · hide', 'Tidak tertarik · sembunyikan')],
+    ] as const
+    modal.innerHTML = `<div class="feedLine"><strong>${feedbackLabel}</strong><button data-dismiss aria-label="${say('Close', 'Tutup')}">×</button></div><p>${explanation(choice.reason)}</p><h2>${say('Follow', 'Ikuti')}</h2><div data-options>${options.map((key) => `<button data-follow="${esc(key)}" aria-pressed="${profile.following.includes(key)}">${label(key)}</button>`).join('')}</div><h2>${say('Worth your time?', 'Bermanfaat?')}</h2><div class="feedList"></div>`
+    box.append(modal)
+    const matchesFollowing = () => deck.order(profile, true).some((c) => c.id === id)
+    const navigation = document.createElement('div')
+    navigation.dataset.options = ''
+    function updateNavigation() {
+      if (single) return
+      navigation.replaceChildren()
+      for (const [direction, title] of [
+        [-1, say('Previous story', 'Cerita sebelumnya')],
+        [1, say('Next story', 'Cerita berikutnya')],
+      ] as const) {
+        if (!deck.prepare(hash, profile, direction)) continue
+        const button = document.createElement('button')
+        button.textContent = title
+        button.onclick = () => {
+          modal.close()
+          // The step can be interrupted before it replaces this visit.
+          if (finishFollows() && following && !refreshFollowing()) return
+          step(direction)
+        }
+        navigation.append(button)
+      }
+      if (navigation.childElementCount) modal.querySelector('p')?.after(navigation)
+      else navigation.remove()
+    }
+    updateNavigation()
+    const previousNotice = status?.firstChild
+    modal.onclose = () => {
+      modal.remove()
+      if (!box.isConnected || feedback !== session) return
+      // close() releases the page before this event runs. Reconcile edits even
+      // if a newer action now owns the notice or focus, independently.
+      const message =
+        status?.firstChild === previousNotice && !status?.contains(document.activeElement)
+          ? modal.returnValue
+          : null
+      if (finishFollows() && following) {
+        if (!refreshFollowing(message)) return
+      } else if (message) notice(message)
+      restoreFeedbackFocus()
+    }
+    modal.querySelector('[data-dismiss]')?.addEventListener('click', () => modal.close())
+    for (const b of modal.querySelectorAll<HTMLButtonElement>('[data-follow]'))
+      b.onclick = () => {
+        const key = b.dataset.follow
+        if (!key || !toggleChoice(b, profile.following, key)) return
+        session.edited = true
+        deck.refreshFollows(profile, true)
+        updateNavigation()
+        const reason = modal.querySelector('p')
+        if (reason)
+          reason.textContent =
+            following && !matchesFollowing()
+              ? say(
+                  'This story no longer matches what you follow.',
+                  'Cerita ini tidak lagi sesuai dengan yang kamu ikuti.',
+                )
+              : explanation(choice.reason)
+        b.setAttribute('aria-pressed', String(profile.following.includes(key)))
+      }
+    for (const [action, title] of actions) {
+      const b = document.createElement('button')
+      if (!deck.adaptive() && action !== 'hide') continue
+      b.dataset.response = action
+      b.textContent = title
+      b.onclick = () => {
+        if (action !== 'hide') {
+          deck.record(id, action)
+          modal.close(say('Feedback received for this tab.', 'Masukan diterima untuk tab ini.'))
+          return
+        }
+        if (!profile.hidden.includes(id) && !toggleChoice(b, profile.hidden, id)) return
+        modal.close()
+        finishFollows()
+        deck.remove(id)
+        if (single) location.hash = '#feed'
+        else render()
+      }
+      modal.querySelector('.feedList')?.append(b)
+    }
+    const report = document.createElement('a')
+    report.dataset.report = ''
+    report.rel = 'noopener noreferrer'
+    report.target = '_blank'
+    report.href =
+      'https://github.com/andikadeveloper/worlens/issues/new' +
+      (mystery ? '' : '?title=' + encodeURIComponent('Story: ' + id))
+    report.textContent = say(
+      'Report an issue on GitHub (public) ↗',
+      'Laporkan masalah di GitHub (publik) ↗',
+    )
+    modal.append(report)
+    stop()
+    modal.showModal()
+  })
+  if (single) return cleanup
+  // Let a tall card scroll normally first. Require another gesture at its edge.
+  const atEdge = (down: boolean) =>
+    down ? root.scrollHeight - root.clientHeight - root.scrollTop <= 2 : root.scrollTop <= 1
+  const canMove = (down: boolean) =>
+    !box.querySelector('dialog[open]') && atEdge(down) && (down || deck.position(hash) > 0)
+  const { step, reset, retireDrag, isHeld } = bindMotion(root, box, page, canMove, (direction) => {
+    const next = deck.prepare(hash, profile, direction)
+    const target = next && byCard.get(next.id)
+    if (!next || !target) return
+    stop()
+    return {
+      mount: () => build(target, true).page,
+      commit() {
+        if (!box.querySelector('dialog[open]') && next.commit()) render()
+      },
+    }
+  })
+  // Keyboard and assistive activation can arrive without a pointerdown. Only
+  // an action on the live card, not a focus change, supersedes a settling step.
+  page.addEventListener(
+    'click',
+    (e) => {
+      if (isHeld() || !(e.target instanceof window.Element)) return
+      if (e.target.closest('button,a,summary,input') || (e.target === globe && !e.detail)) reset()
+    },
+    true,
+  )
+  box.onkeydown = (e) => {
+    if (
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.shiftKey ||
+      e.repeat ||
+      e.target instanceof window.HTMLInputElement
+    )
+      return
+    const down = e.key === 'ArrowDown' || e.key === 'PageDown'
+    if ((down || e.key === 'ArrowUp' || e.key === 'PageUp') && canMove(down)) {
+      e.preventDefault()
+      step(down ? 1 : -1)
+    }
+  }
+  let delta = 0,
+    lastDelta = -Infinity,
+    scrolling = false
+  const onWheel = (e: WheelEvent) => {
+    if (!(e.target instanceof window.Element) || e.target.closest('dialog')) return
+    // Read the mode before the deltas. One three-line notch is a full step.
+    const unit = e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? root.clientHeight : 1
+    if (e.ctrlKey || !e.deltaY) {
+      delta = 0
+      return
+    }
+    const now = window.performance.now()
+    if (now - lastDelta >= 150) {
+      delta = 0
+      scrolling = false
+    }
+    lastDelta = now
+    // Tabs share the scroll surface, but only the frame can page. Held and
+    // sideways pulses likewise track native momentum without banking distance.
+    if (!box.contains(e.target) || isHeld() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      if (!atEdge(e.deltaY > 0)) scrolling = true
+      delta = 0
+      return
+    }
+    // Once the gesture scrolls inside the card, its momentum belongs there too.
+    if (!canMove(e.deltaY > 0)) scrolling = true
+    if (scrolling || !deck.wheelReady(now)) return
+    const pixels = e.deltaY * unit
+    delta = delta * pixels > 0 ? delta + pixels : pixels
+    if (Math.abs(delta) > 65) {
+      deck.markWheel(now)
+      step(Math.sign(delta))
+    }
+  }
+  root.addEventListener('wheel', onWheel)
+  return () => {
+    root.removeEventListener('wheel', onWheel)
+    reset()
+    cleanup()
+  }
+}

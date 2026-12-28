@@ -293,6 +293,10 @@ export function createNavigation(
     late.atlasApi.write()
   }
   function restoreSection(s?: RestoreState) {
+    hub.querySelectorAll('details').forEach((detail, i) => {
+      const open = s?.opened?.[i]
+      if (open !== undefined) detail.open = open
+    })
     const focus = s?.id && document.getElementById(s.id)
     ;(focus || $('#hub h1')).focus({ preventScroll: true })
     scrollTo(0, s?.y || 0)
@@ -339,6 +343,7 @@ export function createNavigation(
     <b>${say('Read in 3 steps', 'Baca dalam 3 langkah')} <span aria-hidden="true">→</span></b></span></button>
   <div class="learnGrid"><div><section aria-labelledby="activityHeading">
     <h2 id="activityHeading">${say('Guided activities', 'Kegiatan terpandu')}</h2>
+    <a id="learnFeed" class="sug" href="#feed">${say('Personalized feed', 'Beranda pribadi')} →</a>
     ${studyEntry()}${storyEntry()}
     <button class="sug" id="studyWeek" aria-haspopup="dialog">${say('This week’s comparisons', 'Perbandingan pekan ini')} <b>→</b></button>
     ${classroomEntry()}
@@ -395,6 +400,7 @@ export function createNavigation(
       say('About Worlens', 'Tentang Worlens'),
       `<section class="study"><p>${say('Each figure has a date. Check its source to see what it covers.', 'Setiap angka disertai tanggal. Periksa sumbernya untuk mengetahui cakupannya.')}</p>
  <button class="sug" id="about">${say('Sources & definitions', 'Sumber & definisi')} <b>→</b></button>
+ <a class="sug" href="#feed">${say('Personalized feed', 'Beranda pribadi')} →</a>
  ${hosted ? '<a class="sug" href="./api/v1/">Data &amp; API →</a><a class="sug" href="https://github.com/andikadeveloper/worlens" rel="noreferrer" target="_blank">GitHub ↗</a>' : ''}
  <p>${say('You can explore without an account. Find saved views and manage your progress in My World.', 'Jelajahi atlas tanpa akun. Buka Duniaku untuk melihat simpanan dan mengatur kemajuan belajar.')}</p></section>`,
     )
