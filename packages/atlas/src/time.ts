@@ -89,7 +89,16 @@ export function createTime(
     timeTick = false
   function timePlayLabel() {
     const btn = $('#timePlay')
-    if (btn) btn.textContent = timeTimer ? say('Pause', 'Jeda') : say('Play', 'Putar')
+    if (!btn) return
+    if (timeBase) {
+      btn.textContent = timeTimer ? say('Pause', 'Jeda') : say('Play', 'Putar')
+      return
+    }
+    btn.title = timeTimer
+      ? say('Pause timeline', 'Jeda linimasa')
+      : say('Play timeline', 'Putar linimasa')
+    btn.setAttribute('aria-label', btn.title)
+    btn.classList.toggle('playing', !!timeTimer)
   }
   function pauseTime() {
     if (!timeTimer) return
@@ -132,59 +141,59 @@ export function createTime(
     if (!timeTick || coreApi.period === coreApi.m.years.at(-1)) pauseTime()
     if (coreApi.profile || discoverApi.landing) timeBase = ''
     document.body.classList.toggle('time-active', !!timeBase)
-    $('#timeOpen')?.remove()
-    if (!timeBase) {
+    if (!timeBase && (coreApi.profile || discoverApi.landing || !timeEligible(coreApi.m))) {
       $('#timePanel')?.remove()
-      if (!coreApi.profile && !discoverApi.landing && timeEligible(coreApi.m)) {
-        $('#legend').insertAdjacentHTML(
-          'afterend',
-          `<button id="timeOpen" class="plain">${say('Play through time', 'Putar lintas waktu')} →</button>`,
-        )
-        const open = $('#timeOpen')
-        if (open)
-          open.onclick = () => {
-            timeBase = coreApi.m.years[0]
-            late.atlasApi.redraw('timePlay')
-          }
-      }
       return
     }
+    // Keep the native slider mounted throughout a drag, including across redraws.
     const i = coreApi.m.years.indexOf(coreApi.period),
-      key = coreApi.m.id + document.documentElement.lang
+      key = `${coreApi.m.id}:${document.documentElement.lang}:${!!timeBase}`
     if ($('#timePanel')?.dataset.track !== key) {
       $('#timePanel')?.remove()
-      $('#legend').insertAdjacentHTML(
-        'afterend',
-        `<section id="timePanel" data-track="${esc(key)}">
-    <div id="timeFrame" role="status"></div>
+      const controls = timeBase
+        ? `<div id="timeFrame" role="status"></div>
     <div class="time-controls">
       <button id="timeRewind" aria-label="${say('Rewind', 'Ke awal')}">⇤</button>
       <button id="timePrev" aria-label="${say('Step back', 'Mundur satu periode')}">‹</button>
       <button id="timePlay" class="solid"></button>
       <button id="timeNext" aria-label="${say('Step forward', 'Maju satu periode')}">›</button>
       <button id="timeClose" aria-label="${say('Close playback', 'Tutup pemutaran')}">×</button>
-    </div>
-    <div class="time-scale">${coreApi.m.years[0]} <input id="timeScrub" type="range" min="0" max="${coreApi.m.years.length - 1}" step="1" aria-label="${say('Playback year', 'Tahun pemutaran')}"> ${coreApi.m.years.at(-1)}</div>
-    ${timeGaps()}
-    <small>${say('Modern boundaries', 'Batas wilayah masa kini')} · Natural Earth</small></section>`,
+    </div>`
+        : `<button id="timeOpen" class="plain">${say('Through time', 'Lintas waktu')} →</button>
+           <button id="timePlay"></button>`
+      $('#legend').insertAdjacentHTML(
+        'afterend',
+        `<section id="timePanel" class="${timeBase ? '' : 'time-strip'}" data-track="${esc(key)}">
+    ${controls}
+    <div class="time-scale"><span>${coreApi.m.years[0]}</span> <input id="timeScrub" type="range" min="0" max="${coreApi.m.years.length - 1}" step="1" aria-label="${say('Playback year', 'Tahun pemutaran')}"> <span>${coreApi.m.years.at(-1)}</span></div>
+    ${timeBase ? `${timeGaps()}<small>${say('Modern boundaries', 'Batas wilayah masa kini')} · Natural Earth</small>` : ''}</section>`,
       )
-      $('#timeRewind').onclick = () => timeSeek(0)
-      $('#timePrev').onclick = () => timeSeek(coreApi.m.years.indexOf(coreApi.period) - 1)
-      $('#timeNext').onclick = () => timeSeek(coreApi.m.years.indexOf(coreApi.period) + 1)
       const scrub = $('#timeScrub')
       scrub.oninput = () => timeSeek(scrub.valueAsNumber)
       const play = $('#timePlay')
       if (play) play.onclick = toggleTime
-      $('#timeClose').onclick = () => {
-        timeBase = ''
-        late.atlasApi.redraw('timeOpen')
+      const open = $('#timeOpen')
+      if (open) {
+        open.onclick = () => {
+          timeBase = coreApi.m.years[0]
+          late.atlasApi.redraw('timePlay')
+        }
+      } else {
+        $('#timeRewind').onclick = () => timeSeek(0)
+        $('#timePrev').onclick = () => timeSeek(coreApi.m.years.indexOf(coreApi.period) - 1)
+        $('#timeNext').onclick = () => timeSeek(coreApi.m.years.indexOf(coreApi.period) + 1)
+        $('#timeClose').onclick = () => {
+          timeBase = ''
+          late.atlasApi.redraw('timeOpen')
+        }
       }
     }
     $('#timeScrub').value = String(i)
     $('#timeScrub').setAttribute('aria-valuetext', coreApi.period)
+    timePlayLabel()
+    if (!timeBase) return
     $('#timePrev').disabled = i === 0
     $('#timeNext').disabled = i === coreApi.m.years.length - 1
-    timePlayLabel()
     timeComparison()
     timeFrame()
   }

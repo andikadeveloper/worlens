@@ -6,10 +6,8 @@
   display: inline-flex;
   align-items: center;
   color: var(--light);
-  padding: 0;
-  border: none;
-  background: none;
-  min-height: var(--target);
+  padding: 5px 16px;
+  min-height: calc(var(--target) + 2px);
   text-align: left;
   line-height: 1.2;
   max-width: 100%;
@@ -19,6 +17,7 @@
 }
 .left #topics svg {
   flex: none;
+  color: var(--seafoam);
 }
 .left #topics.longTopic {
   font-size: clamp(16px, 4.6vw, 20px);
@@ -29,14 +28,22 @@
 .left #timeOpen {
   color: var(--seafoam);
 }
+/* Match the floating controls on the feed planet. */
+.left #topics,
 .main .left #years,
 .map .zoom {
+  border: 1px solid #ffffff50;
+  border-radius: 24px;
+  background: #041727ed;
+  box-shadow: 0 4px 14px #020d1966;
+}
+.main .left #years {
   color: var(--light);
-  border: 1px solid var(--edge);
-  border-radius: 12px;
-  background: var(--glass);
-  box-shadow: 0 2px 6px #0001;
   gap: 0;
+}
+.left #years button,
+.left #years select {
+  border-radius: 22px;
 }
 .left #years select {
   font-weight: 650;
@@ -154,7 +161,8 @@
     width: 50px;
   }
   .left #topics {
-    font-size: 20px;
+    padding: 2px 11px;
+    font-size: 18px;
   }
   .left #legend summary {
     font-size: 12px;
@@ -178,16 +186,17 @@
   max-width: none;
   padding: 0;
   gap: 0;
-  grid-template-columns: minmax(0, 1.76fr) minmax(425px, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(425px, 35vw, 600px);
   align-items: start;
 }
 .main .left {
   --mist: #d2e4e6;
   isolation: isolate;
   color: var(--light);
-  background: radial-gradient(ellipse at 42% 42%, #184e60, #0c2e43 40%, transparent 72%)
-    var(--night);
-  padding: 24px clamp(20px, 2.6vw, 48px);
+  background:
+    radial-gradient(ellipse at 48% 46%, #12506c, transparent 65%),
+    linear-gradient(var(--night), #040e1c 32%, #06121e 85%, var(--night)) var(--night);
+  padding-inline: clamp(20px, 2.6vw, 48px);
   min-width: 0;
   position: relative;
   top: 0;
@@ -204,8 +213,8 @@
     radial-gradient(circle at 27% 64%, #d1ebffae 0.6px, transparent 1.1px) 0 0/157px 113px,
     radial-gradient(circle at 73% 80%, #b5e7ff80 0.5px, transparent 0.95px) 0 0/83px 109px,
     radial-gradient(circle at 39% 28%, #d7f0ff52 0.5px, transparent 1px) 0 0/67px 57px,
-    radial-gradient(circle at 21% 30%, #e0f5ff42 0.4px, transparent 0.9px) 0 0/41px 53px,
-    radial-gradient(circle at 14% 71%, #e0f5ff47 0.3px, transparent 0.75px) 0 0/29px 35px;
+    radial-gradient(circle at 14% 71%, #e0f5ff33 0.35px, transparent 0.85px) 0 0/37px 43px;
+  mask-image: linear-gradient(transparent, black 18% 74%, transparent);
 }
 .main .left .title h1 {
   color: var(--light);
@@ -217,6 +226,7 @@
     #period,
     .zoom button,
     #globe,
+    [data-globe-place],
     #legend summary,
     #timeOpen
   ):focus-visible {
@@ -227,7 +237,8 @@
   background: var(--glass);
 }
 .left #legend details {
-  border-color: var(--edge);
+  border: 0;
+  padding: 0;
 }
 .left #studyRound,
 .left #timePanel {
@@ -240,7 +251,8 @@
   z-index: 3;
 }
 .main .right {
-  padding: 32px clamp(24px, 2.7vw, 50px) 42px;
+  --gutter: clamp(24px, 2.5vw, 48px);
+  padding: 36px var(--gutter) 42px;
   margin: 0;
   width: 100%;
   min-width: 0;
@@ -260,31 +272,34 @@
   display: flex;
   flex-direction: column;
   right: 0;
-  bottom: 4%;
+  gap: 0;
+  bottom: 50%;
+  transform: translateY(50%);
   z-index: 4;
+  background-color: var(--glass);
 }
 .map .zoom button {
   font: 23px Arial;
   border: 0;
-  border-radius: var(--radius);
-  background: transparent;
+  border-radius: 50%;
+  background: #041727b3;
   width: var(--target);
   height: var(--target);
   padding: 0;
-  color: inherit;
+  color: var(--light);
 }
-.map .zoom button + button {
-  border-top: 1px solid var(--edge);
-  border-radius: 0;
+.left #topics:hover,
+.map .zoom button:not(:disabled):hover {
+  background: var(--glass);
+  border-color: var(--seafoam);
 }
-.map .zoom button:not(:disabled):hover,
 .left #years button:not(:disabled):hover,
 .left #years select:hover {
   background: #ffffff17;
 }
 .map #globe {
-  filter: drop-shadow(0 0 7px #50d7ff70) drop-shadow(0 8px 26px #279dcd26);
-  width: min(78%, 50vh, 580px);
+  filter: drop-shadow(0 0 6px #50d7ff82) drop-shadow(0 0 32px #309dd545);
+  width: min(calc(100% - 104px), clamp(310px, 100svh - 320px, 860px));
 }
 .main .left {
   display: grid;
@@ -403,11 +418,13 @@
   width: min(calc(100% - 104px), clamp(330px, 100svh - 290px, 840px));
 }
 @media (min-width: 941px) and (min-height: 680px) {
-  .landing .main .left {
+  .landing .main .left,
+  body:not(.time-active) .main:has(.toolkit) .left {
     position: sticky;
     top: var(--header);
   }
   /* Leave room for exact ranges without losing the map when the list scrolls. */
+  .main:has(.toolkit) .left:has(#legend details[open]) #globe,
   .landing .left:has(#legend details[open]) #globe {
     width: min(calc(100% - 104px), 100svh - 390px, 840px);
   }
@@ -417,11 +434,19 @@
     background: var(--night);
   }
   .main .right {
-    background: white;
+    background: var(--paper);
     min-height: calc(100svh - var(--header));
   }
-  .detail .map #globe {
-    width: min(78%, 48vh, 580px);
+  .main .right:has(> .toolkit) {
+    border-radius: 30px 0 0;
+    background: linear-gradient(var(--wash), var(--paper) 220px);
+    box-shadow: -16px 0 42px #020c172b;
+  }
+  .main .left #legend:has(details) {
+    padding: 3px 18px;
+    background: #041727bd;
+    border: 1px solid var(--edge);
+    border-radius: 26px;
   }
 }
 .landing #reader .worldHeading h2,
@@ -593,24 +618,13 @@
   }
   .main .right {
     border: 0;
-    border-top: 1px solid var(--line);
-    padding: 20px max(16px, 5vw) 35px;
-    max-width: 720px;
+    --gutter: max(16px, 5vw, (100vw - 660px) / 2);
+    padding: 20px var(--gutter) 35px;
     margin: auto;
-  }
-  .map #globe {
-    width: min(75%, 40svh, 380px);
   }
   .main .map {
     margin: 0 -6px 0 0;
-    padding-right: 32px;
-  }
-  .main .map .zoom {
-    right: 0;
-    bottom: 0;
-  }
-  .detail .map #globe {
-    width: min(62%, 33svh, 260px);
+    padding-right: 48px;
   }
   .main .left {
     padding: 10px max(16px, 4.6vw) 12px;
@@ -620,8 +634,9 @@
   .main .left .map #globe {
     width: min(100%, 34svh, 355px);
   }
-  .detail .main .left .map #globe {
-    width: min(100%, 29svh, 270px);
+  .main .left .map {
+    --compact: calc(3 * var(--target) + 8px);
+    min-height: var(--compact);
   }
   .main:has(#storyPanel) .left .map #globe,
   .time-active .main .left .map #globe {
@@ -633,9 +648,6 @@
   }
   .landing .main .left .map #globe {
     width: min(100%, 35svh, 365px);
-  }
-  .landing .main .right {
-    padding-top: 16px;
   }
   .landing .main .left {
     padding-bottom: 8px;
@@ -696,7 +708,8 @@
     gap: 6px;
   }
   .left #topics {
-    font-size: 17px;
+    font-size: 16px;
+    padding-inline: 8px;
   }
   .left #topics svg {
     width: 15px;
@@ -711,9 +724,6 @@
   .landing .main .left .map #globe {
     /* Leave room for the daily comparison and its source above navigation. */
     width: min(100%, 28svh);
-  }
-  .landing .main .right {
-    padding-top: 8px;
   }
   /* Place the shared source directly below the question on short screens. */
   .landing #reader {
@@ -743,6 +753,125 @@
     font-size: 12px;
   }
 }
+/* Keep the question on the same night surface as the marked places. */
+.landing .main .right {
+  padding-top: 0;
+}
+.community.landing #reader #discover {
+  --muted: var(--feature-text);
+  --ink: var(--light);
+  --green: var(--seafoam);
+  --line: var(--edge);
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 36px var(--gutter) 26px;
+  background: linear-gradient(140deg, var(--night), var(--feature));
+  border: 0;
+}
+.community.landing #reader #discover .questionLine {
+  color: var(--gold);
+}
+.community.landing #reader #discover [data-guess] {
+  background: var(--glass);
+  border: 1px solid #ffffff50;
+  border-radius: 32px;
+  box-shadow: none;
+}
+.community.landing #reader #discover [data-guess]:hover {
+  border-color: var(--seafoam);
+  background: #204558;
+}
+.community.landing #reader #discover .winner .barline {
+  background: var(--seafoam);
+}
+.community.landing #reader #discover button:focus-visible {
+  outline-color: var(--focus-on-dark);
+}
+#reader .toolkit > button,
+#reader:has(> .toolkit) #viewActions > summary {
+  border-radius: 24px;
+}
+#sheetHandle {
+  display: none;
+}
+@media (max-width: 940px) {
+  .community.landing #reader #discover {
+    background: var(--night);
+    padding-top: 12px;
+  }
+  .community.landing #reader #discover:has(.guess + .pairContext) {
+    padding-bottom: 10px;
+    margin-bottom: 8px;
+  }
+  .main:has(.toolkit) {
+    background: var(--night);
+  }
+  .main .right:has(> .toolkit) {
+    background: var(--paper);
+    border-radius: 26px 26px 0 0;
+  }
+  .main:has(#sheetHandle) .left {
+    row-gap: 3px;
+    padding-bottom: 5px;
+  }
+  .main .right:has(> #sheetHandle) {
+    padding-top: 0;
+  }
+  #sheetHandle {
+    display: grid;
+    place-items: center;
+    background: transparent;
+    width: 104px;
+    height: var(--target);
+    scroll-margin-block: var(--header) 66px;
+    margin: 0 auto -6px;
+    padding: 0 0 6px;
+    border-radius: 24px;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+  }
+  #sheetHandle:active {
+    cursor: grabbing;
+  }
+  #sheetHandle::before {
+    content: '';
+    width: 50px;
+    height: 5px;
+    border-radius: 4px;
+    background: var(--muted);
+  }
+  #sheetHandle:is(:active, :hover, :focus-visible, [aria-pressed='true'])::before {
+    background: var(--green);
+  }
+  /* Only the handle captures a pointer. The legend and the controls keep
+     their natural height at either stop, even when translated or open. */
+  .main:has(#sheetHandle) .left .map #globe {
+    --full: min(100%, max(178px, 32svh), 350px);
+    width: clamp(var(--compact), var(--drag-size, var(--snap-size, var(--full))), var(--full));
+  }
+  .main:has(#sheetHandle[aria-pressed='true']) .left .map {
+    --snap-size: var(--compact);
+  }
+}
+@media (max-width: 940px) and (prefers-reduced-motion: no-preference) {
+  .main:has(#sheetHandle) .map:not([style*='--drag-size']) #globe {
+    transition: width var(--dur-panel) var(--ease-atlas);
+  }
+}
+@media (max-width: 940px) and (max-height: 690px) {
+  .community.landing #reader #discover:has(.guess + .pairContext) {
+    padding-block: 4px 6px;
+    margin-bottom: 5px;
+  }
+  .main:has(#sheetHandle) .left {
+    row-gap: 0;
+    padding-bottom: 3px;
+  }
+  .landing .main .left {
+    padding-bottom: 3px;
+  }
+}
+
 /* Keep the search controls fixed as the result count changes. */
 #modal.picker[open] {
   --gutter: 20px;

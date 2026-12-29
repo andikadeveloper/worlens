@@ -23,6 +23,26 @@ test('keyboard rings and icon targets follow the shared control tokens', async (
   await expect(find).toBeFocused()
 })
 
+test('the floating country finder stays reachable while reading the map', async ({ page }) => {
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
+    await page.goto('/explore/?lang=id#topic=nickel&year=2024&country=IDN')
+    await page.waitForSelector('#watch')
+    const find = page.locator('#find')
+    await expect(find).toHaveAccessibleName('Cari negara')
+    await expect(find).toHaveCSS('border-radius', '999px', { timeout: 1000 })
+    await expect(find).toHaveCSS('background-color', 'rgb(23, 53, 72)')
+    const before = await find.boundingBox()
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    expect(await find.boundingBox()).toEqual(before)
+    await expect(find).toBeInViewport({ ratio: 1 })
+    await find.click()
+    await expect(page.locator('#query')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(find).toBeFocused()
+  }
+})
+
 const destinations = [
   ['home', '#askPopulation [data-guess]:first-child span', 'background-color'],
   ['learn', '.featureText small', 'color'],
