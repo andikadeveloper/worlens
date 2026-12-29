@@ -20,7 +20,7 @@ Worlens is an account-free educational atlas. Help readers explore the world, co
 ## Keep the atlas consistent
 
 - Reuse the Meridian mark, embedded DM Sans, shared styles in [workspace.css](atlas/workspace.css) and controls in [navigation.ts](packages/atlas/src/navigation.ts). Check every affected screen, including dialogs, empty results and errors.
-- Keep Explore, Learn, Play and My World at the top on desktop and bottom on phones. Explore returns to the last map. The brand opens `#home`: a globe and one daily question.
+- Use one Home, Discover, Globe and You menu in the desktop rail or header and at the bottom on phones. Keep Learn and Play under Discover, and My World under You. Globe resumes the last map in this tab; selecting it again scrolls to the top. The brand opens `#home`: a globe and one daily question.
 - Keep Topics above the globe on the left, never in global navigation. Keep the date intact on the right. Let long titles wrap. Preserve direct date selection and arrows for multiple periods. Don't invent a date for a profile.
 - In country search, keep the input, clear and close controls still while results scroll. Use a full-screen phone picker and a top-anchored desktop dialog. Keep ranks and bars in rankings, not search results.
 - Ship English and Indonesian together. Preserve keyboard focus, readable contrast and touch targets of at least 44 × 44 CSS pixels. Back should restore valid selections, filters, scroll position and focus.

@@ -31,10 +31,10 @@ export function createStream(
   nav.id = 'streamPaths'
   root.hidden = nav.hidden = true
   document.body.append(root)
-  document.querySelector('#paths')?.after(nav)
+  document.querySelector('#brand')?.after(nav)
   let profile = emptyProfile(),
     started = false,
-    enabled = false,
+    profileLoaded = false,
     collapsed = false
   const deck = createDeck()
   const browse = { search: '', filter: '' }
@@ -272,16 +272,14 @@ export function createStream(
       history.replaceState(null, '', '#feed')
     const hash = location.hash
     const active = isStream(hash)
-    if (active && !enabled) {
+    if (active && !profileLoaded) {
+      profileLoaded = true
       const copy = loadCopy()
       if (copy) {
         profile = copy
         started = true
       }
     }
-    if (!active && !enabled) return false
-    enabled = true
-    document.body.classList.add('streamMode')
     document.body.classList.toggle('inStream', active)
     root.hidden = !active
     nav.hidden = false
@@ -506,15 +504,13 @@ export function createStream(
       return !root.hidden
     },
     atlasExit(e: MouseEvent) {
-      if (!root.hidden) return
       const link = localLink(e)
       if (!link || link.hash === location.hash) return
       // Global Globe uses native fragment navigation too, but #home is an atlas route.
       if (link.hash === '#home' && nav.contains(link)) return link.id
-      if (isStream(link.hash)) return link.closest('#modal') ? 'utilities' : link.id
+      if (root.hidden && isStream(link.hash)) return link.closest('#modal') ? 'utilities' : link.id
     },
     atlasMenu(section: AtlasSection, classMode: string) {
-      if (!enabled) return
       if (section === 'library') return menu('#you')
       menu(section || classMode === '#classroom' ? '#browse' : '#home')
     },

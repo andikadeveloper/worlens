@@ -2,7 +2,7 @@
 
 [Learn](https://andikadeveloper.github.io/worlens/?lang=en#learn) · [Play](https://andikadeveloper.github.io/worlens/?lang=en#play) · [My World](https://andikadeveloper.github.io/worlens/?lang=en#my-world) · [Bahasa Indonesia](#belajar-dan-bermain)
 
-**Learn** offers guided comparisons. **Play** opens games. **My World** shows your passport, achievements and saving preferences. Switch languages in the header. Everything works in the reader, even from a downloaded file. Opening a publisher link takes you online.
+Open **Discover** for guided comparisons in **Learn** and games in **Play**. Choose **You → Passport, watchlist and progress** for **My World**. It shows your passport, achievements and saving preferences. Switch languages in the header. Everything works in the reader, even from a downloaded file. Opening a publisher link takes you online.
 
 ## What the learner can do
 
@@ -61,6 +61,8 @@ During a round or from results, choose **Challenge a friend**. Copy the website 
 In **My World → Exploration passport**, revisit countries you answered correctly in geography games or marked with **Stamp my passport** on a profile. Each place earns one stamp. Viewing a profile alone adds nothing. Stamps don’t track travel or location.
 
 ## Belajar dan bermain
+
+Pilih **Temukan** untuk membuka jalur belajar dan permainan. Buka **Kamu → Paspor, pantauan, dan kemajuan** untuk melihat Duniaku.
 
 **Temuan hari ini** berganti pukul 00.00 UTC meski halaman Belajar tetap terbuka. Jika tab yang baru aktif masih menampilkan kartu kemarin, tekan sekali untuk memperbaruinya. Baca kartu baru, lalu tekan lagi. Pada peramban lama yang tidak mengenali asal klik, gunakan tetikus atau layar sentuh secara bergantian saat kartu berubah.
 

@@ -1,3 +1,4 @@
+import { openSection } from './open-section.ts'
 import { test, expect, type Page } from '@playwright/test'
 
 async function fitHub(page: Page) {
@@ -33,7 +34,7 @@ for (const lang of ['en', 'id']) {
       await expect(story).toContainText(lang === 'en' ? '3 steps' : '3 langkah')
       if (width < 940)
         expect((await story.boundingBox())!.y + (await story.boundingBox())!.height).toBeLessThan(
-          (await page.locator('#paths').boundingBox())!.y,
+          (await page.locator('#streamPaths').boundingBox())!.y,
         )
       await fitHub(page)
       const activities = page.getByRole('region', {
@@ -78,7 +79,7 @@ for (const lang of ['en', 'id']) {
       const route = width === 320 ? '#topic=population&year=2025' : '#my-world'
       await page.goto('/explore/?lang=' + lang + route)
       if (width === 320) {
-        await page.press('#library', 'Enter')
+        await openSection(page, 'my-world', true)
         await expect(page.locator('#resumeView')).toBeVisible()
       }
       const count = page.locator('#hub h2').first()
@@ -93,7 +94,9 @@ for (const lang of ['en', 'id']) {
       await expect(browse).toHaveText(lang === 'en' ? 'Find a country →' : 'Cari negara →')
       if (width < 940) {
         const box = (await browse.boundingBox())!
-        expect(box.y + box.height).toBeLessThan((await page.locator('#paths').boundingBox())!.y)
+        expect(box.y + box.height).toBeLessThan(
+          (await page.locator('#streamPaths').boundingBox())!.y,
+        )
       }
       const settings = page.getByRole('region', {
         name: lang === 'en' ? 'Progress settings' : 'Pengaturan kemajuan',
@@ -113,7 +116,7 @@ for (const lang of ['en', 'id']) {
       await expect(page).toHaveURL(/country=IDN.*profile=1/)
       await page.press('#watch', 'Enter')
       await page.press('#stampPlace', 'Enter')
-      await page.press('#library', 'Enter')
+      await openSection(page, 'my-world', true)
       await expect(count).toHaveText(lang === 'en' ? 'Watchlist · 1' : 'Daftar pantauan · 1')
       await expect(browse).toHaveCount(0)
       await expect(saved.locator('[data-view]')).toHaveCount(1)

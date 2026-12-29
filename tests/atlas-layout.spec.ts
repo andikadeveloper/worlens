@@ -1,3 +1,4 @@
+import { openSection } from './open-section.ts'
 import { test, expect } from '@playwright/test'
 
 test('The atlas typeface loads from the reader without an external font request', async ({
@@ -186,7 +187,7 @@ test('Atlas controls stay with the map on every route, even with a long title', 
       await page.keyboard.press('Escape')
       await expect(trigger).toBeFocused()
     }
-    await page.click('#play')
+    await openSection(page, 'play')
     await expect(page.locator('#topics')).toBeHidden()
   }
 })
@@ -223,8 +224,8 @@ test('Explore puts the topic and the year on the map and keeps its scale usable'
   await page.click('#topics')
   await page.keyboard.press('Escape')
   await expect(page.locator('#topics')).toBeFocused()
-  await page.click('#learn')
-  await page.click('#explore')
+  await openSection(page, 'learn')
+  await page.click('#stream-home')
   await page.click('#topics')
   await page.click('[data-topic=nickel]')
   await expect(page.locator('header #topics')).toHaveCount(0)
@@ -277,12 +278,12 @@ test('Atlas workspace keeps the source and question together across screen sizes
     if (width < 940) {
       const source = (await page.locator('.worldSource').boundingBox())!
       expect(source.y + source.height).toBeLessThanOrEqual(
-        (await page.locator('#paths').boundingBox())!.y,
+        (await page.locator('#streamPaths').boundingBox())!.y,
       )
     }
     const q = (await page.locator('#askPopulation').boundingBox())!
     expect(q.y + q.height).toBeLessThanOrEqual(
-      width > 940 ? height : (await page.locator('#paths').boundingBox())!.y,
+      width > 940 ? height : (await page.locator('#streamPaths').boundingBox())!.y,
     )
   }
 })

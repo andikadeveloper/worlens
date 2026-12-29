@@ -21,7 +21,7 @@ interface Question {
   guess: string | null
   more: boolean
 }
-type Usage = Record<'explore' | 'learn' | 'play' | 'surprise', number>
+type Usage = Record<'stream-feed' | 'stream-browse' | 'stream-you' | 'surprise', number>
 type Neighbors = typeof import('topojson-client').neighbors
 export interface DiscoverData extends Pick<ExploreData, 'catalog' | 'sample'> {
   readonly topojson: { neighbors: Neighbors }
@@ -438,9 +438,9 @@ export function createDiscover(
   let usage: Usage | null = null
   function activityPanel() {
     const counts = usage
-      ? `<p>${say('Explore', 'Jelajahi')}: ${usage.explore} · ${say('Learn', 'Belajar')}: ${usage.learn} · ${say('Play', 'Main')}: ${usage.play} · ${say('Surprise me', 'Topik acak')}: ${usage.surprise}</p>`
+      ? `<p>${say('Home', 'Beranda')}: ${usage['stream-feed']} · ${say('Discover', 'Temukan')}: ${usage['stream-browse']} · ${say('You', 'Kamu')}: ${usage['stream-you']} · ${say('Surprise me', 'Topik acak')}: ${usage.surprise}</p>`
       : ''
-    return `<section id="usage" class="section">${eyebrow(say('Optional usage summary', 'Ringkasan penggunaan opsional'))}<small>${say('Count home shortcuts in this tab for manual feedback. No personal details or automatic submission. Reload to clear.', 'Hitung penggunaan pintasan beranda di tab ini untuk masukan manual. Tanpa data pribadi atau pengiriman otomatis. Muat ulang untuk menghapus.')}</small>${counts}<div><button id="countActivity" class="plain" aria-pressed="${!!usage}">${usage ? say('Stop and erase counts', 'Hentikan dan hapus hitungan') : say('Start counting', 'Mulai menghitung')}</button></div></section>`
+    return `<section id="usage" class="section">${eyebrow(say('Optional usage summary', 'Ringkasan penggunaan opsional'))}<small>${say('Count Globe shortcuts in this tab for manual feedback. No personal details or automatic submission. Reload to clear.', 'Hitung penggunaan pintasan Globe di tab ini untuk masukan manual. Tanpa data pribadi atau pengiriman otomatis. Muat ulang untuk menghapus.')}</small>${counts}<div><button id="countActivity" class="plain" aria-pressed="${!!usage}">${usage ? say('Stop and erase counts', 'Hentikan dan hapus hitungan') : say('Start counting', 'Mulai menghitung')}</button></div></section>`
   }
   function comparisonCard(views: readonly SavedView[]) {
     const match = watchComparison(views, places)

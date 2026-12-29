@@ -108,7 +108,7 @@ Share the guide URL for a topic preview. Link previews can use the guide’s tit
 
 **My World** remembers the last ordinary atlas view in this tab, not simulator inputs. **Clear watchlist and activity** clears it and saved views, not [learning progress](study.md#privacy-and-reset). Suggestions use only the selected path and current step. Saving progress is optional. Other users of the browser profile and apps on the same origin can see saved data.
 
-For a voluntary usability session choose **My World → Start counting**. Four in-memory counters track presses of Explore, Learn, Play and Surprise me on the opening screen only. They do not measure visits, identities, locations, answers or completed tasks. Readers can report totals themselves. Stop and erase, clear activity or reload to remove them. There are no tracking pixels, analytics calls or automatic submissions. The host and external sources can log ordinary requests.
+For a voluntary usability session choose **You → Passport, watchlist and progress → Start counting**. Four in-memory counters track Home, Discover, You and Surprise me only on the daily Globe screen. They do not measure visits, identities, locations, answers or completed tasks. Readers can report totals themselves. Stop and erase, clear activity or reload to remove them. There are no tracking pixels, analytics calls or automatic submissions. The host and external sources can log ordinary requests.
 
 ## Moving to an owned domain
 

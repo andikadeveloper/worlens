@@ -1,3 +1,4 @@
+import { openSection } from './open-section.ts'
 import { test, expect } from '@playwright/test'
 
 for (const lang of ['en', 'id']) {
@@ -51,7 +52,7 @@ for (const lang of ['en', 'id']) {
     })
     await expect(choose).toBeVisible({ timeout: 1000 })
     const directory = (await page.locator('#directory').boundingBox())!
-    const navigation = (await page.locator('#paths').boundingBox())!
+    const navigation = (await page.locator('#streamPaths').boundingBox())!
     expect(directory.y + directory.height + 8).toBeLessThanOrEqual(navigation.y)
     await choose.press('Enter')
     await expect(page.locator('#query')).toBeFocused()
@@ -64,7 +65,7 @@ for (const lang of ['en', 'id']) {
     const notice = page.locator('#stampReceipt')
     await expect(notice).toBeFocused()
     await expect(notice).toContainText('Indonesia')
-    await page.press('#library', 'Enter')
+    await openSection(page, 'my-world', true)
     await expect(passport.locator('summary')).toContainText(
       lang === 'en' ? '1 of 239 places' : '1 dari 239 wilayah',
     )
@@ -118,7 +119,7 @@ for (const lang of ['en', 'id']) {
     await expect(feedback).toBeFocused()
     await expect(award).toHaveCount(0)
     await page.keyboard.press('Escape')
-    await page.press('#library', 'Enter')
+    await openSection(page, 'my-world', true)
     await expect(page.locator('#studyBadges .earned svg')).toHaveCount(2)
     await expect(page.locator('#passport progress')).toHaveAttribute('value', '2')
     expect(await page.evaluate(() => localStorage.getItem('worlens.study.1'))).toBeNull()

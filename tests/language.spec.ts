@@ -1,3 +1,4 @@
+import { openSection } from './open-section.ts'
 import { test, expect } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 
@@ -98,7 +99,7 @@ test('localized quiz feedback, validation and calculator preserve entered values
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/explore/?lang=id')
-  await page.click('#play')
+  await openSection(page, 'play')
   await page.click('#quiz')
   await expect(page.locator('#content')).toContainText('Mana yang nilainya lebih tinggi?', {
     timeout: 1500,
@@ -107,7 +108,7 @@ test('localized quiz feedback, validation and calculator preserve entered values
   await expect(page.locator('#feedback')).toContainText('Sumber:')
   await expect(page.locator('#nextquiz')).toContainText('Pertanyaan berikutnya')
   await page.click('#close')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await page.click('#hormuz')
   await page.fill('#days', '2')
   await page.fill('#divert', '25')
@@ -158,7 +159,7 @@ test('country explanations preserve history, disclosures, and watchlist across l
   await page.goBack()
   await expect(page.locator('#row-IDN')).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'id')
-  await page.click('#library')
+  await openSection(page, 'my-world')
   await expect(page.locator('#hub')).toContainText('Produksi minyak mentah')
 })
 

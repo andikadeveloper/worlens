@@ -5,7 +5,7 @@ test('keyboard rings and icon targets follow the shared control tokens', async (
   await page.goto('/explore/?lang=en#home')
   await page.locator('#askPopulation').waitFor()
   const find = page.locator('#find')
-  await page.locator('#library').press('Tab')
+  await page.locator('#stream-you').press('Tab')
   await expect(find).toBeFocused()
   await expect(find).toHaveCSS('outline-color', 'rgb(255, 207, 116)')
   await expect(find).toHaveCSS('outline-width', '3px')
@@ -60,9 +60,9 @@ for (const [width, height] of [
         }
         await expect(page.locator('html')).toHaveAttribute('lang', lang)
         await expect(page.locator('header')).toHaveCSS('height', width > 940 ? '74px' : '58px')
-        const activeIcon = page.locator('#paths [aria-current] svg')
+        const activeIcon = page.locator('#streamPaths [aria-current] svg')
         await expect(activeIcon).toBeVisible()
-        await expect(activeIcon).toHaveCSS('width', '21px')
+        await expect(activeIcon).toHaveCSS('width', '20px')
         await expect(page.locator(selector)).toHaveCSS(property, 'rgb(255, 207, 116)')
         if (reference) {
           const before = await reference.screenshot()

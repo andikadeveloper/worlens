@@ -112,7 +112,7 @@
     text-align: center;
   }
 }
-body:has(#paths) {
+body:has(#streamPaths) {
   #tradeBody h3 {
     font-size: 19px;
     line-height: 1.25;

@@ -458,7 +458,7 @@ button.fact .amount {
     font-size: 18px;
   }
 }
-body:has(#paths) {
+body:has(#streamPaths) {
   .explaining #context,
   .explaining .scenario .kicker {
     font: 600 13px/1.4 var(--sans);

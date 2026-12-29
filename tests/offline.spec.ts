@@ -120,14 +120,16 @@ for (const lang of ['en', 'id']) {
       await expect(page.locator('#stream [data-card]')).toBeVisible()
       await openGlobe(page)
       await expect(page).toHaveURL(url + '#home')
-      // A fresh load of the classic link must bypass the feed entirely.
+      // A reload keeps the same Globe navigation without opening a story.
       await page.reload()
       await expect(page.locator('#askPopulation h2')).toHaveText(
         lang === 'en'
           ? 'Which country has more people?'
           : 'Negara mana yang penduduknya lebih banyak?',
       )
-      await expect(page.locator('#paths')).toBeVisible()
+      await expect(page.locator('#streamPaths')).toBeVisible()
+      await expect(page.locator('#stream-home')).toHaveAttribute('aria-current', 'page')
+      await expect(page.locator('#paths')).toHaveCount(0)
       await expect(page.locator('#stream')).toBeHidden()
     })
   })

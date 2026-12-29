@@ -1,4 +1,3 @@
-body.streamMode #paths,
 body.inStream > :not(header, #stream),
 body.inStream > header > :not(#streamPaths) {
   display: none;
@@ -6,7 +5,7 @@ body.inStream > header > :not(#streamPaths) {
 body.inStream > header {
   display: contents;
 }
-body.streamMode {
+body.community {
   --feed-edge: calc(65px + env(safe-area-inset-bottom, 0px));
   --feed-side: 0px;
 }
@@ -14,9 +13,10 @@ body.inStream {
   overflow: hidden;
   background: var(--wash);
 }
-body.streamMode #streamPaths:not([hidden]) {
+body.community #streamPaths:not([hidden]) {
   display: flex;
   align-items: stretch;
+  align-self: stretch;
   gap: 4px;
   color: var(--light);
 }
@@ -79,39 +79,44 @@ body.inStream #streamPaths [data-collapse] {
   }
 }
 @media (max-width: 940px) {
-  body.streamMode #streamPaths:not([hidden]) {
+  body.community #streamPaths:not([hidden]) {
     position: fixed;
     inset: auto 0 0;
     z-index: 6;
     width: 100%;
     height: var(--feed-edge);
     padding: 0 4px env(safe-area-inset-bottom, 0px);
-    background: white;
+    background: #031321;
     flex-direction: row;
     gap: 0;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
+    border-top: 1px solid #ffffff21;
+    color: #b5cbd6;
   }
-  body.streamMode #streamPaths a {
+  body.community #streamPaths a {
     flex: 1;
     flex-direction: column;
     padding: 7px 0;
     justify-content: center;
-    gap: 4px;
+    gap: 5px;
     font-size: 12px;
     border-radius: 0;
-    border-top: 3px solid transparent;
+    border: 0;
   }
-  body.streamMode #streamPaths [data-collapse] {
+  body.community #streamPaths [data-collapse] {
     display: none;
   }
-  body.streamMode #streamPaths a:is(:hover, [aria-current]) {
-    color: var(--green);
-    border-color: var(--green);
-    background: var(--wash);
+  body.community #streamPaths a:is(:hover, [aria-current]) {
+    color: var(--seafoam);
+    background: transparent;
   }
-  body.streamMode #streamPaths a:focus-visible {
-    outline-color: var(--focus);
+  #streamPaths a[aria-current] svg {
+    stroke-width: 2.3;
+  }
+  #streamPaths [href='#feed'][aria-current] svg {
+    fill: currentColor;
+  }
+  body.community #streamPaths a:focus-visible {
+    outline-color: var(--focus-on-dark);
     outline-offset: -3px;
   }
 }
@@ -615,25 +620,6 @@ body.inStream #streamPaths [data-collapse] {
 }
 
 @media (max-width: 940px) {
-  body.inStream #streamPaths:not([hidden]) {
-    background: #031321;
-    color: #b5cbd6;
-    border-color: #ffffff21;
-  }
-  body.inStream #streamPaths a {
-    border: 0;
-    gap: 5px;
-  }
-  body.inStream #streamPaths a:is(:hover, [aria-current]) {
-    background: transparent;
-    color: var(--seafoam);
-  }
-  body.inStream #streamPaths a[aria-current] svg {
-    stroke-width: 2.3;
-  }
-  body.inStream #streamPaths [href='#feed'][aria-current] svg {
-    fill: currentColor;
-  }
   .feedStage {
     --tabs: calc(52px + env(safe-area-inset-top, 0px));
     max-width: 610px;

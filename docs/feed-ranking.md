@@ -1,6 +1,6 @@
 # How the personalized feed chooses cards
 
-[The ranker](../packages/domain/src/feed-rank.ts) orders an existing catalog. For example, choosing trade brings a trade card to the front. Saving it favors another trade card over immediately repeating the one just read. **Following** is narrower: choosing trade in the survey does not follow it. The classic atlas does not need this ranking step.
+[The ranker](../packages/domain/src/feed-rank.ts) orders an existing catalog. For example, choosing trade brings a trade card to the front. Saving it favors another trade card over immediately repeating the one just read. **Following** is narrower: choosing trade in the survey does not follow it. The Globe view does not need this ranking step.
 
 ## Caller contract
 

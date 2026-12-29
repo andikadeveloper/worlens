@@ -28,7 +28,7 @@ Choose a first topic in **Following**, or follow a topic, place or region from a
 
 The globe’s lighting adds depth, not data. [Read the map](docs/feed-scenes.md#reading-the-globe) for the scale behind each bar.
 
-The [reader ranks stories locally](docs/feed-ranking.md). You can save a copy of your choices on this device. No account is required. Choose **Globe** to explore the full atlas or open an existing map link directly.
+The [reader ranks stories locally](docs/feed-ranking.md). You can save a copy of your choices on this device. No account is required. Choose **Globe** to explore the atlas or return to your last map. **Discover** opens stories, learning paths, games and the classroom. **You** brings together saved stories, your passport, watchlist and progress. Existing map links open directly.
 
 <a name="try-a-journey"></a>
 

@@ -1,3 +1,4 @@
+import { openSection } from './open-section.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
@@ -27,7 +28,7 @@ for (const lang of ['en', 'id']) {
 
 test('open the notebook, visit a globe story, then exit to the atlas', async ({ page }) => {
   await page.goto('/explore/')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await expect(page.locator('#stories')).toBeVisible({ timeout: 1200 })
   await page.click('#stories')
   await expect(page.locator('[data-story]')).toHaveCount(ids.length)
@@ -40,7 +41,7 @@ test('open the notebook, visit a globe story, then exit to the atlas', async ({ 
   expect((await pixels(page)) === globe).toBe(false)
   await page.click('#storyExit')
   await expect(page).toHaveURL(/#home$/)
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await expect(page.locator('#stories')).toBeVisible()
   await expect(page.locator('#storyPanel')).toHaveCount(0)
 })
@@ -218,7 +219,7 @@ test.describe('standalone file on a narrow phone', () => {
       }
       await page.tap('#close')
       await page.tap('#storyExit')
-      await page.click('#learn')
+      await openSection(page, 'learn')
       await expect(page.locator('#stories')).toBeVisible()
       expect(requests).toEqual([])
     })

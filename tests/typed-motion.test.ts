@@ -13,12 +13,7 @@ type Equal<A, B> =
 type Expect<T extends true> = T
 export type MotionContracts = [
   Expect<Equal<Parameters<ReturnType<typeof createGlobe>['moveGlobe']>, [number, number, number]>>,
-  Expect<
-    Equal<
-      Parameters<ReturnType<typeof createNavigation>['openSection']>,
-      ['learn' | 'play' | 'library']
-    >
-  >,
+  Expect<Equal<Parameters<ReturnType<typeof createNavigation>['openSection']>, ['play']>>,
   Expect<Equal<Parameters<ReturnType<typeof createDetail>['singleMetric']>, [Place, number]>>,
 ]
 

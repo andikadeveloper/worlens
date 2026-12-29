@@ -1,8 +1,9 @@
+import { openSection } from './open-section.ts'
 import { test, expect, type Page } from '@playwright/test'
 
 async function openGames(page: Page, lang = 'en') {
   await page.goto('/explore/?lang=' + lang)
-  await page.click('#play')
+  await openSection(page, 'play')
   await expect(page.locator('#hub #playDaily')).toBeVisible()
   await expect(page.locator('#modal')).toBeHidden()
 }
@@ -134,7 +135,7 @@ for (const lang of ['en', 'id']) {
     await openGames(page, lang)
     const daily = page.locator('#playDaily')
     expect((await daily.boundingBox())!.y + (await daily.boundingBox())!.height).toBeLessThan(
-      (await page.locator('#paths').boundingBox())!.y,
+      (await page.locator('#streamPaths').boundingBox())!.y,
     )
     for (const id of ['playWorld', 'playShapes'])
       await expect(page.locator(`#${id} svg path`).last()).toHaveAttribute('d', /^M/, {

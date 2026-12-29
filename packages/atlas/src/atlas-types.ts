@@ -71,7 +71,7 @@ export type RestoreState = Partial<AtlasState> | null | undefined
 type Remembered = Pick<TopicView, 'filter' | 'mode' | 'period'> & { expanded: boolean }
 type Reading = number | undefined | null
 export type Challenge = { mode: 'map' | 'outline' | 'mix'; level: 1 | 2 | 3; seed: number }
-type Usage = Record<'explore' | 'learn' | 'play' | 'surprise', number>
+type Usage = Record<'stream-feed' | 'stream-browse' | 'stream-you' | 'surprise', number>
 export type AtlasSection = '' | 'learn' | 'play' | 'library'
 
 // Initialized together inside the COMMUNITY build label, absent in preview.
@@ -106,14 +106,11 @@ export interface CommunityFeatures {
   detailApi: { organizeReader(): void }
   navigationApi: {
     section: AtlasSection
-    parked: { hash: string; position: AtlasState } | null
     readonly hub: HTMLElement
     atlasIcon(path: string): string
     mapHeading(fixedDate: boolean): void
     navigation(): void
-    openSection(id: 'learn' | 'play' | 'library'): void
     restoreSection(state: RestoreState): void
-    leaveSection(): void
     refreshLibrary(): void
     showUtilities(): void
     mapScale(): void

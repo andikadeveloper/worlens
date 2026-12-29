@@ -1,3 +1,4 @@
+import { openSection } from './open-section.ts'
 import { expect, test } from '@playwright/test'
 
 test('The same night header and navigation follow the reader across destinations', async ({
@@ -7,12 +8,19 @@ test('The same night header and navigation follow the reader across destinations
     await page.setViewportSize({ width, height: width === 320 ? 568 : 920 })
     await page.goto('/explore/?lang=id#topic=nickel&year=2025&country=IDN')
     await page.waitForSelector('#watch')
-    for (const id of ['learn', 'play', 'library', 'explore', 'brand']) {
-      await page.click('#' + id)
-      const active = ['explore', 'brand'].includes(id) ? 'explore' : id
-      await expect(page.locator('#paths [aria-current]')).toHaveId(active)
+    for (const id of ['learn', 'play', 'my-world', 'home', 'brand'] as const) {
+      if (id === 'brand' || id === 'home')
+        await page.click(id === 'home' ? '#stream-home' : '#brand')
+      else await openSection(page, id)
+      const active =
+        id === 'my-world'
+          ? 'stream-you'
+          : id === 'home' || id === 'brand'
+            ? 'stream-home'
+            : 'stream-browse'
+      await expect(page.locator('#streamPaths [aria-current]')).toHaveId(active)
       const colors = await page.evaluate(() =>
-        ['header', '#brand', '#find', '#language', '#utilities', '#paths [aria-current]'].map(
+        ['header', '#brand', '#find', '#language', '#utilities', '#streamPaths [aria-current]'].map(
           (selector, i) => {
             const s = getComputedStyle(document.querySelector(selector)!)
             return i ? s.color : s.backgroundColor
@@ -22,9 +30,9 @@ test('The same night header and navigation follow the reader across destinations
       expect(colors).toEqual([
         'rgb(7, 29, 44)',
         ...Array(4).fill('rgb(239, 251, 249)'),
-        width > 940 ? 'rgb(167, 243, 229)' : 'rgb(0, 103, 86)',
+        'rgb(167, 243, 229)',
       ])
-      const nav = (await page.locator('#paths').boundingBox())!
+      const nav = (await page.locator('#streamPaths').boundingBox())!
       if (width > 940) expect(nav.y).toBe(0)
       else expect(nav.y + nav.height).toBe(568)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
@@ -80,10 +88,11 @@ test('Destination, reader and dialog transitions share one cadence without movin
   })
   await page.goto('/explore/?lang=en#home')
   await page.waitForSelector('#askPopulation')
-  for (const id of ['learn', 'play', 'library', 'explore']) {
-    const panel = page.locator(id === 'explore' ? '#reader' : '#hub')
+  for (const id of ['learn', 'play', 'my-world', 'home'] as const) {
+    const panel = page.locator(id === 'home' ? '#reader' : '#hub')
     await panel.evaluate((el) => el.removeAttribute('data-timing'))
-    await page.click('#' + id)
+    if (id === 'home') await page.click('#stream-home')
+    else await openSection(page, id)
     expect(await panel.getAttribute('data-timing')).toBe('260')
   }
   await page.click('#find')
@@ -99,7 +108,7 @@ test('Destination, reader and dialog transitions share one cadence without movin
   expect(await page.locator('#reader').getAttribute('data-timing')).toBe('260')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.locator('#hub').evaluate((el) => el.removeAttribute('data-timing'))
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await expect(page.locator('#featured')).toBeVisible()
   await expect(page.locator('#hub')).not.toHaveAttribute('data-timing')
   await page.click('#find')
@@ -115,12 +124,12 @@ test('Year changes do not flash the active destination again', async ({ page }) 
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/explore/?lang=en#topic=nickel&year=2025&country=IDN')
   await page.waitForSelector('#watch')
-  const active = await page.locator('#paths [aria-current]').elementHandle()
+  const active = await page.locator('#streamPaths [aria-current]').elementHandle()
   await page.click('#prev')
   await expect(page.locator('#period')).toHaveValue('2024')
   expect(
-    await active.evaluate((node) => node === document.querySelector('#paths [aria-current]')),
+    await active.evaluate((node) => node === document.querySelector('#streamPaths [aria-current]')),
   ).toBe(true)
   await page.click('#language')
-  await expect(page.locator('#explore')).toHaveText('Jelajahi')
+  await expect(page.locator('#stream-browse')).toHaveText('Temukan')
 })

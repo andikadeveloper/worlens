@@ -309,6 +309,14 @@ test('Leaving Explore releases the captured drag before hidden moves can corrupt
     { x, y, width } = (await globe.boundingBox())!
   await globe.evaluate((el: HTMLCanvasElement) => {
     el.addEventListener('gotpointercapture', (e) => (el.dataset.owner = String(e.pointerId)))
+    document.addEventListener(
+      'click',
+      () => {
+        const { lon, lat, zoom } = history.state
+        el.dataset.position = JSON.stringify([lon, lat, zoom])
+      },
+      { once: true },
+    )
   })
   const captured = () =>
     globe.evaluate((el: HTMLCanvasElement) => el.hasPointerCapture(Number(el.dataset.owner)))
@@ -319,18 +327,19 @@ test('Leaving Explore releases the captured drag before hidden moves can corrupt
   await page.mouse.down()
   await page.mouse.move(x + width / 3, y + width / 2)
   expect(await captured()).toBe(true)
-  await page.locator('#learn').press('Enter')
+  await page.locator('#stream-browse').press('Enter')
   expect(await globe.evaluate((el) => el.clientWidth)).toBe(0)
-  const parked = await camera()
+  await expect(page).toHaveURL(/#browse$/)
+  await expect(page.locator('#stream [href="#play"]')).toBeVisible()
+  const parked = await globe.evaluate((el) => JSON.parse(el.getAttribute('data-position')!))
   expect(parked).not.toEqual(initial)
   expect(parked.every(Number.isFinite)).toBe(true)
   expect.soft(await captured()).toBe(false)
   await page.mouse.move(x + width / 4, y + width / 2)
   await page.mouse.up()
-  // The next section writes the current camera to history, even while the map is hidden.
-  await page.locator('#play').press('Enter')
-  expect(await camera()).toEqual(parked)
-  await page.locator('#explore').press('Enter')
+  await page.locator('#stream [href="#play"]').press('Enter')
+  await expect(page.locator('#playDaily')).toBeVisible()
+  await page.locator('#stream-home').press('Enter')
   await expect(page).toHaveURL(url)
   expect(await camera()).toEqual(parked)
 })
@@ -345,14 +354,14 @@ test('Leaving Explore between pointerup and click discards a pending country tap
   await page.mouse.move(x + width / 2, y + width / 2)
   await expect(page.locator('#tip')).toBeVisible()
   await globe.evaluate((el) => {
-    el.addEventListener('click', () => document.getElementById('learn')!.click(), {
+    el.addEventListener('click', () => document.getElementById('stream-browse')!.click(), {
       capture: true,
       once: true,
     })
   })
   await page.mouse.down()
   await page.mouse.up()
-  await expect(page).toHaveURL(/#learn$/, { timeout: 1500 })
+  await expect(page).toHaveURL(/#browse$/, { timeout: 1500 })
 })
 test('An explicit reset retires the held gesture before the next pointer movement', async ({
   page,

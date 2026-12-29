@@ -1,3 +1,4 @@
+import { openSection } from './open-section.ts'
 import { test, expect } from '@playwright/test'
 test('small phone navigation keeps the wordmark clear of search and Topics', async ({ page }) => {
   for (const lang of ['en', 'id']) {
@@ -29,7 +30,7 @@ test('The opening question reaches the answer and returns to the same prompt', a
 
   await expect(page.locator('#globe')).toBeInViewport({ ratio: 0.6, timeout: 1400 })
   await expect(page.locator('#askPopulation')).toBeInViewport({ ratio: 1, timeout: 1200 })
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await expect(page.locator('#featured')).toContainText('nikel')
   await page.click('#featured')
   await expect(page.locator('#storyPanel')).toContainText('2.600.000')
@@ -45,7 +46,7 @@ test('The opening question reaches the answer and returns to the same prompt', a
   await expect(page).toHaveURL(/topic=population.*country=IND.*vs=CHN/)
   await expect(page.locator('.pair').first()).toBeVisible()
   await page.click('#brand')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await page.click('#askPower')
   await expect(page).toHaveURL(/topic=renewables/)
 })
@@ -64,7 +65,7 @@ test('model links open with the same assumptions, not URL noise or invalid input
         ? '/explore/?noise=omit#home'
         : '/explore/?noise=omit#topic=' + topic + '&country=IDN&year=2025',
     )
-    if (topic === 'routes') await page.click('#learn')
+    if (topic === 'routes') await openSection(page, 'learn')
     await page.click('#' + button)
     await page.fill('#' + field, value)
     await expect(page.locator('#shareModel')).toBeVisible({ timeout: 1500 })
@@ -96,7 +97,7 @@ test('standalone scenario codes work in a separate reader without the file path'
   const { pathToFileURL } = await import('node:url')
   const file = pathToFileURL('out/explore/index.html').href
   await page.goto(file + '#home')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await page.click('#hormuz')
   await page.fill('#days', '4')
   await page.click('#shareModel')
