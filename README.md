@@ -16,7 +16,7 @@ Explore the world one question at a time. Make a prediction, check the evidence 
 
 [How much oil would need another route if Hormuz closed for a week?](https://andikadeveloper.github.io/worlens/?lang=en#read=hormuz-week) Try an answer, then open the evidence to see the dates, assumptions and source. [Coba dalam bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id#read=hormuz-week).
 
-The [personalized feed](docs/README.md#try-the-personalized-feed) has **207 bilingual questions covering 100 countries**. Choose interests or skip to start. Swipe up for another story, rotate the map sideways or use the arrow keys. Follow places and topics from the story menu. **Today** offers a short lesson from the same historical collection, not a live news feed.
+The [personalized feed](docs/README.md#try-the-personalized-feed) has **228 bilingual questions covering 105 countries**. Choose interests or skip to start. Swipe up for another story, rotate the map sideways or use the arrow keys. Follow places and topics from the story menu. **Today** offers a short lesson from the same historical collection, not a live news feed.
 
 The [reader ranks stories locally](docs/feed-ranking.md). You can save a copy of your choices on this device. No account is required. Choose **Globe** to explore the full atlas or open an existing map link directly.
 

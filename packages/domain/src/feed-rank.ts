@@ -5,6 +5,8 @@ export interface Candidate {
   regions: readonly string[]
   format: string
   level: string
+  field?: object
+  hash?: string
 }
 
 export interface Preferences {
@@ -131,19 +133,27 @@ function diversify(remaining: Ranked[], prior: Candidate[]) {
   while (remaining.length) {
     const last = prior.at(-1)
     const previous = prior.at(-2)
+    // Field routes start with the exact indicator, not the broader survey topic.
+    const indicator = last?.field && last.hash?.match(/^#topic=[^&]+&/)?.[0]
     let best = -Infinity
+    let bestRepeats = false
     let next = 0
     for (let i = 0; i < remaining.length; i++) {
       const { card, score } = remaining[i]
       if (remaining.length > 1 && card.id === last?.id) continue
-      if (score <= best) break // Already sorted; penalties can only lower this bound.
+      // Scores only decrease. A tie can still displace a repeated exercise.
+      if (score < best || (score === best && !bestRepeats)) break
       const adjusted =
         score -
         (last && sharesTopic(card, last) ? 7 : 0) -
         (previous && sharesTopic(card, previous) ? 5 : 0)
-      if (adjusted > best) {
+      const repeats = Boolean(
+        indicator && card.field && card.format === last.format && card.hash?.startsWith(indicator),
+      )
+      if (adjusted > best || (adjusted === best && bestRepeats && !repeats)) {
         next = i
         best = adjusted
+        bestRepeats = repeats
       }
     }
     const chosen = remaining.splice(next, 1)[0]

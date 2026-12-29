@@ -918,10 +918,12 @@ test.describe('share touch ownership', () => {
           await expect(save).toHaveAttribute('aria-pressed', 'true')
           await expect(field).toHaveCount(0)
           if (!before) await lift()
-          expect(await events.jsonValue()).toEqual([
-            ['touchstart', true, true],
-            [type.toLowerCase(), before, true],
-          ])
+          await expect
+            .poll(() => events.jsonValue())
+            .toEqual([
+              ['touchstart', true, true],
+              [type.toLowerCase(), before, true],
+            ])
           await page.clock.runFor(400)
           expect(await card.getAttribute('data-position')).toBe('0')
           await expect(root.locator('[data-preview]')).toHaveCount(0)
@@ -988,10 +990,12 @@ test.describe('feedback touch ownership', () => {
             await page.keyboard.press('Escape')
             await expect(root.locator('dialog')).toHaveCount(0)
             if (!before) await lift()
-            expect(await trace.jsonValue()).toEqual([
-              ['touchstart', true, true],
-              [type.toLowerCase(), before, true],
-            ])
+            await expect
+              .poll(() => trace.jsonValue())
+              .toEqual([
+                ['touchstart', true, true],
+                [type.toLowerCase(), before, true],
+              ])
             await page.clock.runFor(300)
             expect(await card.getAttribute('data-card')).toBe(first)
             if (input === 'PageDown') await trigger.press('PageDown')
@@ -1109,12 +1113,14 @@ test.describe('interrupted touch swipe', () => {
             await page.mouse.up()
           }
           await touch(release)
-          expect(await trace.jsonValue()).toEqual([
-            ['touchstart', '.feedFrame', 1, 1, true],
-            ['touchstart', where, 2, 2, true],
-            ['touchend', where, 2, 1, true],
-            [release.toLowerCase(), '.feedFrame', 1, 0, true],
-          ])
+          await expect
+            .poll(() => trace.jsonValue())
+            .toEqual([
+              ['touchstart', '.feedFrame', 1, 1, true],
+              ['touchstart', where, 2, 2, true],
+              ['touchend', where, 2, 1, true],
+              [release.toLowerCase(), '.feedFrame', 1, 0, true],
+            ])
           await expect(preview).toHaveCount(0)
           expect({
             held,
@@ -1494,7 +1500,17 @@ test.describe('hybrid globe gestures', () => {
         await point('move', 150)
         await rotated(held)
         await wheel(50)
+        // CDP can acknowledge cancellation before the canvas receives it.
+        const cancelled =
+          owner === 'touch'
+            ? await globe.evaluateHandle((el) => {
+                const events: boolean[] = []
+                el.addEventListener('touchcancel', (e) => events.push(e.isTrusted), { once: true })
+                return events
+              })
+            : null
         await point('end', 150)
+        if (cancelled) await expect.poll(() => cancelled.jsonValue()).toEqual([true])
         // No partial wheel distance or cooldown may leak across release or cancellation.
         await wheel(65)
         expect(await card.getAttribute('data-position')).toBe('0')

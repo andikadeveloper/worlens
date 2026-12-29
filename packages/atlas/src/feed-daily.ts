@@ -72,8 +72,9 @@ export function dailyStudy(day: string, hidden: readonly string[], esc: (s: stri
     : `<section data-lesson>
     <h2>${esc(title)}</h2><p>${esc(question)}</p>
     <details open><summary>${say('Compare the evidence', 'Bandingkan bukti')}</summary><div class="feedList">${cardLinks(ids, esc)}</div></details></section>`
-  return `${pair}<div class="feedList"><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#learn">${say('Continue with learning paths', 'Lanjutkan ke jalur belajar')} →</a></div>
-  <p>${say('Tomorrow at 09:00 local time. Import the file into your calendar for a single reminder. Worlens schedules nothing.', 'Besok pukul 09.00 waktu setempat. Impor berkas ke kalender untuk satu pengingat. Worlens tidak membuat jadwal.')}</p>
+  return `<div class="feedList"><a href="#browse">${say('Try another topic or region', 'Coba topik atau kawasan lain')} →</a></div>
+  ${pair}<div class="feedList"><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#learn">${say('Continue with learning paths', 'Lanjutkan ke jalur belajar')} →</a></div>
+  <p>${say('Want a reminder tomorrow at 09:00 local time? Import the file into your calendar for one reminder. It contains no reading choices. Worlens schedules nothing.', 'Ingin diingatkan besok pukul 09.00 waktu setempat? Impor berkas ke kalender untuk satu pengingat. Berkas tidak memuat pilihan bacaanmu. Worlens tidak membuat jadwal.')}</p>
   <button data-calendar>${say('Download reminder (.ics)', 'Unduh pengingat (.ics)')}</button>`
 }
 
@@ -95,6 +96,7 @@ export function downloadReminder() {
     `DTSTART:${date}T090000`,
     `DTEND:${date}T091000`,
     `SUMMARY:${title}`,
+    'CLASS:PRIVATE',
     'TRANSP:TRANSPARENT',
     'BEGIN:VALARM',
     'TRIGGER:PT0S',

@@ -3,6 +3,53 @@ import { getEventListeners } from 'node:events'
 import { existsSync } from 'node:fs'
 import { test, type TestContext } from 'node:test'
 
+import { byCard, createDeck } from '../packages/atlas/src/feed-deck.ts'
+import { cardLinks } from '../packages/atlas/src/feed-library.ts'
+import { emptyProfile } from '../packages/atlas/src/feed-profile.ts'
+
+test('Today labels the same picks from current follows and saves, not survey choices', (t) => {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  const documentElement = { lang: 'en' }
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { documentElement } })
+  t.after(() => {
+    if (prior) Object.defineProperty(globalThis, 'document', prior)
+    else Reflect.deleteProperty(globalThis, 'document')
+  })
+  const ids = ['hormuz-week', 'indonesia-nickel', 'india-china-population']
+  const profile = {
+    ...emptyProfile(),
+    topics: ['population'],
+    following: ['trade', 'IDN', 'south-asia'],
+    saved: ['indonesia-nickel'],
+  }
+  const esc = (s: string) => s
+  const deck = createDeck()
+  const render = () => cardLinks(ids, esc, profile, deck)
+  const nickel = byCard.get('indonesia-nickel')!
+  for (const saved of [[], [nickel.id]]) {
+    const clue = (following: string[]) => cardLinks([nickel.id], esc, { following, saved }, deck)
+    const unfollowed = clue([])
+    for (const key of ['IDN', 'region-southeast-asia', 'OMN'])
+      assert.equal(clue([key]), unfollowed, key)
+    assert.equal(unfollowed.includes('Saved'), saved.length > 0)
+  }
+  deck.reveal(nickel)
+  const en = render()
+  assert.match(en, /Topic you follow.*#read=hormuz-week/)
+  assert.match(en, /Place you follow · Saved.*#read=indonesia-nickel/)
+  assert.match(en, /Global mix.*#read=india-china-population/)
+  assert.doesNotMatch(en, /Indonesia|IDN/)
+  assert.doesNotMatch(cardLinks(ids, esc), /follow|Global mix|Saved/)
+  documentElement.lang = 'id'
+  profile.following = ['region-south-asia']
+  profile.saved = []
+  const id = render()
+  assert.equal(id.match(/Seluruh dunia/g)?.length, 2)
+  assert.match(id, /Wilayah yang kamu ikuti.*#read=india-china-population/)
+  assert.doesNotMatch(id, /Tersimpan/)
+  assert.equal(cardLinks([], esc, profile), '')
+})
+
 // Synthetic read projections only. No provider, database or browser service.
 const now = Date.parse('2026-03-10T12:00:00Z')
 const time = (ms: number) => new Date(now + ms).toISOString()
