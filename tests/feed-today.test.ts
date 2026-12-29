@@ -3,7 +3,7 @@ import { getEventListeners } from 'node:events'
 import { existsSync } from 'node:fs'
 import { test, type TestContext } from 'node:test'
 
-import { byCard, createDeck } from '../packages/atlas/src/feed-deck.ts'
+import { byCard } from '../packages/atlas/src/feed-deck.ts'
 import { cardLinks } from '../packages/atlas/src/feed-library.ts'
 import { emptyProfile } from '../packages/atlas/src/feed-profile.ts'
 
@@ -23,22 +23,24 @@ test('Today labels the same picks from current follows and saves, not survey cho
     saved: ['indonesia-nickel'],
   }
   const esc = (s: string) => s
-  const deck = createDeck()
-  const render = () => cardLinks(ids, esc, profile, deck)
+
+  const render = () => cardLinks(ids, esc, profile)
   const nickel = byCard.get('indonesia-nickel')!
   for (const saved of [[], [nickel.id]]) {
-    const clue = (following: string[]) => cardLinks([nickel.id], esc, { following, saved }, deck)
+    const clue = (following: string[]) => cardLinks([nickel.id], esc, { following, saved })
     const unfollowed = clue([])
-    for (const key of ['IDN', 'region-southeast-asia', 'OMN'])
-      assert.equal(clue([key]), unfollowed, key)
+    for (const key of ['IDN', 'region-southeast-asia'])
+      assert.match(clue([key]), /Place you follow/)
+    assert.equal(clue(['OMN']), unfollowed)
     assert.equal(unfollowed.includes('Saved'), saved.length > 0)
   }
-  deck.reveal(nickel)
+
   const en = render()
   assert.match(en, /Topic you follow.*#read=hormuz-week/)
   assert.match(en, /Place you follow · Saved.*#read=indonesia-nickel/)
   assert.match(en, /Global mix.*#read=india-china-population/)
-  assert.doesNotMatch(en, /Indonesia|IDN/)
+  assert.match(en, /Indonesia/)
+  assert.doesNotMatch(en, /Mystery country|IDN/)
   assert.doesNotMatch(cardLinks(ids, esc), /follow|Global mix|Saved/)
   documentElement.lang = 'id'
   profile.following = ['region-south-asia']

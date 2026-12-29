@@ -33,7 +33,7 @@ test('The same night header and navigation follow the reader across destinations
         'rgb(167, 243, 229)',
       ])
       const nav = (await page.locator('#streamPaths').boundingBox())!
-      if (width > 940) expect(nav.y).toBe(0)
+      if (width > 940) expect(nav.y).toBe((await page.locator('header').boundingBox())!.height)
       else expect(nav.y + nav.height).toBe(568)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
@@ -87,7 +87,7 @@ test('Destination, reader and dialog transitions share one cadence without movin
     }
   })
   await page.goto('/explore/?lang=en#home')
-  await page.waitForSelector('#askPopulation')
+  await page.waitForSelector('#leaders')
   for (const id of ['learn', 'play', 'my-world', 'home'] as const) {
     const panel = page.locator(id === 'home' ? '#reader' : '#hub')
     await panel.evaluate((el) => el.removeAttribute('data-timing'))

@@ -4,6 +4,13 @@ import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 const allowed = new Set(
   `.github/dependabot.yml
+packages/atlas/src/redux-vendor.ts
+packages/atlas/src/reader-state.ts
+packages/atlas/src/news.ts
+packages/domain/src/news.ts
+packages/providers/src/gdelt.ts
+tests/providers/gdelt.test.ts
+tests/reader-state.test.ts
 .github/workflows/verify.yml
 .github/workflows/pages.yml
 apps/server/src/account-db.ts
@@ -255,6 +262,7 @@ tests/test_wdi.py
 AGENTS.md
 CHANGELOG.md
 CONTRIBUTING.md
+DESIGN.md
 LICENSE
 NOTICE
 README.md

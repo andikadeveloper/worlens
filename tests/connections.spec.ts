@@ -14,7 +14,6 @@ test('opening coal exports never silently replaces absent exports with imports',
 test('Indonesian trade direction fits without clipping at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/?lang=id')
-  await page.click('#connectionsGroup > summary')
   await page.click('#connections')
   await page.selectOption('#tradePlace', 'ATA')
   await expect(page.locator('#noRoute')).toContainText('bukan berarti nol')
@@ -61,7 +60,6 @@ test('selecting an importer reverses the search, not the trade; missing coverage
   page,
 }) => {
   await page.goto('/explore/')
-  await page.click('#connectionsGroup > summary')
   await expect(page.locator('#connections')).toBeVisible({ timeout: 2000 })
   await page.click('#connections')
   await page.selectOption('#tradeSide', 'in')

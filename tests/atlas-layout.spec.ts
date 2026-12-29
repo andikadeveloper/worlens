@@ -9,7 +9,7 @@ test('The atlas typeface loads from the reader without an external font request'
     if (req.resourceType() === 'font') fonts.push(req.url())
   })
   await page.goto('/explore/')
-  await page.waitForSelector('#askPopulation')
+  await page.waitForSelector('#leaders')
   await page.evaluate(() => document.fonts.ready)
   expect(await page.locator('#brand').evaluate((e) => getComputedStyle(e).fontFamily)).toContain(
     'DM Sans',
@@ -56,7 +56,9 @@ test('Preview keeps keyboard focus on the rendered controls for short period lis
   await expect(period).toHaveValue('2024-07')
   await expect(prev).toBeDisabled()
   await expect(period).toBeFocused()
-  await page.keyboard.press('ArrowDown')
+  // macOS opens a native select menu on arrow keys. Use keyboard typeahead there.
+  if (process.platform === 'darwin') await period.pressSequentially('2024-08')
+  else await page.keyboard.press('ArrowDown')
   await expect(period).toHaveValue('2024-08')
   await expect(period).toBeFocused()
 
@@ -197,11 +199,10 @@ test('The utilities and save dialogs use the shared controls on a narrow phone',
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/')
-  await page.waitForSelector('#askPopulation')
+  await page.waitForSelector('#leaders')
   await page.click('#utilities')
   await expect(page.locator('#close svg')).toBeVisible()
   await page.click('#close')
-  await page.click('#homeTools summary')
   await page.click('#save')
   await expect(page.locator('#viewcode')).toHaveCSS('font-size', '16px')
   await expect(page.locator('#copy')).toBeInViewport()
@@ -213,7 +214,7 @@ test('Explore puts the topic and the year on the map and keeps its scale usable'
   page,
 }) => {
   await page.goto('/explore/')
-  await page.waitForSelector('#askPopulation')
+  await page.waitForSelector('#leaders')
   await expect(page.locator('.left #topics')).toHaveAccessibleName(/Topics.*Population/, {
     timeout: 850,
   })
@@ -238,7 +239,7 @@ test('The population summary and the first five ranked places lead into the full
   page,
 }) => {
   await page.goto('/explore/')
-  await page.waitForSelector('#askPopulation')
+  await page.waitForSelector('#leaders')
   await expect(page.locator('#reader [data-why=value]')).toHaveText('8.22 billion', {
     timeout: 850,
   })
@@ -266,7 +267,7 @@ test('Atlas workspace keeps the source and question together across screen sizes
     [320, 568],
   ]) {
     await page.setViewportSize({ width, height })
-    await page.goto('/explore/?lang=en')
+    await page.goto('/explore/?lang=en#daily')
     await page.waitForSelector('#askPopulation')
     await page.evaluate(() => document.fonts.ready)
     const map = (await page.locator('#globe').boundingBox())!
@@ -298,7 +299,7 @@ test('Opening the population ranges keeps the key visible deep in the rankings',
   ]) {
     await page.setViewportSize({ width, height })
     await page.goto('/explore/?lang=id')
-    await page.waitForSelector('#askPopulation')
+    await page.waitForSelector('#leaders')
     await page.evaluate(() => document.fonts.ready)
     await page.click('#rankings summary')
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight * 0.65))
@@ -318,7 +319,7 @@ test('The color boundaries line up with the exact ranges, with finger-sized year
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/')
-  await page.waitForSelector('#askPopulation')
+  await page.waitForSelector('#leaders')
   for (const lang of ['en', 'id']) {
     if (lang === 'id') await page.click('#language')
     await page.evaluate(() => document.fonts.ready)
@@ -412,7 +413,7 @@ test('the finder leaves IME selection and confirmation to the input method', asy
 
 test('Empty search gives an example that works in the chosen language', async ({ page }) => {
   await page.goto('/explore/')
-  await page.waitForSelector('#askPopulation')
+  await page.waitForSelector('#leaders')
   for (const [tab, example, key, en, id] of [
     ['find', 'IDN', '#pick-IDN', 'country code', 'kode negara'],
     ['topics', 'nickel', '[data-topic=nickel]', 'topic', 'topik'],
@@ -437,7 +438,7 @@ test('The phone topic picker gives short labels and Close a full touch target', 
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/?lang=en')
-  await page.waitForSelector('#askPopulation')
+  await page.waitForSelector('#leaders')
   await page.click('#topics')
   await page.waitForSelector('.quickTopics [data-topic=oil]')
   await page.evaluate(() => document.fonts.ready)
@@ -459,7 +460,7 @@ test('The phone topic picker gives short labels and Close a full touch target', 
 
 test('The current quick topic stays readable on hover and focus', async ({ page }) => {
   await page.goto('/explore/')
-  await page.waitForSelector('#askPopulation')
+  await page.waitForSelector('#leaders')
   await page.click('#topics')
   const current = page.locator('.quickTopics [aria-current=true]')
   const oil = page.locator('.quickTopics [data-topic=oil]')
@@ -478,7 +479,7 @@ test('The current quick topic stays readable on hover and focus', async ({ page 
 test('Topic picker groups shortcuts separately from the subject directory', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/?lang=id')
-  await page.waitForSelector('#askPopulation')
+  await page.waitForSelector('#leaders')
   await page.click('#topics')
   const group = page.getByRole('group', { name: 'Mulai di sini' })
   await expect(group.locator('[data-topic]')).toHaveCount(7, { timeout: 850 })

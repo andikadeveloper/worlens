@@ -11,7 +11,7 @@ body.community {
 }
 body.inStream {
   overflow: hidden;
-  background: var(--wash);
+  background: var(--paper);
 }
 body.community #streamPaths:not([hidden]) {
   display: flex;
@@ -30,14 +30,19 @@ body.community #streamPaths:not([hidden]) {
   gap: 8px;
   color: inherit;
   text-decoration: none;
-  font-weight: 650;
+  font-weight: 600;
   padding: 8px;
   border-radius: var(--radius);
 }
-#streamPaths a:is(:hover, [aria-current]),
+#streamPaths a:hover,
 #streamPaths button:hover {
   background: var(--glass);
   color: var(--seafoam);
+}
+#streamPaths a[aria-current] {
+  color: var(--seafoam);
+  box-shadow: inset 0 -3px var(--seafoam);
+  border-radius: 0;
 }
 #streamPaths [data-collapse] {
   display: none;
@@ -45,36 +50,115 @@ body.community #streamPaths:not([hidden]) {
 #streamPaths a:focus-visible {
   outline-color: var(--gold);
 }
-body.inStream #streamPaths {
+body.community #streamPaths {
   position: fixed;
   inset: 0 auto 0 0;
   background: var(--night);
   flex-direction: column;
   border-right: 1px solid var(--edge);
-  padding: 16px 10px;
+  padding: 12px 10px;
   width: var(--feed-side);
   z-index: 6;
 }
-body.inStream #streamPaths :is(a, button) {
+body.community #streamPaths :is(a, button) {
   justify-content: start;
   padding: 14px;
+  flex-shrink: 0;
   gap: 13px;
 }
-body.inStream #streamPaths [data-collapse] {
+body.community #streamPaths [data-collapse] {
   display: flex;
 }
+@media screen {
+  body.community {
+    padding-left: var(--feed-side);
+  }
+}
 @media not all and (max-width: 940px) {
-  body.inStream {
+  body.community {
     --feed-edge: 0px;
-    --feed-side: 190px;
+    --feed-side: clamp(156px, 15vw, 210px);
   }
-  body.inStream #streamPaths {
+  body.community #streamPaths {
     overflow-y: auto;
+    background: var(--stage);
+    border-color: var(--stage-line);
+    top: var(--header);
+    padding-top: 14px;
+    gap: 8px;
   }
-  body.inStream.streamCompact {
+  body.community #streamPaths a[aria-current] {
+    color: var(--seafoam);
+    box-shadow: inset 3px 0 var(--seafoam);
+    border-radius: 0;
+  }
+  body.community #streamPaths [data-collapse] {
+    order: 1;
+    margin-top: auto;
+  }
+  body.community:not(.inStream) header #brand,
+  #stream .feedSheet .feedLine .feedBrand,
+  #stream .feedStage .feedTabs .feedBrand {
+    display: flex;
+    position: fixed;
+    inset: 0 auto auto 0;
+    height: var(--header);
+    width: var(--feed-side);
+    justify-content: center;
+    font-size: 22px;
+    letter-spacing: -0.045em;
+    gap: 8px;
+    background: var(--stage);
+    border-radius: 0;
+    border-right: 1px solid var(--stage-line);
+    color: var(--light);
+    z-index: 7;
+  }
+  body.community:not(.inStream) header #brand svg,
+  #stream .feedLine .feedBrand svg {
+    width: 29px;
+    height: 29px;
+  }
+  body.community:not(.inStream) header #brand svg g,
+  #stream .feedLine .feedBrand svg g {
+    stroke: var(--seafoam);
+  }
+  body.community.streamCompact:not(.inStream) header #brand,
+  body.community.streamCompact #stream .feedLine .feedBrand,
+  body.community.streamCompact #stream .feedStage .feedBrand {
+    font-size: 0;
+    gap: 0;
+  }
+  #stream .feedLine .feedBrand:focus-visible {
+    outline-color: var(--gold);
+  }
+  #stream .feedTabs [data-lang] {
+    position: absolute;
+    right: 12px;
+  }
+  #stream {
+    z-index: 7;
+  }
+  .feedVisual .feedPlanet {
+    bottom: 42px;
+  }
+  #stream .feedStage .feedTabs a:not(.feedBrand) {
+    font-size: 18px;
+    padding-inline: 14px;
+  }
+  @media (max-height: 410px) {
+    body.community {
+      --header: 48px;
+    }
+    body.community #streamPaths [data-collapse] {
+      order: 0;
+      margin-top: 0;
+    }
+  }
+  body.community.streamCompact {
     --feed-side: 72px;
   }
-  body.inStream.streamCompact #streamPaths span {
+  body.community.streamCompact #streamPaths span {
     display: none;
   }
 }
@@ -89,6 +173,7 @@ body.inStream #streamPaths [data-collapse] {
     background: #031321;
     flex-direction: row;
     gap: 0;
+    border: 0;
     border-top: 1px solid #ffffff21;
     color: #b5cbd6;
   }
@@ -107,7 +192,12 @@ body.inStream #streamPaths [data-collapse] {
   }
   body.community #streamPaths a:is(:hover, [aria-current]) {
     color: var(--seafoam);
+    box-shadow: none;
     background: transparent;
+  }
+  body.community #streamPaths a[aria-current] {
+    font-weight: 700;
+    box-shadow: inset 0 3px var(--seafoam);
   }
   #streamPaths a[aria-current] svg {
     stroke-width: 2.3;
@@ -127,17 +217,17 @@ body.inStream #streamPaths [data-collapse] {
   overscroll-behavior: contain;
   color: var(--ink);
   font: 16px/1.45 var(--sans);
-  background: var(--wash);
+  background: var(--paper);
 }
 #stream:has([data-apply]) {
   inset: 0;
 }
 #stream :is(a, button, summary) {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--target);
+  min-height: var(--target);
   align-items: center;
-  font-weight: 650;
-  border-radius: 12px;
+  font-weight: 600;
+  border-radius: var(--radius);
   text-decoration: none;
 }
 #stream :is(a, button) {
@@ -151,14 +241,14 @@ body.inStream #streamPaths [data-collapse] {
 }
 #stream h1 {
   font-size: clamp(27px, 4vw, 36px);
-  font-weight: 780;
+  font-weight: 680;
   line-height: 1.13;
   letter-spacing: -0.04em;
   margin: 8px 0;
 }
 #stream h2 {
   font-size: 22px;
-  font-weight: 720;
+  font-weight: 650;
   margin: 26px 0 7px;
 }
 #stream :focus-visible {
@@ -167,8 +257,8 @@ body.inStream #streamPaths [data-collapse] {
 #stream .feedSheet {
   margin: auto;
   min-height: 100%;
-  max-width: 680px;
-  background: white;
+  max-width: 760px;
+  background: var(--paper);
   padding: clamp(16px, 4vw, 42px);
   color: var(--ink);
 }
@@ -178,6 +268,24 @@ body.inStream #streamPaths [data-collapse] {
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 26px;
+}
+#stream .feedSheet .feedLine a:has(strong) {
+  color: var(--ink);
+  padding: 0;
+}
+#stream .feedLine .feedBrand {
+  padding: 0;
+  font-size: 22px;
+  letter-spacing: -0.045em;
+  gap: 8px;
+}
+@media (max-width: 940px) {
+  #stream .feedLine .feedBrand {
+    color: var(--ink);
+  }
+  #stream .feedLine .feedBrand svg g {
+    stroke: var(--green);
+  }
 }
 .feedLine strong {
   font-size: 23px;
@@ -190,7 +298,7 @@ body.inStream #streamPaths [data-collapse] {
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.11em;
-  font-weight: 800;
+  font-weight: 650;
   color: var(--green);
 }
 #stream input[type='search'] {
@@ -202,7 +310,7 @@ body.inStream #streamPaths [data-collapse] {
   border: 1px solid var(--control-line);
   background: var(--wash);
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   margin: 12px 0;
 }
 #stream [data-options] {
@@ -214,9 +322,9 @@ body.inStream #streamPaths [data-collapse] {
 #stream [data-options] button {
   background: var(--wash);
   color: var(--ink);
-  border-radius: 26px;
+  border-radius: var(--radius);
   border: 1px solid var(--line);
-  padding: 8px 16px;
+  padding: 8px 13px;
   font-size: 15px;
 }
 #stream [data-options] button[aria-pressed='true'],
@@ -235,7 +343,7 @@ body.inStream #streamPaths [data-collapse] {
 .feedFoot {
   position: sticky;
   bottom: 0;
-  background: white;
+  background: var(--paper);
   display: grid;
   gap: 8px;
   padding: 12px 0 max(8px, env(safe-area-inset-bottom));
@@ -247,24 +355,28 @@ body.inStream #streamPaths [data-collapse] {
 }
 #stream .feedList {
   display: grid;
-  gap: 6px;
   margin-block: 16px;
+  gap: 6px;
+  border-top: 1px solid var(--line);
 }
 #stream .feedList :is(a, button) {
-  background: var(--wash);
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
   text-align: left;
   justify-content: space-between;
-  padding: 15px 16px;
+  padding: 15px 2px;
   color: var(--ink);
 }
 #stream .feedList :is(a, button):hover,
 #stream [data-options] button:hover {
-  outline: 2px solid var(--green);
-  outline-offset: -2px;
+  background: var(--wash);
+  color: var(--green);
 }
 #stream:has(.feedStage) {
-  background: var(--night);
+  background: var(--stage);
   color: var(--light);
+  overflow-anchor: none;
+  scrollbar-width: thin;
 }
 .feedStage {
   min-height: 100%;
@@ -282,16 +394,21 @@ body.inStream #streamPaths [data-collapse] {
   justify-content: center;
   align-items: center;
   gap: 12px;
-  min-height: 64px;
-  border-bottom: 1px solid var(--edge);
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--stage);
+  min-height: var(--tabs);
+  padding: 0 12px;
+  border-bottom: 1px solid var(--stage-line);
 }
-#stream .feedTabs a {
+#stream .feedTabs a:not(.feedBrand) {
   padding: 8px;
   color: #b5cbd6;
   position: relative;
   font-size: 16px;
 }
-#stream .feedTabs a[aria-current] {
+#stream .feedStage .feedTabs a[aria-current] {
   color: white;
 }
 #stream .feedTabs a[aria-current]::after {
@@ -299,8 +416,8 @@ body.inStream #streamPaths [data-collapse] {
   position: absolute;
   bottom: 0;
   background: var(--seafoam);
-  width: 32px;
-  height: 3px;
+  width: 78%;
+  height: 2px;
   border-radius: 3px;
 }
 #stream .feedStage :is(a, button) {
@@ -318,28 +435,15 @@ body.inStream #streamPaths [data-collapse] {
   outline: none;
 }
 
-#stream:has(.feedStage) {
-  background: #031321;
-  overflow-anchor: none;
-  scrollbar-width: thin;
-}
 .feedStage {
-  --tabs: 64px;
+  --tabs: var(--header);
   --scene: max(380px, calc(100dvh - var(--feed-edge) - var(--tabs)));
-  max-width: 1220px;
-}
-#stream .feedTabs {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  background: #031321;
-  min-height: var(--tabs);
-  padding: 0 12px;
+  max-width: 1440px;
 }
 .feedScene {
-  background: #06121e;
+  background: var(--stage);
   display: grid;
-  grid-template-columns: minmax(0, 1.52fr) minmax(320px, 1fr);
+  grid-template-columns: minmax(0, 1.36fr) minmax(334px, 1fr);
   align-items: center;
   min-height: var(--scene);
   touch-action: pan-y pinch-zoom;
@@ -368,12 +472,15 @@ body.inStream #streamPaths [data-collapse] {
   z-index: -1;
   transform: translateY(var(--drift, 0px));
 }
-.feedPlanet:after {
-  content: '';
+.feedHint {
   position: absolute;
-  inset: 0;
+  bottom: 18px;
+  font-size: 14px;
+  color: var(--stage-muted);
   pointer-events: none;
-  background: linear-gradient(180deg, transparent 82%, #06121e 100%);
+}
+.feedNext {
+  right: 36px;
 }
 #stream .feedPlanet canvas {
   border-radius: 0;
@@ -389,65 +496,94 @@ body.inStream #streamPaths [data-collapse] {
 #stream .feedPlanet canvas:active {
   cursor: grabbing;
 }
+
 .feedTools {
-  position: absolute;
-  right: 12px;
-  top: 44%;
-  transform: translateY(-50%);
-  display: grid;
-  gap: 7px;
-}
-#stream .feedTools button,
-#stream .feedPicks button {
-  background: #041727ed;
-  color: white;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid #ffffff5c;
-  border-radius: 28px;
-  line-height: 1.16;
-  font-size: 15px;
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+  border-top: 1px solid var(--stage-line);
+  padding-top: 8px;
 }
 #stream .feedTools button {
+  color: var(--light);
   padding: 0;
-  width: 44px;
+  width: var(--target);
 }
-#stream .feedTools button:hover,
-#stream .feedPicks button:hover {
-  border-color: var(--accent);
+#stream .feedTools [data-reveal] {
+  margin-right: auto;
+  justify-content: start;
+  width: auto;
+  gap: 9px;
+  color: var(--stage-muted);
+  text-align: left;
+  line-height: 1.35;
+  font-size: 14px;
+  font-weight: 500;
+  padding-block: 5px;
 }
-#stream .feedTools button:is([aria-pressed='true'], [aria-expanded='true']),
-#stream .feedPicks button[aria-pressed='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--night);
+.feedTools svg {
+  flex: none;
+}
+#stream .feedTools button:is([aria-pressed='true'], [aria-expanded='true']) {
+  background: transparent;
+  color: var(--seafoam);
 }
 #stream .feedTools [data-save][aria-pressed='true'] svg {
   fill: currentColor;
 }
 .feedPicks {
+  display: grid;
+  margin-top: 24px;
+}
+.feedPicks:empty {
+  display: none;
+}
+#stream .feedPicks button {
+  min-height: 60px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--light);
+  text-align: left;
+  justify-content: start;
+  padding: 10px 4px;
+  gap: 14px;
+  border-radius: 0;
+}
+#stream .feedPicks button + button {
+  border-top: 1px solid var(--stage-line);
+}
+.feedPicks:not(.feedPeriods) [data-pick]::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+#stream .feedPicks button[aria-pressed='true'] {
+  color: var(--seafoam);
+  background: var(--glass);
+}
+.feedPicks [aria-pressed='true']::before {
+  background: currentColor;
+  box-shadow: inset 0 0 0 3px var(--glass);
+}
+.feedPeriods {
+  margin-bottom: 12px;
   display: flex;
-  justify-content: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 0 10px 12%;
   flex-wrap: wrap;
+  gap: 6px;
 }
-#stream .feedVisual .feedPicks button {
-  border-radius: 16px;
-  font-weight: 720;
+#stream .feedPeriods button {
+  padding: 8px;
+  min-height: var(--target);
+  border: 1px solid var(--stage-line);
+  border-radius: var(--radius);
+  font-size: 15px;
 }
-#stream .feedPicks:has([data-pick='1']:last-child) {
-  width: min(96%, 440px);
-  gap: 10px;
-}
-#stream .feedPicks:has([data-pick='1']:last-child) button {
-  flex: 1 1 auto;
-}
-#stream .feedPicks [data-pick='1'][aria-pressed='true'] {
-  background: var(--seafoam);
-  border-color: var(--seafoam);
+.feedPicks:has(+ [data-gap]:not(:empty), ~ [data-outcome]:not(:empty)) {
+  margin-bottom: 14px;
 }
 @media (prefers-reduced-motion: no-preference) {
   #stream .feedPicks button {
@@ -465,39 +601,24 @@ body.inStream #streamPaths [data-collapse] {
     transform: translateY(6px);
   }
 }
-#stream .feedPicks button {
-  color: var(--accent);
-  border-color: currentColor;
-}
-#stream .feedPicks [data-pick='1']:not([aria-pressed='true']) {
-  color: var(--seafoam);
-}
 .feedEvidence {
   min-width: 0;
-  padding: 32px 32px 32px 16px;
+  padding: 64px clamp(22px, 3vw, 54px) 74px 14px;
   line-height: 1.42;
 }
 .feedMeta {
   color: var(--accent);
-  font-size: 12px;
-  font-weight: 780;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  line-height: 1.45;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
 }
 #stream .feedScene h1 {
-  font-size: clamp(28px, 2.7vw, 41px);
-  font-weight: 750;
-  letter-spacing: -0.043em;
-  line-height: 1.06;
+  font-size: clamp(28px, 2.9vw, 42px);
+  font-weight: 680;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
   text-wrap: pretty;
-  margin: 10px 0 13px;
-}
-.feedPlaces {
-  font-size: 14px;
-  color: #b9d1db;
-  font-weight: 550;
-  margin-top: 12px;
+  margin: 12px 0;
 }
 .feedEvidence [data-gap]:not(:empty) {
   color: var(--seafoam);
@@ -563,7 +684,7 @@ body.inStream #streamPaths [data-collapse] {
   border-radius: 20px;
   width: min(94vw, 440px);
   padding: 22px;
-  background: white;
+  background: var(--paper);
   color: var(--ink);
   overflow: auto;
 }
@@ -590,8 +711,9 @@ body.inStream #streamPaths [data-collapse] {
   border-color: currentColor;
 }
 .feedFinish {
+  max-width: 680px;
   margin: auto;
-  padding: 20px;
+  padding: clamp(20px, 6vw, 80px) 20px;
 }
 #stream .feedSheet :is(button, input, summary) {
   scroll-margin-bottom: 130px;
@@ -615,6 +737,13 @@ body.inStream #streamPaths [data-collapse] {
 #stream .feedSheet .feedList small {
   flex: none;
 }
+#stream .feedSheet .feedList [data-reset-feed] {
+  color: var(--copper);
+  margin-top: 16px;
+}
+#stream .feedSheet [data-options] button[aria-pressed='true']:hover {
+  background: #075449;
+}
 #stream .feedSheet button[aria-pressed='true'] {
   color: white;
 }
@@ -635,84 +764,72 @@ body.inStream #streamPaths [data-collapse] {
   .feedVisual {
     height: auto;
     flex: 1;
-    min-height: calc(var(--scene) * 0.34);
-    padding-top: 244px;
+    min-height: 232px;
   }
-  .feedPlanet {
-    bottom: -12%;
-    overflow: clip;
+  .feedHint {
+    display: none;
   }
-  .feedTools {
-    right: 9px;
-    top: calc(45% - 14px);
-    gap: 5px;
+  .isRevealed .feedVisual {
+    min-height: 174px;
   }
-  .feedPicks {
-    padding: 0 8px;
-    gap: 5px;
-  }
-  #stream .feedPicks button {
-    font-size: 14px;
-    padding: 6px 10px;
+  .isRevealed .feedEvidence {
+    padding-block: 6px 16px;
   }
   .feedEvidence {
-    position: relative;
-    padding: 22px 5.6% 20px;
-    background: linear-gradient(transparent, #06121e 48px);
+    padding: 12px 6% clamp(22px, 6dvh, 58px);
   }
   #stream .feedScene h1 {
-    font-size: clamp(26px, min(8.7vw, 4.35dvh), 38px);
-    margin: 7px 0 9px;
+    font-size: clamp(25px, min(6.9vw, 3.5dvh), 34px);
+    margin: 8px 0;
   }
-  #stream .feedScene:is(.isRevealed, :has([data-outcome]:not(:empty))) h1 {
-    font-size: clamp(22px, min(7.5vw, 3.8dvh), 31px);
+  .feedMeta {
+    font-size: 14px;
+  }
+  .feedPicks {
+    margin-top: 14px;
+  }
+  #stream .feedPicks button {
+    min-height: 50px;
+    font-size: 16px;
+  }
+  .feedTools {
+    margin-top: 0;
   }
   .feedEvidence [data-outcome]:not(:empty) {
     font-size: 16px;
-  }
-  .feedPlaces {
-    font-size: 13px;
-    margin-top: 10px;
-  }
-  .feedVisual:has(.feedPicks:empty) {
-    padding-top: 212px;
   }
 }
 @media (max-height: 710px) and (max-width: 940px) {
   .feedStage {
     --tabs: calc(46px + env(safe-area-inset-top, 0px));
   }
-  .feedTools {
-    gap: 2px;
-    top: 99px;
-    right: 6px;
-  }
-  .feedVisual {
-    padding-top: 196px;
-    min-height: 246px;
-  }
-  #stream .feedPicks button {
-    padding: 5px 8px;
-    font-size: 13px;
+  .feedScene:not(.isRevealed) .feedVisual {
+    min-height: 138px;
   }
   .feedEvidence {
-    padding: 14px 14px 18px;
+    padding: 6px 14px 10px;
   }
   #stream .feedScene h1 {
-    font-size: 24px;
+    font-size: 21px;
+    margin: 4px 0;
   }
-  .feedMeta {
-    font-size: 11px;
+  .feedPicks {
+    margin-top: 6px;
   }
-  .feedPlaces {
-    margin-top: 7px;
-    font-size: 12px;
+  #stream .feedPicks button {
+    min-height: var(--target);
+    font-size: 15px;
+    padding-block: 6px;
+  }
+  .feedMeta,
+  #stream .feedTools [data-reveal] {
+    font-size: 13px;
+  }
+  .feedTools {
+    padding-top: 2px;
   }
   .feedEvidence [data-outcome]:not(:empty) {
     font-size: 15px;
-  }
-  .feedScene.isRevealed .feedEvidence {
-    min-height: calc(var(--scene) * 0.63);
   }
 }
 @media (min-width: 640px) and (max-width: 940px) and (max-height: 520px) {
@@ -722,16 +839,12 @@ body.inStream #streamPaths [data-collapse] {
   }
   .feedScene {
     display: grid;
-    grid-template-columns: 1.15fr 1fr;
+    grid-template-columns: 1fr 1fr;
     align-items: center;
   }
-  .feedVisual {
+  #stream .feedScene .feedVisual {
     align-self: start;
     min-height: var(--scene);
-    padding-bottom: 8px;
-  }
-  .feedPlanet {
-    bottom: 0;
   }
 }
 #stream .feedTabs .feedBrand {
@@ -752,20 +865,27 @@ body.inStream #streamPaths [data-collapse] {
   margin-left: auto;
 }
 @media (max-width: 940px) {
-  #stream .feedTabs .feedBrand span {
-    display: none;
+  #stream .feedTabs .feedBrand {
+    font-size: 16px;
+    gap: 4px;
+  }
+  #stream .feedBrand svg {
+    width: 22px;
   }
   #stream .feedTabs {
     gap: 0;
     justify-content: space-between;
   }
-  #stream .feedTabs :is(a, button) {
+  #stream .feedStage .feedTabs :is(a, button) {
     padding: 6px;
     font-size: 14px;
   }
 }
-@media (max-width: 360px) {
-  #stream .feedTabs :is(a, button) {
+@media (max-width: 385px) {
+  #stream .feedTabs .feedBrand span {
+    display: none;
+  }
+  #stream .feedStage .feedTabs :is(a, button) {
     padding: 3px;
     font-size: 13px;
   }
@@ -793,9 +913,9 @@ body.inStream #streamPaths [data-collapse] {
   margin-bottom: 16px;
   min-height: 48px;
   color: var(--ink);
-  background: white;
+  background: var(--paper);
   border: 1px solid var(--control-line);
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 8px;
   font-size: 16px;
 }
@@ -820,12 +940,14 @@ body.inStream #streamPaths [data-collapse] {
 #stream .feedSession {
   display: flex;
   align-items: center;
-  font-size: 14px;
+  min-height: var(--target);
+  font-size: 15px;
   cursor: pointer;
 }
 #stream .feedSession input {
-  width: 44px;
-  height: 44px;
+  flex: none;
+  width: 20px;
+  height: 20px;
   accent-color: var(--green);
   transform: none;
   appearance: auto;
@@ -839,4 +961,158 @@ body.inStream #streamPaths [data-collapse] {
 #stream [data-related] summary {
   color: var(--light);
   border-color: var(--edge);
+}
+
+#stream .feedSheet:has(.feedLibrary) {
+  max-width: 1060px;
+  padding-top: 16px;
+}
+.feedLibrary {
+  display: grid;
+  gap: 0 clamp(32px, 5vw, 72px);
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.5;
+}
+@media (min-width: 1100px) {
+  .feedLibrary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+#stream .feedLibrary h2 {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  margin: 30px 0 0;
+}
+.feedLibrary h3,
+#stream .feedLibrary .feedSetting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  font-weight: 650;
+  color: var(--ink);
+  margin: 20px 0 4px;
+}
+#stream .feedLibrary .feedSetting {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  margin: 0;
+  justify-content: start;
+}
+.feedLibrary svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--green);
+}
+.feedSetting svg:last-child {
+  margin-left: auto;
+}
+.feedSetting:hover {
+  background: var(--wash);
+}
+.feedSetting small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: normal;
+}
+.feedLibrary :is(small, [data-bookmarks], [data-options]) {
+  color: var(--muted);
+}
+#stream .feedLibrary :is([data-bookmarks], [data-options]) {
+  margin: 4px 0 0 32px;
+  border: none;
+}
+.feedLibrary p {
+  margin: 4px 0 12px;
+}
+.feedLibrary details {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+}
+#stream .feedLibrary :is([data-unhide], [data-compare-picks]) {
+  display: flex;
+  padding-inline: 0;
+  margin-top: 4px;
+  color: var(--green);
+}
+#stream .feedLibrary [data-local-copy] {
+  color: var(--green);
+}
+
+#stream [data-headlines] {
+  border-bottom: 1px solid var(--stage-line);
+  padding-bottom: 20px;
+  margin-bottom: 26px;
+}
+#stream [data-headlines] a {
+  display: grid;
+  gap: 6px;
+  line-height: 1.35;
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+#stream [data-headlines] small {
+  color: var(--muted);
+  font-weight: 500;
+}
+#stream [data-headlines] .feedList {
+  max-height: 52dvh;
+  overflow: auto;
+}
+[data-story-lede] {
+  margin: 0 0 14px;
+  line-height: 1.48;
+  font-size: clamp(16px, 1.34vw, 20px);
+  text-wrap: pretty;
+  color: var(--light);
+}
+[data-story-lede]:empty {
+  display: none;
+}
+[data-story-lede] + .feedPeriods {
+  margin: 14px 0 12px;
+}
+@media (max-width: 940px) {
+  [data-story-lede] {
+    font-size: 15px;
+    line-height: 1.36;
+    margin-bottom: 8px;
+  }
+}
+@media (max-height: 640px) {
+  [data-story-lede] {
+    font-size: 14px;
+    line-height: 1.3;
+    margin: 6px 0;
+  }
+  [data-story-lede] + .feedPeriods {
+    margin: 6px 0;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 940px) and (max-height: 520px) {
+  #stream .feedScene:has([data-story-lede]) h1 {
+    font-size: 19px;
+  }
+  .feedEvidence:has([data-story-lede]) {
+    padding: 4px 12px;
+  }
+  .feedEvidence:has([data-story-lede]) [data-gap]:not(:empty) {
+    font-size: 14px;
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 639px) and (max-height: 600px) {
+  .feedScene:not(.isRevealed):has([data-story-lede]) .feedVisual {
+    min-height: 110px;
+  }
 }

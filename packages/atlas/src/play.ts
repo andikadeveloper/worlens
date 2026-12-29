@@ -194,11 +194,14 @@ export function createPlay(
     <h2>${say('Quick games', 'Permainan singkat')}</h2>
     <button id="quiz" class="sug"><span>${say('Quiz', 'Kuis')}<small>${say('Which of two places ranks higher?', 'Mana yang angkanya lebih besar?')}</small></span><b aria-hidden="true">→</b></button>
     <button id="guessCountry" class="sug"><span>${say('Guess the country', 'Tebak negara')}<small>${say('Look at its shape and one city name.', 'Lihat bentuknya dan nama salah satu kotanya.')}</small></span><b aria-hidden="true">→</b></button>
-    <button id="mapChallenge" class="sug"><span>${say('Map challenge', 'Tantangan peta')}<small>${say('Find a city’s country on the globe.', 'Cari negara tempat kota itu berada.')}</small></span><b aria-hidden="true">→</b></button>
+    <a class="sug" href="#practice"><span>${say('Story quiz', 'Kuis cerita')}<small>${say('Test yourself on the maps.', 'Uji pengetahuanmu tentang peta.')}</small></span><b aria-hidden="true">→</b></a>
+    <button id="populationGame"  class="sug"><span>${say('Population challenge', 'Tantangan penduduk')}<small>${say('Compare two countries each day.', 'Bandingkan dua negara setiap hari.')}</small></span><b aria-hidden="true">→</b></button>
+    <button id="mapChallenge"  class="sug"><span>${say('Map challenge', 'Tantangan peta')}<small>${say('Find a city’s country on the globe.', 'Cari negara tempat kota itu berada.')}</small></span><b aria-hidden="true">→</b></button>
   </section>
   </div></div>`
     // The atlas already delegates #quiz to quiz().
     control('#guessCountry').onclick = () => studyGuess(0)
+    control('#populationGame').onclick = () => visit('#daily', 'populationGame')
     control('#mapChallenge').onclick = () => {
       visit('#home', 'mapChallenge')
       studyMap(0)

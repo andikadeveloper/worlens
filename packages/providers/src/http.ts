@@ -1,9 +1,12 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { check, ProviderError, reviveNumber } from './validation.ts'
 
-const limit = 1024 * 1024
-
-async function json(response: Response, signal: AbortSignal): Promise<unknown> {
+export async function boundedText(
+  response: Response,
+  signal: AbortSignal,
+  limit: number,
+  types: string[],
+): Promise<string> {
   const reader = response.body?.getReader()
   check(reader)
   const cancel = () => {
@@ -12,7 +15,7 @@ async function json(response: Response, signal: AbortSignal): Promise<unknown> {
   signal.addEventListener('abort', cancel, { once: true })
   try {
     const mime = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
-    check(mime === 'application/json' || mime === 'application/geo+json')
+    check(mime && types.includes(mime))
     if (Number(response.headers.get('content-length')) > limit) throw new ProviderError('too-large')
     const bytes = new Uint8Array(limit)
     let used = 0
@@ -25,8 +28,7 @@ async function json(response: Response, signal: AbortSignal): Promise<unknown> {
       used += value.byteLength
     }
     try {
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, used))
-      return JSON.parse(text, reviveNumber)
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, used))
     } catch {
       throw new ProviderError('invalid-data')
     }
@@ -36,11 +38,23 @@ async function json(response: Response, signal: AbortSignal): Promise<unknown> {
   }
 }
 
+async function json(response: Response, signal: AbortSignal): Promise<unknown> {
+  const text = await boundedText(response, signal, 1024 * 1024, [
+    'application/json',
+    'application/geo+json',
+  ])
+  try {
+    return JSON.parse(text, reviveNumber)
+  } catch {
+    throw new ProviderError('invalid-data')
+  }
+}
+
 // Package-private. Only adapters construct URLs. Never forward a caller's Request.
-export async function getJson(url: string, retry = true): Promise<unknown> {
+export async function getJson(url: string, retry = true, timeoutMs = 8000): Promise<unknown> {
   const controller = new AbortController()
   const { signal } = controller
-  const timer = setTimeout(() => controller.abort(), 8000)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     for (let attempt = 0; ; attempt++) {
       const response = await fetch(url, {

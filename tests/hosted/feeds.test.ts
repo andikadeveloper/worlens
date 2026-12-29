@@ -494,3 +494,77 @@ test('only explicitly enabled fixed numeric jobs publish projections, never raw 
     },
   ])
 })
+
+test('news is opt-in, read only and preserves the last edition on rate limits', async (t) => {
+  const fs = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const dir = await fs.mkdtemp(join(tmpdir(), 'wl-feed-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const pool = {
+    waitingCount: 0,
+    query: async () => {
+      throw Error('unexpected database query')
+    },
+  }
+  const env = { WL_ENABLE_GDELT: '1' }
+  const api = feedApi(pool, env, undefined, dir)
+  const read = () => api('news', { ...request, url: '/api/live/v1/news' })
+  assert.equal((await feedApi(pool, {})('news', request))?.status, 404)
+  assert.equal((await read())?.status, 503)
+  assert.equal((await api('news', { ...request, url: '/?query=test' }))?.status, 400)
+  const [job] = feedJobs(env, dir)
+  const start = Date.now()
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  assert.equal(job.interval, 60000)
+  let status = 200
+  let version = 1
+  const tags: (string | null)[] = []
+  t.mock.method(globalThis, 'fetch', async (_: string, options: RequestInit) => {
+    tags.push(new Headers(options.headers).get('if-none-match'))
+    const date = new Date(start + version * 60000 - 60000).toUTCString()
+    const xml = `<rss><channel><lastBuildDate>${date}</lastBuildDate><item><title>Earthquake ${version}</title><link>https://example.org/story${version}</link><pubDate>${date}</pubDate></item></channel></rss>`
+    return new Response(status === 200 ? xml : null, {
+      status,
+      headers: {
+        'content-type': 'application/rss+xml',
+        'retry-after': '90',
+        etag: '"v' + version + '"',
+      },
+    })
+  })
+  assert.equal(await job.run(pool), 'published')
+  const result = await read()
+  assert.equal(result?.status, 200)
+  status = 429
+  assert.equal(await job.run(pool), 'failed')
+  assert.equal(job.interval, 90000)
+  assert.equal(await job.run(pool), 'failed')
+  assert.equal(job.interval, 120000)
+  assert.deepEqual(await read(), result)
+  status = 304
+  assert.equal(await job.run(pool), 'unchanged')
+  assert.equal(job.interval, 60000)
+  assert.deepEqual(await read(), result)
+  assert.deepEqual(tags, [null, '"v1"', '"v1"', '"v1"'])
+  status = 200
+  version = 2
+  t.mock.timers.tick(60000)
+  const restarted = feedJobs(env, dir)[0]
+  assert.equal(await restarted.run(pool), 'published')
+  const next = await read()
+  const titles = async () =>
+    JSON.parse(JSON.stringify((await read())?.body)).items.map(
+      (row: { title: string }) => row.title,
+    )
+  assert.deepEqual(await titles(), ['Earthquake 2', 'Earthquake 1'])
+  version = 1
+  assert.equal(await restarted.run(pool), 'failed')
+  assert.deepEqual(await read(), next)
+  version = 185
+  t.mock.timers.tick(183 * 60000)
+  assert.equal(await restarted.run(pool), 'published')
+  assert.deepEqual(await titles(), ['Earthquake 185'])
+  await fs.writeFile(join(dir, 'news.json'), '{}')
+  assert.equal((await read())?.status, 503)
+})

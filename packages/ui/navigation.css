@@ -50,7 +50,6 @@ header #find {
   background: var(--glass);
   border: 1px solid var(--edge);
   border-radius: 999px;
-  box-shadow: 0 4px 14px #0003;
 }
 header :is(#brand, #find, #language, #utilities):hover {
   background: #204458;

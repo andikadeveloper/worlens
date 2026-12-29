@@ -214,7 +214,9 @@ for (const lang of ['en', 'id']) {
       }
       expect(await modal.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await currency.press('ArrowDown')
+      // macOS opens a native select menu on arrow keys. Use keyboard typeahead there.
+      if (process.platform === 'darwin') await currency.pressSequentially('eur')
+      else await currency.press('ArrowDown')
       await expect(currency).toHaveValue('EUR')
       await expect(quotes.last()).toHaveAttribute('src', /USDEUR/)
       await expect.poll(() => frames.length).toBe(6)

@@ -1,18 +1,17 @@
 import { mountMap, type StreamCore } from './feed-map.ts'
 export type { StreamCore } from './feed-map.ts'
 import { bindMotion } from './feed-motion.ts'
-import { evidenceQuestion, scene } from './feed-scenes.ts'
+import { evidenceQuestion, scene, storyScene, storyTitle } from './feed-scenes.ts'
 import { say } from './locale.ts'
-import { limitMessage, toggle, toggleChoice, type Profile, type Labels } from './feed-profile.ts'
+import { limitMessage, toggleItem, type Profile, type Labels } from './feed-profile.ts'
 import type { FeedCard } from './feed-catalog.ts'
 import { byCard, choices, readId, type Deck } from './feed-deck.ts'
 import type { AtlasSnapshot } from './atlas-types.ts'
 export function isReadRoute(hash: string) {
-  return hash.startsWith('#read=')
+  return hash.startsWith('#read=') || hash.startsWith('#practice=')
 }
 export function cardTitle(c: FeedCard) {
-  const opening = scene(c, undefined)
-  return opening.secret ? opening.prompt : say(...c.title)
+  return storyTitle(c)
 }
 export function cardPeriod(c: FeedCard) {
   return c.id === 'hormuz-week' ? 'Jan–Jun 2025' : c.year
@@ -40,6 +39,7 @@ interface SlideContext {
   d3: AtlasSnapshot['d3']
   deck: Deck
   preferredRelated?: string
+  continueFeed: () => void
   render: () => void
   revealIfNeeded: (target: HTMLElement) => void
   icon: (path: string) => string
@@ -52,10 +52,15 @@ export function mountSlide({
   d3,
   deck,
   preferredRelated,
+  continueFeed,
   render,
   revealIfNeeded,
   icon,
 }: SlideContext) {
+  const practice = location.hash.startsWith('#practice=')
+  const key = (id: string, quiz = practice) => (quiz ? 'practice:' + id : id)
+  const present = (c: FeedCard, index?: number, quiz = practice) =>
+    quiz ? { ...scene(c, index), lede: '' } : storyScene(c, index)
   const hash = location.hash,
     following = hash === '#following',
     single = isReadRoute(hash)
@@ -64,7 +69,9 @@ export function mountSlide({
     card = choice && byCard.get(choice.id),
     visit = deck.visit(hash)
   const { esc } = core
-  const tabs = `<div class="feedTabs"><a class="feedBrand" href="#home" aria-label="Worlens"><span>Worlens</span></a><a href="#feed" ${!following && !single ? 'aria-current="page"' : ''}>${say('For You', 'Untukmu')}</a><a href="#following" ${following ? 'aria-current="page"' : ''}>${say('Following', 'Mengikuti')}</a><a href="#brief">${say('Today', 'Hari ini')}</a><button data-lang>${say('ID', 'EN')}</button></div>`
+  let today = say('Today', 'Hari ini')
+  SELF_HOSTED: if (document.body.hasAttribute('data-news')) today = say('News', 'Berita')
+  const tabs = `<div class="feedTabs"><a class="feedBrand" href="#home" aria-label="Worlens"><span>Worlens</span></a><a href="#feed" ${!following && !single ? 'aria-current="page"' : ''}>${say('For You', 'Untukmu')}</a><a href="#following" ${following ? 'aria-current="page"' : ''}>${say('Following', 'Mengikuti')}</a><a href="#brief">${today}</a><button data-lang>${say('ID', 'EN')}</button></div>`
   root.innerHTML = `<div class="feedStage">${tabs}<div class="feedFrame"></div></div>`
   const box = root.querySelector<HTMLElement>('.feedFrame')
   if (!box) throw Error('Missing story')
@@ -93,7 +100,7 @@ export function mountSlide({
           if (
             !button.isConnected ||
             profile.following.length ||
-            !toggleChoice(button, profile.following, topic)
+            !toggleItem(profile, 'following', topic, button)
           )
             return
           deck.refreshFollows(profile)
@@ -122,8 +129,8 @@ export function mountSlide({
       ? `${frame.choices[0]}–${frame.choices.at(-1)}`
       : frame.choices[selection]
   }
-  const button = (key: string, title: string, path: string, attrs = '') =>
-    `<button data-${key} aria-label="${title}" title="${title}" ${attrs}>${icon(path)}</button>`
+  const button = (key: string, title: string, path: string, attrs = '', content = '') =>
+    `<button data-${key} aria-label="${title}" title="${title}" ${attrs}>${icon(path)}${content}</button>`
   function updateRelated(page: HTMLElement, { id, countries, topics }: FeedCard) {
     const notes = page.querySelector('.feedNotes')
     if (!notes) return
@@ -157,9 +164,10 @@ export function mountSlide({
     frame: ReturnType<typeof scene>,
     selection: number | undefined,
     surface: 'card' | 'map' = 'card',
+    details = deck.shown(key(c.id)),
   ) {
     const { result } = frame
-    if (selection === undefined || !deck.shown(c.id)) return result
+    if (selection === undefined || !details) return result
     if (frame.verdict) return frame.verdict
     // The map description already includes the choice before the verdict.
     if (result === say(...c.insight))
@@ -168,13 +176,17 @@ export function mountSlide({
   }
   function build(c: FeedCard, preview = false) {
     const { id, topics, countries, insight, source, url, story } = c
-    const details = deck.shown(id)
-    const selection = deck.answer(id)
-    const frame = scene(c, selection)
+    const quiz = practice && !preview
+    const answerKey = key(id, quiz)
+    const details = deck.shown(answerKey)
+    const selection =
+      deck.answer(answerKey) ??
+      (quiz ? undefined : id === 'hormuz-week' ? 2 : id === 'indonesia-nickel' ? 0 : undefined)
+    const frame = present(c, selection, quiz)
     const hidden = !!frame.secret && selection === undefined && !details
     const openLabel = say('Open in Globe', 'Buka di Globe')
-    const text = say(insight[0], insight[1])
-    const question = details && evidenceQuestion(c, frame.prompt)
+    const text = quiz ? say(...insight) : say(...insight).replace(/^(?:Yes|No|Ya|Tidak)\. /, '')
+    const question = quiz && details && evidenceQuestion(c, frame.prompt)
     const evidence = question
       ? `<strong id="question-${esc(id)}">${esc(question)}</strong>
         <div data-insight tabindex="-1" role="group" aria-labelledby="question-${esc(id)}" aria-describedby="answer-${esc(id)}"><span id="answer-${esc(id)}">${esc(text)}</span></div>`
@@ -203,15 +215,18 @@ export function mountSlide({
     const places = hidden
       ? say('Mystery country', 'Negara misteri')
       : countries.map(label).join(' · ')
+    const credit =
+      (hidden ? say('Source: ', 'Sumber: ') : places + ' · ') + esc(source.split(' · ')[0])
     const play = say('Play through time', 'Putar linimasa')
     page.innerHTML = `<div class="feedVisual"><div class="feedPlanet"><canvas tabindex="0" role="img" aria-label="${places} · ${say('Drag horizontally or use left and right arrows to rotate. Home resets.', 'Geser mendatar atau gunakan panah kiri dan kanan untuk memutar. Home mengatur ulang.')}"></canvas></div>
-    <div class="feedTools">${button('save', say('Save', 'Simpan'), 'M5 3h14v18l-7-5-7 5Z', `aria-pressed="${profile.saved.includes(id)}"`)}${button('share', say('Share', 'Bagikan'), 'M12 16V2M5 9L12 2L19 9M3 14V21H21V14')}${button('reveal', say('Evidence and sources', 'Penjelasan dan sumber'), 'M12 11v6M12 7h.01M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Z', `aria-expanded="${details}"`)}${button('feedback', feedbackLabel, 'M5 12h.2M12 12h.2M19 12h.2', 'aria-haspopup="dialog"')}</div>
-    <div class="feedPicks">${frame.choices.map((name, n) => `<button data-pick="${n}" aria-pressed="${n === selection}">${esc(name)}</button>`).join('')}${frame.play ? button('play-time', play, 'M6 4l13 8L6 20z') : ''}</div></div>
+    <span class="feedHint" aria-hidden="true">${say('Drag to rotate', 'Geser untuk memutar')}</span></div>
     <div class="feedEvidence"><div class="feedMeta">${esc(frame.label)} · ${esc(period(c, frame, selection))}</div>
     <h1 tabindex="-1">${esc(frame.prompt)}</h1>
+    ${quiz ? '' : `<p data-story-lede>${esc(frame.lede)}</p>`}
+    <div class="feedPicks${frame.play || !quiz ? ' feedPeriods' : ''}">${frame.choices.map((name, n) => `<button data-pick="${n}" aria-pressed="${n === selection}">${esc(name)}</button>`).join('')}${frame.play ? button('play-time', play, 'M6 4l13 8L6 20z') : ''}</div>
     <div data-gap>${esc(frame.gap ?? '')}</div>
-    <div data-outcome aria-live="polite">${esc(outcomeText(c, frame, selection))}</div>
-    <div class="feedPlaces">${places} · ${esc(source.split(' · ')[0])}</div>
+    <div data-outcome aria-live="polite">${esc(outcomeText(c, frame, selection, 'card', details))}</div>
+    <div class="feedTools">${button('reveal', say('Evidence and sources', 'Penjelasan dan sumber'), 'M12 11v6M12 7h.01M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Z', `aria-expanded="${details}" aria-describedby="source-${esc(id)}"`, `<span class="feedPlaces" id="source-${esc(id)}">${credit}</span>`)}${button('save', say('Save', 'Simpan'), 'M5 3h14v18l-7-5-7 5Z', `aria-pressed="${profile.saved.includes(id)}"`)}${button('share', say('Share', 'Bagikan'), 'M12 16V2M5 9L12 2L19 9M3 14V21H21V14')}${button('feedback', feedbackLabel, 'M5 12h.2M12 12h.2M19 12h.2', 'aria-haspopup="dialog"')}</div>
     <div role="status" data-notice></div>
     ${
       details
@@ -226,7 +241,7 @@ export function mountSlide({
     const canvas = page.querySelector('canvas')
     const map =
       canvas &&
-      mountMap(canvas, core, d3, c, view(c, frame, selection, hidden), () =>
+      mountMap(canvas, core, d3, c, view(c, frame, selection, hidden, details), () =>
         deck.record(id, 'open'),
       )
     return { page, map, hidden }
@@ -236,6 +251,7 @@ export function mountSlide({
     frame: ReturnType<typeof scene>,
     selection: number | undefined,
     secret: boolean,
+    details = deck.shown(key(c.id)),
   ) {
     const level = frame.play ? frame.readings?.[0].share : undefined
     let tag: string | undefined
@@ -247,7 +263,7 @@ export function mountSlide({
     const description = [
       place,
       choice,
-      outcomeText(c, frame, selection, 'map'),
+      outcomeText(c, frame, selection, 'map', details),
       say(
         'Drag horizontally or use left and right arrows to rotate. Home resets.',
         'Geser mendatar atau gunakan panah kiri dan kanan untuk memutar. Home mengatur ulang.',
@@ -288,9 +304,11 @@ export function mountSlide({
     play?.setAttribute('aria-pressed', 'false')
   }
   function select(c: FeedCard, n: number) {
-    deck.choose(c.id, n)
+    deck.choose(c.id, n, key(c.id))
     if (hidden && page.querySelector('[data-notice]')?.textContent === shareHint) notice('')
-    const frame = scene(c, n)
+    const frame = present(c, n)
+    const lede = page.querySelector('[data-story-lede]')
+    if (lede) lede.textContent = frame.lede
     const meta = page.querySelector('.feedMeta')
     if (meta) meta.textContent = frame.label + ' · ' + period(c, frame, n)
     const gap = page.querySelector('[data-gap]')
@@ -386,7 +404,6 @@ export function mountSlide({
   globe?.addEventListener('keydown', (event) => {
     if (!event.defaultPrevented) return
     stop()
-    if (single) return
     if (isHeld()) retireDrag()
     else reset()
   })
@@ -396,15 +413,26 @@ export function mountSlide({
     return status
   }
   box.querySelector('[data-reveal]')?.addEventListener('click', () => {
-    deck.reveal(card)
+    deck.reveal(card, key(card.id))
     render()
     const insight = root.querySelector<HTMLElement>('[data-insight]')
     if (!insight) return
     insight.focus()
+    // Bring the whole source block into view when it fits below the tabs.
+    // A short tail of hidden actions would otherwise consume the next swipe.
+    const notes = insight.closest('.feedNotes')
+    const tabs = root.querySelector('.feedTabs')
+    if (
+      notes &&
+      tabs &&
+      notes.getBoundingClientRect().height <=
+        root.clientHeight - tabs.getBoundingClientRect().height - 20
+    )
+      root.scrollTop = root.scrollHeight
     revealIfNeeded(insight)
   })
   box.querySelector('[data-save]')?.addEventListener('click', (e) => {
-    if (!toggle(profile.saved, id))
+    if (!toggleItem(profile, 'saved', id))
       return notice(limitMessage())?.scrollIntoView({ block: 'center' })
     if (profile.saved.includes(id)) deck.record(id, 'save')
     if (e.currentTarget instanceof window.HTMLElement)
@@ -419,7 +447,7 @@ export function mountSlide({
     link.addEventListener('click', () => deck.record(id, 'open'))
   box.querySelector('[data-share]')?.addEventListener('click', () => {
     // Both the URL and the offline code contain the country in the story ID.
-    if (hidden && deck.answer(id) === undefined)
+    if (hidden && deck.answer(key(id)) === undefined)
       return notice(shareHint)?.scrollIntoView({ block: 'center' })
     const code = '#read=' + id
     const field = document.createElement('input')
@@ -434,6 +462,10 @@ export function mountSlide({
     field.focus()
     field.select()
   })
+  function prepareStep(direction: number) {
+    if (single) return direction > 0 ? deck.continueFrom(id, profile) : undefined
+    return deck.prepare(hash, profile, direction)
+  }
   box.querySelector('[data-feedback]')?.addEventListener('click', () => {
     if (!box.isConnected || feedback?.modal.open) return
     // close() queues its event. Finish the previous edits before reopening,
@@ -442,13 +474,16 @@ export function mountSlide({
     // A keyboard opening can interrupt a captured rotation. Retire both owners
     // without replacing the visit or resetting the camera.
     map?.cancelDrag()
-    if (!single) reset()
+    reset()
     const modal = document.createElement('dialog')
     const session = { modal, edited: false }
     feedback = session
     modal.className = 'feedFeedback'
     const mystery =
-      scene(card, undefined).secret && deck.answer(id) === undefined && !deck.shown(id)
+      practice &&
+      scene(card, undefined).secret &&
+      deck.answer(key(id)) === undefined &&
+      !deck.shown(key(id))
     const options = mystery
       ? topics
       : [...topics, ...countries, ...card.regions.map((r) => 'region-' + r)]
@@ -467,13 +502,12 @@ export function mountSlide({
     const navigation = document.createElement('div')
     navigation.dataset.options = ''
     function updateNavigation() {
-      if (single) return
       navigation.replaceChildren()
       for (const [direction, title] of [
         [-1, say('Previous story', 'Cerita sebelumnya')],
         [1, say('Next story', 'Cerita berikutnya')],
       ] as const) {
-        if (!deck.prepare(hash, profile, direction)) continue
+        if (!prepareStep(direction)) continue
         const button = document.createElement('button')
         button.textContent = title
         button.onclick = () => {
@@ -507,7 +541,7 @@ export function mountSlide({
     for (const b of modal.querySelectorAll<HTMLButtonElement>('[data-follow]'))
       b.onclick = () => {
         const key = b.dataset.follow
-        if (!key || !toggleChoice(b, profile.following, key)) return
+        if (!key || !toggleItem(profile, 'following', key, b)) return
         session.edited = true
         deck.refreshFollows(profile, true)
         updateNavigation()
@@ -533,7 +567,7 @@ export function mountSlide({
           modal.close(say('Feedback received for this tab.', 'Masukan diterima untuk tab ini.'))
           return
         }
-        if (!profile.hidden.includes(id) && !toggleChoice(b, profile.hidden, id)) return
+        if (!profile.hidden.includes(id) && !toggleItem(profile, 'hidden', id, b)) return
         modal.close()
         finishFollows()
         deck.remove(id)
@@ -557,21 +591,29 @@ export function mountSlide({
     stop()
     modal.showModal()
   })
-  if (single) return cleanup
+  // The existing keyboard shortcut also works while the story heading has focus.
+  if (!following && prepareStep(1)) {
+    const hint = document.createElement('span')
+    hint.className = 'feedHint feedNext'
+    hint.textContent = say('Next story ↓', 'Cerita berikutnya ↓')
+    page.append(hint)
+  }
   // Let a tall card scroll normally first. Require another gesture at its edge.
   const atEdge = (down: boolean) =>
     down ? root.scrollHeight - root.clientHeight - root.scrollTop <= 2 : root.scrollTop <= 1
   const canMove = (down: boolean) =>
     !box.querySelector('dialog[open]') && atEdge(down) && (down || deck.position(hash) > 0)
   const { step, reset, retireDrag, isHeld } = bindMotion(root, box, page, canMove, (direction) => {
-    const next = deck.prepare(hash, profile, direction)
+    const next = prepareStep(direction)
     const target = next && byCard.get(next.id)
     if (!next || !target) return
     stop()
     return {
       mount: () => build(target, true).page,
       commit() {
-        if (!box.querySelector('dialog[open]') && next.commit()) render()
+        if (box.querySelector('dialog[open]') || !next.commit()) return
+        if (single) continueFeed()
+        else render()
       },
     }
   })

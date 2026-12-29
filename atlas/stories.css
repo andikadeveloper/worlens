@@ -51,7 +51,7 @@
   display: grid;
   gap: 16px;
   padding: clamp(14px, 2vw, 24px);
-  background: linear-gradient(145deg, #e6f6f2, var(--wash));
+  background: var(--wash);
   border-radius: 14px;
 }
 #storyResult p {
@@ -90,7 +90,7 @@
   background: var(--green);
 }
 .storyReading + .storyReading i {
-  background: #328d7d;
+  background: var(--gold);
 }
 #storyPanel button {
   min-width: var(--target);
@@ -156,8 +156,8 @@
     position: sticky;
     top: 58px;
     z-index: 2;
-    background: var(--paper);
-    border-bottom: 1px solid var(--line);
+    background: var(--night);
+    border-bottom: 1px solid var(--edge);
   }
   #storyPanel :is(button, a, summary) {
     scroll-margin-block: calc(28vh + 70px) 15px;

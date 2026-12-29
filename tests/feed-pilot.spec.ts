@@ -26,10 +26,10 @@ for (const lang of ['en', 'id']) {
     await start.press('Enter')
     await expect(panel.locator('button')).toHaveCount(3, { timeout: 1500 })
     const preferred = panel.getByRole('button', {
-      name: lang === 'en' ? /Pakistan or Brazil/ : /Pakistan atau Brasil/,
+      name: lang === 'en' ? /Pakistan and Brazil/ : /Pakistan dan Brasil/,
     })
     const baseline = panel.getByRole('button', {
-      name: lang === 'en' ? /Ethiopia or Japan/ : /Etiopia atau Jepang/,
+      name: lang === 'en' ? /Ethiopia and Japan/ : /Etiopia dan Jepang/,
     })
     await expect(preferred).toBeVisible()
     await expect(baseline).toBeVisible()

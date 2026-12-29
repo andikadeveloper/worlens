@@ -4,7 +4,6 @@ import flows from '../atlas/flows.json' with { type: 'json' }
 
 async function openNetwork(page: Page, lang = 'en') {
   await page.goto('/explore/?lang=' + lang)
-  await page.click('#connectionsGroup > summary')
   await expect(page.locator('#network')).toBeVisible({ timeout: 1500 })
   await page.click('#network')
 }
@@ -103,7 +102,6 @@ test('start from a real pair, explore other mapped partners and open a separate 
   page,
 }) => {
   await page.goto('/explore/')
-  await page.click('#connectionsGroup > summary')
   await page.click('#connections')
   await page.selectOption('#tradeProduct', 'ferronickel')
   await page.click('[data-supplier=COL]')
@@ -136,7 +134,6 @@ for (const [width, lang] of [
     })
     await page.setViewportSize({ width, height: width === 320 ? 568 : 850 })
     await page.goto(pathToFileURL('out/explore/index.html').href + '?lang=' + lang)
-    await page.click('#connectionsGroup > summary')
     await page.press('#network', 'Enter')
     await expect(page.locator('#dialogTitle')).toHaveText(
       lang === 'id' ? 'Dunia terhubung' : 'Connected world',

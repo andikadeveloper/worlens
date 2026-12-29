@@ -1,15 +1,15 @@
 import { openSection } from './open-section.ts'
 import { test, expect } from '@playwright/test'
-test('Explore prioritizes the globe, with one accessible question and phone utilities', async ({
+test('Explore prioritizes the globe, with a visible worldwide estimate and phone utilities', async ({
   page,
 }) => {
   for (const width of [390, 320, 1440]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
     await page.goto('/explore/?lang=id')
-    await page.waitForSelector('#askPopulation')
+    await page.waitForSelector('#leaders')
     const globe = (await page.locator('#globe').boundingBox())!
     if (width < 800) {
-      const question = (await page.locator('#askPopulation').boundingBox())!
+      const question = (await page.locator('.worldFigure').boundingBox())!
       expect(question.y).toBeGreaterThan(globe.y + globe.height)
       expect(question.y + question.height).toBeLessThanOrEqual(
         (await page.locator('#streamPaths').boundingBox())!.y,
@@ -118,7 +118,7 @@ test('reselecting Globe keeps the current country and returns to the top', async
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   await expect(page).toHaveURL(url, { timeout: 1500 })
   await page.click('#brand')
-  await expect(page.locator('#askPopulation')).toBeVisible()
+  await expect(page.locator('#leaders')).toBeVisible()
 })
 
 test('Globe returns from a shared challenge to the previous country, not the dialog', async ({
@@ -198,11 +198,13 @@ test('a practice setup and a private challenge draft survive section and languag
   await page.reload()
   await expect(page.locator('#playInput')).toHaveValue('')
 })
-test('a single daily prompt leads Explore, with tools in their own destinations', async ({
+test('a single daily prompt opens from Play, with tools in their own destinations', async ({
   page,
 }) => {
   await page.goto('/explore/')
-  await expect(page.locator('#askPopulation')).toBeVisible()
+  await expect(page.locator('#leaders')).toBeVisible()
+  await openSection(page, 'play')
+  await page.click('#populationGame')
   await expect(page.locator('#reader > #discover:first-child h2')).toHaveText(
     'Which country has more people?',
     { timeout: 1000 },
@@ -236,7 +238,7 @@ test('phone search icon and four persistent targets remain usable on every page'
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
     for (const lang of ['en', 'id']) {
       await page.goto('/explore/?lang=' + lang)
-      await expect(page.locator('#askPopulation')).toBeVisible()
+      await expect(page.locator('#leaders')).toBeVisible()
       for (const id of ['home', 'learn', 'my-world', 'play'] as const) {
         if (id === 'home') await page.click('#stream-home')
         else await openSection(page, id)
@@ -291,9 +293,9 @@ test('Discover and Globe share the mobile dock and keep the last map in this tab
   await expect(page.locator('[data-search-stories]')).toBeVisible()
   expect(await dock.boundingBox()).toEqual(box)
   const popup = page.context().waitForEvent('page')
-  await page.locator('#stream-home').click({ modifiers: ['Control'] })
+  await page.locator('#stream-home').click({ modifiers: ['ControlOrMeta'] })
   const other = await popup
-  await expect(other.locator('#askPopulation')).toBeVisible()
+  await expect(other.locator('#leaders')).toBeVisible()
   await other.close()
   await page.press('#stream-home', 'Enter')
   await expect(page).toHaveURL(url)

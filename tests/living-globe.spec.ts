@@ -36,7 +36,7 @@ test('At 320px all seven pairs have separate A/B targets clear of zoom and linke
   await page.setViewportSize({ width: 320, height: 568 })
   for (const [day, pair] of pairs.entries()) {
     await page.clock.setFixedTime(new Date(Date.UTC(2026, 0, 4 + day)))
-    await page.goto('/explore/?lang=id')
+    await page.goto('/explore/?lang=id#daily')
     const pins = page.locator('.map button[data-globe-place]')
     await expect(pins).toHaveCount(2, { timeout: 1500 })
     await page.evaluate(() => document.fonts.ready)
@@ -181,7 +181,7 @@ test.describe('Globe touch', () => {
     page,
   }) => {
     await page.clock.setFixedTime(new Date('2026-01-10T12:00Z'))
-    await page.goto('/explore/')
+    await page.goto('/explore/#daily')
     const label = page.locator('[data-globe-place=ESP]')
     await expect(label).toBeVisible({ timeout: 1500 })
     await label.tap()
@@ -386,7 +386,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     await page.emulateMedia({ reducedMotion })
     await page.clock.install({ time: new Date('2026-01-10T23:58:00Z') })
     await page.clock.pauseAt(new Date('2026-01-10T23:59:55Z'))
-    await page.goto('/explore/?lang=en#home')
+    await page.goto('/explore/?lang=en#daily')
     const globe = page.locator('#globe'),
       pins = page.locator('[data-globe-place]'),
       guesses = page.locator('#askPopulation [data-guess]')

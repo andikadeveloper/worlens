@@ -528,6 +528,15 @@ test('menu directions reflect pending follows, reversals, hiding and direct link
   await page.goto('/feed/?lang=en#read=hormuz-week')
   await open.click()
   await expect(modal).toBeVisible()
+  // The hidden story is still readable by link. Only the remaining eligible
+  // story is offered, with no navigation once it is the sole feed item.
+  await expect(directions).toHaveText(['Next story'], { timeout: 1200 })
+  await directions.press('Enter')
+  await expect(page).toHaveURL(/#feed$/)
+  await expect(page.locator('.feedNext')).toHaveCount(0, { timeout: 1000 })
+  await expect(card).toHaveAttribute('data-card', pair[1])
+  await open.click()
+  await expect(modal).toBeVisible()
   await expect(directions).toHaveCount(0)
 })
 
@@ -580,7 +589,7 @@ for (const [deltaMode, deltaY] of [
   })
 
 test('mystery follow options do not identify the country until guessed', async ({ page }) => {
-  await page.goto('/feed/?lang=en#read=indonesia-nickel')
+  await page.goto('/feed/?lang=en#practice=indonesia-nickel')
   const open = page.locator('[data-feedback]')
   await open.click()
   const modal = page.locator('#stream dialog[open]')
@@ -803,7 +812,7 @@ for (const [width, height] of [
     await expect(map).toHaveAccessibleName(/^Ukraina · Geser/)
     await expect(pick(0)).toHaveAttribute('aria-pressed', 'false')
     for (const lang of ['en', 'id']) {
-      await page.goto(`/feed/?lang=${lang}#read=new-zealand-renewables`)
+      await page.goto(`/feed/?lang=${lang}#practice=new-zealand-renewables`)
       await expect(pick(1)).toHaveText(lang === 'en' ? 'New Zealand' : 'Selandia Baru')
       await pick(1).press('Enter')
       await expect(outcome).toHaveText(
@@ -811,7 +820,7 @@ for (const [width, height] of [
           ? /^Right\. Ember .*New Zealand.*39\.1 TWh/
           : /^Benar\. Ember .*Selandia Baru.*39,1 TWh/,
       )
-      await page.goto(`/feed/?lang=${lang}#read=philippines-nickel`)
+      await page.goto(`/feed/?lang=${lang}#practice=philippines-nickel`)
       await expect(page.locator('[data-card] h1')).toHaveText(
         lang === 'en' ? /^Which country .*nickel\?$/ : /^Negara mana .*nikel\?$/,
       )
@@ -829,14 +838,14 @@ for (const [width, height] of [
 
 test('pause and clear activity forgets interactive answers too', async ({ page }) => {
   await page.goto('/feed/?lang=en#read=hormuz-week')
-  const pick = page.locator('[data-pick="2"]')
+  const pick = page.locator('[data-pick="1"]')
   await pick.click()
   await expect(pick).toHaveAttribute('aria-pressed', 'true')
   await page.locator('#streamPaths [href="#you"]').click()
   await page.locator('[data-adapt]').click()
   await page.goBack()
   await expect(pick).toHaveAttribute('aria-pressed', 'false', { timeout: 1500 })
-  await expect(page.locator('[data-outcome]')).toBeEmpty()
+  await expect(page.locator('[data-outcome]')).toContainText('146.3')
 })
 
 test.describe('share touch ownership', () => {
@@ -1270,7 +1279,17 @@ test.describe('hybrid globe gestures', () => {
           await point('move', 80)
           await expect.poll(async () => (await pixels()) !== initial).toBe(true)
           const held = await pixels()
-          for (let i = 0; i < 4; i++) await page.keyboard.press('Tab')
+          // The choices now follow the prompt and precede the four story tools.
+          for (const control of [
+            ...(await card.locator('.feedPicks button').all()),
+            card.locator('[data-reveal]'),
+            card.locator('[data-save]'),
+            card.locator('[data-share]'),
+          ]) {
+            await page.keyboard.press('Tab')
+            await expect(control).toBeFocused()
+          }
+          await page.keyboard.press('Tab')
           await expect(trigger).toBeFocused()
           await page.keyboard.press('Enter')
           await expect(page.locator('dialog[open] [data-dismiss]')).toBeFocused()
@@ -1971,7 +1990,7 @@ for (const lang of ['en', 'id']) {
         fillText.apply(this, args)
       }
     })
-    await page.goto(`/feed/?lang=${lang}#read=field-copper-idn-aus-2025`)
+    await page.goto(`/feed/?lang=${lang}#practice=field-copper-idn-aus-2025`)
     const globe = page.locator('[data-card] canvas')
     const painted = () => globe.getAttribute('data-painted')
     const gap = page.locator('[data-gap]')
@@ -1994,13 +2013,13 @@ for (const lang of ['en', 'id']) {
       await page.locator('[data-reveal]').click()
       expect(await painted()).toContain('730')
     }
-    await page.goto(`/feed/?lang=${lang}#read=field-solar-pak-2025`)
+    await page.goto(`/feed/?lang=${lang}#practice=field-solar-pak-2025`)
     await expect(page.locator('[data-card]')).toHaveAttribute('data-card', 'field-solar-pak-2025')
     await page.locator('[data-pick="0"]').press('Enter')
     expect(await painted()).toContain(
       lang === 'en' ? '2016 · 0.7 TWh|2025 · 36.2 TWh' : '2016 · 0,7 TWh|2025 · 36,2 TWh',
     )
-    await page.goto(`/feed/?lang=${lang}#read=kenya-power`)
+    await page.goto(`/feed/?lang=${lang}#practice=kenya-power`)
     await expect(page.locator('[data-card]')).toHaveAttribute('data-card', 'kenya-power')
     await page.locator('[data-pick="1"]').press('Enter')
     expect(await painted()).toBe(lang === 'en' ? '|Kenya|2024 · 77.0%' : '|Kenya|2024 · 77,0%')

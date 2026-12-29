@@ -78,6 +78,11 @@ async function candidate(stage, commit) {
     )
   }
   symlinkSync(join(root, 'node_modules'), join(stage, 'node_modules'), 'junction')
+  symlinkSync(
+    join(root, 'packages/atlas/node_modules'),
+    join(stage, 'packages/atlas/node_modules'),
+    'junction',
+  )
   const read = (name) => {
     const text = readFileSync(join(stage, name), 'utf8')
     if (!text.trim()) throw Error(`Missing release content: ${name}`)

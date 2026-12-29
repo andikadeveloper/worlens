@@ -1,3 +1,4 @@
+import { globe as mapState } from './reader-state.ts'
 import { parseRoute, topicRoute } from './routes.ts'
 import { say } from './locale.ts'
 import { ignoreAtlasKey } from './globe-engine.ts'
@@ -259,12 +260,18 @@ export function createAtlas(
       footer()
     )
   }
-  // Keep the last map in this tab only. A shared #home always opens the daily globe.
-  let parked: { hash: string; position: AtlasState } | null = null
+  // Keep the last map in this tab only. A shared #home always opens the globe overview.
+  let parked: AtlasState | null = null
   let activeStory: Story | null = null,
     classMode = ''
   function onMap() {
-    return !community?.streamApi.active && !navigationApi?.section && !classMode && !activeStory
+    return (
+      !discoverApi.daily &&
+      !community?.streamApi.active &&
+      !navigationApi?.section &&
+      !classMode &&
+      !activeStory
+    )
   }
   function render() {
     // The feed handles its own language changes; a hidden reader would record a visit.
@@ -273,7 +280,7 @@ export function createAtlas(
     $('#studyRound')?.remove()
     resetReports()
     if (navigationApi) {
-      community?.streamApi.atlasMenu(navigationApi.section, classMode)
+      community?.streamApi.atlasMenu(discoverApi.daily ? 'play' : navigationApi.section, classMode)
       navigationApi.navigation()
       if (navigationApi.section) return
     }
@@ -404,7 +411,7 @@ export function createAtlas(
       return navigationApi.section === 'library' ? '#my-world' : '#' + navigationApi.section
     if (activeStory) return activeStory.hash
     if (classMode) return classMode
-    if (discoverApi.landing && includeHome) return '#home'
+    if (discoverApi.landing && includeHome) return discoverApi.daily ? '#daily' : '#home'
     return topicRoute({
       topic: coreApi.m.id,
       period: coreApi.period,
@@ -423,6 +430,7 @@ export function createAtlas(
     return {
       id,
       landing: discoverApi.landing,
+      daily: discoverApi.daily,
       ...(discoverApi.landing ? { questionDay: discoverApi.openingQuestion?.day } : {}),
       ...(activeStory ? { storyChoice: activeStory.choice } : {}),
       ...(classMode && community ? community.classroomApi.classPosition() : {}),
@@ -501,7 +509,9 @@ export function createAtlas(
     }
     activeStory = community?.storiesApi.parseStory(location.hash, s?.storyChoice) ?? null
     const challenge = community?.playApi.readChallenge(location.hash)
-    discoverApi.landing = sample && (!location.hash || location.hash === '#home' || !!challenge)
+    discoverApi.daily = sample && location.hash === '#daily'
+    discoverApi.landing =
+      sample && (!location.hash || discoverApi.daily || location.hash === '#home' || !!challenge)
     const view = community?.classroomApi.loadClassroom(s)
     const parsed =
       parse(view || (discoverApi.landing ? '#topic=' + welcome.id : location.hash)) || parse('')
@@ -597,6 +607,7 @@ export function createAtlas(
           coreApi.m === welcome &&
           coreApi.period === welcome.years.at(-1) &&
           coreApi.mode === 'output'
+        discoverApi.daily = discoverApi.landing && !!ret?.daily
         coreApi.a = coreApi.b = readerApi.origin = null
         if (ret?.routeId) coreApi.passage = routes.find((r) => r.id === ret.routeId)
         alignPassage()
@@ -969,6 +980,7 @@ export function createAtlas(
       discoverApi.answers = discoverApi.rightAnswers = 0
       if (navigationApi?.section !== 'library') refreshTools()
       parked = null
+      community?.streamApi.store.dispatch(mapState.actions.park(''))
       discoverApi.usage = null
       visited.clear()
       discoverApi.lastView = ''
@@ -1056,7 +1068,7 @@ export function createAtlas(
   })
   required('#years').onclick = null
   required('#brand').onclick = () => {
-    if (sample && !discoverApi.landing) return visit('#home', 'brand')
+    if (sample && (!discoverApi.landing || discoverApi.daily)) return visit('#home', 'brand')
     if (coreApi.a) toWorld()
     else {
       locate()
@@ -1130,9 +1142,9 @@ export function createAtlas(
       }
       if (exit === 'stream-home' && parked) {
         e.preventDefault()
-        history.pushState(parked.position, '', parked.hash)
+        history.pushState(parked, '', community.streamApi.store.getState().globe.lastMap)
         if (inFeed) enterStream()
-        load(parked.position)
+        load(parked)
         write()
         return
       }
@@ -1151,7 +1163,13 @@ export function createAtlas(
     if (d.explain || d.chart) return
     const point = d.point ?? d.year
     if (point != null) return changePeriod(coreApi.m.years[+point])
-    if (d.periodPoint) return changePeriod(d.periodPoint)
+    if (d.periodPoint) {
+      if (readerApi.dialogMode === 'series' && modal.contains(el)) {
+        modal.close()
+        scrollTo(0, 0)
+      }
+      return changePeriod(d.periodPoint)
+    }
     if (d.group) {
       exploreApi.facet = d.group
       q.value = ''
@@ -1197,7 +1215,10 @@ export function createAtlas(
   window.onpopstate = (e) => {
     // Both fragment links and Back/Forward arrive with the new URL but the
     // previous reader still mounted. Never replace the incoming history entry.
-    if (community && onMap()) parked = { hash: route(), position: state('stream-home') }
+    if (community && onMap()) {
+      community.streamApi.store.dispatch(mapState.actions.park(route()))
+      parked = state('stream-home')
+    }
     modal.close()
     if (!enterStream()) load(e.state)
   }

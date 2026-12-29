@@ -4,7 +4,7 @@ import { demo } from '../atlas/demo.mjs'
 import type { Catalog } from '../packages/domain/src/index.ts'
 import type { ReadingTopic } from '../packages/atlas/src/facts.ts'
 import { cards, type FeedCard } from '../packages/atlas/src/feed-catalog.ts'
-import { evidenceQuestion, scene } from '../packages/atlas/src/feed-scenes.ts'
+import { evidenceQuestion, scene, storyScene } from '../packages/atlas/src/feed-scenes.ts'
 import { cardTitle } from '../packages/atlas/src/feed-slide.ts'
 
 function language(t: TestContext, lang = 'en') {
@@ -391,15 +391,23 @@ test('the Kazakhstan clue uses land area, not the whole country or just cropland
   }
 })
 
-test('story links show localized clues for mysteries and retain distinct catalog identities', (t) => {
+test('story links name the localized explainer and retain distinct catalog identities', (t) => {
   const locale = language(t)
-  for (const [j, lang] of ['en', 'id'].entries()) {
+  for (const lang of ['en', 'id']) {
     locale.lang = lang
     const titles = cards.map(cardTitle)
     assert.equal(new Set(titles).size, cards.length)
     for (const c of cards) {
-      const open = scene(c, undefined)
-      assert.equal(cardTitle(c), open.secret ? open.prompt : c.title[j], c.id)
+      const open = storyScene(c, undefined)
+      assert.equal(cardTitle(c), open.prompt, c.id)
+      assert.ok(open.lede.trim(), c.id)
+      assert.ok(!open.verdict && !open.secret, c.id)
+      for (const [index] of open.choices.entries())
+        assert.doesNotMatch(
+          storyScene(c, index).result,
+          /Right\.|Not quite\.|Benar\.|Belum tepat\./,
+          c.id,
+        )
     }
   }
 })

@@ -799,7 +799,7 @@ test('a story globe rotates horizontally without advancing, resets by keyboard a
   expect((await frame()) !== start).toBe(true)
   await page.locator('#stream [data-lang]').click({ timeout: 1500 })
   await expect(page.locator('#stream h1')).toHaveText(
-    'Negara mana yang menambang sekitar dua pertiga nikel dunia?',
+    'Bagaimana jika produksi nikel Indonesia turun?',
   )
   await expect(page.locator('#stream [data-card]')).toHaveAttribute('data-card', 'indonesia-nickel')
   await expect(page.locator('#stream .feedTabs svg')).toBeVisible()

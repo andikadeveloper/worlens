@@ -1,5 +1,7 @@
 'use client'
 import { useEffect, useState, useMemo, useRef } from 'react'
+import { configureStore, createSlice, type PayloadAction } from '@reduxjs/toolkit'
+import { Provider, useSelector, useDispatch } from 'react-redux'
 import dynamic from 'next/dynamic'
 import { useModal } from '../components/useModal'
 import { SearchGlass } from '../components/SearchGlass'
@@ -76,11 +78,44 @@ function Packs({ close, load }: { close: () => void; load: (p: Pack) => void }) 
     </dialog>
   )
 }
+
+type View = { pack: Pack; selected?: string; dialog?: 'finder' | 'pack'; query: string }
+const initialState: View = { pack: demo, query: '' }
+const view = createSlice({
+  name: 'events',
+  initialState,
+  reducers: {
+    load(_, action: PayloadAction<Pack>) {
+      return { pack: action.payload, query: '' }
+    },
+    select(state, { payload }: PayloadAction<string | undefined>) {
+      state.selected = payload
+    },
+    show(state, { payload }: PayloadAction<View['dialog']>) {
+      state.dialog = payload
+    },
+    search(state, { payload }: PayloadAction<string>) {
+      state.query = payload
+    },
+  },
+})
 export default function AtlasShell() {
-  const [pack, setPack] = useState(demo),
-    [selected, select] = useState<string>(),
-    [dialog, show] = useState<'finder' | 'pack'>(),
-    [query, search] = useState('')
+  const [store] = useState(() =>
+    configureStore({ reducer: { view: view.reducer }, devTools: false }),
+  )
+  return (
+    <Provider store={store}>
+      <EventReader />
+    </Provider>
+  )
+}
+function EventReader() {
+  const { pack, selected, dialog, query } = useSelector((state: { view: View }) => state.view)
+  const dispatch = useDispatch()
+  const show = (target: View['dialog']) => dispatch(view.actions.show(target))
+  const search = (query: string) => dispatch(view.actions.search(query))
+  const select = (name?: string) => dispatch(view.actions.select(name))
+  const setPack = (p: Pack) => dispatch(view.actions.load(p))
   const pane = useRef<HTMLElement>(null)
   const places = useMemo(
     () => Array.from(new Set(pack.events.map((row) => names.get(row.code)!))),

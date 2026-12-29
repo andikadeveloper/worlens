@@ -58,7 +58,7 @@ async function openGlobe(page: Page) {
   const globe = page.getByRole('link', { name: 'Globe', exact: true })
   await expect(globe).toHaveAttribute('href', '#home')
   await globe.click()
-  await expect(page.locator('#askPopulation')).toBeVisible()
+  await expect(page.locator('#leaders')).toBeVisible()
   await expect(page.locator('#globe')).toBeVisible()
 }
 
@@ -122,10 +122,8 @@ for (const lang of ['en', 'id']) {
       await expect(page).toHaveURL(url + '#home')
       // A reload keeps the same Globe navigation without opening a story.
       await page.reload()
-      await expect(page.locator('#askPopulation h2')).toHaveText(
-        lang === 'en'
-          ? 'Which country has more people?'
-          : 'Negara mana yang penduduknya lebih banyak?',
+      await expect(page.locator('.worldHeading h2')).toHaveText(
+        lang === 'en' ? 'World population' : 'Penduduk dunia',
       )
       await expect(page.locator('#streamPaths')).toBeVisible()
       await expect(page.locator('#stream-home')).toHaveAttribute('aria-current', 'page')
@@ -163,7 +161,7 @@ test('installable Pages reader restores a shared comparison offline, not arbitra
     )
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
-    await expect(page.locator('#askPopulation')).toBeVisible()
+    await expect(page.locator('#leaders')).toBeVisible()
     await page.setViewportSize({ width: 320, height: 568 })
     expect((await page.goto(root))?.fromServiceWorker()).toBe(true)
     await page.locator('#stream [data-skip]').click()

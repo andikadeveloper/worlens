@@ -226,6 +226,7 @@ try {
   await compare('/embed/nickel/', 'public-extra/embed/nickel/index.html')
   for (const name of [
     'earthquakes',
+    'news',
     'indicators',
     'reporting',
     'updates/brief',
@@ -256,6 +257,10 @@ try {
       '-T',
       '-e',
       `WL_FEED_TEST_MARKER=${marker}`,
+      // The worker root is read-only. Use the container's private tmpfs for
+      // the disposable news edition, keeping the production mounts unchanged.
+      '-e',
+      'TMPDIR=/dev/shm',
       '-e',
       'WL_READER_PASSWORD',
       '-v',
@@ -547,7 +552,7 @@ try {
       ]) {
         await page.setViewportSize({ width, height })
         for (const lang of ['en', 'id']) {
-          await page.goto(`http://${address}/?lang=${lang}`)
+          await page.goto(`http://${address}/?lang=${lang}#daily`)
           await page.locator('#askPopulation [data-guess]').first().click()
           await page.locator('#discover[data-winner]').waitFor()
           await page.locator('#compareAnswer').click()

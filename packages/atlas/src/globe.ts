@@ -345,10 +345,10 @@ export function createGlobe(
     ctx.clip()
     if (sample) {
       const sea = ctx.createRadialGradient(w * 0.27, w * 0.18, 0, w / 2, w / 2, r)
-      sea.addColorStop(0, '#2c859b')
-      sea.addColorStop(0.47, '#175578')
-      sea.addColorStop(0.83, '#123861')
-      sea.addColorStop(1, '#0c2548')
+      sea.addColorStop(0, '#1d6783')
+      sea.addColorStop(0.47, '#0d395a')
+      sea.addColorStop(0.83, '#08253f')
+      sea.addColorStop(1, '#061933')
       ctx.fillStyle = sea
     } else ctx.fillStyle = '#1c414a'
     ctx.fillRect(0, 0, w, w)
@@ -373,8 +373,8 @@ export function createGlobe(
       light.addColorStop(0.54, '#ffffff00')
       light.addColorStop(0.78, '#0a1e3525')
       light.addColorStop(0.93, '#061b3975')
-      light.addColorStop(0.987, '#2082aa60')
-      light.addColorStop(1, '#66c9ffcc')
+      light.addColorStop(0.987, '#10355960')
+      light.addColorStop(1, '#3899b5aa')
     } else {
       light.addColorStop(0, '#ffffff0d')
       light.addColorStop(0.79, '#051d2505')
@@ -548,7 +548,7 @@ export function createGlobe(
       : sample && coreApi.a && coreApi.b
         ? [coreApi.a, coreApi.b]
         : null
-    if (pair) {
+    if (pair?.length === 2) {
       const [left, right] = pair.map(globeCenter)
       pt = d3.geoInterpolate(left, right)(0.5)
       scale = Math.max(1, Math.min(scale, 0.8 / Math.sin(d3.geoDistance(left, right) / 2)))

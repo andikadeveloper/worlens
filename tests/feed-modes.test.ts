@@ -18,7 +18,13 @@ test('private preview contains no Community cards and portable readers have no a
     assert(!preview.includes(tag), `Preview unexpectedly contains ${tag}`)
     for (const output of [classic, feed, hosted]) assert(output.includes(tag), tag)
   }
-  for (const tag of ['/api/live/v1/', '/api/account/v1/', '/account/login', 'data-check-account']) {
+  for (const tag of [
+    '/api/live/v1/news',
+    '/api/live/v1/',
+    '/api/account/v1/',
+    '/account/login',
+    'data-check-account',
+  ]) {
     for (const output of [classic, feed, preview]) assert(!output.includes(tag), tag)
     assert(hosted.includes(tag), tag)
   }

@@ -26,7 +26,7 @@ const evidence = z.object({
   places: z.array(z.object({ code: z.string().regex(/^[A-Z]{3}$/) })).length(239),
 })
 
-async function bounded(path: string, max: number) {
+export async function bounded(path: string, max: number) {
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
   try {
     const info = await file.stat()

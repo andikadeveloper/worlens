@@ -39,11 +39,13 @@ test('Indonesian topics, search, labels and numbers work on a phone without stor
     }),
   )
   await page.goto('/explore/?lang=id')
-  await expect(page.locator('#discover')).toContainText('Pertanyaan hari ini', {
+  await expect(page.locator('.worldHeading')).toContainText('Penduduk dunia', {
     timeout: 2000,
   })
   await expect(page.locator('#topics')).toHaveAccessibleName(/Topik.*Populasi/)
-  await expect(page.locator('#reader')).toContainText('pertengahan tahun')
+  await page.click('#showSeries')
+  await expect(page.getByRole('dialog')).toContainText('pertengahan tahun')
+  await page.keyboard.press('Escape')
   await page.click('#topics')
   await expect(page.locator('#query')).toHaveAccessibleName(/Cari/)
   await page.fill('#query', 'minyak')

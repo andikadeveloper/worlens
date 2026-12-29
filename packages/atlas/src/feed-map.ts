@@ -45,11 +45,9 @@ export function mountMap(
   const outlines = core.places.map(({ f }) => (motionLand(f) ? f : null))
   const hormuz = card.id === 'hormuz-week'
   const comparison = route.length === 2 && card.format !== 'history'
-  const picks = canvas.closest('.feedVisual')?.querySelector<HTMLElement>('.feedPicks')
-  const palette = getComputedColor()
-  function getComputedColor() {
-    return window.getComputedStyle(canvas).getPropertyValue('--accent').trim() || '#ffcf74'
-  }
+  const style = window.getComputedStyle(canvas)
+  const palette = style.getPropertyValue('--accent').trim() || '#ffcf74'
+  const backdrop = style.getPropertyValue('--stage').trim()
   // An explainer can focus a party outside the linked route. Start each
   // selection from the route so a previous party never stays highlighted.
   function resolve(frame: MapFrame) {
@@ -89,7 +87,7 @@ export function mountMap(
     return { center, distance, zoom: frame.focus || frame.readings ? 1.12 : 1 }
   }
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const duration = parseFloat(window.getComputedStyle(canvas).getPropertyValue('--dur-reveal'))
+  const duration = parseFloat(style.getPropertyValue('--dur-reveal'))
   let pose = destination(),
     flight = 0,
     progress = 1
@@ -144,17 +142,18 @@ export function mountMap(
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     const { places, points } = frame
     const { center, zoom, distance } = pose
-    const room = Math.max(130, (picks?.offsetTop || h) - 8)
+    const room = h - 4
     const overview = !hormuz && (comparison || (route.length === 1 && card.format !== 'map'))
     const radius = hormuz
       ? w * 3
       : overview
         ? Math.min(
-            zoom * 0.435 * Math.min(w, room),
+            Math.min(0.49, zoom * 0.46) * Math.min(w, room),
             (w * 0.32) / Math.max(0.15, Math.sin(distance / 2)),
           )
         : Math.min(w * 0.93, h * 0.67, (w * 0.36) / Math.max(0.15, Math.sin(distance / 2)))
-    const x = w * 0.46,
+    // Keep space beside the focus pin for labels in close-up maps.
+    const x = overview ? w / 2 : w * 0.46,
       y = overview ? room / 2 : h * 0.49
     const projection = d3
       .geoOrthographic()
@@ -167,32 +166,8 @@ export function mountMap(
         [w, h],
       ])
     const path = d3.geoPath(projection, ctx)
-    ctx.fillStyle = '#06121e'
+    ctx.fillStyle = backdrop
     ctx.fillRect(0, 0, w, h)
-    if (!hormuz) {
-      const glow = ctx.createRadialGradient(x, y, radius - 1, x, y, radius * 1.35)
-      glow.addColorStop(0, '#4ab6ff96')
-      glow.addColorStop(0.15, '#2087d247')
-      glow.addColorStop(1, '#0c609900')
-      ctx.fillStyle = glow
-      ctx.fillRect(0, 0, w, h)
-      // Fixed backdrop: no timers, no random shimmer on redraw.
-      ctx.fillStyle = '#cef7ff8c'
-      for (let i = 1; i <= 180; i++) {
-        const size = i % 7 ? 0.8 : 1.5
-        ctx.fillRect(
-          (((i * 97.37) % 100) * w) / 100,
-          (((i * i * 31.71) % 100) * h) / 100,
-          size,
-          size,
-        )
-      }
-      ctx.beginPath()
-      ctx.ellipse(x, y, radius * 1.44, radius * 0.73, -0.53, 0, Math.PI * 2)
-      ctx.lineWidth = 1
-      ctx.strokeStyle = '#c2fbff2e'
-      ctx.stroke()
-    }
     const ocean = ctx.createRadialGradient(
       x - radius * 0.38,
       y - radius * 0.5,
@@ -201,9 +176,9 @@ export function mountMap(
       y,
       radius * 1.35,
     )
-    ocean.addColorStop(0, '#549cb1')
-    ocean.addColorStop(0.22, '#19567b')
-    ocean.addColorStop(0.72, '#092d4a')
+    ocean.addColorStop(0, '#387b98')
+    ocean.addColorStop(0.22, '#134563')
+    ocean.addColorStop(0.72, '#05233d')
     ocean.addColorStop(1, '#041928')
     ctx.beginPath()
     ctx.arc(x, y, radius, 0, Math.PI * 2)
@@ -264,8 +239,8 @@ export function mountMap(
     shade.addColorStop(0, '#ffffff08')
     shade.addColorStop(0.6, '#03142014')
     shade.addColorStop(0.92, '#02102391')
-    shade.addColorStop(0.977, '#2da7f065')
-    shade.addColorStop(1, '#93dfffb0')
+    shade.addColorStop(0.992, '#0e426e65')
+    shade.addColorStop(1, '#93dfff72')
     ctx.fillStyle = shade
     ctx.beginPath()
     ctx.arc(x, y, radius, 0, Math.PI * 2)
@@ -310,7 +285,7 @@ export function mountMap(
     )
     // Shared width gives both bars the same zero and maximum, even with long names.
     const width = Math.min(
-      w - 74,
+      w - 16,
       Math.max(
         ...names.concat(readings.map((row) => row.text)).map((s) => ctx.measureText(s).width),
       ) + 24,
@@ -335,7 +310,7 @@ export function mountMap(
       const rows = comparison ? readings.slice(index, index + 1) : readings
       const height = 28 + rows.length * (size + 13)
       const direction = index === upper ? -1 : 1
-      const left = Math.max(8, Math.min(w - width - 64, cx - width / 2 + direction * radius * 0.35))
+      const left = Math.max(8, Math.min(w - width - 8, cx - width / 2 + direction * radius * 0.35))
       const top =
         direction < 0 ? Math.max(6, cy - height - 32) : Math.min(room - height - 4, cy + 32)
       const middle = left + width / 2

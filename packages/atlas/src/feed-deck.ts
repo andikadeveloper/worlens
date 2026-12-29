@@ -1,10 +1,12 @@
+import { createReaderStore, stories } from './reader-state.ts'
 import { isFollowed, rankFeed, type Signal } from '../../domain/src/feed-rank.ts'
 import { cards, type FeedCard } from './feed-catalog.ts'
 import { type Profile } from './feed-profile.ts'
 
 export const byCard = /* @__PURE__ */ new Map(/* @__PURE__ */ cards.map((c) => [c.id, c] as const))
 export const utcDay = () => new Date().toISOString().slice(0, 10)
-export const readId = (hash: string) => (hash.startsWith('#read=') ? hash.slice(6) : '')
+export const readId = (hash: string) =>
+  hash.startsWith('#read=') ? hash.slice(6) : hash.startsWith('#practice=') ? hash.slice(10) : ''
 function surveyOptions() {
   return {
     topics: [...new Set(cards.flatMap((c) => c.topics))],
@@ -62,11 +64,11 @@ function retainEligible(pos: Position, p: Profile, following: boolean) {
   return eligible
 }
 
-export function createDeck() {
+export function createDeck(store = createReaderStore()) {
   const signals: Signal[] = []
   const positions = new Map<string, Position>()
-  const revealed = new Set<string>()
-  const answers = new Map<string, number>()
+  const shown = (id: string) => store.getState().stories.revealed[id] === true
+  const answered = (id: string) => Object.hasOwn(store.getState().stories.selections, id)
   let adaptive = true,
     lastWheel = -Infinity
   function reset(mode = adaptive) {
@@ -74,8 +76,7 @@ export function createDeck() {
     lastWheel = -Infinity
     signals.length = 0
     positions.clear()
-    revealed.clear()
-    answers.clear()
+    store.dispatch(stories.actions.clear())
   }
   function record(id: string, action: Signal['action']) {
     addSignal(signals, id, action)
@@ -131,7 +132,16 @@ export function createDeck() {
     if (previous) return previous
     const recent = pos.sequence.slice(-2).map((row) => row.choice.id)
     if (pos.seen.length === pos.size) pos.seen = []
-    const next = rankFeed(cards, p, events, utcDay(), following, pos.seen, recent)[0]
+    const ranked = rankFeed(cards, p, events, utcDay(), following, pos.seen, recent)
+    // Give first-time readers one worked scenario before the daily rotation.
+    const opening =
+      !following &&
+      !events.length &&
+      !pos.sequence.length &&
+      ranked.length === cards.length &&
+      ranked.every((row) => row.reason === 'discovery') &&
+      !p.level
+    const next = opening ? (ranked.find((row) => row.id === 'hormuz-week') ?? ranked[0]) : ranked[0]
     if (next) {
       pos.seen.push(next.id)
       pos.sequence.push({ token: Symbol(), choice: next })
@@ -163,6 +173,42 @@ export function createDeck() {
     const copy = { ...card }
     if (hash !== '#following') refreshReasons(p, [copy])
     return copy
+  }
+  // A direct link has no feed cursor. Resume the reader's current story if
+  // different, otherwise advance normally. A cancelled drag must never start
+  // or replace a feed, nor count the shared story as skipped.
+  function continueFrom(id: string, p: Profile) {
+    const hash = '#feed'
+    const pos = positions.get(hash)
+    const visit = pos?.sequence[pos.index]
+    if (visit && !p.hidden.includes(visit.choice.id)) {
+      if (visit.choice.id === id) return prepare(hash, p, 1)
+      return {
+        id: visit.choice.id,
+        commit: () =>
+          positions.get(hash) === pos &&
+          pos?.sequence[pos.index] === visit &&
+          !p.hidden.includes(visit.choice.id),
+      }
+    }
+    const preview = start()
+    const eligible = retainEligible(preview, p, false)
+    if (eligible.has(id)) {
+      if (eligible.size === 1) return
+      preview.sequence.push({ token: Symbol(), choice: { id, reason: 'link' } })
+      preview.seen.push(id)
+      preview.index++
+    }
+    const card = select(hash, p, preview, signals)
+    if (!card) return
+    return {
+      id: card.id,
+      commit() {
+        if (positions.get(hash) !== pos || p.hidden.includes(card.id)) return false
+        positions.set(hash, preview)
+        return true
+      },
+    }
   }
   function prepare(hash: string, p: Profile, direction: number) {
     const pos = positions.get(hash)
@@ -208,12 +254,12 @@ export function createDeck() {
     } else if (step < 0) pos.index = Math.max(0, pos.index - 1)
   }
   function considerSkip(id: string | undefined, events: Signal[]) {
-    if (id && !revealed.has(id) && !events.some((s) => s.id === id && s.action !== 'skip'))
+    if (id && !shown(id) && !events.some((s) => s.id === id && s.action !== 'skip'))
       addSignal(events, id, 'skip')
   }
-  function reveal(c: FeedCard) {
-    if (!revealed.has(c.id) && !answers.has(c.id)) record(c.id, 'complete')
-    revealed.add(c.id)
+  function reveal(c: FeedCard, key = c.id) {
+    if (!shown(key) && !answered(key)) record(c.id, 'complete')
+    store.dispatch(stories.actions.reveal(key))
   }
   function remove(id: string) {
     for (const pos of positions.values()) prune(pos, (key) => key !== id)
@@ -240,6 +286,7 @@ export function createDeck() {
     },
     peek,
     prepare,
+    continueFrom,
     move,
     order,
     refreshFollows(p: Profile, editing = false) {
@@ -254,13 +301,13 @@ export function createDeck() {
     record,
     reset,
     reveal,
-    answer: (id: string) => answers.get(id),
-    choose(id: string, n: number) {
-      if (!answers.has(id) && !revealed.has(id)) record(id, 'complete')
-      answers.set(id, n)
+    answer: (id: string) => store.getState().stories.selections[id],
+    choose(id: string, n: number, key = id) {
+      if (!answered(key) && !shown(key)) record(id, 'complete')
+      store.dispatch(stories.actions.select({ id: key, index: n }))
     },
     remove,
-    shown: (id: string) => revealed.has(id),
+    shown,
     position: (hash: string) => positions.get(hash)?.index ?? 0,
     restart: (hash: string) => positions.delete(hash),
     adaptive: () => adaptive,

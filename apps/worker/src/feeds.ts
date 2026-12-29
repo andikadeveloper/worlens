@@ -1,5 +1,10 @@
+import { randomUUID } from 'node:crypto'
+import { writeFile, rename, rm } from 'node:fs/promises'
+import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { fetchEarthquakes, fetchIndicator } from '@worlens/providers'
+import { headline, readBulletin, type Bulletin } from '../../../packages/domain/src/news.ts'
+import { bounded } from './indicators.ts'
+import { ProviderError, fetchNews, fetchEarthquakes, fetchIndicator } from '@worlens/providers'
 
 type Writer = {
   query(sql: string, values: string[]): Promise<{ rows: { outcome: string }[] }>
@@ -75,8 +80,75 @@ function job(name: string, interval: number, load: typeof population | typeof ea
   }
 }
 
-export function feedJobs(env: NodeJS.ProcessEnv) {
-  const jobs = []
+async function previousNews(path: string) {
+  try {
+    return readBulletin(JSON.parse((await bounded(path, 1024 * 1024)).toString('utf8')))
+  } catch {
+    // A missing or unreadable edition needs a full download, never a 304.
+    return undefined
+  }
+}
+
+function mergeNews(current: Bulletin, previous?: Bulletin): Bulletin {
+  const { fetchedAt, items } = current
+  if (previous && previous.fetchedAt > fetchedAt) throw Error('Older news edition')
+  const at = Date.parse(fetchedAt)
+  const byUrl = new Map(items.map((item) => [item.url, item]))
+  for (const item of previous?.items ?? []) {
+    if (!byUrl.has(item.url) && headline(item, at)) byUrl.set(item.url, item)
+  }
+  return {
+    fetchedAt,
+    items: [...byUrl.values()].sort((a, b) => b.seenAt.localeCompare(a.seenAt)).slice(0, 75),
+  }
+}
+
+function newsJob(directory: string) {
+  const path = join(directory, 'news.json')
+  let published: string | undefined
+  let etag: string | undefined
+  let failures = 0
+  const minute = 60000
+  const news = {
+    name: 'gdelt',
+    interval: minute,
+    async run() {
+      const temp = join(directory, randomUUID() + '.tmp')
+      try {
+        const previous = await previousNews(path)
+        const current = await fetchNews(
+          previous && previous.fetchedAt === published ? etag : undefined,
+        )
+        let outcome = 'unchanged'
+        if (current) {
+          const edition = mergeNews(current, previous)
+          const content = JSON.stringify(edition)
+          if (content !== JSON.stringify(previous)) {
+            await writeFile(temp, content, { flag: 'wx', mode: 0o640 })
+            await rename(temp, path)
+            outcome = 'published'
+          }
+          published = current.fetchedAt
+          etag = current.etag
+        }
+        news.interval = minute
+        failures = 0
+        return outcome
+      } catch (error) {
+        const retry = error instanceof ProviderError ? error.retryAfterMs : undefined
+        news.interval = Math.max(retry ?? 0, minute * Math.min(60, 2 ** failures))
+        failures = Math.min(6, failures + 1)
+        await rm(temp, { force: true }).catch(() => {})
+        return 'failed'
+      }
+    },
+  }
+  return news
+}
+
+export function feedJobs(env: NodeJS.ProcessEnv, directory = '/var/lib/worlens-indicators') {
+  const jobs: ReturnType<typeof job>[] = []
+  if (env.WL_ENABLE_GDELT === '1') jobs.push(newsJob(directory))
   if (env.WL_ENABLE_USGS === '1') jobs.push(job('usgs', 5 * 60_000, earthquakes))
   if (env.WL_ENABLE_WDI === '1') jobs.push(job('world-bank', 86_400_000, population))
   return jobs

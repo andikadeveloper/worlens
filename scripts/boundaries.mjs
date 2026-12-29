@@ -29,7 +29,9 @@ export function validate(edges) {
         (target.startsWith('apps/') ||
           (portable.has(owner) &&
             !(
-              portable.has(target) || ['d3-geo', 'topojson-client', 'zod'].includes(library(dep))
+              (owner === 'packages/atlas' && library(dep) === '@reduxjs/toolkit') ||
+              portable.has(target) ||
+              ['d3-geo', 'topojson-client', 'zod'].includes(library(dep))
             )) ||
           (shared.has(owner) && internal && !shared.has(target)) ||
           (owner === 'apps/web' && internal && !portable.has(target) && !shared.has(target)) ||

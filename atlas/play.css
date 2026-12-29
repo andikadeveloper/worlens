@@ -14,7 +14,7 @@
   gap: 12px;
   background: var(--feature);
   color: white;
-  border-radius: 16px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .playLead > div {
@@ -52,8 +52,7 @@
   background: var(--gold);
   font-size: 16px;
   border: 0;
-  border-radius: 11px;
-  box-shadow: inset 0 -2px #ad651853;
+  border-radius: var(--radius);
 }
 #hub #playDaily:is(:hover, :focus-visible) {
   background: #ffe0a2;
@@ -63,7 +62,7 @@
   outline-offset: 3px;
 }
 #hub #playDaily:active {
-  box-shadow: inset 0 2px #ad651853;
+  background: #f5bc57;
 }
 .playPage p {
   max-width: 56ch;
@@ -101,7 +100,7 @@
   position: relative;
   display: grid;
   gap: 10px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 1px solid var(--line);
   padding: 0 0 10px;
   overflow: hidden;
@@ -256,7 +255,7 @@
 #playFeedback:not(:empty) {
   display: grid;
   gap: 10px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--wash);
   padding: 14px;
   scroll-margin-top: 96px;
@@ -275,7 +274,7 @@
   gap: 10px;
   background: var(--feature);
   color: #a0bfcb;
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 20px;
   text-align: center;
 }

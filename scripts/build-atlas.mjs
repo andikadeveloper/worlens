@@ -1,5 +1,5 @@
 // No directory glob or network access. The public build always uses the bundled sample.
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -19,11 +19,48 @@ const vendors = [
   ['d3-geo', root(geo)],
   ['topojson-client', root(load.resolve('topojson-client'))],
 ]
+const toolkit = createRequire(new URL('../packages/atlas/package.json', import.meta.url)).resolve(
+  '@reduxjs/toolkit/package.json',
+)
+const reduxNotices = [
+  '@reduxjs/toolkit',
+  'redux',
+  'redux-thunk',
+  'immer',
+  'reselect',
+  '@standard-schema/spec',
+  '@standard-schema/utils',
+].map((name) => {
+  let dir = dirname(createRequire(toolkit).resolve(name))
+  while (!existsSync(join(dir, 'package.json')) && dir !== dirname(dir)) dir = dirname(dir)
+  return [name, dir, existsSync(join(dir, 'LICENSE')) ? 'LICENSE' : 'LICENSE.md']
+})
 const notices = [
+  ...reduxNotices,
   ...vendors,
   ['internmap', root(createRequire(array).resolve('internmap'))],
   ['@cublya/world-atlas', dirname(load.resolve('@cublya/world-atlas/countries-50m.json'))],
 ]
+// Keep library internals in the vendor bundle with D3. Only the self-hosted
+// reader needs RTK Query. The application bundle stays readable and lintable.
+function stateVendor(hosted) {
+  const contents =
+    "export {configureStore,createAction,createSlice} from '@reduxjs/toolkit';" +
+    (hosted ? "export {createApi,fakeBaseQuery} from '@reduxjs/toolkit/query';" : '')
+  return buildSync({
+    stdin: { contents, resolveDir: join(base, '../packages/atlas') },
+    bundle: true,
+    format: 'iife',
+    globalName: 'WorlensRedux',
+    minify: true,
+    target: 'es2022',
+    write: false,
+  }).outputFiles[0].text
+}
+export const readerAliases = {
+  '@reduxjs/toolkit/query': './packages/atlas/src/redux-vendor.ts',
+  '@reduxjs/toolkit': './packages/atlas/src/redux-vendor.ts',
+}
 function readerModule(sample, selfHosted) {
   const { outputFiles } = buildSync({
     absWorkingDir: dirname(base),
@@ -32,7 +69,8 @@ function readerModule(sample, selfHosted) {
     target: 'es2022',
     // Drop disabled branches before resolving their imports. Keep output readable.
     dropLabels: [...(sample ? [] : ['COMMUNITY']), ...(selfHosted ? [] : ['SELF_HOSTED'])],
-    define: { 'import.meta.community': String(sample) },
+    define: { 'process.env.NODE_ENV': '"production"', 'import.meta.community': String(sample) },
+    alias: readerAliases,
     bundle: true,
     write: false,
     format: 'iife',
@@ -71,10 +109,13 @@ function assemble(trustedSnapshot, reporting, selfHosted) {
   if (!Buffer.isBuffer(data) || data.length < 2 || data.readUInt16BE() !== 0x1f8b)
     throw Error('Expected gzip snapshot')
   const parts = {
-    LIBRARIES: vendors.map(([name, dir]) => read(dir, `dist/${name}.min.js`)).join('\n;\n'),
+    LIBRARIES:
+      stateVendor(selfHosted) +
+      ';\n' +
+      vendors.map(([name, dir]) => read(dir, `dist/${name}.min.js`)).join('\n;\n'),
     NOTICES: escapeText(
       (sample ? [...notices, ['DM Sans', root(face)]] : notices)
-        .map(([name, dir]) => name + '\n' + read(dir, 'LICENSE'))
+        .map(([name, dir, license = 'LICENSE']) => name + '\n' + read(dir, license))
         .join('\n\n'),
     ),
     THEMECOLOR: sample ? '#071d2c' : '#faf8f2',
