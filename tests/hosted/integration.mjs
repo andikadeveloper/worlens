@@ -547,7 +547,7 @@ try {
       ]) {
         await page.setViewportSize({ width, height })
         for (const lang of ['en', 'id']) {
-          await page.goto(`http://${address}/?lang=${lang}`)
+          await page.goto(`http://${address}/?lang=${lang}#daily`)
           await page.locator('#askPopulation [data-guess]').first().click()
           await page.locator('#discover[data-winner]').waitFor()
           await page.locator('#compareAnswer').click()

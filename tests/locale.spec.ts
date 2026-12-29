@@ -121,7 +121,6 @@ test('all trade definitions keep exact HS codes and credit, even without partner
   page,
 }) => {
   await page.goto('/explore/?lang=id')
-  await page.click('#connectionsGroup > summary')
   await page.click('#connections')
   await page.selectOption('#tradePlace', 'ATA')
   for (const product of flows) {

@@ -265,7 +265,7 @@ for (const lang of ['en', 'id']) {
       const nav = page.locator('#streamPaths'),
         you = nav.locator('[href="#you"]')
       await nav.locator('[href="#home"]').tap()
-      await expect(page.locator('#askPopulation')).toBeVisible()
+      await expect(page.locator('#leaders')).toBeVisible()
       const url = page.url()
       const globe = page.locator('#globe')
       const frame = () => globe.evaluate((el: HTMLCanvasElement) => el.toDataURL())
@@ -406,7 +406,7 @@ for (const lang of ['en', 'id']) {
       if (afterYou) await globe.evaluate((el: HTMLElement) => el.click())
       else await globe.press('Enter')
       await expect(page).toHaveURL(/#home$/)
-      await expect(page.locator('#askPopulation')).toBeVisible()
+      await expect(page.locator('#leaders')).toBeVisible()
       await page.goBack()
       await expect(page).toHaveURL(/#play$/)
       expect(await position()).toEqual({ open: !afterYou, y: 140, focus: 'stream-home' })
@@ -427,7 +427,7 @@ for (const lang of ['en', 'id']) {
       await link.evaluate((el: HTMLElement) => el.focus({ preventScroll: true }))
       expect(await page.evaluate(() => scrollY)).toBe(y)
       await page.keyboard.press('Enter')
-      await expect(page.locator(exit === 'home' ? '#askPopulation' : '#stream h1')).toBeVisible()
+      await expect(page.locator(exit === 'home' ? '#leaders' : '#stream h1')).toBeVisible()
       await page.goBack()
       await expect(heading).toBeVisible()
       await expect(link).toBeFocused()
@@ -450,7 +450,7 @@ for (const lang of ['en', 'id']) {
     await other.close()
     expect(await snapshot()).toEqual(play)
     await globe.click()
-    await expect(page.locator('#askPopulation')).toBeVisible()
+    await expect(page.locator('#leaders')).toBeVisible()
     await page.locator('#rankings summary').click()
     const home = await snapshot()
     await globe.click()
@@ -710,7 +710,7 @@ for (const lang of ['en', 'id']) {
       await page.setViewportSize({ width: 320, height: 568 })
       await page.goto(`/feed/?lang=${lang}#read=hormuz-week`)
       const ui = page.locator('#stream'),
-        pick = ui.locator('[data-pick="2"]'),
+        pick = ui.locator('[data-pick="1"]'),
         insight = ui.locator('[data-insight]'),
         home = page.locator('#streamPaths [href="#feed"]')
       await pick.click()
@@ -785,7 +785,7 @@ for (const lang of ['en', 'id']) {
       await expect(current).toHaveAttribute('href', '#browse')
       await page.locator('#brand').tap()
       await expect(page).toHaveURL(/#home$/)
-      await expect(page.locator('#askPopulation')).toBeVisible()
+      await expect(page.locator('#leaders')).toBeVisible()
       await expect(current).toHaveAttribute('href', '#home', { timeout: 1400 })
       await nav.locator('[href="#browse"]').tap()
     }
@@ -854,7 +854,7 @@ for (const lang of ['en', 'id']) {
     for (const width of [940, 941, 940.5]) {
       await page.locator('iframe').evaluate((el, w) => (el.style.width = `${w}px`), width)
       await frame.goto(`/explore/?lang=${lang}#home`)
-      await expect(frame.locator('#askPopulation')).toBeVisible()
+      await expect(frame.locator('#leaders')).toBeVisible()
       const dock = width <= 940
       await expect(frame.locator('#streamPaths')).toHaveCSS('position', 'fixed')
       await frame.goto(`/feed/?lang=${lang}#browse`)

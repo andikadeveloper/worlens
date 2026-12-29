@@ -17,7 +17,7 @@ test('feed-first standalone opens with a skippable survey, offline, without chan
   await skip.click()
   await expect(page.locator('[data-card]')).toBeVisible()
   await page.goto(file + '#home')
-  await expect(page.locator('#askPopulation')).toBeVisible()
+  await expect(page.locator('#leaders')).toBeVisible()
   await page.goto(file + '#topic=nickel&year=2025&country=IDN')
   await expect(page.locator('#takeaway')).toBeVisible()
 })
@@ -143,7 +143,7 @@ for (const lang of ['en', 'id']) {
       const body = text.replace(/^(Yes|No|Ya|Tidak)\. /, '')
       expect(body).not.toBe(text)
       for (const revealFirst of [true, false]) {
-        await page.goto(`/feed/?lang=${lang}&revealFirst=${revealFirst}#read=${id}`)
+        await page.goto(`/feed/?lang=${lang}&revealFirst=${revealFirst}#practice=${id}`)
         if (!revealFirst) {
           await pick.click()
           await expect(outcome).toHaveText(`${verdict} ${body}`)
@@ -182,7 +182,7 @@ for (const lang of ['en', 'id']) {
         })
     }
     for (const first of [true, false]) {
-      await page.goto(`/feed/?lang=${lang}&first=${first}#read=field-copper-idn-aus-2025`)
+      await page.goto(`/feed/?lang=${lang}&first=${first}#practice=field-copper-idn-aus-2025`)
       if (first) {
         await card.locator('[data-pick="0"]').click()
         await expect(result).toContainText('710')

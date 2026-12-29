@@ -78,7 +78,7 @@ interface NavigationLate {
     write(push?: boolean, state?: AtlasState): void
     load(position?: RestoreState): void
     actions: { directory(): void }
-    dialog(mode: 'utilities', title: string, body: string): void
+    dialog(mode: 'utilities' | 'series', title: string, body: string): void
     countryList(): string
   }
 }
@@ -431,22 +431,20 @@ export function createNavigation(
   <h3 id="popRanks">${say('Most populous countries', 'Negara berpenduduk terbanyak')}</h3>
   <div id="leaders">${join(leaders)}</div>
   <details id="rankings"><summary>${say('Browse rankings · ' + exploreApi.listed.length + ' places', 'Lihat peringkat · ' + exploreApi.listed.length + ' wilayah')}</summary>${late.atlasApi.countryList()}</details>
-  <details id="readingKey"><summary>${say('About these figures', 'Tentang angka ini')}</summary><p>${esc(coreApi.m.definition)}</p><p class="hint">${esc(coreApi.m.scope)}</p>${why('coverage', null, exploreApi.listed.length + say(' places listed', ' wilayah tercantum'))}</details>
- <details id="connectionsGroup"><summary>${say('Trade & supply chains', 'Perdagangan & rantai pasok')}</summary><button id="connections" class="sug">${say('Explore trade', 'Jelajahi perdagangan')} · 2024 →</button><button id="network" class="sug">${say('What if supply falls?', 'Bagaimana jika pasokan berkurang?')} →</button></details>
- <div class="split"><button id="surprise" class="plain">${say('Surprise me', 'Topik acak')} ↗</button><button class="plain" id="notes">Sources & notes</button></div>
- <details id="homeTools"><summary>${say('Save, share or open a view', 'Simpan, bagikan, atau buka tampilan')}</summary><div class="btns"><button id="save" class="plain">Save view</button><button id="shareview" class="plain">Share</button><button id="restore" class="plain">Open saved view</button></div></details>`
+  <div class="worldActions"><button id="showSeries" class="plain">${say('Data table', 'Tabel data')}</button><button class="plain" id="notes">Sources & notes</button></div>
+  <div id="homeTools" class="worldActions"><button id="save" class="plain">Save view</button><button id="shareview" class="plain">Share</button><button id="restore" class="plain">Open saved view</button></div>
+  <h3>${say('Explore more', 'Jelajahi lainnya')}</h3>
+  <div id="connectionsGroup" class="worldActions"><button id="connections" class="plain">${say('Trade', 'Perdagangan')} · 2024 ↗</button><button id="network" class="plain">${say('Supply shocks', 'Gangguan pasokan')} ↗</button><button id="surprise" class="plain">${say('Surprise me', 'Topik acak')} ↗</button></div>`
     reader.prepend(promptBox)
-    // Keep the entire annual table and trend within reach on compact screens.
-    const chart = reader.querySelector('.trend')
-    const table = chart?.querySelector('details')
-    if (!chart || !table) throw Error('Missing opening trend')
-    $('#rankings').after(table)
-    table.className = 'yearsTable'
-    const summary = table.querySelector('summary')
-    if (!summary) throw Error('Missing trend summary')
-    const compact = chart.cloneNode(true)
-    if (compact instanceof window.Element) compact.classList.add('compactTrend')
-    summary.after(compact)
+    const table = reader.querySelector('.trend details')
+    if (!table) throw Error('Missing opening trend')
+    table.remove()
+    $('#showSeries').onclick = () =>
+      late.atlasApi.dialog(
+        'series',
+        say('Figures by period', 'Angka per periode'),
+        `<p>${esc(coreApi.m.definition)}</p><p class="hint">${esc(coreApi.m.scope)}</p>${why('coverage', null, exploreApi.listed.length + say(' places listed', ' wilayah tercantum'))}${table.innerHTML.replace(/<summary[\s\S]*?<\/summary>/, '')}`,
+      )
   }
 
   return {

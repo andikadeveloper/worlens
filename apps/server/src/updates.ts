@@ -16,7 +16,7 @@ const missing = { status: 404, body: { error: 'not_found' } }
 const limit = 1024 * 1024
 // The mounts themselves are operator-controlled directories. Open only allowlisted
 // leaf names and read one bounded regular file from the same descriptor as stat.
-async function bounded(root: string, leaf: string) {
+export async function bounded(root: string, leaf: string) {
   const file = await open(
     join(root, leaf),
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,

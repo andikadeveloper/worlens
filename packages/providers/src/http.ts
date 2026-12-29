@@ -37,10 +37,10 @@ async function json(response: Response, signal: AbortSignal): Promise<unknown> {
 }
 
 // Package-private. Only adapters construct URLs. Never forward a caller's Request.
-export async function getJson(url: string, retry = true): Promise<unknown> {
+export async function getJson(url: string, retry = true, timeoutMs = 8000): Promise<unknown> {
   const controller = new AbortController()
   const { signal } = controller
-  const timer = setTimeout(() => controller.abort(), 8000)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     for (let attempt = 0; ; attempt++) {
       const response = await fetch(url, {

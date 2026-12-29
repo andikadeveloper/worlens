@@ -6,13 +6,14 @@ The [self-hosted service](self-hosting.md) makes **no provider requests by defau
 
 Check the [provider scopes, terms, credits and exceptions](providers.md#coverage-and-reuse) against the current sources first. Set a switch to the exact string `1` only if you have authorization for the indicated retrieval, retention and display. Leave it unset otherwise. These switches do not constitute permission. Keep the installation on loopback or behind a restricted HTTPS proxy. Do not cache these routes or log credentials, bodies or query strings there.
 
-| Switch                | Fixed selection                                                                              | Worker schedule               | Source expiry                            |
-| --------------------- | -------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------- |
-| `WL_ENABLE_USGS`      | USGS rolling day, earthquakes M ≥ 2.5 only                                                   | Startup, then every 5 minutes | 15 minutes after generation              |
-| `WL_ENABLE_WDI`       | World Development Indicators source 2, Indonesia (`IDN`), population (`SP.POP.TOTL`), people | Startup, then every 24 hours  | 120 days after release at midnight UTC   |
-| `WL_ENABLE_REPORTING` | GOV.UK official news stories, not independent or global news                                 | **Never**                     | Withhold entries seven days old or older |
+| Switch                | Fixed selection                                                                              | Worker schedule                | Source expiry                                  |
+| --------------------- | -------------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------- |
+| `WL_ENABLE_GDELT`     | English news links from GDELT DOC 2.0                                                        | Startup, then every 15 minutes | Delayed at 30 minutes, withheld after 24 hours |
+| `WL_ENABLE_USGS`      | USGS rolling day, earthquakes M ≥ 2.5 only                                                   | Startup, then every 5 minutes  | 15 minutes after generation                    |
+| `WL_ENABLE_WDI`       | World Development Indicators source 2, Indonesia (`IDN`), population (`SP.POP.TOTL`), people | Startup, then every 24 hours   | 120 days after release at midnight UTC         |
+| `WL_ENABLE_REPORTING` | GOV.UK official news stories, not independent or global news                                 | **Never**                      | Withhold entries seven days old or older       |
 
-Use the [normal installation prerequisites and secrets](self-hosting.md#start-a-new-installation). Apply migration 002 via `migrate` and rebuild both apps from the same source. The base Compose file keeps the worker on an internal network and does **not** pass numeric switches. The [feeds override](../infrastructure/feeds.compose.yaml) adds worker egress and passes both numeric switches and `WL_INDICATOR_COUNTRIES` to the worker and server. It does not enable any feed by itself. Example **only after authorization** for USGS:
+Use the [normal installation prerequisites and secrets](self-hosting.md#start-a-new-installation). Apply migration 002 via `migrate` and rebuild both apps from the same source. The base Compose file keeps the worker on an internal network and does **not** pass numeric switches. The [feeds override](../infrastructure/feeds.compose.yaml) adds worker egress and passes the GDELT and numeric switches and `WL_INDICATOR_COUNTRIES` to the worker and server. It does not enable any feed by itself. Example **only after authorization** for USGS:
 
 ```sh
 export WL_ENABLE_USGS=1
@@ -67,3 +68,11 @@ node --permission --allow-fs-read='*' --test-isolation=none --test tests/hosted/
 ```
 
 Run `pnpm test:postgis` after following the [integration prerequisites](operations.md). The harness verifies a fresh database and its random marker before exercising synthetic publication races, failure retention and reader privileges. A one-shot test container receives temporary reader and writer credentials. Do not give both to a normal service.
+
+## GDELT headlines
+
+Enable `WL_ENABLE_GDELT=1` on the worker and server with the feeds override above. Allow worker HTTPS access to `api.gdeltproject.org`. Only enable display where permitted by publisher terms. This switch requires no token or new migration.
+
+The worker requests the [DOC 2.0 article list](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) on startup and every 15 minutes after success. The fixed English search covers selected conflicts, natural disasters, trade disruptions, Cuba and the Strait of Hormuz over three hours. It keeps up to 75 dated, distinct HTTPS links with matching source domains. The index time describes discovery by GDELT. It cannot establish when an event occurred or whether a claim is true. A publisher or index delay, language, query, or volume limit can leave a report out.
+
+The worker replaces `news.json` atomically in the existing indicator volume. Failures retain the previous edition and delay retries by 15, 30 and then 60 minutes. The server reads a bounded regular file for `GET /api/live/v1/news`. It returns 404 when disabled and 503 for missing, corrupt or day-old editions. No reader input reaches GDELT. Open **News** on Home to check the list once a minute. After 30 minutes without a successful worker refresh the reader marks the edition delayed. A failed request shows the last available timestamp. This feed is unsuitable for emergency alerts.

@@ -4,9 +4,9 @@ import { cards } from '../packages/atlas/src/feed-catalog.ts'
 import { emptyProfile } from '../packages/atlas/src/feed-profile.ts'
 
 for (const lang of ['en', 'id']) {
-  const mystery = lang === 'en' ? 'Mystery country' : 'Negara misteri'
+  const followed = lang === 'en' ? 'Place you follow' : 'Wilayah yang kamu ikuti'
   for (const follow of ['IDN', 'region-southeast-asia']) {
-    test(`Today hides the mystery match until a guess (${lang}, ${follow})`, async ({ page }) => {
+    test(`Today shows the followed place before reading (${lang}, ${follow})`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 920 })
       await page.clock.setFixedTime(new Date('2026-12-27T06:00:00Z'))
       const id = 'indonesia-nickel'
@@ -25,8 +25,8 @@ for (const lang of ['en', 'id']) {
       const pick = page.locator(`[data-brief] a[href="#read=${id}"]`)
       const note = page.locator(`#pick-${id}`)
       await expect(note).toBeVisible()
-      expect.soft(await note.innerText()).toBe(mystery + suffix)
-      await expect(pick).toHaveAccessibleDescription(mystery + suffix, { timeout: 500 })
+      expect.soft(await note.innerText()).toBe(followed + suffix)
+      await expect(pick).toHaveAccessibleDescription(followed + suffix, { timeout: 500 })
       await pick.press('Enter')
       await page.locator('[data-pick="0"]').click()
       await page.goBack()
@@ -59,7 +59,7 @@ for (const lang of ['en', 'id']) {
     )
     await expect(pick('india-china-population')).toHaveAccessibleDescription(global)
     const nickel = pick('indonesia-nickel')
-    await expect(nickel).toHaveAccessibleDescription(mystery)
+    await expect(nickel).toHaveAccessibleDescription(global)
     await nickel.press('Enter')
     await ui.locator('[data-reveal]').click()
     await ui.locator('[data-save]').click()
@@ -72,7 +72,7 @@ for (const lang of ['en', 'id']) {
     await expect(nickel).toHaveAccessibleDescription(
       lang === 'en' ? 'Place you follow · Saved' : 'Wilayah yang kamu ikuti · Tersimpan',
     )
-    await expect(nickel).not.toContainText('Indonesia')
+    await expect(nickel).toContainText('Indonesia')
     expect(await page.evaluate(() => localStorage.getItem('worlens.feed.copy.1'))).toBe(
       JSON.stringify(profile),
     )
@@ -99,7 +99,7 @@ for (const lang of ['en', 'id']) {
     await expect(discover).toBeFocused()
     expect(await list()).toEqual(before)
   })
-  test(`Saturday mystery stays a clue in Today, Related, Saved and Discover (${lang})`, async ({
+  test(`Saturday story names the country in Today, Related, Saved and Discover (${lang})`, async ({
     page,
   }) => {
     await page.clock.setFixedTime(new Date('2027-01-02T18:00:00Z'))
@@ -111,16 +111,13 @@ for (const lang of ['en', 'id']) {
     )
     await page.goto(`/feed/?lang=${lang}#brief`)
     const stream = page.locator('#stream')
-    const clue =
-      lang === 'en'
-        ? 'Which country used 79.2% of its land area for agriculture?'
-        : 'Negara mana yang menggunakan 79,2% dari luas daratannya untuk pertanian?'
+    const clue = cards.find((c) => c.id === 'kazakhstan-land')!.title[lang === 'en' ? 0 : 1]
     const check = async (list: string) => {
       const link = stream.locator(`${list} a[href="#read=kazakhstan-land"]`)
       await expect(link).toBeVisible()
       const text = await link.innerText()
       expect.soft(text).toContain(clue)
-      expect.soft(text).not.toMatch(/Kazakhstan|\bKAZ\b/i)
+      expect.soft(text).toMatch(/Kazakhstan|\bKAZ\b/i)
       const suffix = list === '[data-related]' ? '→' : '2024'
       await expect.soft(link).toHaveAccessibleName(`${clue} ${suffix}`, { timeout: 500 })
       return link
@@ -139,15 +136,14 @@ for (const lang of ['en', 'id']) {
     const saved = await check('[data-bookmarks]')
     await saved.click()
     await expect(stream.locator('[data-save]')).toHaveAttribute('aria-pressed', 'true')
-    await expect(stream.locator('.feedPlaces')).not.toContainText('Kazakhstan')
+    await expect(stream.locator('.feedPlaces')).toContainText('Kazakhstan')
     await page.locator('#streamPaths [href="#browse"]').click()
     const search = stream.locator('[data-search-stories]')
     await search.fill(lang === 'en' ? 'Do crops cover' : 'Apakah tanaman pertanian')
     const result = await check('[data-results]')
     await search.fill('#read=kazakhstan-land')
     await result.click()
-    await stream.locator('[data-pick="2"]').click()
-    await expect(stream.locator('[data-outcome]')).toContainText('Kazakhstan')
+    await expect(stream.locator('[data-story-lede]')).toContainText('Kazakhstan')
   })
 
   for (const section of ['lesson', 'brief']) {
@@ -390,3 +386,86 @@ for (const lang of ['en', 'id']) {
     await expect(page.locator('[data-brief] a')).toHaveCount(3)
   })
 }
+
+for (const lang of ['en', 'id'])
+  test(
+    'hosted news shows dated external reporting and retains it offline in ' + lang,
+    async ({ page }) => {
+      const html = (await readFile('out/hosted/index.html', 'utf8')).replace(
+        '<body>',
+        '<body data-news>',
+      )
+      await page.route('**/feed/**', (r) => r.fulfill({ body: html, contentType: 'text/html' }))
+      let calls = 0
+      await page.route('**/api/live/v1/news', (route) => {
+        calls++
+        const fetchedAt = new Date(Date.now() - 35 * 60000).toISOString()
+        return calls === 1
+          ? route.fulfill({
+              json: {
+                fetchedAt,
+                items: [
+                  {
+                    source: 'example.org',
+                    title: 'Example <b>report</b>',
+                    url: 'https://example.org/story',
+                    seenAt: fetchedAt,
+                  },
+                ],
+              },
+            })
+          : route.fulfill({ status: 503 })
+      })
+      await page.goto('/feed/?lang=' + lang + '#read=hormuz-week')
+      await page.locator('[href="#brief"]').click()
+      const news = page.locator('[data-headlines]')
+      await expect(news.locator('a')).toContainText('Example <b>report</b>', { timeout: 1300 })
+      await expect(news.locator('a')).toHaveAttribute('rel', 'noopener noreferrer')
+      await expect(news).toContainText(/Delayed|Tertunda/)
+      await news.getByRole('button').click()
+      await expect(news).toContainText(/Unavailable|Tidak tersedia/)
+      await expect(news.locator('a')).toBeVisible()
+      await expect(news.locator('time').first()).toBeVisible()
+      await page.goBack()
+      await expect(page.locator('[data-card]')).toBeVisible()
+      expect(calls).toBe(2)
+    },
+  )
+
+test('a new news edition preserves the focused report and stops polling on exit', async ({
+  page,
+}) => {
+  const html = (await readFile('out/hosted/index.html', 'utf8')).replace(
+    '<body>',
+    '<body data-news>',
+  )
+  await page.route('**/feed/**', (r) => r.fulfill({ body: html, contentType: 'text/html' }))
+  await page.clock.install()
+  let calls = 0
+  await page.route('**/api/live/v1/news', (route) => {
+    const fetchedAt = new Date().toISOString()
+    return route.fulfill({
+      json: {
+        fetchedAt,
+        items: [
+          {
+            source: 'example.org',
+            title: 'Report ' + ++calls,
+            url: 'https://example.org/story',
+            seenAt: fetchedAt,
+          },
+        ],
+      },
+    })
+  })
+  await page.goto('/feed/?lang=en#brief')
+  const report = page.locator('[data-headlines] a')
+  await report.focus()
+  await page.clock.fastForward(61000)
+  await expect(report).toHaveText(/Report 2/)
+  await expect(report).toBeFocused({ timeout: 1000 })
+  await page.locator('#stream-you').click()
+  await expect(page.locator('[data-bookmarks]')).toBeVisible()
+  await page.clock.fastForward(121000)
+  expect(calls).toBe(2)
+})

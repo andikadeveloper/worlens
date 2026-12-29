@@ -157,6 +157,7 @@ async function reader(t: TestContext, sample = true) {
     },
   )
   api.landing = true
+  api.daily = true
   function guess() {
     assert.ok(box.onclick)
     box.onclick({ target: new Choice() })

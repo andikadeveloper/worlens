@@ -3,6 +3,7 @@ services:
   worker:
     networks: [default, feed-egress]
     environment: &numeric-feeds
+      WL_ENABLE_GDELT: ${WL_ENABLE_GDELT:-0}
       WL_ENABLE_USGS: ${WL_ENABLE_USGS:-0}
       WL_ENABLE_WDI: ${WL_ENABLE_WDI:-0}
       WL_INDICATOR_COUNTRIES: ${WL_INDICATOR_COUNTRIES:-}

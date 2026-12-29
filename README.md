@@ -4,7 +4,7 @@
 
 # Worlens: Your Window to the World
 
-Explore the world one question at a time. Make a prediction, check the evidence and see how countries compare on the globe.
+Explore what happens when a trade route closes, follow changes over time and check the evidence on the globe.
 
 [Open Worlens](https://andikadeveloper.github.io/worlens/) · [Guides](docs/README.md) · [What’s new](CHANGELOG.md) · [Data & API](https://andikadeveloper.github.io/worlens/api/v1/) · [Run locally](#run-locally)
 
@@ -24,7 +24,7 @@ Explore the world one question at a time. Make a prediction, check the evidence 
 
 The [personalized feed](docs/README.md#try-the-personalized-feed) has **228 bilingual questions covering 105 countries**. Choose interests or skip to start. Swipe up for another story. To stop the globe mid-turn, drag sideways or focus the map and press ← or →. With reduced motion, you see the same result immediately.
 
-Choose a first topic in **Following**, or follow a topic, place or region from a story’s menu. **Today** offers a short lesson from the same historical collection, not a live news feed.
+Choose a first topic in **Following**, or follow a topic, place or region from a story’s menu. **Today** offers a short historical lesson. A self-hosted reader can add [GDELT news](docs/feed-operations.md#gdelt-headlines).
 
 The globe’s lighting adds depth, not data. [Read the map](docs/feed-scenes.md#reading-the-globe) for the scale behind each bar.
 

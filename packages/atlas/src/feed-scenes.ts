@@ -696,3 +696,124 @@ export function scene(card: FeedCard, selection: number | undefined): FeedScene 
       )
   }
 }
+
+// Reading starts with the evidence. Only Play uses the original scored prompts.
+export function storyTitle(card: FeedCard) {
+  if (card.id === 'indonesia-nickel')
+    return say(
+      'What if Indonesia mined less nickel?',
+      'Bagaimana jika produksi nikel Indonesia turun?',
+    )
+  if (card.id === 'hormuz-week')
+    return say('What if the Strait of Hormuz closed?', 'Bagaimana jika Selat Hormuz ditutup?')
+  if (card.id === 'indonesia-coal-exports')
+    return say(
+      'Can coal exports tell us who earned more?',
+      'Siapa yang meraup lebih banyak dari ekspor batu bara?',
+    )
+  if (card.field) {
+    const metric = say(...card.insight).split(' · ')[0]
+    const places = card.field.places.map((p) => say(...p)).join(say(' and ', ' dan '))
+    return card.field.places.length > 1
+      ? say(
+          `How do ${places} compare on ${metric.toLowerCase().replace('gdp', 'GDP')}?`,
+          `Bagaimana perbandingan ${metric.toLowerCase().replace('pdb', 'PDB')} di ${places}?`,
+        )
+      : say(
+          `${metric} in ${places} since ${card.field.start}`,
+          `${metric} di ${places} sejak ${card.field.start}`,
+        )
+  }
+  return say(...card.title)
+}
+
+export function storyScene(
+  card: FeedCard,
+  selection: number | undefined,
+): FeedScene & { lede: string } {
+  const prompt = storyTitle(card)
+  const label = say('Scenario', 'Skenario')
+  if (card.id === 'indonesia-nickel') {
+    const cuts = [10, 25, 50]
+    const cut = cuts[selection ?? 0]
+    const tonnes = (2600000 * cut) / 100
+    const share = measured((tonnes / 3900000) * 100, 1, '%')
+    const output = measured(tonnes, 0, say('tonnes', 'ton'))
+    return {
+      prompt,
+      label,
+      lede: say(
+        'Indonesia mined about two thirds of the world’s nickel in 2025. Try a cut in its output.',
+        'Sekitar dua pertiga nikel dunia ditambang di Indonesia pada 2025. Coba kurangi produksinya.',
+      ),
+      choices: cuts.map((n) => '−' + n + '%'),
+      result: say(
+        `${output} less nickel, or ${share} of estimated world output, if other mines held steady.`,
+        `Berkurang ${output}, setara ${share} estimasi produksi dunia jika produksi tambang lain tetap.`,
+      ),
+      readings: [{ text: output, share: cut / 100 }],
+    }
+  }
+  if (card.id === 'hormuz-week')
+    return {
+      ...scene(card, selection ?? 2),
+      prompt,
+      lede: say(
+        'Oil tankers would have to wait or find another route. How much oil would be affected?',
+        'Kapal tanker harus menunggu atau mencari rute lain. Berapa banyak minyak yang terdampak?',
+      ),
+    }
+  const frame = scene(card, selection)
+  const insight = say(...card.insight).replace(yesNo, '')
+  if (frame.play) return { ...frame, prompt, lede: selection === undefined ? insight : '' }
+  const first = scene(card, 0)
+  if (!first.verdict) return { ...frame, prompt, lede: selection === undefined ? insight : '' }
+  const compare = card.countries.length === 2 && first.focus
+  if (card.field && !compare) {
+    const readings = first.readings
+    const selected = selection === undefined ? undefined : readings?.[selection]
+    return {
+      label: say('Through time', 'Perubahan waktu'),
+      play: true,
+      prompt,
+      choices: [card.field.start, card.year],
+      lede: say(...card.field.note),
+      readings: selected ? [selected] : readings,
+      gap: first.gap,
+      result: selected?.text ?? readings?.map((r) => r.text).join(' · ') ?? '',
+    }
+  }
+  if (compare) {
+    const readings = first.readings
+    const choices = first.choices
+    return {
+      label: say('Compare places', 'Perbandingan wilayah'),
+      prompt,
+      choices,
+      readings,
+      lede:
+        card.id === 'indonesia-coal-exports'
+          ? say(
+              'Indonesia shipped more coal, but earnings also depend on the price per tonne.',
+              'Ekspor Indonesia lebih besar, tetapi pendapatan juga bergantung pada harga per ton.',
+            )
+          : card.field
+            ? say(...card.field.note)
+            : insight,
+      result:
+        readings && selection !== undefined
+          ? readings.map((r, i) => choices[i] + ' ' + r.text).join(' · ')
+          : '',
+      gap: first.gap,
+      focus: frame.focus,
+    }
+  }
+  return {
+    label: say('On the map', 'Di peta'),
+    prompt,
+    choices: [],
+    result: '',
+    lede: insight,
+    readings: first.readings,
+  }
+}

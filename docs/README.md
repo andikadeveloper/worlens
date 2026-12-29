@@ -8,7 +8,7 @@ Select the topic name above the globe to change it. On a country profile, choose
 
 On a multi-year map, press **Play timeline** or drag the slider to change years. Choose **Through time** to compare two years. On phones, drag the handle above a country name up for more reading space or down for a larger globe. You can also tap the handle or focus it and press Enter.
 
-**Globe** returns to the map you left in this tab. The Worlens logo above the map opens the daily question. **Home** opens the story feed. The four links stay on the left on desktop and at the bottom on phones.
+**Globe** returns to the map you left in this tab. The Worlens logo above the map opens the world overview. Choose **Discover → Play** for the daily population question or story quizzes. **Home** opens the story feed. The four links stay on the left on desktop and at the bottom on phones.
 
 | I want to…                 | Start here                                |
 | -------------------------- | ----------------------------------------- |
@@ -22,11 +22,11 @@ Switch languages with **ID** or **EN**. The browser remembers your choice when s
 
 ## Try the personalized feed
 
-On GitHub Pages, the feed opens by default. Use `#home` for the globe and daily question, or `#feed` for stories. **Discover** links to Learn, Play and Classroom. In **You**, choose **My World** in **Library** for your passport, watchlist and progress. These destinations work from a shared link or after a reload. To run locally, use `/feed/` with `pnpm dev` or `pnpm start` after building, or open `out/feed/index.html` directly.
+On GitHub Pages, the feed opens by default. Use `#home` for the globe, `#daily` for the population quiz and `#feed` for stories. **Discover** links to Learn, Play and Classroom. In **You**, choose **My World** in **Library** for your passport, watchlist and progress. These destinations work from a shared link or after a reload. To run locally, use `/feed/` with `pnpm dev` or `pnpm start` after building, or open `out/feed/index.html` directly.
 
 Choose subjects and places, or skip for a global mix. Expand **Format and difficulty** to refine the order. The session switch controls whether opens, completions, skips and feedback affect later cards.
 
-1. **Make a guess.** Try the [copper comparison](https://andikadeveloper.github.io/worlens/?lang=en#read=field-copper-idn-aus-2025). The pressed button marks your answer. Read both figures and the gap to see which country led. Use the information icon to check the date and source or open the full atlas. Back returns to the story.
+1. **Compare two places.** Try the [copper comparison](https://andikadeveloper.github.io/worlens/?lang=en#read=field-copper-idn-aus-2025). Select a place to bring it into focus. Read both figures and the gap to see which country led. Use the information icon to check the date and source or open the full atlas. Back returns to the story.
 2. **Move the globe.** Drag sideways, even while the map is turning. With the map focused, use the left or right arrow to rotate it and Home to reset the view. With reduced motion, the map goes straight to the result.
 3. **Explore another story.** In For You or Following, swipe up, drag the map vertically, scroll the wheel or use the up and down arrow keys. From a shared story, swipe up or scroll down to continue in For You. Use Back to return to the shared link. On a tall card, reach the edge first. A reversed swipe leaves your choice intact. On a timeline, choose a year or press Play to step through the available observations.
 

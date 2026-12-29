@@ -87,7 +87,7 @@ test('Destination, reader and dialog transitions share one cadence without movin
     }
   })
   await page.goto('/explore/?lang=en#home')
-  await page.waitForSelector('#askPopulation')
+  await page.waitForSelector('#leaders')
   for (const id of ['learn', 'play', 'my-world', 'home'] as const) {
     const panel = page.locator(id === 'home' ? '#reader' : '#hub')
     await panel.evaluate((el) => el.removeAttribute('data-timing'))

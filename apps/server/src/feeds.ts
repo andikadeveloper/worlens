@@ -1,3 +1,5 @@
+import { bounded } from './updates.ts'
+import { readBulletin } from '../../../packages/domain/src/news.ts'
 import { timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import { requestReporting } from '@worlens/providers'
@@ -57,9 +59,29 @@ function reporting(env: NodeJS.ProcessEnv, clock: () => number) {
   }
 }
 
-export function feedApi(pool: Reader, env: NodeJS.ProcessEnv, clock = () => performance.now()) {
+export function feedApi(
+  pool: Reader,
+  env: NodeJS.ProcessEnv,
+  clock = () => performance.now(),
+  directory = '/var/lib/worlens-indicators',
+) {
   const reports = reporting(env, clock)
   return async (name: string, req: Request) => {
+    if (name === 'news') {
+      if (env.WL_ENABLE_GDELT !== '1') return disabled
+      if (req.url?.includes('?')) return invalid
+      if (req.method !== 'GET' && req.method !== 'HEAD')
+        return { status: 405, body: { error: 'method_not_allowed' } }
+      try {
+        const data = readBulletin(
+          JSON.parse((await bounded(directory, 'news.json')).toString('utf8')),
+        )
+        if (Date.now() - Date.parse(data.fetchedAt) > 86400000) return unavailable
+        return { status: 200, body: data }
+      } catch {
+        return unavailable
+      }
+    }
     if (name === 'reporting') return reports(req)
     if (name !== 'earthquakes' && name !== 'indicators') return
     const usgs = name === 'earthquakes'

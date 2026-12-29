@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('keyboard rings and icon targets follow the shared control tokens', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/explore/?lang=en#home')
-  await page.locator('#askPopulation').waitFor()
+  await page.locator('#leaders').waitFor()
   const find = page.locator('#find')
   await page.locator('#stream-you').press('Tab')
   await expect(find).toBeFocused()
@@ -44,7 +44,8 @@ test('the floating country finder stays reachable while reading the map', async 
 })
 
 const destinations = [
-  ['home', '#askPopulation [data-guess]:first-child span', 'background-color'],
+  ['home', '#leaders button:first-child i i', 'background-color'],
+  ['daily', '#askPopulation [data-guess]:first-child span', 'background-color'],
   ['learn', '.featureText small', 'color'],
   ['play', '#playDaily', 'background-color'],
   ['my-world', '.passportTitle', 'color'],
@@ -83,7 +84,10 @@ for (const [width, height] of [
         const activeIcon = page.locator('#streamPaths [aria-current] svg')
         await expect(activeIcon).toBeVisible()
         await expect(activeIcon).toHaveCSS('width', '20px')
-        await expect(page.locator(selector)).toHaveCSS(property, 'rgb(255, 207, 116)')
+        await expect(page.locator(selector)).toHaveCSS(
+          property,
+          hash === 'home' ? 'rgb(167, 243, 229)' : 'rgb(255, 207, 116)',
+        )
         if (reference) {
           const before = await reference.screenshot()
           const after = await page.screenshot()
@@ -99,10 +103,10 @@ for (const [width, height] of [
 }
 
 for (const lang of ['en', 'id']) {
-  test(`story prompts precede equally styled choices and source tools (${lang})`, async ({
+  test(`Play prompts precede equally styled choices and source tools (${lang})`, async ({
     page,
   }) => {
-    await page.goto(`/feed/?lang=${lang}#read=indonesia-nickel`)
+    await page.goto(`/feed/?lang=${lang}#practice=indonesia-nickel`)
     const article = page.locator('[data-card]')
     await expect(article.locator('[data-pick]')).toHaveCount(3)
     await page.evaluate(() => document.fonts.ready)
@@ -146,8 +150,8 @@ for (const lang of ['en', 'id']) {
   })
 }
 
-test('a shared story names the source for screen readers before a guess', async ({ page }) => {
-  await page.goto('/feed/?lang=en#read=indonesia-nickel')
+test('a practice story names the source for screen readers before a guess', async ({ page }) => {
+  await page.goto('/feed/?lang=en#practice=indonesia-nickel')
   const source = page.getByRole('button', { name: 'Evidence and sources' })
   await expect(source).toHaveAccessibleDescription('Source: USGS', { timeout: 1500 })
   await page.locator('[data-pick="1"]').click()
@@ -159,7 +163,7 @@ test('the Discover wordmark returns to the daily globe on desktop and phone', as
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/feed/?lang=en#browse')
     await page.locator('.feedLine a[href="#home"]').click({ timeout: 1800 })
-    await expect(page.locator('#askPopulation')).toBeVisible()
+    await expect(page.locator('#leaders')).toBeVisible()
     await expect(page).toHaveURL(/#home$/)
   }
 })
@@ -169,6 +173,7 @@ test('rankings and revealed actions keep a dark hover surface', async ({ page })
   const row = page.locator('#leaders button').first()
   await row.hover()
   await expect(row).toHaveCSS('background-color', 'rgb(23, 53, 72)', { timeout: 1000 })
+  await page.goto('/explore/?lang=en#daily')
   await page.locator('[data-guess]').first().click()
   const more = page.locator('#moreDiscoveries')
   await more.hover()
@@ -178,7 +183,7 @@ test('first visit lets readers open the globe without completing setup', async (
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/feed/?lang=id#feed')
   await page.locator('.feedLine a[href="#home"]').press('Enter', { timeout: 2000 })
-  await expect(page.locator('#askPopulation')).toBeVisible()
+  await expect(page.locator('#leaders')).toBeVisible()
   await page.goBack()
   await expect(page.locator('[data-skip]')).toBeVisible()
 })
@@ -279,4 +284,80 @@ test('a shared story menu can resume an existing Home visit with a click', async
   await expect(page).toHaveURL(/#feed$/)
   await expect(card).toHaveAttribute('data-card', previous!)
   await expect(card.locator('h1')).toBeFocused()
+})
+
+for (const lang of ['en', 'id']) {
+  test(`Globe opens on data with a direct table and the daily game lives in Play (${lang})`, async ({
+    page,
+  }) => {
+    await page.goto('/feed/?lang=' + lang + '#home')
+    const panel = page.locator('#reader')
+    await expect(panel.locator('#leaders button')).toHaveCount(5)
+    await expect(page.locator('#askPopulation')).toHaveCount(0, { timeout: 1000 })
+    await expect(page.locator('[data-globe-place]')).toHaveCount(0)
+    await expect(panel.locator('details')).toHaveCount(1)
+    await panel.locator('#showSeries').click()
+    await expect(page.getByRole('dialog').locator('table')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel.locator('#showSeries')).toBeFocused()
+    await page.locator('#stream-browse').click()
+    await page.locator('#stream [href="#play"]').click()
+    await page.locator('#populationGame').click()
+    await expect(page.locator('#askPopulation [data-guess]')).toHaveCount(2)
+    await page.locator('#stream-home').click()
+    await expect(panel.locator('#leaders')).toBeVisible()
+    await expect(page.locator('#askPopulation')).toHaveCount(0)
+  })
+  test(`stories open with context and a working scenario before any interaction (${lang})`, async ({
+    page,
+  }) => {
+    await page.goto('/feed/?lang=' + lang + '#read=indonesia-nickel')
+    await expect(page.locator('[data-card]')).toBeVisible()
+    await expect(page.locator('[data-story-lede]')).toContainText(/Indonesia/, { timeout: 1000 })
+    await expect(page.locator('[data-card]')).not.toContainText(/Guess the country|Tebak negara/)
+    await page.goto('/feed/?lang=' + lang + '#read=hormuz-week')
+    await expect(page.locator('[data-outcome]')).toContainText(/146[.,]3/)
+    await page.locator('[data-pick="0"]').click()
+    await expect(page.locator('[data-outcome]')).toContainText(/20[.,]9/)
+    await expect(page.locator('[data-card]')).not.toContainText(
+      /Right\.|Not quite\.|Benar\.|Belum tepat\./,
+    )
+  })
+}
+
+for (const lang of ['en', 'id'])
+  test(
+    'Play identifies each country pair and reading years change the evidence in ' + lang,
+    async ({ page }) => {
+      await page.goto('/feed/?lang=' + lang + '#play')
+      await page.locator('[href="#practice"]').click()
+      const links = page.locator('[href^="#practice=field-"]')
+      await links.first().waitFor({ timeout: 2500 })
+      const labels = await links.allTextContents()
+      expect(new Set(labels).size).toBe(labels.length)
+      await page.goto('/feed/?lang=' + lang + '#read=field-solar-pak-2025')
+      for (const [n, year, value] of [
+        [0, '2016', /0[.,]7 TWh/],
+        [1, '2025', /36[.,]2 TWh/],
+      ] as const) {
+        await page.locator('[data-pick="' + n + '"]').click()
+        await expect(page.locator('.feedMeta')).toContainText(year)
+        await expect(page.locator('[data-outcome]')).toContainText(value)
+      }
+    },
+  )
+
+test('leaving a practice card previews the same reading that follows', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.clock.install()
+  await page.goto('/feed/?lang=en#practice=indonesia-nickel')
+  await page.locator('[data-card] h1').focus()
+  await page.clock.pauseAt(new Date(Date.now() + 5000))
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
+  const next = page.locator('[data-preview]')
+  await expect(next.locator('[data-story-lede]')).toHaveCount(1, { timeout: 1000 })
+  const title = await next.locator('h1').innerText()
+  await page.clock.runFor(550)
+  await expect(page.locator('[data-card] h1')).toHaveText(title)
 })

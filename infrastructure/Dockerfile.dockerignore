@@ -10,6 +10,7 @@
 !apps/server/src/*.ts
 !apps/worker/src/*.ts
 !packages/domain/src/updates.ts
+!packages/domain/src/news.ts
 !packages/database/src/*.ts
 !packages/contracts/src/*.ts
 !out/hosted/index.html

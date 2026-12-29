@@ -136,7 +136,8 @@ export function createDiscover(
     return exploreApi.num(p, year, t) ?? NaN
   }
   // The public landing page and the map use the same catalog and selection code.
-  let landing = false
+  let landing = false,
+    daily = false
   const welcome = catalog.population || catalog.oil
   function dailyPick(today: number) {
     const pool = [
@@ -219,6 +220,7 @@ export function createDiscover(
     return pairs[new Date(now).getUTCDay()]
   }
   function openingIDs() {
+    if (!daily) return []
     return landing && openingQuestion && coreApi.$('#askPopulation')
       ? openingQuestion.ids
       : todaysPair()
@@ -333,7 +335,7 @@ export function createDiscover(
     questionTimer = setTimeout(refreshQuestion, (day + 1) * 86400000 - now)
   }
   function refreshQuestion() {
-    if (!landing) return
+    if (!daily) return
     // The wall clock can move back while the timeout keeps counting down.
     const now = Date.now()
     if (questionIsCurrent(now)) return scheduleQuestion(now)
@@ -348,9 +350,9 @@ export function createDiscover(
     const box = $('#discover')
     clearTimeout(questionTimer)
     delete box.dataset.winner
-    box.hidden = !landing
+    box.hidden = !daily
     document.body.classList.toggle('landing', landing)
-    if (!landing) {
+    if (!daily) {
       box.replaceChildren()
       return
     }
@@ -393,7 +395,7 @@ export function createDiscover(
     }
   }
   function visit(hash: string, focusId?: string) {
-    if (hash !== '#home' && !late.atlasApi.parse(hash)) return
+    if (hash !== '#daily' && hash !== '#home' && !late.atlasApi.parse(hash)) return
     modal.close()
     late.atlasApi.write(false, late.atlasApi.state(focusId))
     history.pushState(null, '', hash)
@@ -646,11 +648,18 @@ export function createDiscover(
   }
 
   return {
+    get daily() {
+      return daily
+    },
+    set daily(next: boolean) {
+      daily = next
+    },
     get landing() {
       return landing
     },
     set landing(next) {
       landing = next
+      if (!next) daily = false
     },
     welcome,
     today: Math.floor(Date.now() / 86400000),

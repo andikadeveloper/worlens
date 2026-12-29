@@ -87,7 +87,7 @@ test('build, order, present and explore; Back restores the revealed pair', async
   await page.locator('[data-drop]').first().click()
   await expect(page.locator('#classList li')).toHaveCount(1)
   await page.click('#brand')
-  await expect(page.locator('#discover')).toBeVisible()
+  await expect(page.locator('.worldHeading')).toBeVisible()
   await expect(page.locator('#topics')).toBeVisible()
 })
 

@@ -14,8 +14,12 @@ import { updateApi } from './updates.ts'
 const pool = database('reader')
 const feeds = feedApi(pool, process.env)
 const root = await realpath(fileURLToPath(new URL('../../../out/', import.meta.url)))
-const atlas = await readFile(join(root, 'hosted/index.html'))
+const reader = await readFile(join(root, 'hosted/index.html'))
 const markets = process.env.WL_ENABLE_MARKETS === '1'
+const atlas =
+  process.env.WL_ENABLE_GDELT === '1'
+    ? Buffer.from(reader.toString('utf8').replace('<body>', '<body data-news>'))
+    : reader
 const atlasPolicy = policy(atlas.toString('utf8'), false, markets)
 const evidence = await loadEvidence()
 const updates = updateApi(evidence.places, process.env)

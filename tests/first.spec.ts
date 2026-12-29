@@ -4,7 +4,7 @@ test('small phone navigation keeps the wordmark clear of search and Topics', asy
   for (const lang of ['en', 'id']) {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.goto('/explore/?lang=' + lang)
-    await page.locator('#askPopulation').waitFor()
+    await page.locator('#leaders').waitFor()
     const gap = await page.locator('#brand').evaluate((brand) => {
       const text = document.createRange()
       text.selectNodeContents(brand.lastChild!)
@@ -26,7 +26,7 @@ test('small phone navigation keeps the wordmark clear of search and Topics', asy
 test('The opening question reaches the answer and returns to the same prompt', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.clock.setFixedTime(new Date('2026-01-04T12:00Z'))
-  await page.goto('/explore/?lang=id')
+  await page.goto('/explore/?lang=id#daily')
 
   await expect(page.locator('#globe')).toBeInViewport({ ratio: 0.6, timeout: 1400 })
   await expect(page.locator('#askPopulation')).toBeInViewport({ ratio: 1, timeout: 1200 })
@@ -39,6 +39,8 @@ test('The opening question reaches the answer and returns to the same prompt', a
   await page.click('#language')
   await expect(page.locator('#featured')).toContainText('nickel')
   await page.click('#brand')
+  await openSection(page, 'play')
+  await page.click('#populationGame')
   await page.press('#askPopulation [data-guess=IND]', 'Enter')
   await expect(page.locator('#askPopulation')).toContainText('You got it')
   await expect(page.locator('#compareAnswer')).toBeFocused()
@@ -106,7 +108,6 @@ test('standalone scenario codes work in a separate reader without the file path'
   expect(code).not.toContain('file:')
   const dest = await browser.newPage()
   await dest.goto(file)
-  await dest.click('#homeTools > summary')
   await dest.click('#restore')
   for (const invalid of [code.replace('&days=4', ''), code + '&days=1']) {
     await dest.fill('#viewcode', invalid)

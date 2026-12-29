@@ -56,6 +56,7 @@ interface ClassPosition {
 export interface AtlasState extends Camera, Partial<ClassPosition> {
   id: string | null
   landing: boolean
+  daily?: boolean
   questionDay?: number
   storyChoice?: number
   y: number
@@ -77,6 +78,7 @@ export type AtlasSection = '' | 'learn' | 'play' | 'library'
 // Initialized together inside the COMMUNITY build label, absent in preview.
 export interface CommunityFeatures {
   streamApi: {
+    store: ReturnType<typeof import('./reader-state.ts').createReaderStore>
     open(): boolean
     readonly active: boolean
     atlasExit(e: MouseEvent): string | undefined
@@ -227,6 +229,7 @@ export interface AtlasDependencies {
   }
   discoverApi: {
     readonly welcome: Topic
+    daily: boolean
     landing: boolean
     readonly openingQuestion: { day: number } | undefined
     watchlist: string[]

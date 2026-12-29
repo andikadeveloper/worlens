@@ -71,3 +71,9 @@ OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
+
+## State and optional reporting
+
+[Redux Toolkit](https://github.com/reduxjs/redux-toolkit), [Redux](https://github.com/reduxjs/redux), [Redux Thunk](https://github.com/reduxjs/redux-thunk), [Reselect](https://github.com/reduxjs/reselect), [Immer](https://github.com/immerjs/immer) and [Standard Schema](https://github.com/standard-schema/standard-schema) are MIT licensed. Their notices travel in the reader. The event demo also uses [React Redux](https://github.com/reduxjs/react-redux) under the MIT license.
+
+[GDELT DOC 2.0](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) is an optional discovery index for self-hosted installations. The worker filters and deduplicates headline, publisher domain, HTTPS link and indexing time. Publishers retain their rights. Check reuse terms before enabling display. No news content ships in the source, portable download or Pages build. See [operations](docs/feed-operations.md#gdelt-headlines).

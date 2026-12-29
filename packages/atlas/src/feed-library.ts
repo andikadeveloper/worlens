@@ -2,15 +2,13 @@ import { isFollowed } from '../../domain/src/feed-rank.ts'
 import { say } from './locale.ts'
 import { mountPilot } from './feed-pilot.ts'
 import { byCard, choices, type Deck } from './feed-deck.ts'
-import { scene } from './feed-scenes.ts'
 import { cardPeriod, cardTitle, type StreamCore } from './feed-slide.ts'
-import { readProfile, emptyProfile, toggle, type Labels, type Profile } from './feed-profile.ts'
+import { readProfile, emptyProfile, toggleItem, type Labels, type Profile } from './feed-profile.ts'
 
 export function cardLinks(
   ids: readonly string[],
   esc: (s: string) => string,
   today?: Pick<Profile, 'following' | 'saved'>,
-  deck?: Pick<Deck, 'answer' | 'shown'>,
 ) {
   const follows = today && new Set(today.following)
   return ids
@@ -20,10 +18,7 @@ export function cardLinks(
       let note = ''
       if (follows) {
         let match = say('Global mix', 'Seluruh dunia')
-        // Even the presence of a place match can give away the answer.
-        if (scene(c, undefined).secret && deck?.answer(id) === undefined && !deck?.shown(id))
-          match = say('Mystery country', 'Negara misteri')
-        else if (isFollowed(c, follows))
+        if (isFollowed(c, follows))
           match = c.topics.some((key) => follows.has(key))
             ? say('Topic you follow', 'Topik yang kamu ikuti')
             : say('Place you follow', 'Wilayah yang kamu ikuti')
@@ -217,7 +212,7 @@ export function mountLibrary(
       const list = b.parentElement
       const panel = sheet.parentElement
       if (!id || !list || !panel) return
-      toggle(profile.following, id)
+      toggleItem(profile, 'following', id)
       deck.refreshFollows(profile)
       const adjacent = b.nextElementSibling ?? b.previousElementSibling
       b.remove()

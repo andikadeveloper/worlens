@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto'
+import { writeFile, rename, rm } from 'node:fs/promises'
+import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { fetchEarthquakes, fetchIndicator } from '@worlens/providers'
+import { fetchNews, fetchEarthquakes, fetchIndicator } from '@worlens/providers'
 
 type Writer = {
   query(sql: string, values: string[]): Promise<{ rows: { outcome: string }[] }>
@@ -75,8 +78,25 @@ function job(name: string, interval: number, load: typeof population | typeof ea
   }
 }
 
-export function feedJobs(env: NodeJS.ProcessEnv) {
-  const jobs = []
+export function feedJobs(env: NodeJS.ProcessEnv, directory = '/var/lib/worlens-indicators') {
+  const jobs: ReturnType<typeof job>[] = []
+  if (env.WL_ENABLE_GDELT === '1')
+    jobs.push({
+      name: 'gdelt',
+      interval: 15 * 60_000,
+      async run() {
+        const temp = join(directory, randomUUID() + '.tmp')
+        try {
+          const edition = await fetchNews()
+          await writeFile(temp, JSON.stringify(edition), { flag: 'wx', mode: 0o640 })
+          await rename(temp, join(directory, 'news.json'))
+          return 'published'
+        } catch {
+          await rm(temp, { force: true }).catch(() => {})
+          return 'failed'
+        }
+      },
+    })
   if (env.WL_ENABLE_USGS === '1') jobs.push(job('usgs', 5 * 60_000, earthquakes))
   if (env.WL_ENABLE_WDI === '1') jobs.push(job('world-bank', 86_400_000, population))
   return jobs
@@ -89,12 +109,16 @@ export async function watchFeeds(
 ) {
   await Promise.all(
     jobs.map(async (job) => {
+      let failures = 0
       while (!signal.aborted) {
         const result = await job.run(pool)
         console.log(JSON.stringify({ event: 'feed', provider: job.name, result }))
-        await sleep(job.interval, undefined, { signal }).catch((error) => {
-          if (!signal.aborted) throw error
-        })
+        failures = job.name === 'gdelt' && result === 'failed' ? Math.min(3, failures + 1) : 0
+        await sleep(job.interval * 2 ** Math.max(0, failures - 1), undefined, { signal }).catch(
+          (error) => {
+            if (!signal.aborted) throw error
+          },
+        )
       }
     }),
   )

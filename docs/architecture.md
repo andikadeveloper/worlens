@@ -43,3 +43,7 @@ A change to the reader has four delivery checks: local HTTP, the extracted singl
 ## Open source is not a data licence
 
 Publish original implementation and documented operator inputs, not deployment history. Review each dataset, asset, transformation and attribution for its intended use. Keep restricted media, archived feeds, editorial collections, credentials, operator state and data-bearing legacy migrations outside Git. A schema describes how to load authorized material; it grants no rights over that material. Source review, public hosting, container redistribution and production cutover are separate decisions.
+
+## Reader state
+
+Each mounted reader owns a Redux Toolkit store for navigation, the last Globe route, story selections, evidence, interests and the library. The saved profile still contains exactly eight fields. History keeps its original handles, while DOM focus, camera drawing and in-flight gestures stay local. Each event demo mounts its own Redux provider. The standalone builder inlines the pinned library with the other browser dependencies. RTK Query and its temporary headline cache are confined to the self-hosted reader.

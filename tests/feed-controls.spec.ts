@@ -409,7 +409,7 @@ for (const lang of ['en', 'id']) {
       const ui = page.locator('#stream')
       const search = ui.locator('[data-search-stories]')
       const link = ui.locator('[data-results] a[href="#read=indonesia-nickel"]')
-      const choice = ui.locator('[data-pick]').first()
+      const choice = ui.locator('[data-pick="1"]')
       const related = ui.locator('[data-related]')
       const toggle = page.locator('#streamPaths [data-collapse]')
       const target = {
@@ -1830,7 +1830,7 @@ for (const [j, lang] of ['en', 'id'].entries()) {
       const card = cards.find((c) => c.id === id)
       if (!card) throw Error(id)
       const question = card.title[j]
-      await page.goto(`/feed/?lang=${lang}#read=${id}`)
+      await page.goto(`/feed/?lang=${lang}#practice=${id}`)
       const article = page.locator(`[data-card="${id}"]`)
       await expect(article.locator('h1')).toBeVisible()
       await expect(article).not.toContainText(question)
@@ -1882,7 +1882,7 @@ for (const viewport of [
         await page.locator('#stream-home').click()
         await expect(page).toHaveURL(/#home$/)
         await expect(ui).toBeHidden()
-        await expect(page.locator('#askPopulation')).toBeVisible()
+        await expect(page.locator('#leaders')).toBeVisible()
       })
 
       test(`sharing after Back uses the language selected in You (${lang})`, async ({
@@ -1916,7 +1916,7 @@ for (const viewport of [
           ['indonesia-nickel', '[data-pick="0"]'],
           ['new-zealand-renewables', '[data-reveal]'],
         ]) {
-          await page.goto(`/feed/?lang=${lang}&token=private#read=${id}`)
+          await page.goto(`/feed/?lang=${lang}&token=private#practice=${id}`)
           const article = page.locator(`[data-card="${id}"]`)
           const share = article.locator('[data-share]')
           const activate = () => (phone ? share.tap() : share.press('Enter'))
@@ -1958,7 +1958,7 @@ for (const lang of ['en', 'id']) {
       ['indonesia-nickel', '[data-pick="0"]'],
       ['new-zealand-renewables', '[data-reveal]'],
     ]) {
-      await page.goto(`/feed/?lang=${lang}#read=${id}`)
+      await page.goto(`/feed/?lang=${lang}#practice=${id}`)
       const card = page.locator(`[data-card="${id}"]`)
       await expect(card.locator('[data-outcome]')).toBeEmpty()
       await checkReport()
@@ -1978,7 +1978,7 @@ test('offline sharing reveals only the story fragment after a mystery guess', as
   const file = pathToFileURL('out/feed/index.html').href
   const story = '#read=indonesia-nickel'
   for (const lang of ['en', 'id']) {
-    await page.goto(`${file}?lang=${lang}&token=private${story}`)
+    await page.goto(`${file}?lang=${lang}&token=private#practice=indonesia-nickel`)
     await expect(page.locator('#stream')).toHaveAttribute('lang', lang)
     const share = page.locator('[data-share]')
     const field = page.locator('[data-notice] input')

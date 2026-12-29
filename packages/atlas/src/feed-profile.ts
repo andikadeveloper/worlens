@@ -82,7 +82,7 @@ export function labels(): Labels {
     ['map', say('Maps', 'Peta')],
     ['fact', say('Quick facts', 'Fakta singkat')],
     ['scenario', say('Scenarios', 'Skenario')],
-    ['quiz', say('Quizzes', 'Kuis')],
+    ['quiz', say('Data stories', 'Cerita data')],
     ['compare', say('Comparisons', 'Perbandingan')],
     ['beginner', say('Beginner', 'Pemula')],
     ['intermediate', say('Intermediate', 'Menengah')],
@@ -239,4 +239,16 @@ export function mountInterests(
   group('level', ['beginner', 'intermediate', 'advanced'])
   root.querySelector('[data-apply]')?.addEventListener('click', () => finish(true))
   root.querySelector('[data-skip]')?.addEventListener('click', () => finish(false))
+}
+
+export function toggleItem(
+  profile: Profile,
+  list: 'saved' | 'hidden' | 'following',
+  id: string,
+  button?: HTMLButtonElement,
+) {
+  const values = [...profile[list]]
+  if (!(button ? toggleChoice(button, values, id) : toggle(values, id))) return false
+  profile[list] = values
+  return true
 }

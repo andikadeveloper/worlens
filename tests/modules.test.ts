@@ -1,6 +1,7 @@
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
+import { readerAliases } from '../scripts/build-atlas.mjs'
 import { buildSync } from 'esbuild'
 import * as topojson from 'topojson-client'
 import { createCore, oilValue } from '../packages/atlas/src/core.ts'
@@ -149,6 +150,7 @@ test('the portable reader has one offline entry point, no classic fragments or s
   )
   const bundle = buildSync({
     entryPoints: [entry],
+    alias: readerAliases,
     platform: 'browser',
     define: { 'import.meta.community': 'true' },
     dropLabels: ['SELF_HOSTED'],

@@ -1,15 +1,19 @@
-import { say, isIndonesian } from './locale.ts'
+import { mountNews } from './news.ts'
 import {
-  emptyProfile,
-  interestDraft,
-  labels,
-  mountInterests,
-  type Profile,
-} from './feed-profile.ts'
+  createReaderStore,
+  readerProfile,
+  loadProfile,
+  navigation,
+  preferences,
+} from './reader-state.ts'
+import { say, isIndonesian } from './locale.ts'
+import { interestDraft, labels, mountInterests, type Profile } from './feed-profile.ts'
 import type { AtlasSection, AtlasSnapshot } from './atlas-types.ts'
 import { mountAccount } from './feed-sync.ts'
 import { dailyStudy, downloadReminder } from './feed-daily.ts'
 import { mountToday } from './feed-today.ts'
+import { scene } from './feed-scenes.ts'
+import { cards } from './feed-catalog.ts'
 import { createDeck, choices, utcDay, readId } from './feed-deck.ts'
 import { isReadRoute, mountSlide, type StreamCore } from './feed-slide.ts'
 import { cardLinks, loadCopy, mountBrowse, mountLibrary } from './feed-library.ts'
@@ -32,14 +36,14 @@ export function createStream(
   root.hidden = nav.hidden = true
   document.body.append(root)
   document.querySelector('#brand')?.after(nav)
-  let profile = emptyProfile(),
-    started = false,
-    profileLoaded = false,
-    collapsed = false
-  const deck = createDeck()
+  const store = createReaderStore(),
+    profile = readerProfile(store)
+  let started = false,
+    profileLoaded = false
+  const deck = createDeck(store)
   const browse = { search: '', filter: '' }
   function restore(next: Profile) {
-    profile = next
+    store.dispatch(loadProfile(next))
     browse.search = browse.filter = ''
     deck.reset()
     started = true
@@ -217,7 +221,10 @@ export function createStream(
     ['#you', say('You', 'Kamu')],
   ]
   let menuKey = ''
-  function menu(current: string) {
+  function menu(section: string) {
+    store.dispatch(navigation.actions.visit(section))
+    store.dispatch(preferences.actions.language(document.documentElement.lang))
+    const { collapsed, section: current } = store.getState().navigation
     const key = `${current}:${document.documentElement.lang}:${collapsed}`
     if (key === menuKey) return
     menuKey = key
@@ -235,14 +242,14 @@ export function createStream(
         )
         .join('')
     nav.querySelector('button')?.addEventListener('click', () => {
-      collapsed = !collapsed
-      document.body.classList.toggle('streamCompact', collapsed)
+      store.dispatch(navigation.actions.toggle())
+      document.body.classList.toggle('streamCompact', store.getState().navigation.collapsed)
       menu(current)
       nav.querySelector('button')?.focus()
     })
   }
   function showProfile(survey: Survey, apply: boolean) {
-    if (apply) profile = { ...profile, ...survey.choices }
+    if (apply) store.dispatch(loadProfile({ ...profile, ...survey.choices }))
     // A direct reading can precede onboarding. Only changing adaptation clears it.
     if ((apply || location.hash !== '#interests') && survey.adaptive !== deck.adaptive()) {
       deck.reset(survey.adaptive)
@@ -259,8 +266,9 @@ export function createStream(
   let cleanup: (() => void) | undefined
   function isStream(hash: string) {
     return (
-      ['#feed', '#following', '#interests', '#browse', '#you', '#brief'].includes(hash) ||
-      isReadRoute(hash)
+      ['#feed', '#following', '#interests', '#browse', '#you', '#brief', '#practice'].includes(
+        hash,
+      ) || isReadRoute(hash)
     )
   }
   function open() {
@@ -276,7 +284,7 @@ export function createStream(
       profileLoaded = true
       const copy = loadCopy()
       if (copy) {
-        profile = copy
+        store.dispatch(loadProfile(copy))
         started = true
       }
     }
@@ -286,7 +294,15 @@ export function createStream(
     root.replaceChildren()
     const surveying = hash === '#interests' || (hash === '#feed' && !started)
     if (!active) return false
-    menu(hash === '#interests' ? '#you' : hash === '#browse' || hash === '#you' ? hash : '#feed')
+    menu(
+      hash === '#interests'
+        ? '#you'
+        : hash.startsWith('#practice')
+          ? '#browse'
+          : hash === '#browse' || hash === '#you'
+            ? hash
+            : '#feed',
+    )
     root.lang = document.documentElement.lang
     const saved = returns.get(entry())
     let brief: Brief | undefined
@@ -334,25 +350,43 @@ export function createStream(
       results.dataset.results = ''
       root.querySelector('.feedSheet')?.append(results)
       mountBrowse(root, core, names(), browse)
+    } else if (hash === '#practice') {
+      const questions = cards.filter((c) => scene(c, 0).verdict)
+      sheet(
+        say('Story quiz', 'Kuis cerita'),
+        `<div class="feedList">${questions.map((c) => `<a href="#practice=${c.id}">${core.esc(c.field ? say(...c.title) : scene(c, undefined).prompt)}<small>${c.year}</small></a>`).join('')}</div>`,
+      )
     } else if (brief) {
       const { day, ids } = brief
       sheet(
         say('Today', 'Hari ini'),
         `<p class="feedLabel">${day} UTC</p><p>${say('Historical data · Today’s reading list', 'Data historis · Bacaan hari ini')}</p><div data-brief class="feedList">${
-          cardLinks(ids, core.esc, profile, deck) ||
+          cardLinks(ids, core.esc, profile) ||
           say('No eligible stories.', 'Tidak ada cerita yang sesuai.')
         }</div><section data-updates></section>${dailyStudy(day, profile.hidden, core.esc)}`,
       )
       root.querySelector('[data-calendar]')?.addEventListener('click', downloadReminder)
       SELF_HOSTED: if (location.protocol !== 'file:') {
+        if (document.body.hasAttribute('data-news')) {
+          const news = document.createElement('section')
+          news.dataset.headlines = ''
+          root.querySelector('.feedSheet h1')?.after(news)
+          cleanup = mountNews(news)
+        }
         const updates = root.querySelector<HTMLElement>('[data-updates]')
-        if (updates)
-          cleanup = mountToday(
+        if (updates) {
+          const stopNews = cleanup
+          const stopUpdates = mountToday(
             updates,
             isIndonesian() ? 'id' : 'en',
             profile.following.filter((k) => /^[A-Z]{3}$/.test(k)),
             new Map(core.places.map((p) => [p.id, core.name(p)])),
           )
+          cleanup = () => {
+            stopNews?.()
+            stopUpdates()
+          }
+        }
       }
     } else if (hash === '#you') {
       sheet(say('You', 'Kamu'), '')
@@ -508,6 +542,7 @@ export function createStream(
   })
   nav.addEventListener('click', focusLink)
   return {
+    store,
     open,
     get active() {
       return !root.hidden

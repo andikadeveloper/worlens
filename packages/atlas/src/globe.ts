@@ -548,7 +548,7 @@ export function createGlobe(
       : sample && coreApi.a && coreApi.b
         ? [coreApi.a, coreApi.b]
         : null
-    if (pair) {
+    if (pair?.length === 2) {
       const [left, right] = pair.map(globeCenter)
       pt = d3.geoInterpolate(left, right)(0.5)
       scale = Math.max(1, Math.min(scale, 0.8 / Math.sin(d3.geoDistance(left, right) / 2)))

@@ -1162,3 +1162,23 @@
     padding-inline: 11px;
   }
 }
+
+.community.landing #reader #discover[hidden] {
+  display: none;
+}
+.worldActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.worldActions button.plain {
+  padding: 0;
+  min-height: 44px;
+  text-align: start;
+  font-size: 14px;
+}
+#homeTools {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}

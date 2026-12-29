@@ -50,6 +50,11 @@ function fixture(t: TestContext) {
     'Fixture',
   )
   symlinkSync(resolve('node_modules'), join(cwd, 'node_modules'), 'junction')
+  symlinkSync(
+    resolve('packages/atlas/node_modules'),
+    join(cwd, 'packages/atlas/node_modules'),
+    'junction',
+  )
   const commit = git('rev-parse', 'HEAD')
   const { version } = JSON.parse(read(join(cwd, 'package.json')))
   const name = `worlens-offline-v${version}-${commit}`

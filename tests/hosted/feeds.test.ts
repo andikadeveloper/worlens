@@ -494,3 +494,44 @@ test('only explicitly enabled fixed numeric jobs publish projections, never raw 
     },
   ])
 })
+
+test('news is opt-in, read only and preserves the last edition on rate limits', async (t) => {
+  const fs = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const dir = await fs.mkdtemp(join(tmpdir(), 'wl-feed-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const pool = {
+    waitingCount: 0,
+    query: async () => {
+      throw Error('unexpected database query')
+    },
+  }
+  const env = { WL_ENABLE_GDELT: '1' }
+  const api = feedApi(pool, env, undefined, dir)
+  const read = () => api('news', { ...request, url: '/api/live/v1/news' })
+  assert.equal((await feedApi(pool, {})('news', request))?.status, 404)
+  assert.equal((await read())?.status, 503)
+  assert.equal((await api('news', { ...request, url: '/?query=test' }))?.status, 400)
+  const [job] = feedJobs(env, dir)
+  const seendate = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'
+  let status = 200
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(
+      {
+        articles: [
+          { title: 'Example', domain: 'example.org', url: 'https://example.org/story', seendate },
+        ],
+      },
+      { status },
+    ),
+  )
+  assert.equal(await job.run(pool), 'published')
+  const result = await read()
+  assert.equal(result?.status, 200)
+  status = 429
+  assert.equal(await job.run(pool), 'failed')
+  assert.deepEqual(await read(), result)
+  await fs.writeFile(join(dir, 'news.json'), '{}')
+  assert.equal((await read())?.status, 503)
+})
