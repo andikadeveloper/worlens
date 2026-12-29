@@ -161,6 +161,8 @@ test('publishes the unmodified Community scripts and versioned credits only', as
     if (name.endsWith('.html')) assert.match(text, /Content-Security-Policy/)
   }
   const html = read('index.html')
+  assert.ok(reader.includes('<body>'))
+  assert.ok(html.includes('<body data-start="feed">'))
   assert.ok(html.includes('rel="canonical" href="https://andikadeveloper.github.io/worlens/"'))
   assert.ok(html.includes('<a href="./api/v1/">Browse countries and topics</a>'))
   assert.ok(
@@ -215,6 +217,8 @@ test('requires a byte match with a fresh sample, refuses linked inputs and exist
   const { root, put } = fixture(t)
   const { packagePages } = await import('../scripts/package-pages.mjs')
   const build = () => packagePages(root, revision)
+  put('out/explore/index.html', reader.replace('<body>', '<body data-start="feed">'))
+  assert.throws(build, /sample/)
   put(
     'out/explore/index.html',
     reader.replace('reportingEnabled = false', 'reportingEnabled = true'),

@@ -72,9 +72,16 @@ type Remembered = Pick<TopicView, 'filter' | 'mode' | 'period'> & { expanded: bo
 type Reading = number | undefined | null
 export type Challenge = { mode: 'map' | 'outline' | 'mix'; level: 1 | 2 | 3; seed: number }
 type Usage = Record<'explore' | 'learn' | 'play' | 'surprise', number>
+export type AtlasSection = '' | 'learn' | 'play' | 'library'
 
 // Initialized together inside the COMMUNITY build label, absent in preview.
 export interface CommunityFeatures {
+  streamApi: {
+    open(): boolean
+    readonly active: boolean
+    atlasExit(e: MouseEvent): string | undefined
+    atlasMenu(section: AtlasSection, classMode: string): void
+  }
   storiesApi: {
     showStories(): void
     parseStory(hash: string, choice?: number): Story | null
@@ -98,7 +105,7 @@ export interface CommunityFeatures {
   }
   detailApi: { organizeReader(): void }
   navigationApi: {
-    section: '' | 'learn' | 'play' | 'library'
+    section: AtlasSection
     parked: { hash: string; position: AtlasState } | null
     readonly hub: HTMLElement
     atlasIcon(path: string): string

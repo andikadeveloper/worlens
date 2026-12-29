@@ -4,7 +4,7 @@ import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { installFiles, installLinks, offlinePanel, scriptTag, serviceWorker } from './offline.mjs'
-import { buildAtlas } from './build-atlas.mjs'
+import { buildAtlas, feedFirst } from './build-atlas.mjs'
 import { directory } from './publish-index.mjs'
 import { policy, regularFile, checkReader, extras, probeTags } from './check-pages.mjs'
 
@@ -33,7 +33,7 @@ export function expectedFiles(root, revision) {
     'THIRD_PARTY_NOTICES.md': notices,
     '.nojekyll': '',
   }
-  const interactive = reader
+  const interactive = feedFirst(reader)
     .replace('</main>', `</main>\n    ${offlinePanel}`)
     .replace('</body>', `${scriptTag}\n  </body>`)
   const html = interactive

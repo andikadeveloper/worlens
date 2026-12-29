@@ -1,0 +1,514 @@
+import { say, isIndonesian } from './locale.ts'
+import {
+  emptyProfile,
+  interestDraft,
+  labels,
+  mountInterests,
+  type Profile,
+} from './feed-profile.ts'
+import type { AtlasSection, AtlasSnapshot } from './atlas-types.ts'
+import { mountAccount } from './feed-sync.ts'
+import { dailyStudy, downloadReminder } from './feed-daily.ts'
+import { mountToday } from './feed-today.ts'
+import { createDeck, choices, utcDay, readId } from './feed-deck.ts'
+import { isReadRoute, mountSlide, type StreamCore } from './feed-slide.ts'
+import { cardLinks, loadCopy, mountBrowse, mountLibrary } from './feed-library.ts'
+const interestLists = ['topics', 'regions', 'countries', 'formats'] as const
+const icons = [
+  'M3 10 12 2l9 8v11h-6v-8H9v8H3Z',
+  'M18 10A8 8 0 1 1 2 10a8 8 0 1 1 16 0M16 16l6 6',
+  'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20ZM3 12h18M12 2Q3 12 12 22Q21 12 12 2Z',
+  'M17 7A5 5 0 1 1 7 7a5 5 0 1 1 10 0M3 22q0-9 9-9t9 9',
+]
+export function createStream(
+  core: StreamCore,
+  d3: AtlasSnapshot['d3'],
+  icon: (path: string) => string,
+) {
+  const root = document.createElement('main'),
+    nav = document.createElement('nav')
+  root.id = 'stream'
+  nav.id = 'streamPaths'
+  root.hidden = nav.hidden = true
+  document.body.append(root)
+  document.querySelector('#paths')?.after(nav)
+  let profile = emptyProfile(),
+    started = false,
+    enabled = false,
+    collapsed = false
+  const deck = createDeck()
+  const browse = { search: '', filter: '' }
+  function restore(next: Profile) {
+    profile = next
+    browse.search = browse.filter = ''
+    deck.reset()
+    started = true
+    returns.clear()
+    open()
+  }
+  const names = () => {
+    const dictionary = new Map([
+      ...labels(),
+      ...core.places.map((p) => [p.id, core.name(p)] as const),
+    ])
+    for (const key of choices.regions) dictionary.set('region-' + key, dictionary.get(key) ?? key)
+    return dictionary
+  }
+  type Survey = ReturnType<typeof interestDraft>
+  const bookmark = '[data-bookmarks] a'
+  const unfollowButton = (key: string) => `[data-unfollow="${window.CSS.escape(key)}"]`
+  function readingPosition(target: HTMLElement) {
+    const evidence = target.matches('[data-insight]')
+    const panel = nav.contains(target) ? nav : root
+    if (!panel.contains(target)) return
+    const row = target.getBoundingClientRect()
+    const bounds = panel.getBoundingClientRect()
+    const tabs = panel.querySelector('.feedTabs')
+    const foot = panel.querySelector('.feedFoot')
+    const top = tabs && !tabs.contains(target) ? tabs.getBoundingClientRect().bottom : bounds.top
+    const bottom = foot && !foot.contains(target) ? foot.getBoundingClientRect().top : bounds.bottom
+    // For oversized evidence keep the start, not the middle, below the sticky tabs.
+    const end = evidence ? row.top + Math.min(row.height, bottom - top) : row.bottom
+    return {
+      // Scrolling can round a fractional edge to the nearest CSS pixel.
+      visible: row.top >= top - 1 && end <= bottom + 1,
+      reveal() {
+        // Centering includes sheet controls' scroll margins and can clip the
+        // control itself. Move only to the measured edge, clear of the footer.
+        if (evidence || panel === nav || target.closest('.feedSheet'))
+          panel.scrollTop += row.top < top ? Math.floor(row.top - top) : Math.ceil(end - bottom)
+        else target.scrollIntoView({ block: 'center' })
+      },
+    }
+  }
+  function revealIfNeeded(target: HTMLElement) {
+    if (target !== document.activeElement) return
+    const position = readingPosition(target)
+    if (position && !position.visible) position.reveal()
+  }
+  // Capture the outgoing DOM before popstate rebuilds it, including when there
+  // was no link click (Back from a second Home entry, for example).
+  function reading(survey?: Survey, focus = document.activeElement) {
+    // A pending step can mount an inert neighbour with its own disclosure.
+    const content = root.querySelector('[data-card]') ?? root
+    const details = content.querySelector<HTMLDetailsElement>('details')
+    const controls = [
+      'summary',
+      '[data-insight]',
+      '.feedSource',
+      'canvas',
+      '[data-save]',
+      '[data-share]',
+      '[data-feedback]',
+      '[data-reveal]',
+      '[data-play-time]',
+      '[data-lang]',
+      '[data-collapse]',
+      '[data-skip]',
+      '[data-apply]',
+      '[data-session-choice]',
+      '[data-search-place]',
+      '[data-calendar]',
+      '[data-browse-filter]',
+      '[data-search-stories]',
+      '[data-adapt]',
+      '[data-saved-heading]',
+      '[data-following-heading]',
+      '[data-remove-unavailable="saved"]',
+      ...interestLists.map((key) => `[data-remove-unavailable="${key}"]`),
+      '[data-unhide]',
+      '[data-local-copy]',
+      '[data-reset-feed]',
+      '[data-compare-picks]',
+    ]
+    SELF_HOSTED: controls.push(
+      '[data-check-account]',
+      '.feedToday > button:first-of-type',
+      '.feedToday > button:last-of-type',
+    )
+    const choice = focus?.getAttribute('data-choice')
+    const group = focus?.closest('[data-options]')?.getAttribute('data-options')
+    if (choice && group)
+      controls.push(
+        `[data-options="${window.CSS.escape(group)}"] [data-choice="${window.CSS.escape(choice)}"]`,
+      )
+    const unfollow = focus?.getAttribute('data-unfollow')
+    const followIndex = unfollow ? profile.following.indexOf(unfollow) : -1
+    const control = unfollow ? unfollowButton(unfollow) : controls.find((s) => focus?.matches(s))
+    // Restore local routes, never copy a temporary report URL into a return point.
+    const href = focus?.matches('a[href^="#"]') ? focus.getAttribute('href') : undefined
+    const pick = focus?.getAttribute('data-pick')
+    return {
+      survey,
+      browse: root.querySelector('[data-search-stories]') ? { ...browse } : undefined,
+      href,
+      browseResult: focus?.matches('[data-results] a'),
+      savedIndex: focus?.matches(bookmark)
+        ? Array.from(root.querySelectorAll(bookmark)).indexOf(focus)
+        : undefined,
+      // One dialog can remove several follows. Prefer surviving neighbours in visit order.
+      followFallback:
+        followIndex < 0
+          ? undefined
+          : [
+              ...profile.following.slice(followIndex + 1),
+              ...profile.following.slice(0, followIndex).reverse(),
+            ],
+      nav: nav.contains(focus),
+      // Track explicit destinations even outside the Tab order, but don't undo
+      // a deliberate scroll away or reveal a default heading instead.
+      visibleControl:
+        focus instanceof window.HTMLElement &&
+        !!(control || href || pick) &&
+        readingPosition(focus)?.visible,
+      inDetails: !!focus?.closest('details'),
+      control,
+      pick,
+      related: content.querySelector('[data-related] a')?.getAttribute('href'),
+      expanded: details?.open,
+      y: root.scrollTop,
+      navY: nav.scrollTop,
+    }
+  }
+  type Brief = { day: string; ids: string[] }
+  type ReturnPoint = {
+    hash: string
+    visit?: symbol
+    brief?: Brief
+    reading?: ReturnType<typeof reading>
+  }
+  const returns = new Map<string, ReturnPoint>()
+  let remember: (() => void) | undefined
+  function entry() {
+    const state: unknown = history.state
+    return state &&
+      typeof state === 'object' &&
+      'streamEntry' in state &&
+      typeof state.streamEntry === 'string'
+      ? state.streamEntry
+      : ''
+  }
+  function track(hash: string, brief?: Brief, survey?: Survey) {
+    let key = entry()
+    if (returns.get(key)?.hash !== hash) {
+      // Only an opaque handle goes in browser history. Reloaded entries must
+      // not alias new ones, even on a return to the same hash.
+      key = window.crypto.getRandomValues(new Uint32Array(2)).join('-')
+      history.replaceState({ streamEntry: key }, '')
+    }
+    const point: ReturnPoint = { hash, visit: deck.visit(hash), brief }
+    returns.delete(key)
+    returns.set(key, point)
+    const oldest = returns.keys().next().value
+    if (returns.size > 100 && oldest) returns.delete(oldest)
+    remember = () => {
+      if (survey || key !== entry()) point.reading = reading(survey)
+      // Translation redraws the same visit, unlike advancing to another card.
+      // A touch or assistive click need not have focused the language button.
+      else if (root.lang !== document.documentElement.lang)
+        point.reading = reading(undefined, root.querySelector('[data-lang]'))
+    }
+  }
+  const tabs = () => [
+    ['#feed', say('Home', 'Beranda')],
+    ['#browse', say('Discover', 'Temukan')],
+    ['#home', 'Globe'],
+    ['#you', say('You', 'Kamu')],
+  ]
+  let menuKey = ''
+  function menu(current: string) {
+    const key = `${current}:${document.documentElement.lang}:${collapsed}`
+    if (key === menuKey) return
+    menuKey = key
+    nav.lang = document.documentElement.lang
+    nav.setAttribute('aria-label', say('Main navigation', 'Navigasi utama'))
+    const action = collapsed
+      ? say('Expand menu', 'Perluas menu')
+      : say('Collapse menu', 'Ciutkan menu')
+    nav.innerHTML =
+      `<button data-collapse aria-label="${action}" aria-expanded="${!collapsed}">${icon('M4 6h16M4 12h16M4 18h16')}</button>` +
+      tabs()
+        .map(
+          ([href, text], i) =>
+            `<a id="stream-${href.slice(1)}" href="${href}" aria-label="${text}" ${current === href ? 'aria-current="page"' : ''}>${icon(icons[i])}<span>${text}</span></a>`,
+        )
+        .join('')
+    nav.querySelector('button')?.addEventListener('click', () => {
+      collapsed = !collapsed
+      document.body.classList.toggle('streamCompact', collapsed)
+      menu(current)
+      nav.querySelector('button')?.focus()
+    })
+  }
+  function showProfile(survey: Survey, apply: boolean) {
+    if (apply) profile = { ...profile, ...survey.choices }
+    // A direct reading can precede onboarding. Only changing adaptation clears it.
+    if ((apply || location.hash !== '#interests') && survey.adaptive !== deck.adaptive()) {
+      deck.reset(survey.adaptive)
+      returns.clear()
+    } else if (apply) deck.restart('#feed')
+    returns.delete(entry())
+    started = true
+    if (location.hash !== '#feed') history.replaceState(null, '', '#feed')
+    open()
+  }
+  function sheet(title: string, html: string) {
+    root.innerHTML = `<div class="feedSheet"><div class="feedLine"><strong>Worlens</strong><button data-lang>${say('ID', 'EN')}</button></div><h1 tabindex="-1">${title}</h1>${html}</div>`
+  }
+  let cleanup: (() => void) | undefined
+  function isStream(hash: string) {
+    return (
+      ['#feed', '#following', '#interests', '#browse', '#you', '#brief'].includes(hash) ||
+      isReadRoute(hash)
+    )
+  }
+  function open() {
+    remember?.()
+    remember = undefined
+    cleanup?.()
+    cleanup = undefined
+    if (!location.hash && document.body.dataset.start === 'feed')
+      history.replaceState(null, '', '#feed')
+    const hash = location.hash
+    const active = isStream(hash)
+    if (active && !enabled) {
+      const copy = loadCopy()
+      if (copy) {
+        profile = copy
+        started = true
+      }
+    }
+    if (!active && !enabled) return false
+    enabled = true
+    document.body.classList.add('streamMode')
+    document.body.classList.toggle('inStream', active)
+    root.hidden = !active
+    nav.hidden = false
+    root.replaceChildren()
+    const surveying = hash === '#interests' || (hash === '#feed' && !started)
+    if (!active) return false
+    menu(hash === '#interests' ? '#you' : hash === '#browse' || hash === '#you' ? hash : '#feed')
+    root.lang = document.documentElement.lang
+    const saved = returns.get(entry())
+    let brief: Brief | undefined
+    if (hash === '#brief') {
+      const day = utcDay()
+      // A reveal can reorder the whole catalog. Keep this visit's surviving
+      // links first, filling gaps from today's eligible ranking only.
+      const ranked = new Set(deck.order(profile).map((card) => card.id))
+      const kept =
+        saved?.brief?.day === day ? saved.brief.ids.filter((id) => ranked.delete(id)) : []
+      brief = { day, ids: [...kept, ...ranked].slice(0, 3) }
+    }
+    const memory =
+      saved?.hash === hash &&
+      saved.reading &&
+      !!saved.reading.survey === surveying &&
+      saved.brief?.day === brief?.day &&
+      (!saved.visit || deck.resume(hash, profile, saved.visit))
+        ? saved.reading
+        : undefined
+    const survey = surveying
+      ? (memory?.survey ?? interestDraft(profile, deck.adaptive()))
+      : undefined
+    if (survey) {
+      // Keep independent drafts, but never reintroduce unavailable IDs that
+      // the reader explicitly removed and applied in a newer survey.
+      if (memory?.survey) {
+        for (const key of interestLists)
+          survey.choices[key] = survey.choices[key].filter(
+            (id) => choices[key].includes(id) || profile[key].includes(id),
+          )
+      }
+      nav.hidden = true
+      mountInterests(root, hash === '#interests', choices, names(), survey, (apply) =>
+        showProfile(survey, apply),
+      )
+    } else if (hash === '#browse') {
+      if (memory?.browse) Object.assign(browse, memory.browse)
+      const find = say('Search countries, topics or stories', 'Cari negara, topik, atau cerita')
+      sheet(
+        say('Discover', 'Temukan'),
+        `<input type="search" data-search-stories aria-label="${find}" placeholder="${find}"><div class="feedList"><a href="#learn">${say('Globe stories and learning paths', 'Cerita di globe dan jalur belajar')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#classroom">${say('Classroom', 'Ruang kelas')} →</a></div>`,
+      )
+      const results = document.createElement('section')
+      results.dataset.results = ''
+      root.querySelector('.feedSheet')?.append(results)
+      mountBrowse(root, core, names(), browse)
+    } else if (brief) {
+      const { day, ids } = brief
+      sheet(
+        say('Today', 'Hari ini'),
+        `<p class="feedLabel">${day} UTC</p><p>${say('Historical data · Your daily reading list, not live news.', 'Data historis · Pilihan bacaan harianmu, bukan berita langsung.')}</p><div data-brief class="feedList">${
+          cardLinks(ids, core.esc) || say('No eligible stories.', 'Tidak ada cerita yang sesuai.')
+        }</div><section data-updates></section>${dailyStudy(day, profile.hidden, core.esc)}`,
+      )
+      root.querySelector('[data-calendar]')?.addEventListener('click', downloadReminder)
+      SELF_HOSTED: if (location.protocol !== 'file:') {
+        const updates = root.querySelector<HTMLElement>('[data-updates]')
+        if (updates)
+          cleanup = mountToday(
+            updates,
+            isIndonesian() ? 'id' : 'en',
+            profile.following.filter((k) => /^[A-Z]{3}$/.test(k)),
+            new Map(core.places.map((p) => [p.id, core.name(p)])),
+          )
+      }
+    } else if (hash === '#you') {
+      sheet(
+        say('You', 'Kamu'),
+        `<div class="feedList"><a href="#interests">${say('Edit interests', 'Ubah minat')} →</a><a href="#my-world">${say('Passport, watchlist and progress', 'Paspor, pantauan, dan kemajuan')} →</a></div>`,
+      )
+      const sheetBody = root.querySelector<HTMLElement>('.feedSheet')
+      if (!sheetBody) throw Error('Missing personal space')
+      const current = document.createElement('p')
+      current.dataset.preferences = ''
+      const dictionary = names()
+      const interests: string[] = []
+      let missing = 0
+      for (const key of interestLists) {
+        for (const id of profile[key]) {
+          if (choices[key].includes(id)) interests.push(dictionary.get(id) ?? id)
+          else missing++
+        }
+      }
+      if (profile.level) interests.push(dictionary.get(profile.level) ?? profile.level)
+      if (missing)
+        interests.push(`${say('Unavailable interests', 'Minat tidak tersedia')} (${missing})`)
+      current.textContent = interests.join(' · ') || say('Global mix', 'Seluruh dunia')
+      sheetBody.querySelector('h1')?.after(current)
+      mountLibrary(sheetBody, profile, dictionary, deck, core.esc, restore, open, () => {
+        deck.changeMode()
+        returns.clear()
+      })
+      SELF_HOSTED: if (location.protocol !== 'file:')
+        cleanup = mountAccount(sheetBody, profile, restore)
+    } else {
+      cleanup = mountSlide({
+        root,
+        profile,
+        names: names(),
+        core,
+        d3,
+        deck,
+        render: open,
+        revealIfNeeded,
+        icon,
+        preferredRelated: memory?.related ? readId(memory.related) : undefined,
+      })
+    }
+    const brand = document.querySelector('#brand svg')
+    if (brand) root.querySelector('.feedLine strong,.feedBrand')?.prepend(brand.cloneNode(true))
+    root.querySelector('[data-lang]')?.addEventListener('click', () => {
+      document.getElementById('language')?.click()
+      open()
+    })
+    track(hash, brief, survey)
+    let target: HTMLElement | null | undefined
+    let revealTarget = memory?.visibleControl
+    let scroll = 0
+    if (memory) {
+      const scope = memory.nav ? nav : root
+      if (memory.href)
+        target = Array.from(scope.querySelectorAll('a')).find(
+          (a) =>
+            a.getAttribute('href') === memory.href && !!a.closest('details') === memory.inDetails,
+        )
+      else if (memory.control) {
+        target = scope.querySelector<HTMLElement>(memory.control)
+        // The desktop menu toggle may now be hidden on a narrow screen.
+        if (memory.nav && !target?.getClientRects().length) target = null
+        // An earlier You visit can exhaust either action. Stay in its section
+        // and only correct the offset if the outgoing control was in view.
+        if (!target && memory.control === '[data-unhide]')
+          target = root.querySelector<HTMLButtonElement>('[data-adapt]')
+        if (!target && memory.control === '[data-remove-unavailable="saved"]')
+          target =
+            root.querySelector<HTMLAnchorElement>(bookmark) ??
+            root.querySelector<HTMLElement>('[data-saved-heading]')
+      } else if (memory.pick)
+        target = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-pick]')).find(
+          (b) => b.dataset.pick === memory.pick,
+        )
+      else target = root.querySelector('h1')
+      if (!target && memory.followFallback) {
+        const remaining = new Set(profile.following)
+        const next = memory.followFallback.find((key) => remaining.has(key)) ?? profile.following[0]
+        target = root.querySelector<HTMLElement>(
+          next ? unfollowButton(next) : '[data-following-heading]',
+        )
+      }
+      // Unsaving on the story leaves the next bookmark in its slot, or the previous at the end.
+      if (!target && memory.savedIndex !== undefined) {
+        const links = Array.from(root.querySelectorAll<HTMLAnchorElement>(bookmark))
+        target =
+          links[memory.savedIndex] ?? links.at(-1) ?? root.querySelector('[data-saved-heading]')
+        revealTarget = true
+      }
+      // Hiding a story can remove a ranked link or the entire paired lesson.
+      if (!target && brief && !memory.nav) {
+        target = root.querySelector('h1')
+        revealTarget = true
+      }
+      // A filter by localized name may no longer match after a language switch.
+      if (!target && (survey || memory.browseResult)) {
+        target = root.querySelector<HTMLInputElement>(
+          survey ? '[data-search-place]' : '[data-search-stories]',
+        )
+        revealTarget = true
+      }
+      // Losing focus on resize doesn't invalidate the reading. Replacing a hidden
+      // Related story does: never transfer its open state or offset to another link.
+      const details = root.querySelector<HTMLDetailsElement>('details')
+      if (!memory.related || details?.querySelector('a')?.getAttribute('href') === memory.related) {
+        if (details && memory.expanded !== undefined) details.open = memory.expanded
+        scroll = memory.y
+      }
+    }
+    ;(target ?? root.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true })
+    root.scrollTop = scroll
+    if (memory && !nav.hidden) nav.scrollTop = memory.navY
+    // A resize or list change can put the restored control beyond either edge.
+    if (revealTarget && target) revealIfNeeded(target)
+    return true
+  }
+  function localLink(e: MouseEvent) {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
+      return
+    if (!(e.target instanceof window.Element)) return
+    const link = e.target.closest('a[href^="#"]:not([download])')
+    if (
+      link instanceof window.HTMLAnchorElement &&
+      (!link.target || link.target.toLowerCase() === '_self')
+    )
+      return link
+  }
+  // Some activations (including assistive clicks) don't give the link focus.
+  function focusLink(e: MouseEvent) {
+    localLink(e)?.focus({ preventScroll: true })
+  }
+  root.addEventListener('click', (e) => {
+    e.stopPropagation()
+    focusLink(e)
+  })
+  nav.addEventListener('click', focusLink)
+  return {
+    open,
+    get active() {
+      return !root.hidden
+    },
+    atlasExit(e: MouseEvent) {
+      if (!root.hidden) return
+      const link = localLink(e)
+      if (!link || link.hash === location.hash) return
+      // Global Globe uses native fragment navigation too, but #home is an atlas route.
+      if (link.hash === '#home' && nav.contains(link)) return link.id
+      if (isStream(link.hash)) return link.closest('#modal') ? 'utilities' : link.id
+    },
+    atlasMenu(section: AtlasSection, classMode: string) {
+      if (!enabled) return
+      if (section === 'library') return menu('#you')
+      menu(section || classMode === '#classroom' ? '#browse' : '#home')
+    },
+  }
+}

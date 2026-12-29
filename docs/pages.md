@@ -1,6 +1,6 @@
 # Community Pages runbook
 
-Publish only the static Community Edition at <https://andikadeveloper.github.io/worlens/>. Never supply credentials, a snapshot, provider access or another build directory. This workflow does not publish a feed or the private preview.
+Publish only the static Community Edition at <https://andikadeveloper.github.io/worlens/>. The root opens the [historical discovery feed](README.md#try-the-personalized-feed). [The globe](https://andikadeveloper.github.io/worlens/#home) and existing shared links keep their own destinations. Never supply credentials, a snapshot, provider access or another build directory. This workflow does not publish live reporting, accounts or the private preview.
 
 For readers: [share a view or embed a map](#sharing-and-reuse) · [use the API](#read-the-static-api) · [manage local data](#reading-guides-and-local-feedback).
 
@@ -20,7 +20,7 @@ Record the final line: the SHA-256 of `pages/index.html`. Keep `out/` and instal
 
 ### What the checks cover
 
-- **Reader.** The packager compares `out/explore/index.html` byte for byte with a fresh Community build. It updates head metadata, adds a directory link and preserves both reader scripts. A third hash-pinned script registers the [offline reader](offline.md).
+- **Reader.** The packager compares `out/explore/index.html` byte for byte with a fresh Community build. It selects the feed for URLs without a fragment, updates head metadata, adds a directory link and preserves both reader scripts. A third hash-pinned script registers the [offline reader](offline.md).
 - **Directory.** `out/public-extra/` must exactly match a fresh `directory()` build. Missing, extra or changed files fail, even at allowed paths. This preserves the generated content security policy on every landing page. Links and nonregular inputs fail too.
 - **Package.** Only the reader, manifest, two generated icons, service worker, three credit files, `.nojekyll` and generated public directory belong in `pages/`. Never copy `out/` recursively. The local checker repeats the build comparisons, reconstructs the package for Git `HEAD` and checks every path and byte, including revision-pinned notices. Only the dependency-free `--live` monitor samples the directory.
 

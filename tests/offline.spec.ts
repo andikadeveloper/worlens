@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { serviceWorker } from '../scripts/offline.mjs'
 import { createServer } from 'node:http'
 import { existsSync, readFileSync } from 'node:fs'
@@ -51,6 +51,51 @@ async function serve(
   }
 }
 
+async function openGlobe(page: Page) {
+  const globe = page.getByRole('link', { name: 'Globe', exact: true })
+  await expect(globe).toHaveAttribute('href', '#home')
+  await globe.click()
+  await expect(page.locator('#askPopulation')).toBeVisible()
+  await expect(page.locator('#globe')).toBeVisible()
+}
+
+async function openOfflinePanel(page: Page) {
+  await page.locator('#stream [data-skip]').click()
+  await expect(page.locator('#stream [data-card]')).toBeVisible()
+  await openGlobe(page)
+  await page.locator('#offline summary').click({ timeout: 3000 })
+  await expect(page.locator('#offline [role=status]')).toBeVisible()
+}
+
+for (const lang of ['en', 'id']) {
+  test(`Pages opens the skippable feed but keeps explicit #home on the globe (${lang})`, async ({
+    page,
+  }) => {
+    await serve(async (root) => {
+      const url = root + '?lang=' + lang
+      await page.goto(url)
+      await expect(page.locator('#stream h1')).toHaveText(
+        lang === 'en' ? 'What draws you in?' : 'Apa yang menarik bagimu?',
+      )
+      await expect(page.locator('html')).toHaveAttribute('lang', lang)
+      await expect(page).toHaveURL(url + '#feed')
+      await page.getByRole('button', { name: lang === 'en' ? 'Skip →' : 'Lewati →' }).press('Enter')
+      await expect(page.locator('#stream [data-card]')).toBeVisible()
+      await openGlobe(page)
+      await expect(page).toHaveURL(url + '#home')
+      // A fresh load of the classic link must bypass the feed entirely.
+      await page.reload()
+      await expect(page.locator('#askPopulation h2')).toHaveText(
+        lang === 'en'
+          ? 'Which country has more people?'
+          : 'Negara mana yang penduduknya lebih banyak?',
+      )
+      await expect(page.locator('#paths')).toBeVisible()
+      await expect(page.locator('#stream')).toBeHidden()
+    })
+  })
+}
+
 test('installable Pages reader restores a shared comparison offline, not arbitrary URLs', async ({
   page,
   context,
@@ -63,8 +108,9 @@ test('installable Pages reader restores a shared comparison offline, not arbitra
       if (/Content Security Policy/i.test(message.text())) errors.push(message.text())
     })
     await page.goto(root)
+    await expect(page.locator('#stream [data-skip]')).toBeVisible()
+    await openOfflinePanel(page)
     const panel = page.locator('#offline')
-    await panel.locator('summary').click({ timeout: 3000 })
     await expect(panel.getByRole('status')).toHaveText('Ready offline')
     expect(cookies).toEqual([''])
     const cdp = await context.newCDPSession(page)
@@ -78,11 +124,16 @@ test('installable Pages reader restores a shared comparison offline, not arbitra
     )
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
+    await expect(page.locator('#askPopulation')).toBeVisible()
     await page.setViewportSize({ width: 320, height: 568 })
+    expect((await page.goto(root))?.fromServiceWorker()).toBe(true)
+    await page.locator('#stream [data-skip]').click()
+    await expect(page.locator('#stream [data-card]')).toBeVisible()
     const view = root + '?lang=id#topic=oil&country=IDN&vs=MYS&year=2024'
     expect((await page.goto(view))?.fromServiceWorker()).toBe(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
     await expect(page.locator('#reader .pair')).toBeVisible()
+    await expect(page.locator('#reader')).toContainText('Indonesia')
     await expect(page.locator('#reader')).toContainText('Malaysia')
     await expect(page.locator('#period')).toHaveValue('2024')
     await expect(page.locator('#find')).toContainText('Cari negara')
@@ -167,6 +218,7 @@ test('a failed rollback while an update waits preserves the active offline copy'
     await page.goto(root)
     const status = page.locator('#offline [role=status]')
     await expect(status).toHaveText('Ready offline')
+    await openOfflinePanel(page)
     const original = files['sw.js']
     const notice = files.NOTICE
     files.NOTICE = Buffer.concat([notice, Buffer.from('\n')])
@@ -209,7 +261,7 @@ test('stages complete updates only and removes stale caches for this scope only'
     })
     expect(original).toHaveLength(2)
     const notice = Buffer.concat([files.NOTICE, Buffer.from('\n')])
-    await page.locator('#offline summary').click()
+    await openOfflinePanel(page)
     const update = () =>
       page.getByRole('button', { name: 'Check for updates' }).click({ timeout: 3000 })
     await update()
@@ -234,7 +286,8 @@ test('stages complete updates only and removes stale caches for this scope only'
       const registration = await navigator.serviceWorker.getRegistration(url)
       return !registration?.waiting && registration?.active?.state === 'activated'
     }, root)
-    await reopened.goto(root)
+    expect((await reopened.goto(root))?.fromServiceWorker()).toBe(true)
+    await expect(reopened.locator('#stream [data-skip]')).toBeVisible()
     await expect(reopened.locator('#offline [role=status]')).toHaveText('Ready offline')
     const updated = await reopened.evaluate(() => caches.keys())
     expect(updated).toHaveLength(2)

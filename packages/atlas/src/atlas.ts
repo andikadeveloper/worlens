@@ -262,10 +262,13 @@ export function createAtlas(
   let activeStory: Story | null = null,
     classMode = ''
   function render() {
+    // The feed handles its own language changes; a hidden reader would record a visit.
+    if (community?.streamApi.active) return
     if (!modal.open) content.replaceChildren()
     $('#studyRound')?.remove()
     resetReports()
     if (navigationApi) {
+      community?.streamApi.atlasMenu(navigationApi.section, classMode)
       navigationApi.navigation()
       if (navigationApi.section) return
     }
@@ -411,7 +414,7 @@ export function createAtlas(
       time: timeApi.timeBase,
     })
   }
-  function state(id: string | null = null): AtlasState {
+  function state(id: string | null = null, panel = reader): AtlasState {
     return {
       id,
       landing: discoverApi.landing,
@@ -421,7 +424,7 @@ export function createAtlas(
       y: window.scrollY,
       ...globePosition(),
       origin: readerApi.origin,
-      opened: [...reader.querySelectorAll('details')].map((t) => t.open),
+      opened: [...panel.querySelectorAll('details')].map((t) => t.open),
     }
   }
   function write(push = false, s = state()) {
@@ -479,6 +482,15 @@ export function createAtlas(
         timeApi.timeBase = ''
         render()
         navigationApi.restoreSection(s)
+        // Translation can make the section taller after the first scroll was clamped.
+        COMMUNITY: {
+          const y = s?.y
+          const focus = document.activeElement
+          if (y && scrollY < y && focus?.closest('#streamPaths'))
+            window.queueMicrotask(() => {
+              if (document.activeElement === focus) scrollTo(0, y)
+            })
+        }
         return
       }
     }
@@ -1095,6 +1107,13 @@ export function createAtlas(
   })
   document.addEventListener('click', (e) => {
     if (!(e.target instanceof window.Element)) return
+    // Native fragment navigation dispatches popstate after the entry has
+    // changed. Save the outgoing atlas in place, without rewriting its URL.
+    const exit = community?.streamApi.atlasExit(e)
+    if (exit) {
+      const panel = navigationApi?.section ? navigationApi.hub : reader
+      history.replaceState(state(exit, panel), '')
+    }
     const el = e.target.closest<HTMLElement | SVGElement>('button,[data-point],[data-period-point]')
     if (!el) return
     const d = el.dataset
@@ -1145,13 +1164,21 @@ export function createAtlas(
     if (hasKey(actions, el.id)) actions[el.id]?.()
   })
   history.scrollRestoration = 'manual'
+  function enterStream() {
+    if (!community?.streamApi.open()) return false
+    stopGlobeFlight()
+    pauseTime()
+    discoverApi.landing = false
+    return true
+  }
   window.onpopstate = (e) => {
     modal.close()
-    load(e.state)
+    if (!enterStream()) load(e.state)
   }
   required('#reset').onclick = locate
   function start() {
     if (sample) readViews()
+    if (enterStream()) return
     load(history.state)
     if (!modal.open) write()
   }

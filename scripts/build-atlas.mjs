@@ -52,6 +52,11 @@ export function buildAtlas(trustedSnapshot, reporting = false) {
 export function buildHostedAtlas() {
   return assemble(undefined, false, true)
 }
+// Both entry points contain the same portable reader. Only the empty route
+// differs; a shared country, comparison or classroom code always wins.
+export function feedFirst(reader) {
+  return reader.replace('<body>', '<body data-start="feed">')
+}
 function assemble(trustedSnapshot, reporting, selfHosted) {
   const sample = trustedSnapshot === undefined
   const extras = sample
@@ -93,6 +98,7 @@ function assemble(trustedSnapshot, reporting, selfHosted) {
             source('../packages/ui/controls.css'),
             source('../packages/ui/navigation.css'),
             source('workspace.css'),
+            source('stream.css'),
             ...(selfHosted ? [source('updates.css')] : []),
           ]
         : []),
@@ -118,7 +124,11 @@ function assemble(trustedSnapshot, reporting, selfHosted) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = new URL('../out/explore/', import.meta.url)
   mkdirSync(dir, { recursive: true })
-  writeFileSync(new URL('index.html', dir), buildAtlas())
+  const reader = buildAtlas()
+  writeFileSync(new URL('index.html', dir), reader)
+  const feed = new URL('../out/feed/', import.meta.url)
+  mkdirSync(feed, { recursive: true })
+  writeFileSync(new URL('index.html', feed), feedFirst(reader))
   const hosted = new URL('../out/hosted/', import.meta.url)
   mkdirSync(hosted, { recursive: true })
   writeFileSync(new URL('index.html', hosted), buildHostedAtlas())
