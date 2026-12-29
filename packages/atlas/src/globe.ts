@@ -15,7 +15,7 @@ export type GlobePlace = AtlasPlace
 
 // Only two-dimensional land outlines can use the motion renderer. Keep
 // other GeoJSON on D3's full projection, just as on the settled globe.
-function motionLand(f: GlobePlace['f']): f is Land {
+export function motionLand(f: GlobePlace['f']): f is Land {
   const geometry = f.geometry
   if (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') return false
   const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates

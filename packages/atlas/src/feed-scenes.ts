@@ -6,12 +6,22 @@ export interface FeedScene {
   prompt: string
   result: string
   verdict?: string
+  gap?: string
+  readings?: readonly { text: string; share: number }[]
   label: string
   focus?: string
   play?: boolean
   secret?: boolean
   values?: readonly number[]
   unit?: string
+}
+
+function measured(value: number, digits: number, unit: string) {
+  const number = value.toLocaleString(say('en-US', 'id-ID'), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })
+  return number + (unit === '%' ? '' : ' ') + unit
 }
 
 const yesNo = /^(?:Yes|No|Ya|Tidak)\. /
@@ -86,15 +96,22 @@ export function scene(card: FeedCard, selection: number | undefined): FeedScene 
     const years = middle ? [start, middle[0], card.year] : [start, card.year]
     const values = middle ? [endpoints[0], middle[1], endpoints[1]] : endpoints
     const frame = show(say('Time map', 'Peta waktu'), prompt, years, (i) => {
-      const n = values[i].toLocaleString(say('en-US', 'id-ID'), {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-      })
+      const n = measured(values[i], digits, unit)
       const when =
         card.id === 'us-defense' ? say('in fiscal', 'pada tahun anggaran') : say('in', 'pada')
-      return `${n}${unit === '%' ? '' : ' '}${unit} ${when} ${years[i]}. ${note}`
+      return `${n} ${when} ${years[i]}. ${note}`
     })
-    return { ...frame, play: true, values, unit }
+    const max = unit === '%' ? 100 : Math.max(...values)
+    const readings =
+      frame.result && selection !== undefined
+        ? [
+            {
+              text: `${years[selection]} · ${measured(values[selection], digits, unit)}`,
+              share: max > 0 ? Math.max(0, values[selection] / max) : 0,
+            },
+          ]
+        : undefined
+    return { ...frame, play: true, values, unit, readings }
   }
   const explainer = say('Map explainer', 'Baca peta')
   function explain(choices: [string, string], first: string, focus = card.countries[0]) {
@@ -106,43 +123,86 @@ export function scene(card: FeedCard, selection: number | undefined): FeedScene 
   function quiz(choices: string[], correct: number, prompt = title) {
     return show(say('Quick quiz', 'Kuis singkat'), prompt, choices, verdict(correct))
   }
+  function compareReadings(
+    places: string[],
+    values: [number, number],
+    digits: number,
+    unit: string,
+    prompt: string,
+    start?: string,
+  ) {
+    const compare = start === undefined
+    const leader = Number(values[1] > values[0])
+    const answer = compare
+      ? battle(
+          places.map((name) => (name === 'Afrika Selatan' ? 'Afsel' : name)),
+          leader,
+          prompt,
+        )
+      : quiz(say(['Higher', 'Lower'], ['Naik', 'Turun']), Number(values[1] < values[0]))
+    if (!answer.result) return answer
+    const delta = Number((values[1] - values[0]).toFixed(digits))
+    const amount = compare ? Math.abs(delta) : delta
+    const n = amount.toLocaleString(say('en-US', 'id-ID'), {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      signDisplay: 'always',
+    })
+    const suffix =
+      unit === '%'
+        ? say(Math.abs(delta) === 1 ? 'percentage point' : 'percentage points', 'poin persentase')
+        : unit
+    const label = compare ? places[leader] : `${start} → ${card.year}:`
+    const readings = values.map((value, i) => ({
+      text: (compare ? '' : `${i ? card.year : start} · `) + measured(value, digits, unit),
+      share: value / Math.max(...values),
+    }))
+    return { ...answer, gap: `${label} ${n} ${suffix}`, readings }
+  }
   if (card.field) {
     const { places, values, start, digits, unit, note, prompt } = card.field
-    if (card.format === 'compare')
-      return battle(
-        places.map((names) => {
-          const name = say(...names)
-          return name === 'Afrika Selatan' ? 'Afsel' : name
-        }),
-        Number(values[1] > values[0]),
+    if (card.format === 'compare' || card.format === 'quiz') {
+      return compareReadings(
+        places.map((names) => say(...names)),
+        values,
+        digits,
+        say(...unit),
         say(...prompt),
+        card.format === 'quiz' ? start : undefined,
       )
-    if (card.format === 'quiz')
-      return quiz(say(['Higher', 'Lower'], ['Naik', 'Turun']), Number(values[1] < values[0]))
+    }
     return levels(start, values, say(...unit), digits, title, say(...note))
   }
   switch (card.id) {
     case 'chad-ethiopia-asylum':
       return battle(['Chad', say('Ethiopia', 'Etiopia')], 0)
     case 'indonesia-coal-exports':
-      return battle(
+      return compareReadings(
         ['Indonesia', 'Australia'],
-        0,
+        [523.9, 356],
+        1,
+        say('million tonnes', 'juta ton'),
         say('Who exported more coal?', 'Siapa yang lebih banyak mengekspor batu bara?'),
       )
-    case 'hormuz-week':
-      return show(
+    case 'hormuz-week': {
+      const days = [1, 3, 7]
+      const barrels = (i: number) =>
+        measured(days[i] * 20.9, 1, say('million barrels', 'juta barel'))
+      const frame = show(
         say('Hormuz · Scenario', 'Hormuz · Skenario'),
         say('What if the strait closed?', 'Jika selat ini ditutup?'),
         say(['1 day', '3 days', '7 days'], ['1 hari', '3 hari', '7 hari']),
         (i) => {
-          const amount = ([1, 3, 7][i] * 20.9).toFixed(1)
+          const amount = barrels(i)
           return say(
-            `${amount} million barrels of oil to reroute or delay, not lost production. Based on Jan–Jun 2025 average flows.`,
-            `${amount.replace('.', ',')} juta barel minyak perlu dialihkan atau ditunda, bukan produksi yang hilang. Berdasarkan rata-rata arus Jan–Jun 2025.`,
+            `${amount} of oil to reroute or delay, not lost production. Based on Jan–Jun 2025 average flows.`,
+            `${amount} minyak perlu dialihkan atau ditunda, bukan produksi yang hilang. Berdasarkan rata-rata arus Jan–Jun 2025.`,
           )
         },
       )
+      if (!frame.result || selection === undefined) return frame
+      return { ...frame, readings: [{ text: barrels(selection), share: days[selection] / 7 }] }
+    }
     case 'brazil-forest':
       return levels(
         '2016',
@@ -432,8 +492,8 @@ export function scene(card: FeedCard, selection: number | undefined): FeedScene 
           'Di mana hasil serealia kering per hektare lebih rendah?',
         ),
       )
-    case 'indonesia-nickel':
-      return clue(
+    case 'indonesia-nickel': {
+      const frame = clue(
         [say('Philippines', 'Filipina'), 'Indonesia', 'Australia'],
         1,
         say(
@@ -441,6 +501,13 @@ export function scene(card: FeedCard, selection: number | undefined): FeedScene 
           'Negara mana yang menambang sekitar dua pertiga nikel dunia?',
         ),
       )
+      if (!frame.result) return frame
+      const output = 2600000
+      return {
+        ...frame,
+        readings: [{ text: measured(output, 0, say('tonnes', 'ton')), share: output / 3900000 }],
+      }
+    }
     case 'mexico-migration':
       return clue(
         say(['Mexico', 'Brazil', 'Argentina'], ['Meksiko', 'Brasil', 'Argentina']),
