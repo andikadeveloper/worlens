@@ -44,6 +44,94 @@ test('selecting another supplier redraws a second link; follow it without changi
   await expect(page.locator('.tradeHead')).toContainText('289,879,194')
   await expect(page.locator('#suppliers button').first()).toContainText('Indonesia')
 })
+async function linkInk(page: Page) {
+  return page.locator('#tradeGlobe').evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+    // With geography and endpoints fixed, changes in these colors isolate the links.
+    let amber = 0,
+      teal = 0
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] > 230 && data[i + 2] < 120) amber++
+      if (data[i] < 120 && data[i + 1] > 215 && data[i + 2] > 200) teal++
+    }
+    return { amber, teal }
+  })
+}
+
+test('cut thins the solid link without rewriting the recorded sale', async ({ page }) => {
+  await trade(page)
+  const key = page.locator('#tradeKey')
+  await page.fill('#tradeCut', '0')
+  const full = await linkInk(page)
+  await page.fill('#tradeCut', '60')
+  const partial = await linkInk(page)
+  expect(partial.amber).toBeLessThan(full.amber)
+  await expect(key).toContainText('Indonesia: 40% left')
+  await expect(key).toContainText('Line width')
+  await expect(key).toContainText('original sale')
+  await expect(page.locator('#tradeGlobe')).toHaveAccessibleDescription(/40% left/)
+  await page.fill('#tradeCut', '100')
+  expect((await linkInk(page)).amber).toBeLessThan(partial.amber)
+  await expect(key).toContainText('Indonesia: 0% left')
+  await expect(page.locator('.tradeHead')).toContainText('13,004,986,641')
+  await expect(page.locator('#exposure')).toContainText('91.82%')
+  await expect(page.locator('#exposure')).toContainText('14,164,072,782')
+  await expect(key).toContainText('Trade partners, not shipping routes', { timeout: 1000 })
+})
+test('replacement thickens the dashed link only for the share added by the chosen supplier', async ({
+  page,
+}) => {
+  await trade(page, 'id')
+  const key = page.locator('#tradeKey')
+  await page.click('[data-supplier=COL]')
+  await page.fill('#tradeCut', '75')
+  const none = await linkInk(page)
+  await page.fill('#tradeReplace', '50')
+  const half = await linkInk(page)
+  expect(half.teal).toBeGreaterThan(none.teal)
+  expect(half.amber).toBe(none.amber)
+  await expect(key).toContainText('Ketebalan garis')
+  await expect(key).toContainText('Indonesia: tersisa 25%')
+  await expect(key).toContainText('Kolombia: tambahan 37,5%')
+  await expect(key).toContainText('Mitra dagang, bukan jalur kapal', { timeout: 1000 })
+  await page.fill('#tradeReplace', '100')
+  expect((await linkInk(page)).teal).toBeGreaterThan(half.teal)
+  await page.click('[data-supplier=KOR]')
+  await expect(key).toContainText('Korea Selatan: tambahan 75%')
+  await page.fill('#tradeCut', '0')
+  await expect(key).toContainText('Korea Selatan: tambahan 0%')
+  await page.fill('#tradeReplace', '')
+  await expect(key).not.toContainText('%')
+})
+test('phone readers can jump from the scenario fields to the map and its key', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await trade(page)
+  await page.click('[data-supplier=COL]')
+  await page.fill('#tradeReplace', '25')
+  await page.keyboard.press('Tab')
+  await expect(page.locator('#seeLinks')).toBeFocused({ timeout: 1000 })
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#tradeGlobe')).toBeFocused()
+  await expect(page.locator('#tradeGlobe')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#tradeKey')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#tradeKey')).toContainText('Colombia: 5% added')
+  await page.selectOption('#tradeSide', 'in')
+  await page.selectOption('#tradePlace', 'HKG')
+  await page.fill('#tradeCut', '50')
+  await page.keyboard.press('Tab')
+  await expect(page.locator('#seeLinks')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#tradeKey')).toContainText('Colombia: 50% left')
+  await expect(page.locator('#tradeKey')).not.toContainText('added')
+
+  await trade(page, 'id')
+  await page.click('#seeLinks')
+  const topHit = await page.locator('#tradeGlobe').evaluate((el) => {
+    const rect = el.getBoundingClientRect()
+    return document.elementFromPoint(rect.x + rect.width / 2, rect.top + 1)?.id
+  })
+  expect(topHit).toBe('tradeGlobe')
+})
 test('scenario ripples distinguish gross loss, additional exports and net gap', async ({
   page,
 }) => {

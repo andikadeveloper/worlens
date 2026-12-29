@@ -311,18 +311,19 @@ export function createTrade(
     const pct = n((100 * v) / den, 2) + '%',
       sales = n((100 * v) / total, 2) + '%',
       title = say(f.title, f.titleId)
-    body.innerHTML = `<div class="tradeHead"><canvas id="tradeGlobe" tabindex="-1" role="img" width="540" height="540" aria-label="${pretty(x)} → ${pretty(y)} · ${f.year}"></canvas><div><h3>${pretty(x)} → ${pretty(y)}</h3><span>${esc(title)} · ${f.year}</span><p>USD ${n(v, 0)}</p></div></div>
- <div class="hint" id="tradeKey"></div>
+    body.innerHTML = `<div class="tradeMap" style="scroll-margin-top:var(--target)"><div class="tradeHead"><canvas id="tradeGlobe" tabindex="-1" role="img" aria-describedby="tradeKey" width="540" height="540" aria-label="${pretty(x)} → ${pretty(y)} · ${f.year}"></canvas><div><h3>${pretty(x)} → ${pretty(y)}</h3><span>${esc(title)} · ${f.year}</span><p>USD ${n(v, 0)}</p></div></div>
+ <div class="hint" id="tradeKey"></div></div>
  <div id="exposure" aria-live="polite"><p>${say(`${pretty(x)} supplied <b>${pct}</b> of the value of ${pretty(y)}’s recorded imports of this product.`, `${pretty(x)} memasok <b>${pct}</b> dari nilai impor produk ini yang tercatat di ${pretty(y)}.`)}</p>
  <div class="bar"><i style="width:${(100 * v) / den}%"></i></div>
  <details><summary>${say('Check both shares', 'Periksa kedua persentase')}</summary><p>${say('Imports', 'Impor')} · ${pretty(y)}<br>${n(v, 0)} ÷ ${n(den, 0)} ≈ ${pct}</p><p>${say('Exports', 'Ekspor')} · ${pretty(x)}<br>${n(v, 0)} ÷ ${n(total, 0)} ≈ ${sales}</p><p>${say('Totals include partners outside this map.', 'Total mencakup mitra di luar peta ini.')}</p></details></div>
- <p class="hint">${say('Trade value, not physical dependence. Lines connect partners, not shipping routes.', 'Nilai perdagangan, bukan ketergantungan fisik. Garis menghubungkan mitra, bukan jalur kapal yang sebenarnya.')} ${link(f.url, f.source)}</p>
+ <p class="hint">${say('Trade value, not physical dependence.', 'Nilai perdagangan, bukan ketergantungan fisik.')} ${link(f.url, f.source)}</p>
  <button id="tradeNetwork" class="pill">${say('New scenario · two sellers, many buyers', 'Skenario baru · dua penjual, banyak pembeli')} →</button>
- ${supplyList(others, y)}${others.length ? `<div class="supplierActions"><button id="seeLinks" class="plain">${say('See both links ↑', 'Lihat kedua hubungan ↑')}</button><button id="studySupplier" class="plain"></button></div>` : ''}
+ ${supplyList(others, y)}${others.length ? `<div class="supplierActions"><button id="studySupplier" class="plain"></button></div>` : ''}
  <section class="tradeScenario">
  ${eyebrow(say('Scenario · not a forecast', 'Skenario · bukan prediksi'))}
  <label>${say(`Cut sales from ${pretty(x)} to ${pretty(y)} (%)`, `Kurangi penjualan dari ${pretty(x)} ke ${pretty(y)} (%)`)}<input type="number" id="tradeCut" min="0" max="100" value="20"></label>
  ${others.length ? `<label><span id="replaceLabel"></span><input type="number" id="tradeReplace" min="0" max="100" value="0"></label>` : ''}
+ <button id="seeLinks" class="plain">${say('See scenario on the map ↑', 'Lihat skenario di peta ↑')}</button>
  <p role="status" id="atRisk"></p><div id="ripple" aria-live="polite"></div>
  <button id="shareTrade" class="solid">${say('Share scenario', 'Bagikan skenario')}</button>
  <div id="tradeLink" hidden><label>${online ? say('Copy this link', 'Salin tautan ini') : say('Replace the # part of another atlas address with this code.', 'Ganti bagian # pada alamat atlas lain dengan kode ini.')}<textarea id="tradeUrl" rows="4" readonly></textarea></label></div></section>
@@ -336,6 +337,7 @@ export function createTrade(
       linkBox = $('#tradeLink'),
       url = $('#tradeUrl')
     let selected: Edge | undefined
+    let drawLinks: ReturnType<typeof preparePair>
     $('#tradeNetwork').onclick = () =>
       late.networkApi?.showNetwork?.({
         id: f.id,
@@ -349,7 +351,27 @@ export function createTrade(
       shareButton.onclick = null
       const cut = input.valueAsNumber,
         replace = replacement?.valueAsNumber ?? 0
-      if (!validTradePercent(cut) || !validTradePercent(replace)) {
+      const valid = validTradePercent(cut) && validTradePercent(replace)
+      // Both widths use the original bilateral sale, not the alternative's sales.
+      const remaining = 100 - cut,
+        added = (cut * replace) / 100
+      const alt = selected && placeById(selected[0])
+      const key = valid
+        ? say(
+            'Scenario · Line width: % of original sale',
+            'Skenario · Ketebalan garis: % penjualan awal',
+          )
+        : say('Recorded trade partners', 'Mitra dagang yang tercatat')
+      const left = valid ? say(`: ${remaining}% left`, `: tersisa ${remaining}%`) : ''
+      const extra = valid ? say(`: ${n(added, 2)}% added`, `: tambahan ${n(added, 2)}%`) : ''
+      const caption = say(
+        'Trade partners, not shipping routes.',
+        'Mitra dagang, bukan jalur kapal.',
+      )
+      $('#tradeKey').innerHTML =
+        `${key}<br><span>${pretty(x)}${left}<br></span>${alt ? `<span>${pretty(alt)}${extra}<br></span>` : ''}${caption}`
+      drawLinks?.(valid ? { remaining, added } : undefined)
+      if (!valid) {
         output.textContent = say(
           'Enter a whole number from 0 to 100.',
           'Masukkan bilangan bulat dari 0 sampai 100.',
@@ -383,16 +405,15 @@ export function createTrade(
     input.oninput = calculate
     if (replacement) replacement.oninput = calculate
     const study = $('#studySupplier')
-    if (study)
-      $('#seeLinks').onclick = () => {
-        const canvas = $('#tradeGlobe')
-        canvas.focus({ preventScroll: true })
-        canvas.scrollIntoView({ block: 'center' })
-      }
+    $('#seeLinks').onclick = () => {
+      $('#tradeGlobe').focus({ preventScroll: true })
+      body.querySelector('.tradeMap')?.scrollIntoView({ block: 'center' })
+    }
     function pickSupplier(edge: Edge | undefined) {
       selected = edge
-      calculate()
       const alt = edge && byID.get(edge[0])
+      drawLinks = preparePair(x, y, alt, f.year)
+      calculate()
       if (alt && study) {
         for (const row of body.querySelectorAll<HTMLElement>('[data-supplier]')) {
           row.setAttribute('aria-pressed', String(row.dataset.supplier === alt.id))
@@ -407,10 +428,7 @@ export function createTrade(
           `Telusuri ${name(alt)} → ${name(y)}`,
         )
         study.onclick = () => follow(alt.id)
-        $('#tradeKey').innerHTML =
-          `<span>${pretty(x)}</span> · <span>${pretty(alt)}</span> → ${pretty(y)}`
       }
-      drawPair(x, y, alt, f.year)
     }
     if (initial) {
       input.value = initial.cut
@@ -425,7 +443,7 @@ export function createTrade(
         list.scrollTop = row.getBoundingClientRect().top - list.getBoundingClientRect().top - 1
     }
   }
-  function drawPair(x: Place, y: Place, alt: Place | undefined, yearLabel: string) {
+  function preparePair(x: Place, y: Place, alt: Place | undefined, yearLabel: string) {
     const nodes = alt ? [x, y, alt] : [x, y]
     const points = nodes.map((p) => d3.geoCentroid(p.f))
     const center = d3.geoCentroid({ type: 'MultiPoint', coordinates: points })
@@ -459,28 +477,42 @@ export function createTrade(
     fill({ type: 'Sphere' }, '#1c414a')
     for (const p of places) fill(p.f, '#83a699')
     nodes.forEach((p, i) => fill(p.f, colors[i]))
-    for (const i of alt ? [0, 2] : [0]) {
-      c.beginPath()
-      path({ type: 'LineString', coordinates: [points[i], points[1]] })
-      c.strokeStyle = '#143738'
-      c.lineWidth = 15
-      c.stroke()
-      c.setLineDash(i ? [17, 10] : [])
-      c.strokeStyle = colors[i]
-      c.lineWidth = 8
-      c.stroke()
-      c.setLineDash([])
-    }
-    for (const [i, pt] of points.entries()) {
-      c.beginPath()
-      const point = projection(pt)
-      if (!point) continue
-      c.arc(...point, 13, 0, Math.PI * 2)
-      c.fillStyle = colors[i]
-      c.fill()
-      c.strokeStyle = '#163a42'
-      c.lineWidth = 5
-      c.stroke()
+    // Keep the projection and land fixed while the reader edits percentages.
+    const base = document.createElement('canvas')
+    base.width = globe.width
+    base.height = globe.height
+    const background = base.getContext('2d')
+    if (!background) return
+    background.drawImage(globe, 0, 0)
+    return (shares?: { remaining: number; added: number }) => {
+      c.clearRect(0, 0, globe.width, globe.height)
+      c.drawImage(base, 0, 0)
+      for (const i of alt ? [0, 2] : [0]) {
+        c.beginPath()
+        path({ type: 'LineString', coordinates: [points[i], points[1]] })
+        c.strokeStyle = '#143738'
+        // Keep a hairline for the recorded relationship even at zero.
+        const share = i ? shares?.added : shares?.remaining
+        const width = share === undefined ? 8 : 4 + 0.16 * share
+        c.lineWidth = width + 6
+        c.stroke()
+        c.setLineDash(i ? [17, 10] : [])
+        c.strokeStyle = colors[i]
+        c.lineWidth = width
+        c.stroke()
+        c.setLineDash([])
+      }
+      for (const [i, pt] of points.entries()) {
+        c.beginPath()
+        const point = projection(pt)
+        if (!point) continue
+        c.arc(...point, 13, 0, Math.PI * 2)
+        c.fillStyle = colors[i]
+        c.fill()
+        c.strokeStyle = '#163a42'
+        c.lineWidth = 5
+        c.stroke()
+      }
     }
   }
 

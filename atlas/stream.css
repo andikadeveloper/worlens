@@ -332,7 +332,7 @@ body.inStream #streamPaths [data-collapse] {
   padding: 0 12px;
 }
 .feedScene {
-  background: #061b2b;
+  background: #06121e;
   display: grid;
   grid-template-columns: minmax(0, 1.52fr) minmax(320px, 1fr);
   align-items: center;
@@ -368,7 +368,7 @@ body.inStream #streamPaths [data-collapse] {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, #03132144, transparent 25%, transparent 55%, #061b2b 100%);
+  background: linear-gradient(180deg, transparent 82%, #06121e 100%);
 }
 #stream .feedPlanet canvas {
   border-radius: 0;
@@ -429,6 +429,37 @@ body.inStream #streamPaths [data-collapse] {
   padding: 0 10px 12%;
   flex-wrap: wrap;
 }
+#stream .feedVisual .feedPicks button {
+  border-radius: 16px;
+  font-weight: 720;
+}
+#stream .feedPicks:has([data-pick='1']:last-child) {
+  width: min(96%, 440px);
+  gap: 10px;
+}
+#stream .feedPicks:has([data-pick='1']:last-child) button {
+  flex: 1 1 auto;
+}
+#stream .feedPicks [data-pick='1'][aria-pressed='true'] {
+  background: var(--seafoam);
+  border-color: var(--seafoam);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #stream .feedPicks button {
+    transition:
+      background-color var(--dur-press) var(--ease-atlas),
+      color var(--dur-press) var(--ease-atlas);
+  }
+  .feedScene[data-card] [data-gap]:not(:empty) {
+    animation: feedGap var(--dur-reveal) var(--ease-atlas);
+  }
+}
+@keyframes feedGap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 #stream .feedPicks button {
   color: var(--accent);
   border-color: currentColor;
@@ -462,6 +493,13 @@ body.inStream #streamPaths [data-collapse] {
   color: #b9d1db;
   font-weight: 550;
   margin-top: 12px;
+}
+.feedEvidence [data-gap]:not(:empty) {
+  color: var(--seafoam);
+  font-size: clamp(16px, 1.5vw, 21px);
+  font-weight: 750;
+  margin-bottom: 5px;
+  text-wrap: balance;
 }
 .feedEvidence [data-outcome]:not(:empty) {
   font-size: 18px;
@@ -634,7 +672,7 @@ body.inStream #streamPaths [data-collapse] {
   .feedEvidence {
     position: relative;
     padding: 22px 5.6% 20px;
-    background: linear-gradient(transparent, #061b2b 48px);
+    background: linear-gradient(transparent, #06121e 48px);
   }
   #stream .feedScene h1 {
     font-size: clamp(26px, min(8.7vw, 4.35dvh), 38px);

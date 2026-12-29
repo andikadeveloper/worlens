@@ -1954,3 +1954,208 @@ test('an answer updates the map, stays selected across language and resets with 
   await page.goBack()
   await expect(choice).toHaveAttribute('aria-pressed', 'false')
 })
+for (const lang of ['en', 'id']) {
+  test(`living comparison keeps both readings on the globe after a wrong guess (${lang})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => {
+      const proto = CanvasRenderingContext2D.prototype
+      const { fillText, fillRect } = proto
+      proto.fillRect = function (...args) {
+        if (args[0] === 0 && args[1] === 0) this.canvas.dataset.painted = ''
+        fillRect.apply(this, args)
+      }
+      proto.fillText = function (...args) {
+        this.canvas.dataset.painted += '|' + args[0]
+        fillText.apply(this, args)
+      }
+    })
+    await page.goto(`/feed/?lang=${lang}#read=field-copper-idn-aus-2025`)
+    const globe = page.locator('[data-card] canvas')
+    const painted = () => globe.getAttribute('data-painted')
+    const gap = page.locator('[data-gap]')
+    await expect(globe).toBeVisible()
+    expect(await painted()).not.toMatch(/710|730/)
+    await expect(gap).not.toBeVisible()
+    for (const n of [0, 1]) {
+      await page.locator(`[data-pick="${n}"]`).press('Enter')
+      const text = await painted()
+      expect(text).toContain(
+        lang === 'en' ? 'Indonesia|710,000 tonnes' : 'Indonesia|710.000 ton metrik',
+      )
+      expect(text).toContain(
+        lang === 'en' ? 'Australia|730,000 tonnes' : 'Australia|730.000 ton metrik',
+      )
+      await expect(gap).toHaveText(
+        lang === 'en' ? 'Australia +20,000 tonnes' : 'Australia +20.000 ton metrik',
+      )
+      await expect(gap).toBeInViewport()
+      await page.locator('[data-reveal]').click()
+      expect(await painted()).toContain('730')
+    }
+    await page.goto(`/feed/?lang=${lang}#read=field-solar-pak-2025`)
+    await expect(page.locator('[data-card]')).toHaveAttribute('data-card', 'field-solar-pak-2025')
+    await page.locator('[data-pick="0"]').press('Enter')
+    expect(await painted()).toContain(
+      lang === 'en' ? '2016 · 0.7 TWh|2025 · 36.2 TWh' : '2016 · 0,7 TWh|2025 · 36,2 TWh',
+    )
+    await page.goto(`/feed/?lang=${lang}#read=kenya-power`)
+    await expect(page.locator('[data-card]')).toHaveAttribute('data-card', 'kenya-power')
+    await page.locator('[data-pick="1"]').press('Enter')
+    expect(await painted()).toBe(lang === 'en' ? '|Kenya|2024 · 77.0%' : '|Kenya|2024 · 77,0%')
+  })
+}
+test('a globe flight yields to the reader and stops drawing at the reduced motion destination', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.clock.install({ time: new Date('2026-01-03T08:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-03T08:00:02Z'))
+  await page.addInitScript(() => {
+    const { fillRect } = CanvasRenderingContext2D.prototype
+    CanvasRenderingContext2D.prototype.fillRect = function (...args) {
+      if (args[0] === 0 && args[1] === 0)
+        this.canvas.dataset.draws = String(Number(this.canvas.dataset.draws || 0) + 1)
+      fillRect.apply(this, args)
+    }
+  })
+  await page.goto('/feed/?lang=en#read=yemen-red-sea')
+  const map = page.locator('[data-card] canvas')
+  const frame = () => map.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+  const pick = (n: number) => page.locator(`[data-pick="${n}"]`).press('Enter')
+  await page.evaluate(() => document.fonts.ready)
+  const pixels = () => map.evaluate((c: HTMLCanvasElement) => c.width / c.clientWidth)
+  const resting = await pixels()
+  const synchronous = await map.evaluate((c) => {
+    const before = c.dataset.draws
+    c.closest('article')!.querySelector<HTMLButtonElement>('[data-pick="0"]')!.click()
+    return c.dataset.draws !== before
+  })
+  expect(synchronous).toBe(false)
+  await page.clock.runFor(64)
+  const early = await frame()
+  expect(await pixels()).toBeLessThan(resting)
+  await page.clock.runFor(112)
+  expect((await frame()) !== early).toBe(true)
+  await page.mouse.move(110, 145)
+  await page.mouse.down()
+  await page.mouse.move(165, 145)
+  await page.mouse.up()
+  await page.clock.runFor(48)
+  const held = await frame()
+  await page.clock.runFor(600)
+  expect((await frame()) === held).toBe(true)
+  await map.press('Home')
+  const home = await frame()
+  expect(home !== held).toBe(true)
+  await pick(1)
+  await page.clock.runFor(96)
+  await pick(0)
+  await page.clock.runFor(48)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.clock.runFor(50)
+  expect((await frame()) === home).toBe(true)
+  expect(await pixels()).toBe(resting)
+  await expect(map).toHaveAccessibleName(/United Kingdom/)
+  const draws = await map.getAttribute('data-draws')
+  await page.clock.runFor(1200)
+  expect(await map.getAttribute('data-draws')).toBe(draws)
+})
+
+test.describe('feed flight takeover', () => {
+  test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' })
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-01-03T08:00:00Z') })
+    await page.clock.pauseAt(new Date('2026-01-03T08:00:02Z'))
+    await page.goto('/feed/?lang=en#read=field-copper-idn-aus-2025')
+    await expect(page.locator('[data-card] canvas')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+  })
+
+  test('undoing a keyboard turn keeps the interrupted view until Home', async ({ page }) => {
+    const map = page.locator('[data-card] canvas')
+    const pixels = () => map.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+    const choice = page.locator('[data-pick="0"]')
+    await choice.press('Enter')
+    await page.clock.runFor(192)
+    await map.press('ArrowRight')
+    const right = await pixels()
+    await page.keyboard.press('ArrowLeft')
+    const undone = await pixels()
+    expect(undone !== right).toBe(true)
+    await page.clock.runFor(600)
+    expect((await pixels()) === undone).toBe(true)
+    // Compare full-detail redraws: a moving frame uses lower resolution.
+    await page.keyboard.press('ArrowRight')
+    expect((await pixels()) === right).toBe(true)
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Home')
+    const home = await pixels()
+    expect(home !== undone).toBe(true)
+    for (const key of ['Enter', 'Space']) {
+      await page.keyboard.press('ArrowRight')
+      expect((await pixels()) !== home).toBe(true)
+      await page.keyboard.press(key)
+      expect((await pixels()) === home).toBe(true)
+    }
+    await expect(map).toBeFocused()
+    await expect(choice).toHaveAttribute('aria-pressed', 'true')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await map.press('ArrowLeft')
+    await choice.press('Enter')
+    expect((await pixels()) === home).toBe(true)
+    await expect(choice).toBeFocused()
+  })
+
+  test('pointerdown before the first frame keeps the rotated view', async ({ page }) => {
+    // Keep both verdicts on one line so the canvas does not resize between picks.
+    await page.setViewportSize({ width: 1440, height: 920 })
+    const map = page.locator('[data-card] canvas')
+    const pixels = () => map.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+    // Both choices paint the same readings, so only the camera should move.
+    await page.locator('[data-pick="0"]').press('Enter')
+    await page.clock.runFor(600)
+    const initial = await pixels()
+    await map.press('ArrowRight')
+    const rotated = await pixels()
+    expect(rotated !== initial).toBe(true)
+    const other = page.locator('[data-pick="1"]')
+    const height = await map.evaluate((c) => c.clientHeight)
+    await other.press('Enter')
+    expect(await map.evaluate((c) => c.clientHeight)).toBe(height)
+    await expect(other).toBeFocused()
+    expect((await pixels()) === rotated).toBe(true)
+    await map.hover()
+    await page.mouse.down()
+    await expect(map).toBeFocused()
+    expect((await pixels()) === rotated).toBe(true)
+    await page.mouse.up()
+    await page.clock.runFor(600)
+    expect((await pixels()) === rotated).toBe(true)
+    await expect(other).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Home')
+    const home = await pixels()
+    expect(home !== rotated && home !== initial).toBe(true)
+  })
+})
+
+test('a lit atmosphere separates the globe from space', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/feed/?lang=en#read=field-copper-idn-aus-2025')
+  const globe = page.locator('[data-card] canvas')
+  await expect(globe).toBeVisible()
+  const light = await globe.evaluate((el: HTMLCanvasElement) => {
+    const ctx = el.getContext('2d')!
+    const column = ctx.getImageData(
+      Math.round(el.width * 0.46),
+      0,
+      1,
+      Math.floor(el.height * 0.24),
+    ).data
+    return Math.max(...column.filter((_, i) => i % 4 === 2))
+  })
+  expect(light).toBeGreaterThan(200)
+})

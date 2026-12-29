@@ -8,6 +8,9 @@ interface FeedScene {
   choices: readonly string[]
   prompt: string
   result: string
+  verdict?: string
+  gap?: string
+  readings?: readonly { text: string; share: number }[]
   label: string
   focus?: string
   play?: boolean
@@ -24,6 +27,14 @@ Show `label` (format), `prompt` and the two or three `choices` (at most 13 chara
 - **Scenario:** `hormuz-week` offers 1, 3 or 7 days. Index 1 means three days at the [January–June 2025 average](stories.md#hormuz), or 62.7 million barrels to reroute or delay. The 2026 passage reference is not the flow period. This is not a forecast.
 - **Time map / history replay:** `play` enables a Play button. Step through the same indices as manual taps. Show the selected year. For `brazil-forest`, `choices` is `['2016', '2024']`, `values` is `[61.4, 58.5]` and `unit` is `%`. Draw a national level, not forest locations. Don’t interpolate missing years or display levels before a choice. Some replays have no numeric graphic: `india-china-population` follows the leader in selected midyear estimates; `argentina-growth` retains a negative rate in text.
 - **Map explainer:** `pakistan-border` links each dispute to a government, then explains the count. Markers do not establish borders or locate fighting. New IDs default to a location and the catalog evidence.
+
+## Reading the globe
+
+The pressed button marks your choice, not necessarily the leader. On a field comparison or the coal export question, the two callouts show the observations in country order. The gap names the leader regardless of your guess. On a direction quiz, read the two years in order: the signed change is the later value minus the earlier one. Subtracting percentages gives percentage points.
+
+`readings` and `gap` are absent before a valid choice. A bar starts at zero. Its full width represents the larger reading for a pair, the largest listed level for a timeline (100 for percentages), the rounded world estimate for nickel or seven days for Hormuz. Use the printed values for close comparisons. Lighting is illustrative, not terrain or a data layer.
+
+Drag or use the arrow keys to interrupt travel. Home returns to the current scene. Reduced motion goes straight to the same result. Only the camera and bar reveal move between frames; the labels always show actual observations or the selected scenario. The globe uses simplified outlines in flight, then redraws at full detail and stops.
 
 ## Walk through the new scenes
 

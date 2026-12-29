@@ -665,3 +665,64 @@ test('every scene has compact localized choices and resets invalid selections wi
     }
   }
 })
+test('a guess reveals the observed gap, not the magnitude of the chosen country', (t) => {
+  const locale = language(t)
+  for (const [id, en, ind] of [
+    ['field-copper-idn-aus-2025', 'Australia +20,000 tonnes', 'Australia +20.000 ton metrik'],
+    ['field-gdp-growth-ind-jpn-2025', 'India +6.6 percentage points', 'India +6,6 poin persentase'],
+    ['field-solar-pak-2025', '2016 → 2025: +35.5 TWh', '2016 → 2025: +35,5 TWh'],
+  ]) {
+    const c = card(id)
+    for (const [lang, text] of [
+      ['en', en],
+      ['id', ind],
+    ]) {
+      locale.lang = lang
+      assert.equal(scene(c, undefined).gap, undefined)
+      for (const pick of [0, 1]) assert.equal(scene(c, pick).gap, text)
+    }
+  }
+})
+test('map callouts keep years, units, display precision and scenario scale', (t) => {
+  const locale = language(t)
+  for (const id of ['field-solar-pak-2025', 'venezuela-liquids', 'hormuz-week'])
+    assert.equal(scene(card(id), undefined).readings, undefined)
+  assert.deepEqual(
+    scene(card('field-solar-pak-2025'), 1).readings?.map((r) => r.text),
+    ['2016 · 0.7 TWh', '2025 · 36.2 TWh'],
+  )
+  assert.deepEqual(scene(card('venezuela-liquids'), 1).readings, [
+    { text: '2020 · 0.55 million barrels/day', share: 0.55 / 2.33 },
+  ])
+  assert.deepEqual(scene(card('kenya-power'), 1).readings, [{ text: '2024 · 77.0%', share: 0.77 }])
+  locale.lang = 'id'
+  assert.deepEqual(scene(card('hormuz-week'), 1).readings, [
+    { text: '62,7 juta barel', share: 3 / 7 },
+  ])
+  assert.deepEqual(
+    scene(card('field-solar-pak-2025'), 0).readings?.map((r) => r.text),
+    ['2016 · 0,7 TWh', '2025 · 36,2 TWh'],
+  )
+})
+
+test('opening stories only show measured quantities after a choice', (t) => {
+  const locale = language(t)
+  const coal = card('indonesia-coal-exports'),
+    nickel = card('indonesia-nickel')
+  for (const item of [coal, nickel])
+    for (const n of [undefined, -1, 3]) {
+      assert.equal(scene(item, n).readings, undefined)
+      assert.equal(scene(item, n).gap, undefined)
+    }
+  assert.deepEqual(scene(nickel, 0).readings, [
+    { text: '2,600,000 tonnes', share: 2600000 / 3900000 },
+  ])
+  assert.equal(scene(coal, 1).gap, 'Indonesia +167.9 million tonnes')
+  assert.deepEqual(
+    scene(coal, 1).readings?.map((r) => r.text),
+    ['523.9 million tonnes', '356.0 million tonnes'],
+  )
+  locale.lang = 'id'
+  assert.equal(scene(coal, 0).gap, 'Indonesia +167,9 juta ton')
+  assert.equal(scene(nickel, 1).readings?.[0].text, '2.600.000 ton')
+})

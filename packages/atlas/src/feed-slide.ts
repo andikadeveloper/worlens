@@ -209,6 +209,7 @@ export function mountSlide({
     <div class="feedPicks">${frame.choices.map((name, n) => `<button data-pick="${n}" aria-pressed="${n === selection}">${esc(name)}</button>`).join('')}${frame.play ? button('play-time', play, 'M6 4l13 8L6 20z') : ''}</div></div>
     <div class="feedEvidence"><div class="feedMeta">${esc(frame.label)} · ${esc(period(c, frame, selection))}</div>
     <h1 tabindex="-1">${esc(frame.prompt)}</h1>
+    <div data-gap>${esc(frame.gap ?? '')}</div>
     <div data-outcome aria-live="polite">${esc(outcomeText(c, frame, selection))}</div>
     <div class="feedPlaces">${places} · ${esc(source.split(' · ')[0])}</div>
     <div role="status" data-notice></div>
@@ -236,18 +237,9 @@ export function mountSlide({
     selection: number | undefined,
     secret: boolean,
   ) {
-    let level: number | undefined
+    const level = frame.play ? frame.readings?.[0].share : undefined
     let tag: string | undefined
     const choice = selection === undefined ? '' : frame.choices[selection]
-    if (frame.values && selection !== undefined) {
-      const max = frame.unit === '%' ? 100 : Math.max(...frame.values)
-      if (max > 0) level = Math.max(0, Math.min(1, frame.values[selection] / max))
-      tag =
-        choice +
-        ' · ' +
-        frame.values[selection].toLocaleString(say('en-US', 'id-ID')) +
-        (frame.unit === '%' ? '%' : ' ' + (frame.unit ?? ''))
-    }
     if (c.id === 'hormuz-week' && choice) tag = 'Hormuz · ' + choice
     const place = secret
       ? say('Mystery country', 'Negara misteri')
@@ -263,7 +255,7 @@ export function mountSlide({
     ]
       .filter(Boolean)
       .join(' · ')
-    return { focus: frame.focus, secret, level, tag, description }
+    return { focus: frame.focus, secret, level, tag, description, readings: frame.readings }
   }
   function updateOnlyMatch(article: HTMLElement) {
     if (!following) return
@@ -301,6 +293,8 @@ export function mountSlide({
     const frame = scene(c, n)
     const meta = page.querySelector('.feedMeta')
     if (meta) meta.textContent = frame.label + ' · ' + period(c, frame, n)
+    const gap = page.querySelector('[data-gap]')
+    if (gap) gap.textContent = frame.gap ?? ''
     const outcome = page.querySelector('[data-outcome]')
     if (outcome) outcome.textContent = outcomeText(c, frame, n)
     const places = page.querySelector('.feedPlaces')
@@ -337,6 +331,7 @@ export function mountSlide({
       tick(motion.matches ? picks.length - 1 : 0)
     }
   const finish = () => {
+    if (motion.matches) map?.finish()
     if (timer !== undefined && motion.matches) {
       stop()
       select(card, picks.length - 1)
