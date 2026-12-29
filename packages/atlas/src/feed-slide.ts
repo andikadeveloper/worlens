@@ -418,6 +418,17 @@ export function mountSlide({
     const insight = root.querySelector<HTMLElement>('[data-insight]')
     if (!insight) return
     insight.focus()
+    // Bring the whole source block into view when it fits below the tabs.
+    // A short tail of hidden actions would otherwise consume the next swipe.
+    const notes = insight.closest('.feedNotes')
+    const tabs = root.querySelector('.feedTabs')
+    if (
+      notes &&
+      tabs &&
+      notes.getBoundingClientRect().height <=
+        root.clientHeight - tabs.getBoundingClientRect().height - 20
+    )
+      root.scrollTop = root.scrollHeight
     revealIfNeeded(insight)
   })
   box.querySelector('[data-save]')?.addEventListener('click', (e) => {

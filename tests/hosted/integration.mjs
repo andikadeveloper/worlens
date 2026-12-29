@@ -256,6 +256,10 @@ try {
       '-T',
       '-e',
       `WL_FEED_TEST_MARKER=${marker}`,
+      // The worker root is read-only. Use the container's private tmpfs for
+      // the disposable news edition, keeping the production mounts unchanged.
+      '-e',
+      'TMPDIR=/dev/shm',
       '-e',
       'WL_READER_PASSWORD',
       '-v',
