@@ -48,7 +48,9 @@ header #find {
   font-weight: 500;
   color: var(--light);
   background: var(--glass);
-  border-color: var(--edge);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  box-shadow: 0 4px 14px #0003;
 }
 header :is(#brand, #find, #language, #utilities):hover {
   background: #204458;
@@ -107,12 +109,8 @@ html {
   }
 }
 @media (max-width: 580px) {
-  header .tool #find:not(:hover) {
-    background: transparent;
-  }
   header .tool #find {
     min-width: var(--target);
-    border-color: transparent;
     padding: 0;
     font-size: 0;
   }

@@ -502,3 +502,169 @@ test('comparison trend identifies both endpoints and the selected year before op
   await expect(trend).toContainText('270 rb')
   await checkLayout(page)
 })
+
+test('country globe fills the desktop stage beside the reading', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 920 })
+  await page.goto('/explore/?lang=en' + nickel)
+  await expect(page.locator('#watch')).toBeVisible()
+  await expect(page.locator('#sheetHandle')).toBeHidden()
+  const stage = (await page.locator('.main .left').boundingBox())!
+  const reader = (await page.locator('#reader').boundingBox())!
+  expect(stage.x).toBe(0)
+  expect(stage.width).toBe(reader.x)
+  expect(reader.x + reader.width).toBe(1440)
+  expect((await page.locator('#globe').boundingBox())!.width).toBeGreaterThan(570)
+  await expect(page.locator('#timeOpen')).toBeInViewport({ ratio: 1 })
+})
+
+test.describe('country sheet', () => {
+  test.use({ hasTouch: true })
+  for (const [width, height, lang] of [
+    [320, 568, 'id'],
+    [390, 844, 'en'],
+  ] as const) {
+    test(`drag, tap and keyboard keep the reading in flow at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto(`/explore/?lang=${lang}` + nickel)
+      await expect(page.locator('#watch')).toBeVisible()
+      const handle = page.getByRole('button', {
+        name: lang === 'id' ? 'Area baca lebih luas' : 'Larger reading area',
+      })
+      await expect(handle).toBeInViewport({ ratio: 1, timeout: 2000 })
+      const box = (await handle.boundingBox())!
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+      const reader = page.locator('#reader')
+      const top = () => reader.evaluate((el) => el.getBoundingClientRect().top + scrollY)
+      const initial = await top()
+      const touch = await page.context().newCDPSession(page)
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y: y - 64 }],
+      })
+      await expect.poll(top).toBeLessThan(initial - 30)
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await expect(handle).toHaveAttribute('aria-pressed', 'true')
+      expect(
+        await handle.evaluate(
+          (el) =>
+            getComputedStyle(el, '::before').backgroundColor !==
+            getComputedStyle(el).backgroundColor,
+        ),
+      ).toBe(true)
+      await expect.poll(top).toBeLessThan(initial - 30)
+      expect(await page.evaluate(() => scrollY)).toBe(0)
+      await handle.tap()
+      await expect.poll(top).toBe(initial)
+      await handle.press('Enter')
+      await expect(handle).toBeFocused()
+      await expect.poll(top).toBeLessThan(initial - 30)
+      await page.keyboard.press('Space')
+      await expect.poll(top).toBe(initial)
+      await expect(page.locator('#period')).toHaveValue('2025')
+      await page.locator('#compare').tap()
+      const position = await page.evaluate(() => scrollY)
+      await page.locator('#pick-PHL').tap()
+      await expect(page.locator('.pair')).toContainText(lang === 'id' ? 'Filipina' : 'Philippines')
+      await page.goBack()
+      await expect(reader).toBeFocused()
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(position)
+      await expect(page.locator('#compare')).toBeInViewport({ ratio: 1 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    })
+  }
+})
+
+test.describe('country sheet gestures', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test('a rejected pen click cannot undo the owning mouse tap', async ({ page }) => {
+    await page.goto('/explore/?lang=en' + nickel)
+    const handle = page.locator('#sheetHandle')
+    const pen = { pointerType: 'pen', pointerId: 9001, isPrimary: true, button: 0 }
+    await handle.hover()
+    await page.mouse.down()
+    await handle.dispatchEvent('pointerdown', { ...pen, buttons: 1 })
+    await page.mouse.up()
+    await expect(handle).toHaveAttribute('aria-pressed', 'true')
+    await handle.dispatchEvent('pointerup', pen)
+    await handle.evaluate((el, init) => {
+      el.dispatchEvent(new PointerEvent('click', { ...init, detail: 1 }))
+    }, pen)
+    expect(await handle.getAttribute('aria-pressed')).toBe('true')
+    await handle.tap()
+    await expect(handle).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('release-only movement distinguishes taps, short drags and snaps', async ({ page }) => {
+    await page.goto('/explore/?lang=en' + nickel)
+    const handle = page.locator('#sheetHandle')
+    const session = await page.context().newCDPSession(page)
+    async function release(delta: number, dx = 0) {
+      const box = (await handle.boundingBox())!
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      const mouse = { x, y, button: 'left', clickCount: 1 } as const
+      await session.send('Input.dispatchMouseEvent', { ...mouse, type: 'mousePressed', buttons: 1 })
+      // Supply the final coordinate on release without sending a pointermove.
+      await session.send('Input.dispatchMouseEvent', {
+        ...mouse,
+        type: 'mouseReleased',
+        x: x + dx,
+        y: y + delta,
+      })
+      return handle.getAttribute('aria-pressed')
+    }
+    expect(await release(-6)).toBe('false')
+    expect(await release(-17)).toBe('false')
+    expect(await release(-18)).toBe('true')
+    expect(await release(6)).toBe('true')
+    expect(await release(17)).toBe('true')
+    expect(await release(18)).toBe('false')
+    expect(await release(5)).toBe('true')
+    expect(await release(0, -6)).toBe('true')
+    expect(await release(4, 5)).toBe('true')
+    expect(await release(0, 5)).toBe('false')
+  })
+
+  test('a sideways drag is not a tap even if it returns to the start', async ({ page }) => {
+    await page.goto('/explore/?lang=en' + nickel)
+    const handle = page.locator('#sheetHandle')
+    const box = (await handle.boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    for (const returnToStart of [true, false]) {
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + box.width, y)
+      if (returnToStart) await page.mouse.move(x, y)
+      await page.mouse.up()
+      expect(await handle.getAttribute('aria-pressed')).toBe('false')
+    }
+    await handle.tap()
+    await expect(handle).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('cancelled or disabled presses leave the next activation available', async ({ page }) => {
+    await page.goto('/explore/?lang=id' + nickel)
+    const handle = page.locator('#sheetHandle')
+    await handle.hover()
+    for (const type of ['pointercancel', 'lostpointercapture']) {
+      await page.mouse.down()
+      await handle.dispatchEvent(type, { pointerId: 1, pointerType: 'mouse' })
+      await page.mouse.up()
+      expect(await handle.getAttribute('aria-pressed'), type).toBe('false')
+    }
+    await page.mouse.down()
+    await handle.evaluate((el) => el.setAttribute('disabled', ''))
+    await page.mouse.up()
+    await handle.evaluate((el) => el.removeAttribute('disabled'))
+    expect(await handle.getAttribute('aria-pressed')).toBe('false')
+    await handle.dispatchEvent('click', { detail: 0 })
+    await expect(handle).toHaveAttribute('aria-pressed', 'true')
+    await handle.click()
+    await expect(handle).toHaveAttribute('aria-pressed', 'false')
+  })
+})

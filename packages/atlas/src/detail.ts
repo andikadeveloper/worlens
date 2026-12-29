@@ -96,7 +96,64 @@ export function createDetail(
   // The map owns these live nodes on home, story and classroom views. Return
   // them before navigation clears the reader or refreshes the map legend.
   function restoreReading() {
+    $('.left .map').style.removeProperty('--drag-size')
     if (reader.contains($('#stats'))) $('.left').append($('#stats'), $('#reader .note'))
+  }
+
+  // This changes only the space reserved for the map. Evidence stays in the
+  // document's scroll flow; neither a gesture nor a snap creates a history entry.
+  let largeReading = false
+  function addSheetHandle() {
+    const handle = document.createElement('button')
+    handle.type = 'button'
+    handle.id = 'sheetHandle'
+    handle.setAttribute('aria-label', say('Larger reading area', 'Area baca lebih luas'))
+    handle.setAttribute('aria-pressed', String(largeReading))
+    reader.prepend(handle)
+    const map = $('.left .map')
+    const dragThreshold = 6
+    let drag: { id: number; x: number; y: number; size: number; moved: boolean } | undefined
+    function pastTapThreshold(start: { x: number; y: number }, event: PointerEvent) {
+      return Math.hypot(event.clientX - start.x, event.clientY - start.y) >= dragThreshold
+    }
+    function snap(large: boolean) {
+      largeReading = large
+      handle.setAttribute('aria-pressed', String(large))
+    }
+    handle.onpointerdown = (event) => {
+      if (handle.disabled || drag || !event.isPrimary || event.button !== 0) return
+      handle.setPointerCapture(event.pointerId)
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        size: $('#globe').getBoundingClientRect().width,
+        moved: false,
+      }
+    }
+    handle.onpointermove = (event) => {
+      if (!drag || drag.id !== event.pointerId) return
+      const delta = event.clientY - drag.y
+      drag.moved ||= pastTapThreshold(drag, event)
+      if (drag.moved) map.style.setProperty('--drag-size', `${drag.size + delta}px`)
+    }
+    function finish(event: PointerEvent) {
+      if (!drag || drag.id !== event.pointerId) return
+      const delta = event.clientY - drag.y
+      if (event.type === 'pointerup' && !handle.disabled) {
+        if (Math.abs(delta) >= 18) snap(delta < 0)
+        else if (!drag.moved && !pastTapThreshold(drag, event)) snap(!largeReading)
+      }
+      drag = undefined
+      map.style.removeProperty('--drag-size')
+    }
+    handle.onpointerup = handle.onpointercancel = handle.onlostpointercapture = finish
+    // The snap can put a timeline button under the finger before the synthetic click.
+    handle.ontouchend = (event) => event.preventDefault()
+    handle.onclick = (event) => {
+      // Only the owning pointer can activate on release. Keep non-pointer activation native.
+      if (!handle.disabled && !drag && event.detail === 0) snap(!largeReading)
+    }
   }
 
   // A subject is not a map class. Keep the same line art in every language.
@@ -160,6 +217,7 @@ export function createDetail(
     const reference = reader.querySelector(':scope > .measure')
     if (reference || coreApi.a) countryHeading(heading, tools, reference)
     else topicHeading(heading, tools)
+    if (coreApi.a) addSheetHandle()
     const mark = subjectMark[coreApi.m.group]
     if (!coreApi.profile && mark)
       required(reader.querySelector('.readerTitle h2')).insertAdjacentHTML(

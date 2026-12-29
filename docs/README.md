@@ -6,6 +6,8 @@
 
 Select the topic name above the globe to change it. On a country profile, choose **Topics** beside the country name. Select the year to jump to another period or step through with the arrows. Use the magnifying glass to search by country, city or code.
 
+On a multi-year map, press **Play timeline** or drag the slider to change years. Choose **Through time** to compare two years. On phones, drag the handle above a country name up for more reading space or down for a larger globe. You can also tap the handle or focus it and press Enter.
+
 **Globe** returns to the map you left in this tab. The Worlens logo above the map opens the daily question. **Home** opens the story feed. On phones the four links stay at the bottom.
 
 | I want to…                 | Start here                                |

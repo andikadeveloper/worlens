@@ -302,3 +302,101 @@ test('timeline scrubber has a full touch target beside single-line comparison re
   )
   expect(after).toBe(before)
 })
+test('Globe timeline plays and scrubs published years without opening a comparison', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/explore/?lang=en#topic=population&year=2025')
+  const period = page.locator('#period')
+  const play = page.getByRole('button', { name: 'Play timeline', exact: true })
+  const slider = page.getByRole('slider', { name: 'Playback year' })
+  await expect(period).toHaveValue('2025')
+  await expect(slider).toBeVisible({ timeout: 1500 })
+  expect((await slider.boundingBox())!.width).toBeGreaterThanOrEqual(100)
+  await play.press('Enter')
+  await expect(period).toHaveValue('2016')
+  await page.clock.fastForward(1900)
+  await expect(period).toHaveValue('2017')
+  await expect(page.getByRole('button', { name: 'Pause timeline', exact: true })).toBeFocused()
+  await slider.press('ArrowRight')
+  await expect(slider).toBeFocused()
+  await expect(slider).toHaveAttribute('aria-valuetext', '2018')
+  await expect(play).toBeVisible()
+  await page.clock.fastForward(4000)
+  await expect(period).toHaveValue('2018')
+  await expect(page).toHaveURL(/year=2018/)
+  await expect(page).not.toHaveURL(/time=/)
+  await expect(page.locator('#timeCompare')).toHaveCount(0)
+  await period.selectOption('2023')
+  await page.click('#next')
+  await expect(slider).toHaveAttribute('aria-valuetext', '2024')
+  await play.click()
+  await page.clock.fastForward(1900)
+  await expect(slider).toHaveAttribute('aria-valuetext', '2025')
+  await expect(play).toBeVisible()
+})
+
+test.describe('Compact Globe timeline', () => {
+  test.use({
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+    reducedMotion: 'no-preference',
+  })
+  test('fits both year labels and steps across a gap in Indonesian', async ({ page }) => {
+    await page.goto('/explore/?lang=id#topic=medical-borrowing&year=2017')
+    const slider = page.getByRole('slider', { name: 'Tahun pemutaran' })
+    await expect(slider).toHaveAttribute('aria-valuetext', '2017')
+    const labels = page.locator('.time-scale span')
+    await expect(labels).toHaveText(['2017', '2024'])
+    for (const label of await labels.all()) {
+      expect(
+        await label.evaluate((node) => {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          return range.getClientRects().length
+        }),
+      ).toBe(1)
+    }
+    for (const control of [slider, page.locator('#timePlay'), page.locator('#timeOpen')]) {
+      const box = (await control.boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.x + box.width).toBeLessThanOrEqual(320)
+    }
+    await slider.press('ArrowRight')
+    await expect(page.locator('#period')).toHaveValue('2021')
+    await slider.tap({ position: { x: 2, y: 18 } })
+    await expect(page.locator('#period')).toHaveValue('2017')
+    await page.getByRole('button', { name: 'Putar linimasa' }).tap()
+    await expect(page.getByRole('button', { name: 'Jeda linimasa' })).toBeVisible()
+    await page.locator('#find').tap()
+    await page.locator('#close').tap()
+    await expect(page.getByRole('button', { name: 'Putar linimasa' })).toBeVisible()
+    await page.locator('#timeOpen').tap()
+    await expect(page.locator('#timeCompare')).toBeVisible()
+    await expect(slider).toHaveCount(1)
+    await page.locator('#timeClose').tap()
+    await expect(page.locator('#timeOpen')).toBeFocused()
+  })
+})
+
+test('Globe timeline stays paused after hiding the page and leaving the map', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/explore/#topic=population&year=2020')
+  const play = page.locator('#timePlay')
+  await play.click()
+  await expect(play).toHaveAccessibleName('Pause timeline')
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(play).toHaveAccessibleName('Play timeline')
+  await play.click()
+  await page.goto('/explore/#home')
+  await expect(page.locator('#askPopulation')).toBeVisible()
+  await expect(page.locator('#timePanel')).toHaveCount(0)
+  await page.clock.fastForward(4000)
+  await expect(page.locator('#askPopulation')).toBeVisible()
+  await page.goBack()
+  await expect(play).toHaveAccessibleName('Play timeline')
+  await page.clock.fastForward(4000)
+  await expect(page.locator('#period')).toHaveValue('2020')
+})
