@@ -252,6 +252,7 @@ tests/test_wdi.py
 .prettierignore
 .prettierrc.json
 AGENTS.md
+CHANGELOG.md
 CONTRIBUTING.md
 LICENSE
 NOTICE
@@ -292,6 +293,7 @@ apps/web/src/styles/atlas.css
 tests/app.spec.ts
 tests/atlas.test.ts
 tests/distribution.test.ts
+tests/docs.test.ts
 tests/pack.test.ts
 tests/source.test.ts
 atlas/README.md
@@ -338,6 +340,8 @@ packages/atlas/src/locale.ts
 packages/atlas/src/routes.ts
 tests/modules.test.ts`.split('\n'),
 )
+export const sourceFiles = Object.freeze([...allowed])
+
 export function checkEntry(name, mode, bytes) {
   if (!allowed.has(name)) throw Error(`unexpected path: ${name}`)
   if (mode !== '100644') throw Error(`unexpected mode: ${name}`)

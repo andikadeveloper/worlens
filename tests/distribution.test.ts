@@ -12,6 +12,8 @@ test('distribution inventory rejects extra files, links and changes to demo byte
     'packages/atlas/src/journeys.ts',
     'docs/journeys.md',
     'docs/README.md',
+    'CHANGELOG.md',
+    'tests/docs.test.ts',
     'docs/nickel.svg',
     'tests/journeys.spec.ts',
   ])

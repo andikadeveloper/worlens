@@ -1,6 +1,6 @@
 # Connected trade scenarios
 
-On the opening globe, expand **Trade & supply chains**. Choose **Explore trade** for one buyer or **What if supply falls?** for the effects of two sellers cutting sales to many buyers.
+From the feed, choose **Globe** or [open the globe](https://andikadeveloper.github.io/worlens/#home). Expand **Trade & supply chains**. Choose **Explore trade** for one buyer or **What if supply falls?** for the effects of two sellers cutting sales to many buyers.
 
 Both tools use provisional 2024 CEPII BACI HS22 V202601 estimates in `atlas/flows.json`. Values are in current US dollars, free on board (FOB). Check **Product, scope and source** for the exact definition and credit. These are [trade values](flows.md), not quantities, shipping routes or measures of physical dependence.
 
@@ -9,6 +9,9 @@ Both tools use provisional 2024 CEPII BACI HS22 V202601 estimates in `atlas/flow
 1. In **Explore trade**, pick a product, place, direction and partner. Imports and exports refer to the search place. Arrows always point from seller to buyer. Lines join geographic centers, not ports.
 2. Compare the solid line for the original pair with the dashed line for an alternative. The list ranks other mapped sellers to the same buyer by value for the same product and year. **Study** makes the alternative the main seller and keeps the buyer.
 3. Choose how much the first seller cuts and how much of that cut the alternative replaces. Both take whole percentages from 0 to 100. The starting values, 20% and 0%, are assumptions, not likelihoods.
+4. Choose **See scenario on the map ↑** to return to the globe. The solid line shows what the original seller still supplies. The dashed line shows the alternative’s **additional** sale. Both use the original sale as the denominator. A thin line remains at zero to mark the recorded relationship. Use the percentages in the key rather than estimating from the lines.
+
+Try [Indonesia’s ferronickel sales to China](https://andikadeveloper.github.io/worlens/?lang=en#trade=2024.ferronickel.out.IDN.CHN.COL.20.0) ([Bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id#trade=2024.ferronickel.out.IDN.CHN.COL.20.0)). Set the cut to **85%** and Colombia’s replacement to **80%**. Indonesia retains 15% of the original sale. Colombia replaces 80% of the cut, or 68% of the original sale. That leaves a gap of 17%. The recorded dollar value above the key does not change.
 
 ### Read the calculation
 

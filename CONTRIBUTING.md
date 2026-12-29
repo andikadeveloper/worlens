@@ -30,6 +30,8 @@ pnpm test:e2e
 pnpm audit --audit-level high
 ```
 
+When editing guides, run `pnpm exec tsx --test tests/docs.test.ts` from the repository root. This also runs under `pnpm test` in CI. It checks inline relative links, Markdown section anchors, the catalog totals in the README and catalog guide, and story and trade examples against the bundled data. It does not fetch external websites or verify translations. Try changed links in both languages before submitting.
+
 On Linux you may need `pnpm exec playwright install --with-deps chromium`. Leave loopback port 4173 free for the browser suite. For Pages changes, [package and verify the site](docs/pages.md#check-the-candidate-offline) before running the [offline checks](docs/offline.md#release-and-privacy-checks).
 
 After staging, run `pnpm check:source`. It checks the **Git index**, not unstaged edits. It rejects missing or unexpected paths, links, binary files and changes to pinned demo and data digests. Review any inventory change explicitly. A passing check cannot establish redistribution rights or replace code and Git history review.
