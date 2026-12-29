@@ -510,8 +510,11 @@ test('country globe fills the desktop stage beside the reading', async ({ page }
   await expect(page.locator('#sheetHandle')).toBeHidden()
   const stage = (await page.locator('.main .left').boundingBox())!
   const reader = (await page.locator('#reader').boundingBox())!
-  expect(stage.x).toBe(0)
-  expect(stage.width).toBe(reader.x)
+  const rail = (await page.locator('#streamPaths').boundingBox())!
+  expect(rail.x).toBe(0)
+  expect(rail.width).toBe(210)
+  expect(stage.x).toBe(rail.width)
+  expect(stage.x + stage.width).toBe(reader.x)
   expect(reader.x + reader.width).toBe(1440)
   expect((await page.locator('#globe').boundingBox())!.width).toBeGreaterThan(570)
   await expect(page.locator('#timeOpen')).toBeInViewport({ ratio: 1 })

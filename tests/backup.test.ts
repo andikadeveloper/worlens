@@ -47,11 +47,11 @@ esac\n`,
   )
   mkdirSync(join(base, 'scripts'))
   const script = join(base, 'scripts/backup.ts')
+  const lock = process.platform === 'darwin' ? join(base, 'flock') : '/usr/bin/flock'
   if (process.platform === 'darwin') {
     // macOS has flock(2) but no util-linux executable. Use the same inherited
     // descriptor and real kernel locks in the disposable CLI copy, including
     // the nonblocking contention probe. Linux exercises the original CLI.
-    const lock = join(base, 'flock')
     writeFileSync(
       lock,
       `#!/usr/bin/python3 -I
@@ -99,7 +99,7 @@ except BlockingIOError:
     )
     return { NODE_OPTIONS: `--require="${path}"` }
   }
-  return { base, dir, cli, preload }
+  return { base, dir, cli, preload, lock }
 }
 
 test('publishes a private, content-checked live dump after a full archive read', (t) => {
@@ -170,12 +170,12 @@ test('syncs the backup directory before pruning and again after cleanup', (t) =>
   assert.equal(syncs.at(-1), JSON.stringify(after))
 })
 test('initial lock and staging open failures require job monitoring even with a fresh archive', (t) => {
-  const { dir, cli, preload } = setup(t)
+  const { dir, cli, preload, lock } = setup(t)
   assert.equal(cli('run').status, 0)
   const before = readdirSync(dir)
   const unavailable = preload(`const cp = require('node:child_process')
     const spawn = cp.spawnSync
-    cp.spawnSync = (file, ...args) => file.endsWith('/flock') ? { status: null } : spawn(file, ...args)`)
+    cp.spawnSync = (file, ...args) => file === ${JSON.stringify(lock)} ? { status: null } : spawn(file, ...args)`)
   for (const command of ['check', 'run']) {
     const result = cli(command, unavailable)
     assert.equal(result.status, 1)
@@ -197,7 +197,7 @@ test('initial lock and staging open failures require job monitoring even with a 
 })
 
 test('check excludes a scheduled run throughout checksum and reporting, then the run succeeds', (t) => {
-  const { cli, preload } = setup(t)
+  const { cli, preload, lock } = setup(t)
   assert.equal(cli('run').status, 0)
   // Hold the stream until the writer encounters contention or incorrectly finishes first.
   const result = cli(
@@ -221,7 +221,7 @@ test('check excludes a scheduled run throughout checksum and reporting, then the
     } else {
       const spawn = cp.spawnSync
       cp.spawnSync = (file, args, options) => {
-        if (file.endsWith('/flock')) {
+        if (file === ${JSON.stringify(lock)}) {
           const probe = spawn(file, ['-xn', '3'], options)
           if (probe.status === 1) process.send('waiting')
         }

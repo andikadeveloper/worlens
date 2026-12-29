@@ -437,6 +437,10 @@ export function mountSlide({
     field.focus()
     field.select()
   })
+  function prepareStep(direction: number) {
+    if (single) return direction > 0 ? deck.continueFrom(id, profile) : undefined
+    return deck.prepare(hash, profile, direction)
+  }
   box.querySelector('[data-feedback]')?.addEventListener('click', () => {
     if (!box.isConnected || feedback?.modal.open) return
     // close() queues its event. Finish the previous edits before reopening,
@@ -470,13 +474,12 @@ export function mountSlide({
     const navigation = document.createElement('div')
     navigation.dataset.options = ''
     function updateNavigation() {
-      if (single) return
       navigation.replaceChildren()
       for (const [direction, title] of [
         [-1, say('Previous story', 'Cerita sebelumnya')],
         [1, say('Next story', 'Cerita berikutnya')],
       ] as const) {
-        if (!deck.prepare(hash, profile, direction)) continue
+        if (!prepareStep(direction)) continue
         const button = document.createElement('button')
         button.textContent = title
         button.onclick = () => {
@@ -561,7 +564,7 @@ export function mountSlide({
     modal.showModal()
   })
   // The existing keyboard shortcut also works while the story heading has focus.
-  if (!following && (!single || deck.order(profile).some((row) => row.id !== id))) {
+  if (!following && prepareStep(1)) {
     const hint = document.createElement('span')
     hint.className = 'feedHint feedNext'
     hint.textContent = say('Next story ↓', 'Cerita berikutnya ↓')
@@ -573,7 +576,7 @@ export function mountSlide({
   const canMove = (down: boolean) =>
     !box.querySelector('dialog[open]') && atEdge(down) && (down || deck.position(hash) > 0)
   const { step, reset, retireDrag, isHeld } = bindMotion(root, box, page, canMove, (direction) => {
-    const next = single ? deck.continueFrom(id, profile) : deck.prepare(hash, profile, direction)
+    const next = prepareStep(direction)
     const target = next && byCard.get(next.id)
     if (!next || !target) return
     stop()

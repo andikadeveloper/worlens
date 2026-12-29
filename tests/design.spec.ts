@@ -262,3 +262,21 @@ for (const lang of ['en', 'id']) {
     await expect(privacy.locator('[data-reset-feed]')).toBeVisible()
   })
 }
+
+test('a shared story menu can resume an existing Home visit with a click', async ({ page }) => {
+  await page.goto('/feed/?lang=id#feed')
+  await page.locator('[data-skip]').click()
+  const card = page.locator('[data-card]')
+  await expect(card).toBeVisible()
+  const previous = await card.getAttribute('data-card')
+  const shared = previous === 'indonesia-nickel' ? 'hormuz-week' : 'indonesia-nickel'
+  await page.goto('/feed/?lang=id#read=' + shared)
+  await expect(card).toHaveAttribute('data-card', shared)
+  await card.locator('[data-feedback]').click()
+  const next = page.getByRole('dialog').getByRole('button', { name: 'Cerita berikutnya' })
+  await expect(next).toBeVisible({ timeout: 1200 })
+  await next.click()
+  await expect(page).toHaveURL(/#feed$/)
+  await expect(card).toHaveAttribute('data-card', previous!)
+  await expect(card.locator('h1')).toBeFocused()
+})

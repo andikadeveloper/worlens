@@ -28,7 +28,7 @@ Choose subjects and places, or skip for a global mix. Expand **Format and diffic
 
 1. **Make a guess.** Try the [copper comparison](https://andikadeveloper.github.io/worlens/?lang=en#read=field-copper-idn-aus-2025). The pressed button marks your answer. Read both figures and the gap to see which country led. Use the information icon to check the date and source or open the full atlas. Back returns to the story.
 2. **Move the globe.** Drag sideways, even while the map is turning. With the map focused, use the left or right arrow to rotate it and Home to reset the view. With reduced motion, the map goes straight to the result.
-3. **Explore another story.** In For You or Following, swipe up, drag the map vertically, scroll the wheel or use the up and down arrow keys. From a shared story, swipe or scroll down to continue in For You. Use Back to return to the shared link. On a tall card, reach the edge first. A reversed swipe leaves your choice intact. On a timeline, choose a year or press Play to step through the available observations.
+3. **Explore another story.** In For You or Following, swipe up, drag the map vertically, scroll the wheel or use the up and down arrow keys. From a shared story, swipe up or scroll down to continue in For You. Use Back to return to the shared link. On a tall card, reach the edge first. A reversed swipe leaves your choice intact. On a timeline, choose a year or press Play to step through the available observations.
 
 The [interactive scenes](feed-scenes.md) come from a finite catalog. Once you’ve seen the eligible set, the feed ranks it again. [Preparing new editions](feed-edition.md) is a separate editorial step.
 

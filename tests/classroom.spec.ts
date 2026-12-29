@@ -352,6 +352,7 @@ test('fact downloads contain the visible localized source, units, scope and row-
 test('print student prompts separately from a sourced teacher key; full-screen projection', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 920 })
   await openBuilder(page)
   await expect(page.locator('#classPrint')).toBeVisible({ timeout: 2000 })
   await page.evaluate(() => {
@@ -360,6 +361,8 @@ test('print student prompts separately from a sourced teacher key; full-screen p
   await page.click('#classPrint')
   await expect(page.locator('body')).toHaveAttribute('data-printed', 'yes')
   await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('#streamPaths')).toBeHidden()
+  await expect(page.locator('body')).toHaveCSS('padding-left', '0px', { timeout: 1200 })
   await expect(page.locator('#classSheet li')).toHaveCount(3)
   await expect(page.locator('#classSheet')).not.toContainText('2,600,000')
   await expect(page.locator('#classDesk')).toBeHidden()

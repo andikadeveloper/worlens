@@ -69,11 +69,15 @@ body.community #streamPaths :is(a, button) {
 body.community #streamPaths [data-collapse] {
   display: flex;
 }
+@media screen {
+  body.community {
+    padding-left: var(--feed-side);
+  }
+}
 @media not all and (max-width: 940px) {
   body.community {
     --feed-edge: 0px;
     --feed-side: clamp(156px, 15vw, 210px);
-    padding-left: var(--feed-side);
   }
   body.community #streamPaths {
     overflow-y: auto;

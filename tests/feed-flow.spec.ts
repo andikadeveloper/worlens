@@ -528,6 +528,15 @@ test('menu directions reflect pending follows, reversals, hiding and direct link
   await page.goto('/feed/?lang=en#read=hormuz-week')
   await open.click()
   await expect(modal).toBeVisible()
+  // The hidden story is still readable by link. Only the remaining eligible
+  // story is offered, with no navigation once it is the sole feed item.
+  await expect(directions).toHaveText(['Next story'], { timeout: 1200 })
+  await directions.press('Enter')
+  await expect(page).toHaveURL(/#feed$/)
+  await expect(page.locator('.feedNext')).toHaveCount(0, { timeout: 1000 })
+  await expect(card).toHaveAttribute('data-card', pair[1])
+  await open.click()
+  await expect(modal).toBeVisible()
   await expect(directions).toHaveCount(0)
 })
 
