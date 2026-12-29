@@ -178,9 +178,12 @@ export function createDetail(
     Environment: 'M4 20 15 9M6 18C0 7 12 7 20 3c1 10-1 20-14 15Z',
   }
 
-  function addSubjectMark() {
+  // Mark the current year before the population table moves into its dialog.
+  function labelReading() {
+    const trend = reader.querySelector('div.trend')
+    if (trend) labelTrend(trend)
     const mark = subjectMark[coreApi.m.group]
-    if (!coreApi.profile && mark)
+    if (!coreApi.profile && mark && !reader.querySelector('#askPopulation'))
       required(reader.querySelector('.readerTitle h2')).insertAdjacentHTML(
         'beforebegin',
         late.navigationApi.atlasIcon(mark),
@@ -235,7 +238,7 @@ export function createDetail(
     if (reference || coreApi.a) countryHeading(heading, tools, reference)
     else topicHeading(heading, tools)
     if (coreApi.a) addSheetHandle()
-    addSubjectMark()
+    labelReading()
     if (reader.querySelector('.worldHeading')) {
       const actions = document.createElement('div')
       actions.className = 'worldActions'
@@ -250,8 +253,6 @@ export function createDetail(
       more.before(notes)
     }
     for (const row of reader.querySelectorAll('.btns:empty')) row.remove()
-    const trend = reader.querySelector('div.trend')
-    if (trend) labelTrend(trend)
     if (!coreApi.profile && !timeApi.timeBase) offerStory()
 
     // Place the next step after the observation and its evidence. Oil renders
@@ -514,5 +515,5 @@ export function createDetail(
     })
   }
 
-  return { restoreReading, organizeReader, singleMetric, addSubjectMark }
+  return { restoreReading, organizeReader, singleMetric, labelReading }
 }

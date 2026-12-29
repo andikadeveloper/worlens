@@ -767,6 +767,10 @@
 .community #reader:has(#askPopulation) {
   padding-top: 0;
 }
+#reader:where(:has(> .toolkit, > #storyPanel, > .worldHeading))
+  :is(button, select, summary):not(:disabled):hover {
+  background-color: var(--wash);
+}
 .community #reader:has(> .toolkit, > #storyPanel) :is(.solid, .pill[aria-pressed='true']) {
   background: var(--seafoam);
   color: var(--night);

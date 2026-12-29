@@ -1163,7 +1163,13 @@ export function createAtlas(
     if (d.explain || d.chart) return
     const point = d.point ?? d.year
     if (point != null) return changePeriod(coreApi.m.years[+point])
-    if (d.periodPoint) return changePeriod(d.periodPoint)
+    if (d.periodPoint) {
+      if (readerApi.dialogMode === 'series' && modal.contains(el)) {
+        modal.close()
+        scrollTo(0, 0)
+      }
+      return changePeriod(d.periodPoint)
+    }
     if (d.group) {
       exploreApi.facet = d.group
       q.value = ''

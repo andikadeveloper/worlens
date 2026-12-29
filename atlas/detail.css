@@ -479,6 +479,24 @@
   fill-opacity: 0.25;
   mask-image: linear-gradient(#000b, transparent 90%);
 }
+/* The oil chart draws the dashed comparison first, behind the primary series. */
+#reader .chartKey + svg.trend g {
+  stroke: var(--green);
+  fill: var(--green);
+}
+#reader .chartKey + svg.trend g:has(polyline[stroke-dasharray]) {
+  stroke: var(--copper);
+  fill: var(--copper);
+}
+#reader .chartKey + svg.trend circle {
+  stroke: var(--paper);
+}
+#reader .chartKey + svg.trend text {
+  fill: var(--muted);
+}
+#reader .chartKey + svg.trend text[font-weight='700'] {
+  fill: var(--green);
+}
 #reader .trend .zero {
   stroke: var(--muted);
 }

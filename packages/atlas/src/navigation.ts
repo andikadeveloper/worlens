@@ -67,7 +67,7 @@ interface NavigationDeps {
   erasApi: { eraEntry(): string }
   playApi: { playDay(): number; renderPlayPage(panel: HTMLElement): void; passport(): string }
   classroomApi: { readonly classIndex: number; classroomEntry(): string }
-  detailApi: { restoreReading(): void; addSubjectMark(): void }
+  detailApi: { restoreReading(): void; labelReading(): void }
 }
 interface NavigationLate {
   readonly atlasApi: {
@@ -448,7 +448,7 @@ export function createNavigation(
   <h3>${say('Explore more', 'Jelajahi lainnya')}</h3>
   <div id="connectionsGroup" class="worldActions"><button id="connections" class="plain">${say('Trade', 'Perdagangan')} · 2024 ↗</button><button id="network" class="plain">${say('Supply shocks', 'Gangguan pasokan')} ↗</button><button id="surprise" class="plain">${say('Surprise me', 'Topik acak')} ↗</button></div>`
     reader.prepend(promptBox)
-    if (!reader.querySelector('#askPopulation')) detailApi.addSubjectMark()
+    detailApi.labelReading()
     addSeriesButton($('#notes'))
   }
   function addSeriesButton(before: Element) {

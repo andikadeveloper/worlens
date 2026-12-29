@@ -440,3 +440,47 @@ test('Globe stories stay on the same dark surface as the map', async ({ page }) 
   await expect(page.locator('#storyPanel')).toBeVisible()
   await expect(page.locator('#reader')).toHaveCSS('background-color', 'rgb(7, 29, 44)')
 })
+
+test('Globe keeps hover contrast for stories and country navigation', async ({ page }) => {
+  await page.goto('/explore/?lang=en#topic=population&year=2024')
+  const story = page.locator('#readerStory')
+  await story.hover()
+  await expect(story).toHaveCSS('background-color', 'rgb(23, 53, 72)')
+  await page.click('#lead-IDN')
+  const back = page.locator('.readerTitle .back')
+  await back.hover()
+  await expect(back).toHaveCSS('background-color', 'rgb(23, 53, 72)')
+})
+
+test('oil chart follows its two legend colors on the dark panel', async ({ page }) => {
+  await page.goto('/explore/?lang=en#topic=oil&country=IDN&year=2024')
+  const chart = page.locator('svg.trend')
+  const key = page.locator('.chartKey button')
+  await expect(chart.locator('g').last()).toHaveCSS('stroke', 'rgb(167, 243, 229)')
+  await expect(chart.locator('g').first()).toHaveCSS('stroke', 'rgb(255, 207, 116)')
+  await expect(chart.locator('text').first()).toHaveCSS('fill', 'rgb(197, 209, 223)')
+  await expect(chart.locator('text').filter({ hasText: '2024' })).toHaveCSS(
+    'fill',
+    'rgb(167, 243, 229)',
+  )
+  await key.first().hover()
+  await expect(key.first()).toHaveCSS('background-color', 'rgb(23, 53, 72)')
+})
+
+test('the Population table identifies the selected year and returns to the updated map', async ({
+  page,
+}) => {
+  for (const hash of ['topic=population&year=2025', 'home']) {
+    await page.goto('/explore/?lang=en#' + hash)
+    await page.click('#showSeries')
+    const selected = page.locator('#modal tr.on [data-period-point][aria-current=true]')
+    await expect(selected).toHaveText('2025')
+    await page.locator('#modal [data-period-point="2022"]').press('Enter')
+    await expect(page.locator('#modal')).toBeHidden()
+    await expect(page.locator('#period')).toHaveValue('2022')
+    await expect(page.locator('#period')).toBeFocused()
+    await page.click('#showSeries')
+    await expect(selected).toHaveText('2022')
+    await page.keyboard.press('Escape')
+  }
+})
