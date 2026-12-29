@@ -5,7 +5,7 @@ import { evidenceQuestion, scene } from './feed-scenes.ts'
 import { say } from './locale.ts'
 import { limitMessage, toggle, toggleChoice, type Profile, type Labels } from './feed-profile.ts'
 import type { FeedCard } from './feed-catalog.ts'
-import { byCard, readId, type Deck } from './feed-deck.ts'
+import { byCard, choices, readId, type Deck } from './feed-deck.ts'
 import type { AtlasSnapshot } from './atlas-types.ts'
 export function isReadRoute(hash: string) {
   return hash.startsWith('#read=')
@@ -73,7 +73,44 @@ export function mountSlide({
     return
   }
   if (!choice || !card) {
-    box.innerHTML = `<div class="feedFinish"><h1 tabindex="-1">${following && !profile.following.length ? say('Follow a topic to start', 'Ikuti topik untuk mulai') : say('You’re caught up', 'Semua sudah dibaca')}</h1><a href="#browse">${say('Find stories', 'Cari cerita')} →</a><a href="#you">${say('Your interests', 'Minatmu')}</a></div>`
+    const start = following && !profile.following.length
+    box.innerHTML = `<div class="feedFinish"><h1 tabindex="-1">${start ? say('Follow a topic to start', 'Ikuti topik untuk mulai') : say('You’re caught up', 'Semua sudah dibaca')}</h1><a href="#browse">${say('Find stories', 'Cari cerita')} →</a><a href="#you">${say('Your interests', 'Minatmu')}</a></div>`
+    if (start) {
+      const available = new Set(
+        Array.from(byCard.values())
+          .filter((c) => !profile.hidden.includes(c.id))
+          .flatMap((c) => c.topics),
+      )
+      const options = document.createElement('div')
+      options.dataset.options = 'topics'
+      for (const topic of choices.topics) {
+        if (!available.has(topic)) continue
+        const button = document.createElement('button')
+        const name = names.get(topic) ?? topic
+        button.textContent = `${say('Follow', 'Ikuti')} ${name}`
+        button.dataset.choice = topic
+        button.onclick = () => {
+          if (
+            !button.isConnected ||
+            profile.following.length ||
+            !toggleChoice(button, profile.following, topic)
+          )
+            return
+          deck.refreshFollows(profile)
+          root.scrollTop = 0
+          render()
+        }
+        options.append(button)
+      }
+      if (options.childElementCount) {
+        const hint = document.createElement('p')
+        hint.textContent = say(
+          'Choose a topic for this tab. Use ••• on a story to follow places too.',
+          'Pilih topik untuk tab ini. Buka ••• pada cerita untuk mengikuti wilayah juga.',
+        )
+        box.querySelector('h1')?.after(hint, options)
+      }
+    }
     return
   }
   const { id, topics, countries } = card
@@ -112,6 +149,22 @@ export function mountSlide({
       notes.append(suggestion)
     }
     suggestion.innerHTML = `<summary>${say('Related story', 'Cerita terkait')}</summary><a href="#read=${esc(related.id)}">${esc(cardTitle(related))} →</a>`
+  }
+  // Once the evidence is visible, retain the verdict or distinct scenario
+  // instead of printing the same sourced paragraph twice.
+  function outcomeText(
+    c: FeedCard,
+    frame: ReturnType<typeof scene>,
+    selection: number | undefined,
+    surface: 'card' | 'map' = 'card',
+  ) {
+    const { result } = frame
+    if (selection === undefined || !deck.shown(c.id)) return result
+    if (frame.verdict) return frame.verdict
+    // The map description already includes the choice before the verdict.
+    if (result === say(...c.insight))
+      return surface === 'map' ? '' : `${say('Selected', 'Pilihan')}: ${frame.choices[selection]}`
+    return result
   }
   function build(c: FeedCard, preview = false) {
     const { id, topics, countries, insight, source, url, story } = c
@@ -156,7 +209,7 @@ export function mountSlide({
     <div class="feedPicks">${frame.choices.map((name, n) => `<button data-pick="${n}" aria-pressed="${n === selection}">${esc(name)}</button>`).join('')}${frame.play ? button('play-time', play, 'M6 4l13 8L6 20z') : ''}</div></div>
     <div class="feedEvidence"><div class="feedMeta">${esc(frame.label)} · ${esc(period(c, frame, selection))}</div>
     <h1 tabindex="-1">${esc(frame.prompt)}</h1>
-    <div data-outcome aria-live="polite">${esc(frame.result)}</div>
+    <div data-outcome aria-live="polite">${esc(outcomeText(c, frame, selection))}</div>
     <div class="feedPlaces">${places} · ${esc(source.split(' · ')[0])}</div>
     <div role="status" data-notice></div>
     ${
@@ -202,7 +255,7 @@ export function mountSlide({
     const description = [
       place,
       choice,
-      frame.result,
+      outcomeText(c, frame, selection, 'map'),
       say(
         'Drag horizontally or use left and right arrows to rotate. Home resets.',
         'Geser mendatar atau gunakan panah kiri dan kanan untuk memutar. Home mengatur ulang.',
@@ -212,7 +265,22 @@ export function mountSlide({
       .join(' · ')
     return { focus: frame.focus, secret, level, tag, description }
   }
+  function updateOnlyMatch(article: HTMLElement) {
+    if (!following) return
+    const more = article.querySelector('[data-only-match]')
+    if (deck.order(profile, true).length !== 1) return more?.remove()
+    if (more) return
+    const link = document.createElement('a')
+    link.href = '#browse'
+    link.dataset.onlyMatch = ''
+    link.textContent = say(
+      'Only one match · Find more stories →',
+      'Hanya satu yang cocok · Cari cerita lain →',
+    )
+    article.querySelector('.feedEvidence')?.append(link)
+  }
   const { page, map, hidden } = build(card)
+  updateOnlyMatch(page)
   const shareHint = say(
     'Guess the country or open Evidence and sources before sharing.',
     'Tebak negaranya atau buka Penjelasan dan sumber sebelum membagikan cerita.',
@@ -234,7 +302,7 @@ export function mountSlide({
     const meta = page.querySelector('.feedMeta')
     if (meta) meta.textContent = frame.label + ' · ' + period(c, frame, n)
     const outcome = page.querySelector('[data-outcome]')
-    if (outcome) outcome.textContent = frame.result
+    if (outcome) outcome.textContent = outcomeText(c, frame, n)
     const places = page.querySelector('.feedPlaces')
     if (places)
       places.textContent =
@@ -292,6 +360,7 @@ export function mountSlide({
     }
     page.dataset.position = String(deck.position(hash))
     updateRelated(page, card)
+    updateOnlyMatch(page)
     if (message !== null) notice(message)
     return true
   }
