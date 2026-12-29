@@ -27,6 +27,13 @@ Strict TypeScript covers the reader factories, contracts, services and registry.
 
 The initial single-host implementation uses versioned SQL and `pg` instead of adding an ORM and queue. A scheduled worker and a database row lock suffice for a single edition publisher. There is no distributed work queue, delivery guarantee or automatic failover. Revisit that choice before adding independently retried jobs across hosts.
 
+## From a question to a map
+
+1. **Build the collection.** The [catalog](../packages/atlas/src/feed-catalog.ts) combines reviewed stories with [field exercises](../packages/atlas/src/feed-fieldwork.ts). The [builder](../scripts/build-atlas.mjs) produces both the globe-first `out/explore/index.html` and the feed-first `out/feed/index.html`. Pages opens the feed. `#home` still opens the globe.
+2. **Choose a story.** The [deck](../packages/atlas/src/feed-deck.ts) asks the [ranker](../packages/domain/src/feed-rank.ts) for eligible cards. For You and Following have separate positions. Following requires an explicit match. The [profile](../packages/atlas/src/feed-profile.ts) holds preferences, follows, saves and hidden IDs. Saving a browser copy is an explicit action. Session activity and guesses are not part of that copy.
+3. **Render the answer.** The [slide](../packages/atlas/src/feed-slide.ts) asks the [scene](feed-scenes.md) for localized text, camera focus and readings. Keep focus separate from the correct answer: a wrong guess can center one country while the gap names another. The [map](../packages/atlas/src/feed-map.ts) uses simplified outlines during motion and redraws at full detail when it settles. A drag or key press can interrupt travel. No observation is interpolated.
+4. **Update the installed reader.** The [Pages packager](../scripts/package-pages.mjs) adds the [offline shell](../scripts/offline.mjs). A complete update waits for the old tabs to close. The new worker replaces old caches for its own scope, not the reader’s saved views. The standalone HTML has no update worker. See [offline checks](offline.md#release-and-privacy-checks).
+
 ## Migration rules
 
 Prefer one tested vertical change to two permanent implementations. Move code without changing its inputs, then compare the same routes, UI, generated records and failure cases. Only share packages for behavior with real consumers. Keep browser state per reader, inject browser capabilities at the edge, and keep calculations and data checks usable without a DOM. Don't use module cycles to coordinate navigation.

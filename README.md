@@ -6,7 +6,7 @@
 
 Explore the world one question at a time. Make a prediction, check the evidence and see how countries compare on the globe.
 
-[Open Worlens](https://andikadeveloper.github.io/worlens/) · [Guides](docs/README.md) · [Data & API](https://andikadeveloper.github.io/worlens/api/v1/) · [Run locally](#run-locally)
+[Open Worlens](https://andikadeveloper.github.io/worlens/) · [Guides](docs/README.md) · [What’s new](CHANGELOG.md) · [Data & API](https://andikadeveloper.github.io/worlens/api/v1/) · [Run locally](#run-locally)
 
 [English](https://andikadeveloper.github.io/worlens/?lang=en) · [Bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id) · [Go straight to the globe](https://andikadeveloper.github.io/worlens/#home)
 
@@ -14,9 +14,19 @@ Explore the world one question at a time. Make a prediction, check the evidence 
 
 ## Try a story
 
-[How much oil would need another route if Hormuz closed for a week?](https://andikadeveloper.github.io/worlens/?lang=en#read=hormuz-week) Try an answer, then open the evidence to see the dates, assumptions and source. [Coba dalam bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id#read=hormuz-week).
+**[Who mined more copper in 2025, Indonesia or Australia?](https://andikadeveloper.github.io/worlens/?lang=en#read=field-copper-idn-aus-2025)** Pick a country. The globe turns toward your choice, but the two figures show who led and by how much. Open the evidence to see what the estimates measure. [Coba dalam bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id#read=field-copper-idn-aus-2025).
 
-The [personalized feed](docs/README.md#try-the-personalized-feed) has **228 bilingual questions covering 105 countries**. Choose interests or skip to start. Swipe up for another story, rotate the map sideways or use the arrow keys. Follow places and topics from the story menu. **Today** offers a short lesson from the same historical collection, not a live news feed.
+- **Compare years.** [How did solar generation change in Pakistan?](https://andikadeveloper.github.io/worlens/?lang=en#read=field-solar-pak-2025) Compare electricity generated, not installed capacity. [Bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id#read=field-solar-pak-2025)
+- **Change an assumption.** [What if Hormuz closed for a week?](https://andikadeveloper.github.io/worlens/?lang=en#read=hormuz-week) Switch from one day to seven. The amount to reroute or delay is a scenario, not a forecast of lost production. [Bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id#read=hormuz-week)
+- **Try a different supplier.** [Change an export cut](https://andikadeveloper.github.io/worlens/?lang=en#trade=2024.ferronickel.out.IDN.CHN.COL.20.0) and see how much another seller could replace under your assumptions. [Bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id#trade=2024.ferronickel.out.IDN.CHN.COL.20.0) · [Read the calculation](docs/chains.md#compare-suppliers)
+
+## Explore at your own pace
+
+The [personalized feed](docs/README.md#try-the-personalized-feed) has **228 bilingual questions covering 105 countries**. Choose interests or skip to start. Swipe up for another story. To stop the globe mid-turn, drag sideways or focus the map and press ← or →. With reduced motion, you see the same result immediately.
+
+Choose a first topic in **Following**, or follow a topic, place or region from a story’s menu. **Today** offers a short lesson from the same historical collection, not a live news feed.
+
+The globe’s lighting adds depth, not data. [Read the map](docs/feed-scenes.md#reading-the-globe) for the scale behind each bar.
 
 The [reader ranks stories locally](docs/feed-ranking.md). You can save a copy of your choices on this device. No account is required. Choose **Globe** to explore the full atlas or open an existing map link directly.
 
@@ -80,6 +90,6 @@ To add a topic, start with the [worked example](docs/adding-a-topic.md). It uses
 
 ## Contributing and reuse
 
-Read the [contribution guide](CONTRIBUTING.md) or [report a security issue](SECURITY.md).
+See the [roadmap](docs/roadmap.md), read the [contribution guide](CONTRIBUTING.md) or [report a security issue](SECURITY.md).
 
 The original code uses the [Apache 2.0 license](LICENSE). Data providers set their own terms. Check the [credits](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.md) before reusing data or maps.
