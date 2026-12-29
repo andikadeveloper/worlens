@@ -322,6 +322,25 @@ test('a fresh pass keeps both topic penalties and defers the last ID even when i
   assert.equal(rankFeed(items, p, [], day, false, ['crops'], ['ports', 'crops'])[0].id, 'ports')
 })
 
+test('Following breaks ties by varying the last field exercise’s indicator or format', () => {
+  const last = 'field-population-eth-jpn-2025'
+  const repeat = 'field-population-mex-egy-2025'
+  const density = 'field-population-density-phl-vnm-2024'
+  const history = 'field-population-ukr-2025'
+  for (const [alternative, date] of [
+    [density, '2026-03-01'],
+    [history, day],
+  ]) {
+    const p = { ...limited(last, repeat, alternative), following: ['population'] }
+    assert.deepEqual(rankFeed(catalog, p, [], date, true, [last]), [
+      { id: alternative, reason: 'following' },
+      { id: repeat, reason: 'following' },
+    ])
+    const mexico = { ...p, countries: ['MEX'] }
+    assert.equal(rankFeed(catalog, mexico, [], date, true, [last])[0].id, repeat)
+  }
+})
+
 function limited(...ids: string[]): Preferences {
   const hidden = catalog.map((c) => c.id).filter((id) => !ids.includes(id))
   assert.equal(catalog.length - hidden.length, ids.length)

@@ -39,19 +39,28 @@ const vocabulary = {
   level: 'beginner intermediate advanced',
 }
 
-test('the collection retains 60 originals and adds 147 distinct field questions', () => {
-  assert.equal(cards.length, 207)
-  assert.equal(cards.filter((card) => !card.id.startsWith('field-')).length, 60)
+test('the collection retains 60 originals and includes 168 distinct field questions', () => {
+  assert.equal(cards.length, 228)
+  assert.equal(new Set(cards.flatMap((c) => c.countries)).size, 105)
   const field = cards.filter((card) => card.id.startsWith('field-'))
-  assert.equal(new Set(field.map((c) => c.hash.split('&')[0])).size, 21)
+  const groups = new Set(field.map((c) => c.hash.split('&')[0]))
+  assert.equal(groups.size, 21)
+  for (const topic of groups) {
+    const exercises = field.filter((c) => c.hash.split('&')[0] === topic)
+    assert.equal(exercises.filter((c) => c.format === 'compare').length, 5, topic)
+    assert.equal(exercises.filter((c) => c.format === 'history').length, 2, topic)
+    assert.equal(exercises.filter((c) => c.format === 'quiz').length, 1, topic)
+    for (const c of exercises) {
+      assert.ok(c.field)
+      assert.notEqual(c.field.values[0], c.field.values[1], c.id)
+    }
+  }
+  assert.equal(cards.filter((card) => !card.id.startsWith('field-')).length, 60)
   assert.ok(new Set(field.flatMap((c) => c.countries)).size >= 75)
-  for (const kind of ['compare', 'history', 'quiz'])
-    assert.ok(field.filter((c) => c.format === kind).length >= 20, kind)
   for (const field of ['topics', 'regions', 'format', 'level'] as const) {
     const values = cards.flatMap((c) => [c[field]].flat())
     assert.deepEqual(new Set(values), new Set(vocabulary[field].split(' ')), field)
   }
-  assert.ok(new Set(cards.flatMap((c) => c.countries)).size >= 40)
   assert.ok(new Set(cards.map((c) => new URLSearchParams(c.hash.slice(1)).get('topic'))).size >= 25)
   for (const key of ['id', 'hash'] as const)
     assert.equal(new Set(cards.map((c) => c[key])).size, cards.length, key)
@@ -236,7 +245,7 @@ test('imports above 100% of GDP do not by themselves establish a trade deficit',
   const ireland = imports.rows.Ireland['2025']
   assert.ok(ireland > 100 && exports.rows.Ireland['2025'] > ireland)
   const exercises = cards.filter((c) => c.id.startsWith('field-imports-'))
-  assert.equal(exercises.length, 7)
+  assert.equal(exercises.length, 8)
   for (const c of exercises) {
     assert.match(c.insight[0], /import-to-GDP ratio above 100% does not establish a trade deficit/)
     assert.match(c.insight[1], /melebihi PDB tanpa berarti terjadi defisit/)

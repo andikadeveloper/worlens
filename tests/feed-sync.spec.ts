@@ -55,6 +55,45 @@ test('private preference copies require explicit actions, never automatic upload
   await expect(ui.locator('[data-restore-account]')).toHaveCount(0, { timeout: 1500 })
 })
 
+for (const lang of ['en', 'id']) {
+  test(`preview the account counts before replacing a copy, then clear on exit (${lang})`, async ({
+    page,
+  }) => {
+    const requests: string[] = []
+    const profile = {
+      ...emptyProfile(),
+      following: ['IDN', 'trade'],
+      saved: ['hormuz-week'],
+      hidden: ['indonesia-nickel'],
+    }
+    await page.route('**/*', (route) => {
+      const req = route.request()
+      if (new URL(req.url()).pathname === '/')
+        return route.fulfill({
+          contentType: 'text/html',
+          body: readFileSync('out/hosted/index.html'),
+        })
+      requests.push(req.method())
+      return route.fulfill({ json: { version: 3, profile } })
+    })
+    await page.goto(`/?lang=${lang}#you`)
+    const preview = page.locator('[data-account-summary]')
+    await expect(page.locator('[data-check-account]')).toBeVisible()
+    await expect(preview).toHaveCount(0)
+    await page.locator('[data-check-account]').click()
+    await expect(preview).toHaveText(
+      lang === 'en'
+        ? 'Account copy · Following: 2 · Saved: 1 · Hidden: 1'
+        : 'Salinan akun · Diikuti: 2 · Tersimpan: 1 · Tersembunyi: 1',
+      { timeout: 2000 },
+    )
+    await expect(page.locator('[data-preferences]')).not.toContainText('Indonesia')
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+    await expect(preview).toHaveCount(0)
+    expect(requests).toEqual(['GET'])
+  })
+}
+
 test('restore rechecks the signed-in session and the exact live revision', async ({ page }) => {
   const profile = { ...emptyProfile(), countries: ['IDN'] }
   const live = { json: { version: 2, profile } }

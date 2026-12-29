@@ -190,6 +190,15 @@ export function mountAccount(root: HTMLElement, profile: Profile, restore: (p: P
           : say('No preferences saved to this account.', 'Belum ada preferensi di akun ini.')
       }
       actions.innerHTML = `${copy ? `<button data-restore-account>${say('Replace this tab with account copy', 'Ganti preferensi tab ini dengan salinan akun')}</button>` : ''}<button data-upload-account>${copy ? say('Replace account copy with this tab', 'Ganti salinan akun dengan preferensi tab ini') : say('Save this tab’s preferences to account', 'Simpan preferensi tab ini ke akun')}</button>${copy ? `<button data-delete-account>${say('Delete account copy', 'Hapus salinan akun')}</button>` : ''}`
+      if (copy) {
+        const summary = document.createElement('p')
+        summary.dataset.accountSummary = ''
+        summary.textContent = say(
+          `Account copy · Following: ${copy.following.length} · Saved: ${copy.saved.length} · Hidden: ${copy.hidden.length}`,
+          `Salinan akun · Diikuti: ${copy.following.length} · Tersimpan: ${copy.saved.length} · Tersembunyi: ${copy.hidden.length}`,
+        )
+        actions.prepend(summary)
+      }
       onAction('[data-restore-account]', () => request('GET', token))
       onAction('[data-upload-account]', () => request('PUT', token, create))
       onAction('[data-delete-account]', () => {

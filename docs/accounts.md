@@ -2,6 +2,10 @@
 
 Reading, local settings and offline use need no account. This is a separate, opt-in Node process, not part of [the read service](self-hosting.md), its Compose stack, the worker, Pages or the standalone file. Leave it off unless you operate your own HTTPS origin, identity provider and private database. Do not mount the checkout as a web root. No data migration or background uploads.
 
+**You → Check account** shows how many follows, saved and hidden stories the account copy contains before you decide which copy to replace. These are counts of stored entries, including any no longer in this edition. The summary clears when you leave or hide the tab. Checking does not upload anything.
+
+**Kamu → Periksa akun** menampilkan jumlah ikutan, cerita tersimpan dan cerita tersembunyi di akun, termasuk entri yang sudah tidak ada di edisi ini. Ringkasan hilang saat kamu meninggalkan halaman atau menyembunyikan tab. Pemeriksaan tidak mengunggah apa pun.
+
 ## Browser contract
 
 Only on an explicit reader action, fetch **`/api/account/v1/profile`** with no query, `mode: 'same-origin'`, `credentials: 'same-origin'`, `redirect: 'error'` and `cache: 'no-store'`. No service-worker caching. Use `Content-Type: application/json` on both writes. Set `referrerPolicy: 'origin'` on these requests so the browser can supply `Origin` on writes without sharing the reader’s path or query. Normally it also sends `Sec-Fetch-Site: same-origin` on all three. No identity, redirect or custom CSRF header from JavaScript. No CORS. GET requires either the exact configured Origin or, if absent, same-origin Fetch Metadata. A different Host, Origin or fetch site fails closed.

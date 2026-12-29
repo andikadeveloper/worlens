@@ -1,6 +1,6 @@
 # Discovery cards · Community Edition
 
-The [catalog](../packages/atlas/src/feed-catalog.ts) contains 207 bilingual questions covering 100 countries. The original 60 stories are joined by 147 historical exercises, not 147 news reports. It uses the same public inputs as the globe. It does not fetch, rank, save or track anything. An external source link needs a connection; the map and story links do not.
+The [catalog](../packages/atlas/src/feed-catalog.ts) contains 228 bilingual questions covering 105 countries. The original 60 stories are joined by 168 historical exercises, not news reports. It uses the same public inputs as the globe. It does not fetch, rank, save or track anything. An external source link needs a connection; the map and story links do not.
 
 ## Check a card
 
@@ -10,7 +10,7 @@ The [catalog](../packages/atlas/src/feed-catalog.ts) contains 207 bilingual ques
 
 ## Field exercises
 
-The [field set](../packages/atlas/src/feed-fieldwork.ts) uses 21 existing indicators. Each has four country comparisons for the final observation year, two timelines and a higher-or-lower question. Each timeline and direction question uses the first and last years of that bundled series. The years differ by series. No interpolation or causal explanation is implied.
+The [field set](../packages/atlas/src/feed-fieldwork.ts) uses 21 existing indicators. Each has five country comparisons for the final observation year, two timelines and a higher-or-lower question. Each timeline and direction question uses the first and last years of that bundled series. The years differ by series. No interpolation or causal explanation is implied.
 
 Try `#read=field-population-eth-jpn-2025`. Check the year, make a choice and use the evidence link to compare the two population estimates on the globe. For `#read=field-power-intensity-fin-2025`, switch years and check the unit: the measure is per kilowatt-hour, not a national total. The catalog tests check the source, link, years and rounded readings against the atlas, in display order. When adding an exercise, reject rounded ties and keep the original place order and qualifications.
 

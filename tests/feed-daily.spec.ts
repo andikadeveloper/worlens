@@ -4,6 +4,101 @@ import { cards } from '../packages/atlas/src/feed-catalog.ts'
 import { emptyProfile } from '../packages/atlas/src/feed-profile.ts'
 
 for (const lang of ['en', 'id']) {
+  const mystery = lang === 'en' ? 'Mystery country' : 'Negara misteri'
+  for (const follow of ['IDN', 'region-southeast-asia']) {
+    test(`Today hides the mystery match until a guess (${lang}, ${follow})`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 920 })
+      await page.clock.setFixedTime(new Date('2026-12-27T06:00:00Z'))
+      const id = 'indonesia-nickel'
+      const saved = follow === 'IDN' ? [] : [id]
+      const suffix = saved.length ? (lang === 'en' ? ' · Saved' : ' · Tersimpan') : ''
+      await page.addInitScript(
+        (p) => localStorage.setItem('worlens.feed.copy.1', JSON.stringify(p)),
+        {
+          ...emptyProfile(),
+          following: [follow],
+          saved,
+          hidden: cards.map((c) => c.id).filter((key) => key !== id),
+        },
+      )
+      await page.goto(`/feed/?lang=${lang}#brief`)
+      const pick = page.locator(`[data-brief] a[href="#read=${id}"]`)
+      const note = page.locator(`#pick-${id}`)
+      await expect(note).toBeVisible()
+      expect.soft(await note.innerText()).toBe(mystery + suffix)
+      await expect(pick).toHaveAccessibleDescription(mystery + suffix, { timeout: 500 })
+      await pick.press('Enter')
+      await page.locator('[data-pick="0"]').click()
+      await page.goBack()
+      await expect(pick).toHaveAccessibleDescription(
+        (lang === 'en' ? 'Place you follow' : 'Wilayah yang kamu ikuti') + suffix,
+      )
+    })
+  }
+
+  test(`Today reflects tab-only follows and saves on return (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.clock.setFixedTime(new Date('2026-12-27T06:00:00Z'))
+    const ids = ['hormuz-week', 'indonesia-nickel', 'india-china-population']
+    const profile = {
+      ...emptyProfile(),
+      following: ['trade'],
+      countries: ['IND'],
+      hidden: cards.map((c) => c.id).filter((id) => !ids.includes(id)),
+    }
+    await page.addInitScript(
+      (p) => localStorage.setItem('worlens.feed.copy.1', JSON.stringify(p)),
+      profile,
+    )
+    await page.goto(`/feed/?lang=${lang}#brief`)
+    const ui = page.locator('#stream')
+    const pick = (id: string) => ui.locator(`[data-brief] a[href="#read=${id}"]`)
+    const global = lang === 'en' ? 'Global mix' : 'Seluruh dunia'
+    await expect(pick('hormuz-week')).toHaveAccessibleDescription(
+      lang === 'en' ? 'Topic you follow' : 'Topik yang kamu ikuti',
+    )
+    await expect(pick('india-china-population')).toHaveAccessibleDescription(global)
+    const nickel = pick('indonesia-nickel')
+    await expect(nickel).toHaveAccessibleDescription(mystery)
+    await nickel.press('Enter')
+    await ui.locator('[data-reveal]').click()
+    await ui.locator('[data-save]').click()
+    await ui.locator('[data-feedback]').click()
+    await ui.locator('[data-follow="IDN"]').click()
+    await ui.locator('[data-dismiss]').click()
+    await expect(ui.locator('dialog')).toHaveCount(0)
+    await page.goBack()
+    await expect(nickel).toBeFocused()
+    await expect(nickel).toHaveAccessibleDescription(
+      lang === 'en' ? 'Place you follow · Saved' : 'Wilayah yang kamu ikuti · Tersimpan',
+    )
+    await expect(nickel).not.toContainText('Indonesia')
+    expect(await page.evaluate(() => localStorage.getItem('worlens.feed.copy.1'))).toBe(
+      JSON.stringify(profile),
+    )
+  })
+  test(`Today invites a different topic without adding a ranked story (${lang})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.clock.setFixedTime(new Date('2026-12-27T06:00:00Z'))
+    await page.goto(`/feed/?lang=${lang}#brief`)
+    const ui = page.locator('#stream')
+    const picks = ui.locator('[data-brief] a')
+    await expect(picks).toHaveCount(3)
+    const list = () => picks.evaluateAll((links) => links.map((a) => a.getAttribute('href')))
+    const before = await list()
+    const discover = ui.locator('a[href="#browse"]')
+    await expect(discover).toHaveAccessibleName(
+      lang === 'en' ? 'Try another topic or region →' : 'Coba topik atau kawasan lain →',
+    )
+    await discover.press('Enter')
+    await ui.locator('[data-browse-filter]').selectOption('topics:resources')
+    await expect(ui.locator('[data-results] a[href="#read=indonesia-nickel"]')).toBeVisible()
+    await page.goBack()
+    await expect(discover).toBeFocused()
+    expect(await list()).toEqual(before)
+  })
   test(`Saturday mystery stays a clue in Today, Related, Saved and Discover (${lang})`, async ({
     page,
   }) => {
@@ -268,6 +363,7 @@ for (const lang of ['en', 'id']) {
     expect(data).toContain('DTEND:20270102T091000\r\n')
     expect(data).toContain('DTSTAMP:20261231T170100Z\r\n')
     expect(data).toContain(lang === 'en' ? 'SUMMARY:Explore Worlens' : 'SUMMARY:Jelajahi Worlens')
+    expect(data).toContain('CLASS:PRIVATE\r\n')
     expect(data).toContain('TRIGGER:PT0S\r\nACTION:DISPLAY')
     expect(data.match(/BEGIN:VEVENT/g)).toHaveLength(1)
     expect(data).not.toMatch(/RRULE|https?:|file:|private|#brief|ATTENDEE|ORGANIZER|TRIGGER:.*-P/)

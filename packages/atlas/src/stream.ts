@@ -340,7 +340,8 @@ export function createStream(
       sheet(
         say('Today', 'Hari ini'),
         `<p class="feedLabel">${day} UTC</p><p>${say('Historical data · Your daily reading list, not live news.', 'Data historis · Pilihan bacaan harianmu, bukan berita langsung.')}</p><div data-brief class="feedList">${
-          cardLinks(ids, core.esc) || say('No eligible stories.', 'Tidak ada cerita yang sesuai.')
+          cardLinks(ids, core.esc, profile, deck) ||
+          say('No eligible stories.', 'Tidak ada cerita yang sesuai.')
         }</div><section data-updates></section>${dailyStudy(day, profile.hidden, core.esc)}`,
       )
       root.querySelector('[data-calendar]')?.addEventListener('click', downloadReminder)

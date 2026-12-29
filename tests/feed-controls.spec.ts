@@ -4,6 +4,28 @@ import { cards } from '../packages/atlas/src/feed-catalog.ts'
 import { emptyProfile, type Profile } from '../packages/atlas/src/feed-profile.ts'
 
 const copyKey = 'worlens.feed.copy.1'
+// Preserve the original four-card Indonesia pool for order and pass-boundary fixtures.
+const otherIndonesia = cards
+  .filter(
+    (c) =>
+      c.countries.includes('IDN') &&
+      ![
+        'indonesia-nickel',
+        'indonesia-coal-exports',
+        'indonesia-internet',
+        'indonesia-power',
+      ].includes(c.id),
+  )
+  .map((c) => c.id)
+async function expectIndonesia(card: Locator) {
+  await expect(card).toHaveCount(1)
+  await expect
+    .poll(async () => {
+      const id = await card.getAttribute('data-card')
+      return cards.find((c) => c.id === id)?.countries
+    })
+    .toContain('IDN')
+}
 async function seed(page: Page, profile: Profile) {
   await page.addInitScript(
     ([key, raw]) => {
@@ -1521,8 +1543,7 @@ for (const lang of ['en', 'id']) {
       expect(await panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
       await panel.locator('[data-follow="OMN"]').press('Enter')
       await closeFeedback(page, 'dismiss')
-      if (result === 'replacement')
-        await expect(panel.locator('[data-card]')).toHaveAttribute('data-card', /^indonesia-/)
+      if (result === 'replacement') await expectIndonesia(panel.locator('[data-card]'))
       else await expect(panel.locator('[data-card]')).toHaveCount(0)
       await expect(panel.locator('h1')).toBeFocused()
       expect(await panel.evaluate((el) => el.scrollTop)).toBe(0)
@@ -1563,7 +1584,7 @@ for (const lang of ['en', 'id']) {
     await card.locator('[data-feedback]').click()
     await page.locator('[data-follow="OMN"]').click()
     await closeFeedback(page, 'useful')
-    await expect(card).toHaveAttribute('data-card', /^indonesia-/)
+    await expectIndonesia(card)
     await expect(card.locator('h1')).toBeFocused()
     await expect(card.getByRole('status')).toBeEmpty()
   })
@@ -1642,6 +1663,7 @@ for (const edit of ['You', 'For You', 'unfollow and hide']) {
     await seed(page, {
       ...emptyProfile(),
       following: edit === 'For You' ? ['IDN'] : ['IDN', 'OMN'],
+      hidden: otherIndonesia,
     })
     await page.goto('/feed/?lang=en#following')
     const card = page.locator('[data-card]')
@@ -1694,7 +1716,7 @@ test('Following remembers a later pass but never reopens a removed visit after h
   await seed(page, {
     ...emptyProfile(),
     following: ['IDN'],
-    hidden: ['indonesia-internet', 'indonesia-power'],
+    hidden: ['indonesia-internet', 'indonesia-power', ...otherIndonesia],
   })
   await page.goto('/feed/?lang=id#following')
   const card = page.locator('[data-card]')
@@ -1774,7 +1796,12 @@ for (const from of ['You', 'story']) {
   }) => {
     // Keep an unanswered non-mystery card: revealing it would give review precedence.
     await page.clock.setFixedTime(new Date('2026-12-29T06:00:00Z'))
-    await seed(page, { ...emptyProfile(), following: ['IDN'], countries: ['IDN'] })
+    await seed(page, {
+      ...emptyProfile(),
+      following: ['IDN'],
+      countries: ['IDN'],
+      hidden: otherIndonesia,
+    })
     await page.goto('/feed/?lang=en')
     const card = page.locator('[data-card]')
     const first = await card.getAttribute('data-card')

@@ -110,6 +110,13 @@ const articles = [
 ]
 export function reading(add, catalog, attribution, esc, base) {
   const links = []
+  function share(path, lang = 'en') {
+    const id = lang === 'id'
+    const url = esc(base + path + (id ? '#id' : ''))
+    const label = id ? 'Bagikan panduan ini' : 'Share this guide'
+    const hint = id ? 'Salin tautan publik ini:' : 'Copy this public link:'
+    return `<details><summary>${label}</summary><p>${hint}<br><a href="${url}">${url}</a></p></details>`
+  }
   const body = (paragraphs) => paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')
   for (const a of articles) {
     const path = `read/${a.id}/`
@@ -132,7 +139,7 @@ export function reading(add, catalog, attribution, esc, base) {
       path,
       a.title,
       a.lead,
-      `<a lang="id" href="#id">Bahasa Indonesia ↓</a>${body(a.text)}<a class="open" href="../../?lang=en#story=${a.id}">Try it on the globe →</a><section lang="id" id="id"><h2>${esc(a.heading)}</h2>${body(a.translation)}<a class="open" href="../../?lang=id#story=${a.id}">Coba di globe →</a></section><h2>Sources · Sumber</h2>${sources.join('')}`,
+      `<a lang="id" href="#id">Bahasa Indonesia ↓</a>${body(a.text)}<a class="open" href="../../?lang=en#story=${a.id}">Try it on the globe →</a>${share(path)}<section lang="id" id="id"><h2>${esc(a.heading)}</h2>${body(a.translation)}<a class="open" href="../../?lang=id#story=${a.id}">Coba di globe →</a>${share(path, 'id')}</section><h2>Sources · Sumber</h2>${sources.join('')}`,
     )
   }
   const example = `const api = new URL('${base}api/v1/')
@@ -147,11 +154,12 @@ const place = await read('places/IDN.json')
 const oil = await read('oil.json')
 const rate = oil.rows.IDN?.['2025']
 console.log(Number.isFinite(rate) ? rate * 1000 : 'No data')`
+  const apiPath = 'read/api/'
   add(
-    'read/api/',
+    apiPath,
     'Build with the Worlens API',
     'Read dated observations, reproduce a comparison and link back to its source. Static JSON, no login or API key.',
-    `<p>Run this example as a JavaScript module in Node 24 or later. It returns Indonesia’s 2025 average daily crude oil production including lease condensate, converted from thousands of barrels a day to barrels a day.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>${esc(example)}</code></pre><h2>Resolve paths from the right file</h2><p>Start at <a href="../../api/v1/index.json">index.json</a>. Resolve topics[].path, places[].path and trade relative to the index. Resolve readings.oil.series relative to <a href="../../api/v1/places/IDN.json">the place JSON</a>. Each reading has its own year. Compare countries using the same topic, year and unit. Never fill gaps with zero. Text topics and sparse observations may have no numerical comparison.</p><h2>Trade and maps</h2><p>In <a href="../../api/v1/trade.json">trade.json</a>, each product’s edges contain exporter, importer and provisional 2024 FOB value in current USD. Use the product’s imports or exports totals, which include unmapped partners. A value share does not measure spare capacity. Where present, resolve a topic’s embed relative to the index. Copy the sandboxed iframe from its topic page.</p><h2>Reproducibility</h2><p>Cache a release together with its source credits. Keep definitions, estimate notes, period, attribution and licence terms when reusing the files. A website update can replace a vintage without changing the URL. This API has no write endpoints or live alerts.</p>`,
+    `<p>Run this example as a JavaScript module in Node 24 or later. It returns Indonesia’s 2025 average daily crude oil production including lease condensate, converted from thousands of barrels a day to barrels a day.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>${esc(example)}</code></pre><h2>Resolve paths from the right file</h2><p>Start at <a href="../../api/v1/index.json">index.json</a>. Resolve topics[].path, places[].path and trade relative to the index. Resolve readings.oil.series relative to <a href="../../api/v1/places/IDN.json">the place JSON</a>. Each reading has its own year. Compare countries using the same topic, year and unit. Never fill gaps with zero. Text topics and sparse observations may have no numerical comparison.</p><h2>Trade and maps</h2><p>In <a href="../../api/v1/trade.json">trade.json</a>, each product’s edges contain exporter, importer and provisional 2024 FOB value in current USD. Use the product’s imports or exports totals, which include unmapped partners. A value share does not measure spare capacity. Where present, resolve a topic’s embed relative to the index. Copy the sandboxed iframe from its topic page.</p><h2>Reproducibility</h2><p>Cache a release together with its source credits. Keep definitions, estimate notes, period, attribution and licence terms when reusing the files. A website update can replace a vintage without changing the URL. This API has no write endpoints or live alerts.</p>${share(apiPath)}`,
   )
-  return `<p><a href="../../read/api/">Developer guide and code example →</a></p><h2>World stories · Cerita dunia</h2><ul>${links.join('')}</ul>`
+  return `<p><a href="../../${apiPath}">Developer guide and code example →</a></p><h2>World stories · Cerita dunia</h2><ul>${links.join('')}</ul>`
 }

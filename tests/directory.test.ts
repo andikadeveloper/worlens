@@ -160,6 +160,89 @@ test('one reviewed HTTPS base controls reader, sitemap, embeds and live target',
     assert.ok(code.includes('${base}'))
   }
 })
+test('each reading guide previews its own title, lead and public URL exactly once', async () => {
+  const { directory } = await import('../scripts/publish-index.mjs')
+  const { base } = await import('../scripts/check-pages.mjs')
+  const { installFiles } = await import('../scripts/offline.mjs')
+  const files = directory()
+  assert.ok(Object.hasOwn(installFiles, 'icon-512.png'))
+  const leads = {
+    nickel: /estimated 2\.6 million tonnes of nickel in 2025/,
+    hormuz: /20\.9 million barrels a day in the first half of 2025/,
+    china: /manufacturing value added.*current US dollars between 2016 and 2025/,
+    income: /high-income group for fiscal year 2027.*oil production in 2025/,
+    population: /midyear population estimates for India and China in 2020 and 2021/,
+    api: /Static JSON, no login or API key/,
+  }
+  const titles = new Set<string>()
+  for (const [slug, evidence] of Object.entries(leads)) {
+    const url = `${base}read/${slug}/`
+    const [head, body] = files.get(`read/${slug}/index.html`).split('</head>') as string[]
+    const title = body.match(/<h1 itemprop="name">([^<]+)<\/h1>/)![1] + ' | Worlens'
+    const lead = body.match(/<p itemprop="description">([^<]+)<\/p>/)![1]
+    assert.match(lead, evidence, slug)
+    assert.ok(!titles.has(title), title)
+    titles.add(title)
+    assert.deepEqual(head.match(/<link rel="canonical"[^>]*>/g), [
+      `<link rel="canonical" href="${url}">`,
+    ])
+    const tags = Array.from(head.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]+)"/g))
+    for (const [key, value] of Object.entries({
+      description: lead,
+      'og:url': url,
+      'og:title': title,
+      'og:description': lead,
+      'og:type': slug === 'api' ? 'website' : 'article',
+      'og:image': `${base}icon-512.png`,
+      'twitter:card': 'summary',
+      'twitter:title': title,
+      'twitter:description': lead,
+      'twitter:image': `${base}icon-512.png`,
+    })) {
+      assert.deepEqual(
+        tags.filter((tag) => tag[1] === key).map((tag) => tag[2]),
+        [value],
+        `${slug}: ${key}`,
+      )
+    }
+  }
+})
+
+test('guides expose copyable public links in each reading language without reader state', async () => {
+  const { directory } = await import('../scripts/publish-index.mjs')
+  const { base } = await import('../scripts/check-pages.mjs')
+  const files = directory()
+  for (const slug of ['nickel', 'hormuz', 'china', 'income', 'population', 'api']) {
+    const path = `read/${slug}/`
+    const html: string = files.get(`${path}index.html`)
+    const [en, id] = html.split('<section lang="id" id="id">')
+    const share = (section: string, label: string, url: string) => {
+      const details = section.split(`<summary>${label}</summary>`)[1]?.split('</details>')[0]
+      assert.ok(details?.includes(`<a href="${url}">${url}</a>`), `${slug}: ${label}`)
+    }
+    share(en, 'Share this guide', base + path)
+    if (slug === 'api') continue
+    share(id.split('</section>')[0], 'Bagikan panduan ini', base + path + '#id')
+    for (const [lang, section] of [
+      ['en', en],
+      ['id', id],
+    ]) {
+      const target = section.match(/<a class="open" href="([^"]+)"/)![1]
+      assert.equal(new URL(target, base + path).href, `${base}?lang=${lang}#story=${slug}`)
+    }
+  }
+})
+
+test('Explore the globe in a guide opens the globe, not the default feed', async () => {
+  const { directory } = await import('../scripts/publish-index.mjs')
+  const { base } = await import('../scripts/check-pages.mjs')
+  for (const [path, html] of directory()) {
+    if (!path.startsWith('read/')) continue
+    const target = html.match(/<a href="([^"]+)">Explore the globe<\/a>/)[1]
+    assert.equal(new URL(target, base + path).href, base + '#home', path)
+  }
+})
+
 test('both article languages teach the comparisons available in the linked stories', async (t) => {
   const { directory } = await import('../scripts/publish-index.mjs')
   const files = directory()
