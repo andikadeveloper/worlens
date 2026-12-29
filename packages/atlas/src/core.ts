@@ -184,7 +184,7 @@ export function createCore<Topic, Passage>(
             ? 1
             : 2 + limits().filter((n) => (mode === 'share' ? share(p) : value(p)) >= n).length
   $('#years').innerHTML = world
-    .map((v, i) => `<button id="year${2020 + i}" data-year="${i}">${2020 + i}</button>`)
+    .map((_, i) => `<button id="year${2020 + i}" data-year="${i}">${2020 + i}</button>`)
     .join('')
   $('#years').onclick = (e) => {
     if (e.target instanceof window.HTMLElement && e.target.dataset.year)

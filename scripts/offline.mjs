@@ -171,7 +171,7 @@ export const installScript = `(() => {
 })()`
 export const scriptTag = `<script id="offline-install">${installScript}</script>`
 
-// This body and the exact bytes of all seven files determine the version.
+// This body and the exact bytes of all cached files determine the version.
 // A failed install must never replace a working offline release.
 const worker = String.raw`
 const scope = self.registration.scope
@@ -231,10 +231,16 @@ self.addEventListener('fetch', event => {
 })
 `
 
+export const readerScripts = ['atlas.js', 'reader.js']
+export const scriptPath = (name, bytes) =>
+  `${name}?v=${createHash('sha256').update(bytes).digest('hex')}`
+export const integrity = (bytes) => 'sha256-' + createHash('sha256').update(bytes).digest('base64')
+
 export function serviceWorker(files) {
   let length = 0
   const entries = [
     'index.html',
+    ...readerScripts,
     'LICENSE',
     'NOTICE',
     'THIRD_PARTY_NOTICES.md',
@@ -243,8 +249,8 @@ export function serviceWorker(files) {
     const bytes = files[name]
     length += Buffer.byteLength(bytes)
     return [
-      name === 'index.html' ? './' : name,
-      'sha256-' + createHash('sha256').update(bytes).digest('base64'),
+      name === 'index.html' ? './' : readerScripts.includes(name) ? scriptPath(name, bytes) : name,
+      integrity(bytes),
     ]
   })
   if (length > 8 * 1024 * 1024) throw Error('Offline bundle exceeds 8 MiB')

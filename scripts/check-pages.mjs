@@ -10,6 +10,9 @@ import {
   scriptTag,
   serviceWorker,
   installScript,
+  readerScripts,
+  scriptPath,
+  integrity,
 } from './offline.mjs'
 
 function regularBytes(root, name) {
@@ -31,13 +34,19 @@ export function regularFile(root, name) {
   return decode(regularBytes(root, name))
 }
 
-export function policy(html) {
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-  if (scripts.length !== 2 || html.match(/<script\b/gi)?.length !== 3 || !html.includes(scriptTag))
-    throw Error('Unexpected reader scripts')
-  const hashes = [...scripts.map(([, js]) => js), installScript].map(
-    (js) => `'sha256-${createHash('sha256').update(js.replace(/\r\n?/g, '\n')).digest('base64')}'`,
-  )
+export function scriptTags(files) {
+  return readerScripts
+    .map(
+      (name) =>
+        `<script src="./${scriptPath(name, files[name])}" integrity="${integrity(files[name])}"></script>`,
+    )
+    .join('\n    ')
+}
+export function policy(files) {
+  const hashes = [
+    ...readerScripts.map((name) => files[name]),
+    installScript.replace(/\r\n?/g, '\n'),
+  ].map((js) => `'${integrity(js)}'`)
   return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${hashes.join(' ')}; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'" />`
 }
 function publicText(text) {
@@ -77,12 +86,23 @@ function parse(text) {
     throw Error('Invalid public JSON')
   }
 }
-export function checkReader(html) {
-  publicText(html)
-  if (/\/api\/(?:atlas-updates|v1\/(?:profile|status))\b/i.test(html))
+export function checkReader(files) {
+  const html = files['index.html']
+  for (const name of ['index.html', ...readerScripts]) {
+    if (Buffer.byteLength(files[name]) >= 1_900_000) throw Error(`Crawl budget exceeded: ${name}`)
+    publicText(files[name])
+  }
+  if (
+    html.match(/<script\b/gi)?.length !== 3 ||
+    !html.includes(scriptTags(files)) ||
+    !html.includes(scriptTag)
+  )
+    throw Error('Unexpected reader scripts')
+  const source = [html, ...readerScripts.map((name) => files[name])].join('\n')
+  if (/\/api\/(?:atlas-updates|v1\/(?:profile|status))\b/i.test(source))
     throw Error('Unexpected private endpoint')
   const head = html.split('</head>')[0]
-  if (!head.includes(policy(html))) throw Error('Invalid reader script policy')
+  if (!head.includes(policy(files))) throw Error('Invalid reader script policy')
   if (
     !head.includes('<title>Worlens: Your Window to the World</title>') ||
     !head.includes('name="description"') ||
@@ -92,10 +112,10 @@ export function checkReader(html) {
     !html.includes(offlinePanel) ||
     /noindex/i.test(head) ||
     !html.includes('Community Edition · Historical data') ||
-    !html.includes('const sample = true, reportingEnabled = false;')
+    !files['reader.js'].includes('const sample = true, reportingEnabled = false;')
   )
     throw Error('Not the indexable Community reader')
-  const payloads = [...html.matchAll(/atob\('([A-Za-z0-9+/=]+)'\)/g)]
+  const payloads = [...source.matchAll(/const worlensAtlas = '([A-Za-z0-9+/=]+)';/g)]
   if (payloads.length !== 1) throw Error('Expected one atlas payload')
   const bytes = Buffer.from(payloads[0][1], 'base64')
   if (bytes.toString('base64') !== payloads[0][1]) throw Error('Invalid atlas encoding')
@@ -136,11 +156,7 @@ function allowed(name) {
     !/(?:^|[\/_-])(?:private|secret|snapshot|session|preview|leaders|history)(?:[\/._-]|$)/i.test(
       name,
     ) &&
-    (api.test(name) ||
-      seo.test(name) ||
-      embed.test(name) ||
-      name === 'robots.txt' ||
-      name === 'sitemap.xml')
+    (api.test(name) || seo.test(name) || embed.test(name) || name === 'sitemap.xml')
   )
 }
 export function checkExtra(name, text) {
@@ -171,9 +187,6 @@ export function checkExtra(name, text) {
       throw Error('Invalid embed policy')
     if (!/^\s*<!doctype html>/i.test(text) || !/<title>[^<]+<\/title>/i.test(text))
       throw Error('Invalid landing page')
-  } else if (name === 'robots.txt') {
-    if (!/^User-agent:\s*\*/im.test(text) || /<|^Disallow:\s*\/\s*$/im.test(text))
-      throw Error('Invalid robots file')
   } else {
     const locations = [...text.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)]
     if (
@@ -188,6 +201,7 @@ export function checkExtra(name, text) {
 
 const required = [
   'index.html',
+  ...readerScripts,
   'LICENSE',
   'NOTICE',
   'THIRD_PARTY_NOTICES.md',
@@ -231,7 +245,7 @@ const credits = {
   'THIRD_PARTY_NOTICES.md': '/andikadeveloper/worlens/blob/',
 }
 // Bind one sample of each generated family to the root.
-const families = ['api/', 'country/', 'topic/', 'embed/', 'read/', 'robots.txt', 'sitemap.xml']
+const families = ['api/', 'country/', 'topic/', 'embed/', 'read/', 'sitemap.xml']
 export function probeTags(files) {
   const names = Object.keys(files).sort()
   const sample = families
@@ -250,8 +264,9 @@ function checkFile(name, text) {
 export function checkSite(root, expected) {
   const files = extras(root, true)
   const html = regularFile(root, 'index.html')
-  checkReader(html)
   files['index.html'] = html
+  for (const name of readerScripts) files[name] = regularFile(root, name)
+  checkReader(files)
   files['.nojekyll'] = regularFile(root, '.nojekyll')
   if (files['.nojekyll'] !== '') throw Error('Expected empty .nojekyll')
   for (const name of Object.keys(credits)) {
@@ -303,7 +318,13 @@ async function get(name, request) {
 export async function checkLive(expected = '', request = fetch) {
   const html = await get('index.html', request)
   if (expected && digest(html) !== expected) throw Error('Live reader digest differs from release')
-  checkReader(html)
+  const offline = { 'index.html': html, ...installFiles }
+  await Promise.all(
+    readerScripts.map(async (name) => {
+      offline[name] = await get(name, request)
+    }),
+  )
+  checkReader(offline)
   const checks = new Map(Object.keys(credits).map((name) => [name, null]))
   const seen = new Set()
   for (const [, name, hash] of html.matchAll(
@@ -315,7 +336,6 @@ export async function checkLive(expected = '', request = fetch) {
     seen.add(family)
     checks.set(name, hash)
   }
-  const offline = { 'index.html': html, ...installFiles }
   for (const [name, value] of Object.entries(installFiles)) checks.set(name, digest(value))
   await Promise.all(
     [...checks].map(async ([name, hash]) => {

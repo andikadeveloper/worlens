@@ -164,7 +164,7 @@ export interface AtlasDependencies {
     alph(p: AtlasPlace, other: AtlasPlace): number
     pretty(p: AtlasPlace): string
     select(id: string, options: [string, string][], value: string, label: string): string
-    row(p: AtlasPlace, index: number, group: string): string
+    row(p: AtlasPlace, group: string): string
     overview(): string
     country(): string
     restore(state: RestoreState): void

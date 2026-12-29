@@ -439,7 +439,7 @@ export function createNavigation(
     const labels = exploreApi.cut.map((n) => nf(n))
     const ranges = [
       say('Below ', 'Di bawah ') + labels[0],
-      ...exploreApi.cut.slice(0, 2).map((n, i) => `${labels[i]}–${nf(exploreApi.cut[i + 1] - 1)}`),
+      ...exploreApi.cut.slice(1).map((next, i) => `${labels[i]}–${nf(next - 1)}`),
       '≥ ' + labels[2],
     ]
     key.innerHTML = `<details><summary aria-label="${label}">
