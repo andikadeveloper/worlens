@@ -59,8 +59,9 @@ export function createReader({ world }: OilData, { coreApi }: { coreApi: ReaderC
         coreApi.mode,
         'Map and list measure',
       )
-  function row(p: Place, idx: number, group = 'row', max = value(coreApi.producers[0])) {
+  function row(p: Place, group = 'row') {
     const n = value(p)
+    const max = value(coreApi.producers[0])
     return `<button class="row" data-id="${p.id}" id="${group}-${p.id}"><small>${coreApi.rank.get(p.id) ?? '–'}</small><span>${pretty(p)}${n !== undefined && n > 0 ? `<span class="bar"><i style="width:${(100 * n) / max}%"></i></span>` : ''}</span><strong>${esc(show(p))}</strong><em aria-hidden="true">›</em></button>`
   }
   function showList() {
@@ -76,7 +77,7 @@ export function createReader({ world }: OilData, { coreApi }: { coreApi: ReaderC
       ],
       filter,
       'Coverage filter',
-    )}<span class="hint">${unit()} · ${2020 + coreApi.year}</span></div><div id="rows">${sub.map((p, i) => row(p, i)).join('')}</div>${l.length > 8 ? `<button class="pill full" id="expand" aria-expanded="${expanded}">${expanded ? 'Show top rows ↑' : `Show all ${l.length} ${filter === 'positive' ? 'producers' : 'places'} ↓`}</button>` : ''}`
+    )}<span class="hint">${unit()} · ${2020 + coreApi.year}</span></div><div id="rows">${sub.map((p) => row(p)).join('')}</div>${l.length > 8 ? `<button class="pill full" id="expand" aria-expanded="${expanded}">${expanded ? 'Show top rows ↑' : `Show all ${l.length} ${filter === 'positive' ? 'producers' : 'places'} ↓`}</button>` : ''}`
   }
   function overview() {
     const t = coreApi.producers.slice(0, 3)
@@ -128,7 +129,7 @@ export function createReader({ world }: OilData, { coreApi }: { coreApi: ReaderC
       )
       .reverse()
       .join('')
-    return `<div class="section"><div class="split"><h3>${suffix}</h3><span class="badge">${2020 + coreApi.year}</span></div><div class="chartKey">${key}</div><svg class="trend" viewBox="0 0 336 126" role="img" aria-label="${suffix}, 2020 to 2025. All values in annual figures below."><path d="M13 ${y(0)}H323" stroke="#9ab3a7"/><path d="M${x(coreApi.year)} 6V102" stroke="#a0aba1" stroke-dasharray="3 3"/>${sg}${world.map((v, i) => `<text x="${x(i)}" y="119" font-size="11" fill="${coreApi.year === i ? '#145b4e' : '#586763'}" font-weight="${coreApi.year === i ? 700 : 400}" text-anchor="middle">${2020 + i}</text>`).join('')}${world.map((v, i) => `<rect data-point="${i}" x="${i * 56}" y="0" width="56" height="126" fill="transparent" style="cursor:pointer"><title>${i + 2020} · ${pretty(p)}: ${amount(p.v[i])} · ${titles[1] || 'World'}: ${amount(curves[1][i])} barrels/day</title></rect>`).join('')}</svg><p class="subtle">${relative ? 'Each line starts at 0% in 2020.' : index ? 'No percentage change from a zero baseline.' : 'Both lines use the same scale.'} Select a year on the chart.</p><details><summary>Annual figures · barrels per day</summary><table><thead><tr><th>Year</th><th>${pretty(p)}</th><th>${peer ? pretty(peer) : 'World'}</th></tr></thead><tbody>${world.map((v, i) => `<tr class="${coreApi.year === i ? 'on' : ''}"><td>${2020 + i}</td><td>${amount(p.v[i])}</td><td>${amount(curves[1][i])}</td></tr>`).join('')}</tbody></table></details></div>`
+    return `<div class="section"><div class="split"><h3>${suffix}</h3><span class="badge">${2020 + coreApi.year}</span></div><div class="chartKey">${key}</div><svg class="trend" viewBox="0 0 336 126" role="img" aria-label="${suffix}, 2020 to 2025. All values in annual figures below."><path d="M13 ${y(0)}H323" stroke="#9ab3a7"/><path d="M${x(coreApi.year)} 6V102" stroke="#a0aba1" stroke-dasharray="3 3"/>${sg}${world.map((_, i) => `<text x="${x(i)}" y="119" font-size="11" fill="${coreApi.year === i ? '#145b4e' : '#586763'}" font-weight="${coreApi.year === i ? 700 : 400}" text-anchor="middle">${2020 + i}</text>`).join('')}${world.map((_, i) => `<rect data-point="${i}" x="${i * 56}" y="0" width="56" height="126" fill="transparent" style="cursor:pointer"><title>${i + 2020} · ${pretty(p)}: ${amount(p.v[i])} · ${titles[1] || 'World'}: ${amount(curves[1][i])} barrels/day</title></rect>`).join('')}</svg><p class="subtle">${relative ? 'Each line starts at 0% in 2020.' : index ? 'No percentage change from a zero baseline.' : 'Both lines use the same scale.'} Select a year on the chart.</p><details><summary>Annual figures · barrels per day</summary><table><thead><tr><th>Year</th><th>${pretty(p)}</th><th>${peer ? pretty(peer) : 'World'}</th></tr></thead><tbody>${world.map((_, i) => `<tr class="${coreApi.year === i ? 'on' : ''}"><td>${2020 + i}</td><td>${amount(p.v[i])}</td><td>${amount(curves[1][i])}</td></tr>`).join('')}</tbody></table></details></div>`
   }
   function story(p: Place) {
     if (!p.v)

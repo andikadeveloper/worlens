@@ -135,7 +135,43 @@ function fixture(t: TestContext) {
   put('out/unrelated.txt', 'excluded')
   return { root, put, read: (name: string) => readFileSync(join(root, 'pages', name), 'utf8') }
 }
-test('publishes the unmodified Community scripts and versioned credits only', async (t) => {
+test('Pages keeps HTML, code and data below the crawl limit and portable builds self-contained', async (t) => {
+  const { root, read } = fixture(t)
+  const { packagePages } = await import('../scripts/package-pages.mjs')
+  packagePages(root, revision)
+  const html = read('index.html')
+  for (const name of ['index.html', 'atlas.js', 'reader.js']) {
+    const bytes = Buffer.byteLength(read(name))
+    assert.ok(bytes < 1_900_000, `${name}: ${bytes} bytes`)
+  }
+  assert.ok(!html.includes('atob(') && !html.includes('readerModule.mount('))
+  assert.ok(reader.includes('atob(') && reader.includes('readerModule.mount('))
+  assert.ok(!reader.includes('src="./reader.js'))
+})
+test('Pages identifies the website and links to real directory pages before scripts run', async (t) => {
+  const { root, read } = fixture(t)
+  const { packagePages } = await import('../scripts/package-pages.mjs')
+  packagePages(root, revision)
+  const html = read('index.html').split('<script')[0]
+  assert.ok(html.includes('itemtype="https://schema.org/WebSite"'))
+  assert.ok(html.includes('itemprop="url" href="https://andikadeveloper.github.io/worlens/"'))
+  assert.ok(html.includes('itemprop="name" content="Worlens"'))
+  for (const key of ['og:image', 'twitter:image'])
+    assert.ok(
+      html.includes(`${key}" content="https://andikadeveloper.github.io/worlens/icon-512.png"`),
+    )
+  const intro = html.split('<section id="welcome">')[1].split('</section>')[0]
+  assert.ok(!intro.includes('<noscript'))
+  assert.ok(
+    !html.includes('Open this file') &&
+      html.includes('Enable JavaScript for the interactive globe.'),
+  )
+  for (const path of ['read/nickel/', 'country/IDN/', 'topic/oil/', 'api/v1/']) {
+    assert.ok(intro.includes(`href="./${path}"`))
+    assert.ok(generated.has(path + 'index.html'))
+  }
+})
+test('publishes the same Community code and data with versioned credits only', async (t) => {
   const { root, read } = fixture(t)
   const { packagePages } = await import('../scripts/package-pages.mjs')
   packagePages(root, revision)
@@ -145,6 +181,7 @@ test('publishes the unmodified Community scripts and versioned credits only', as
     'NOTICE',
     'THIRD_PARTY_NOTICES.md',
     'api',
+    'atlas.js',
     'country',
     ...([...generated.keys()].some((n) => n.startsWith('embed/')) ? ['embed'] : []),
     'icon-192.png',
@@ -152,6 +189,7 @@ test('publishes the unmodified Community scripts and versioned credits only', as
     'index.html',
     'manifest.webmanifest',
     'read',
+    'reader.js',
     'sitemap.xml',
     'sw.js',
     'topic',
@@ -204,8 +242,10 @@ test('publishes the unmodified Community scripts and versioned credits only', as
     assert.equal(png.readUInt32BE(16), size)
     assert.equal(png.readUInt32BE(20), size)
   }
-  const scripts = (text: string) => text.match(/<script>[\s\S]*?<\/script>/g)
-  assert.ok(JSON.stringify(scripts(html)) === JSON.stringify(scripts(reader)))
+  const scripts = [...reader.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+  const data = scripts[1][1].match(/atob\('([A-Za-z0-9+/=]+)'\)/)![1]
+  assert.ok(read('atlas.js') === `${scripts[0][1]}\n;const worlensAtlas = '${data}';`)
+  assert.ok(read('reader.js').replace('atob(worlensAtlas)', `atob('${data}')`) === scripts[1][1])
   const notices = read('THIRD_PARTY_NOTICES.md')
   assert.ok(!notices.includes('/blob/main/'))
   for (const doc of ['wdi', 'conflict', 'resources'])
@@ -239,25 +279,35 @@ test('requires a byte match with a fresh sample, refuses linked inputs and exist
 test('smoke check recomputes policy and inspects decoded data, not just edition labels', async (t) => {
   const { root, read } = fixture(t)
   const { packagePages } = await import('../scripts/package-pages.mjs')
-  const { checkReader, policy } = await import('../scripts/check-pages.mjs')
+  const { checkReader, policy, scriptTags } = await import('../scripts/check-pages.mjs')
   packagePages(root, revision)
   const html = read('index.html')
-  checkReader(html)
-  assert.throws(() => checkReader(html.replace('sha256-', 'sha512-')), /policy/)
-  assert.throws(() =>
-    checkReader(html.replace('name="description"', 'name="robots" content="noindex"')),
-  )
-  assert.throws(
-    () => checkReader(html.replace('navigator.serviceWorker', 'malicious')),
-    /script|policy/,
-  )
-  assert.throws(() => checkReader(html.replace('</body>', '<script>1</script></body>')), /script/)
+  const files = { 'index.html': html, 'atlas.js': read('atlas.js'), 'reader.js': read('reader.js') }
+  const check = (page: string) => checkReader({ ...files, 'index.html': page })
+  check(html)
+  assert.throws(() => check(html.replace('sha256-', 'sha512-')), /policy/)
+  assert.throws(() => check(html.replace('name="description"', 'name="robots" content="noindex"')))
+  assert.throws(() => check(html.replace('navigator.serviceWorker', 'malicious')), /script|policy/)
+  assert.throws(() => check(html.replace('</body>', '<script>1</script></body>')), /script/)
+  assert.throws(() => check(html.replace('integrity=', 'data-stale=')), /script/)
+  assert.throws(() => check(html.replace('./reader.js', './other.js')), /script/)
+  for (const name of Object.keys(files))
+    assert.throws(() => checkReader({ ...files, [name]: 'é'.repeat(950_000) }), /Crawl budget/)
   const { gzipSync, gunzipSync } = await import('node:zlib')
-  const encoded = html.match(/atob\('([A-Za-z0-9+/=]+)'\)/)![1]
+  const encoded = files['atlas.js'].match(/const worlensAtlas = '([A-Za-z0-9+/=]+)'/)![1]
   const data = JSON.parse(gunzipSync(Buffer.from(encoded, 'base64')).toString())
   function changed() {
-    const page = html.replace(encoded, gzipSync(JSON.stringify(data)).toString('base64'))
-    return page.replace(policy(html), policy(page))
+    const copy = {
+      ...files,
+      'atlas.js': files['atlas.js'].replace(
+        encoded,
+        gzipSync(JSON.stringify(data)).toString('base64'),
+      ),
+    }
+    copy['index.html'] = html
+      .replace(policy(files), policy(copy))
+      .replace(scriptTags(files), scriptTags(copy))
+    return copy
   }
   data[3].another = data[3].oil
   checkReader(changed())
@@ -318,7 +368,14 @@ test('local check accepts the exact package but rejects a changed root', async (
   const result = localCheck(root)
   assert.equal(result.status, 0, result.stderr)
   assert.equal(result.stdout.trim(), checkSite(join(root, 'pages')))
-  for (const name of ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']) {
+  for (const name of [
+    'atlas.js',
+    'reader.js',
+    'sw.js',
+    'manifest.webmanifest',
+    'icon-192.png',
+    'icon-512.png',
+  ]) {
     const path = join(root, 'pages', name)
     const original = readFileSync(path)
     writeFileSync(path, Buffer.concat([original, Buffer.from(' ')]))
@@ -376,6 +433,7 @@ test('rejects unsafe extra paths, link escapes, scripts and private records', as
     'api/v1/a.json.bak',
     'country/idn/index.txt',
     'other/index.html',
+    'robots.txt',
   ])
     assert.throws(() => checkExtra(path, '{}'), /path/)
   for (const text of [
@@ -445,6 +503,7 @@ test('monitor checks the project root, credits, release digest and representativ
     'NOTICE',
     'THIRD_PARTY_NOTICES.md',
     first('api/'),
+    'atlas.js',
     first('country/'),
     ...(first('embed/') ? [first('embed/')] : []),
     'icon-192.png',
@@ -452,6 +511,7 @@ test('monitor checks the project root, credits, release digest and representativ
     'index.html',
     'manifest.webmanifest',
     first('read/'),
+    'reader.js',
     'sitemap.xml',
     'sw.js',
     first('topic/'),
@@ -488,7 +548,15 @@ test('monitor checks the project root, credits, release digest and representativ
     }),
   )
   await assert.rejects(checkLive('b'.repeat(64), request), /digest/)
-  for (broken of ['sw.js', 'sitemap.xml', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'])
+  for (broken of [
+    'atlas.js',
+    'reader.js',
+    'sw.js',
+    'sitemap.xml',
+    'icon-192.png',
+    'icon-512.png',
+    'manifest.webmanifest',
+  ])
     await assert.rejects(checkLive('', request))
   await assert.rejects(
     checkLive('', async () => new Response('error', { status: 503 })),

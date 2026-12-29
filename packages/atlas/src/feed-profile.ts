@@ -148,6 +148,10 @@ export function mountInterests(
  <details><summary>${say('Format and difficulty', 'Format dan tingkat kesulitan')}</summary><h2>${say('How do you like to learn?', 'Bagaimana kamu suka belajar?')}</h2><div data-options="formats"></div><h2>${say('Your level', 'Tingkatmu')}</h2><div data-options="level"></div></details>
  <label class="feedSession"><input type="checkbox" data-session-choice ${survey.adaptive ? 'checked' : ''}>${say('Adapt to activity in this tab', 'Sesuaikan dengan aktivitas tab ini')}</label>
  <div class="feedFoot"><small>${say('Only in this tab unless you save. Change anytime in You.', 'Hanya di tab ini kecuali disimpan. Ubah kapan saja di Kamu.')}</small><button class="feedPrimary" data-apply>${say('Show my feed', 'Lihat berandaku')} →</button></div></div>`
+  if (!editing) {
+    const links = document.querySelector(`#welcome [lang="${root.lang}"] .guideLinks`)
+    if (links) root.querySelector('.feedFoot')?.before(links.cloneNode(true))
+  }
   const session = root.querySelector<HTMLInputElement>('[data-session-choice]')
   if (session)
     session.onchange = () => {

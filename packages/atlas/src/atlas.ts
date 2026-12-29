@@ -873,9 +873,9 @@ export function createAtlas(
     content.innerHTML =
       `<div class="hint" role="status">${rows.length ? `${rows.length} places · ${coreApi.profile || readerApi.dialogMode === 'directory' ? 'Profiles' : esc(coreApi.m.title) + ' · ' + esc(coreApi.period)}` : readerApi.dialogMode === 'pair' ? 'Try another country. You can also search by code.' : 'No matches. Try a country code like IDN for Indonesia.'}</div>` +
       join(
-        rows.map((p, i) =>
+        rows.map((p) =>
           !different() && readerApi.dialogMode !== 'directory'
-            ? row(p, i, 'pick')
+            ? row(p, 'pick')
             : atlasRow(p, 'pick'),
         ),
       )

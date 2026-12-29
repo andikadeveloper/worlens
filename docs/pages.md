@@ -20,11 +20,14 @@ Record the final line: the SHA-256 of `pages/index.html`. Keep `out/` and instal
 
 ### What the checks cover
 
-- **Reader.** The packager compares `out/explore/index.html` byte for byte with a fresh Community build. It selects the feed for URLs without a fragment, updates head metadata, adds a directory link and preserves both reader scripts. A third hash-pinned script registers the [offline reader](offline.md).
+- **Reader.** The packager compares `out/explore/index.html` byte for byte with a fresh Community build. It opens the feed for URLs without a fragment. Before JavaScript runs, a bilingual introduction links to a guide, a country, a topic and the directory. The first-visit survey keeps the same links in the selected language. The title, canonical URL, website metadata and sharing image are in the initial HTML.
 - **Directory.** `out/public-extra/` must exactly match a fresh `directory()` build. Missing, extra or changed files fail, even at allowed paths. This preserves the generated content security policy on every landing page. Links and nonregular inputs fail too.
-- **Package.** Only the reader, manifest, two generated icons, service worker, three credit files, `.nojekyll` and generated public directory belong in `pages/`. Never copy `out/` recursively. The local checker repeats the build comparisons, reconstructs the package for Git `HEAD` and checks every path and byte, including revision-pinned notices. Only the dependency-free `--live` monitor samples the directory.
+- **Crawl budget.** The HTML and each of the two scripts must be under 1,900,000 uncompressed bytes, leaving room below [Googlebot’s per-resource limit](https://developers.google.com/search/docs/crawling-indexing/googlebot). `atlas.js` carries the libraries and compressed sample; `reader.js` runs the same app as the portable file. Each URL includes its content digest. The browser checks script integrity and a hash-only script policy. The [offline reader](offline.md) caches both scripts.
+- **Package.** Only the reader, `atlas.js`, `reader.js`, manifest, two generated icons, service worker, three credit files, `.nojekyll` and generated public directory belong in `pages/`. Never copy `out/` recursively. The local checker repeats the build comparisons, reconstructs the package for Git `HEAD` and checks every path and byte, including revision-pinned notices. Only the dependency-free `--live` monitor samples the directory.
 
 Checks for private fields, markers and paths cannot replace review of each export and its redistribution terms.
+
+After publication, inspect the canonical URL in [Search Console](https://search.google.com/search-console/) and submit the existing [sitemap](https://andikadeveloper.github.io/worlens/sitemap.xml). Use the live test to check rendering, then request indexing if needed. A passing build cannot confirm indexing or ranking. Crawler rules belong at the host root, not under `/worlens/`.
 
 ## One-time cutover (maintainer approval required)
 

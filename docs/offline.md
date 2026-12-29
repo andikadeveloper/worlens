@@ -54,13 +54,13 @@ For a repeat build, move the entire candidate directory outside the checkout fir
 
 ## Release and privacy checks
 
-Only the [Pages package](pages.md#check-the-candidate-offline) adds the bilingual install panel, manifest and separate hash-pinned registration script. Both original reader scripts stay byte-identical. The standalone file and private preview don’t register or depend on this worker. Manifest identity, start URL and scope resolve under the project. Node built-ins generate the 192 and 512 pixel Meridian PNGs. Don’t commit generated files.
+Only the [Pages package](pages.md#check-the-candidate-offline) adds the bilingual install panel, manifest and separate hash-pinned registration script. The public page loads its sample and code from two integrity-checked scripts instead of embedding them in the HTML. The standalone file and private preview don’t register or depend on this worker. Manifest identity, start URL and scope resolve under the project. Node built-ins generate the 192 and 512 pixel Meridian PNGs. Don’t commit generated files.
 
 ### Cache rules
 
-- **Install:** on HTTPS or test loopback, the worker caches seven fixed resources under the project prefix: root reader with data, manifest, two icons, `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md`. The combined uncompressed bodies must fit in 8 MiB. Requests omit credentials, reject redirects and check SHA-256 integrity in one atomic cache batch.
+- **Install:** on HTTPS or test loopback, the worker caches nine resources under the project prefix: root HTML, `atlas.js` and `reader.js` with their exact version queries, manifest, two icons, `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md`. The combined uncompressed bodies must fit in 8 MiB. Requests omit credentials, reject redirects and check SHA-256 integrity in one atomic cache batch.
 - **Activate:** the version covers those bytes and worker logic. Activation removes obsolete versions for this scope only. The worker collects no analytics or searches, stores no shared URLs and adds no responses at runtime. Preferences are separate. Normal requests still reach the host.
-- **Read:** the active version takes precedence for the root and `index.html`, plain fragments and exactly `?lang=id` or `?lang=en` with optional fragments. A missing entry falls through to the network. Other queries, paths outside the allowlist, ranges, authorization headers and non-GET requests bypass the cache.
+- **Read:** the active version serves its exact script URLs and takes precedence for the root and `index.html`, plain fragments and exactly `?lang=id` or `?lang=en` with optional fragments. A missing entry falls through to the network. Other queries, paths outside the allowlist, ranges, authorization headers and non-GET requests bypass the cache.
 - **Roll back:** unpublishing, changing the publishing branch or deleting `sw.js` cannot revoke downloads. Prefer a reviewed replacement with an updated worker at the same path. A pre-worker fallback may require readers to clear site data.
 
 ### Verify a package

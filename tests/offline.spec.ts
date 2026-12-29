@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { serviceWorker } from '../scripts/offline.mjs'
+import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import { existsSync, readFileSync } from 'node:fs'
 
@@ -15,6 +16,8 @@ const types: Record<string, string> = {
   'icon-192.png': 'image/png',
   'icon-512.png': 'image/png',
   'sw.js': 'text/javascript',
+  'atlas.js': 'text/javascript',
+  'reader.js': 'text/javascript',
   LICENSE: 'text/plain; charset=utf-8',
   NOTICE: 'text/plain; charset=utf-8',
   'THIRD_PARTY_NOTICES.md': 'text/plain; charset=utf-8',
@@ -67,6 +70,34 @@ async function openOfflinePanel(page: Page) {
   await expect(page.locator('#offline [role=status]')).toBeVisible()
 }
 
+test('the Pages introduction works without JavaScript and survives missing code', async ({
+  browser,
+}) => {
+  await serve(async (root) => {
+    for (const javaScriptEnabled of [false, true]) {
+      const page = await browser.newPage({
+        javaScriptEnabled,
+        viewport: { width: 320, height: 568 },
+        serviceWorkers: 'block',
+      })
+      try {
+        if (javaScriptEnabled) await page.route('**/reader.js?*', (route) => route.abort())
+        await page.goto(root)
+        const welcome = page.locator('#welcome')
+        expect(await welcome.count()).toBe(1)
+        await expect(welcome).toBeVisible()
+        await expect(welcome).toContainText('historical data')
+        await expect(welcome).toContainText('data historis')
+        await expect(welcome.locator('a[href="./read/nickel/"]').first()).toBeVisible()
+        await expect(page.locator('#find')).toBeHidden()
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+      } finally {
+        await page.close()
+      }
+    }
+  })
+})
+
 for (const lang of ['en', 'id']) {
   test(`Pages opens the skippable feed but keeps explicit #home on the globe (${lang})`, async ({
     page,
@@ -79,6 +110,12 @@ for (const lang of ['en', 'id']) {
       )
       await expect(page.locator('html')).toHaveAttribute('lang', lang)
       await expect(page).toHaveURL(url + '#feed')
+      await expect(page.locator('#welcome')).toBeHidden()
+      const links = page.locator('#stream .guideLinks')
+      expect(await links.count()).toBe(1)
+      await expect(links.locator('a[href="./read/nickel/"]')).toHaveText(
+        lang === 'en' ? 'Nickel guide' : 'Panduan nikel',
+      )
       await page.getByRole('button', { name: lang === 'en' ? 'Skip →' : 'Lewati →' }).press('Enter')
       await expect(page.locator('#stream [data-card]')).toBeVisible()
       await openGlobe(page)
@@ -161,7 +198,18 @@ test('installable Pages reader restores a shared comparison offline, not arbitra
     expect(paths).toEqual(
       Object.keys(types)
         .filter((n) => n !== 'sw.js')
-        .map((n) => root + (n === 'index.html' ? '' : n))
+        .map((n) => {
+          if (n.endsWith('.js'))
+            return (
+              root +
+              n +
+              '?v=' +
+              createHash('sha256')
+                .update(readFileSync('pages/' + n))
+                .digest('hex')
+            )
+          return root + (n === 'index.html' ? '' : n)
+        })
         .sort(),
     )
     expect(errors).toEqual([])
@@ -170,7 +218,15 @@ test('installable Pages reader restores a shared comparison offline, not arbitra
       expect(doc?.fromServiceWorker()).toBe(true)
       expect(await doc?.text()).toBe(readFileSync(`pages/${name}`, 'utf8'))
     }
-    for (const path of ['?other=1', 'NOTICE?lang=id', 'api/v1/oil.json', 'topic/oil/', '../']) {
+    for (const path of [
+      '?other=1',
+      'reader.js?v=stale',
+      'atlas.js',
+      'NOTICE?lang=id',
+      'api/v1/oil.json',
+      'topic/oil/',
+      '../',
+    ]) {
       const tab = await context.newPage()
       await expect(tab.goto(root + path)).rejects.toThrow(/ERR_/)
       await tab.close()
