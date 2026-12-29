@@ -184,7 +184,7 @@
 }
 #reader .toolkit > button,
 #reader:has(> .toolkit) #viewActions > summary {
-  border: 1px solid #c4d5d2;
+  border: 1px solid var(--control-line);
   border-radius: 8px;
   padding: 5px 12px;
   line-height: 1.25;
@@ -475,7 +475,8 @@
   padding-top: 14px;
 }
 #reader .trend polygon {
-  fill: #b6e8df;
+  fill: var(--green);
+  fill-opacity: 0.25;
   mask-image: linear-gradient(#000b, transparent 90%);
 }
 #reader .trend .zero {
@@ -547,7 +548,7 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-#reader:has(> .toolkit) :is(#list h2, h3:not(.pair *, #takeaway *)) {
+#reader:has(> .toolkit) :is(#list h2, h3:not(.pair *, #takeaway *, #popRanks)) {
   font: 700 17px/1.28 var(--serif);
   letter-spacing: -0.02em;
 }
@@ -556,7 +557,7 @@
   min-height: var(--target);
   font-size: 13px;
   border-radius: 8px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   padding-inline: 8px;
   color: var(--ink);
   background: var(--paper);
@@ -603,7 +604,7 @@
 }
 #reader:has(> .toolkit) #rows .bar i,
 #reader #takeaway .bar i {
-  background: #2b937d;
+  background: var(--green);
 }
 #reader:has(> .toolkit) #rows .row:is(:hover, :focus-visible) .bar i {
   background: var(--green);

@@ -361,3 +361,82 @@ test('leaving a practice card previews the same reading that follows', async ({ 
   await page.clock.runFor(550)
   await expect(page.locator('[data-card] h1')).toHaveText(title)
 })
+
+for (const lang of ['en', 'id']) {
+  test(
+    'Globe keeps one dark Population overview across dates, shared links and countries in ' + lang,
+    async ({ page }) => {
+      for (const [width, height] of [
+        [1182, 826],
+        [1440, 920],
+        [390, 844],
+        [320, 568],
+      ]) {
+        await page.setViewportSize({ width, height })
+        const base = '/explore/?lang=' + lang
+        await page.goto(base + '#home')
+        const panel = page.locator('#reader')
+        const dark = async () => {
+          await expect(panel).toHaveCSS('background-color', 'rgb(7, 29, 44)')
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+        }
+        const overview = async () => {
+          await expect(panel.locator('#leaders button')).toHaveCount(5)
+          await page.evaluate(() => document.fonts.ready)
+          await dark()
+          const top = (await panel.boundingBox())!.y
+          const title = (await panel.locator('h2').first().boundingBox())!
+          expect(title.y - top).toBeGreaterThanOrEqual(width > 940 ? 24 : 12)
+          if (width > 940) {
+            const mapTitle = (await page.locator('#topics').boundingBox())!
+            expect(
+              Math.abs(title.y + title.height / 2 - mapTitle.y - mapTitle.height / 2),
+            ).toBeLessThan(3)
+          }
+          return panel
+            .locator('.worldHeading,.worldFigure,.worldSource,.trend svg,#popRanks,#leaders')
+            .evaluateAll((nodes) =>
+              nodes.map((el) => [
+                el.textContent,
+                Math.round(
+                  el.getBoundingClientRect().top -
+                    el.parentElement!.closest('#reader')!.getBoundingClientRect().top,
+                ),
+              ]),
+            )
+        }
+        const initial = await overview()
+        await page.click('#prev')
+        await expect(page.locator('#period')).toHaveValue('2024')
+        await dark()
+        await expect(panel.locator('.worldHeading small')).toContainText('2024')
+        await page.click('#next')
+        expect(await overview()).toEqual(initial)
+        await page.goto(base + '#topic=population&year=2025&measure=output')
+        await page.reload()
+        expect(await overview()).toEqual(initial)
+        await page.click('#browseRankings')
+        await expect(page.locator('#filter')).toBeFocused()
+        await page.click('#showSeries')
+        await expect(page.getByRole('dialog').locator('table')).toBeVisible()
+        await page.keyboard.press('Escape')
+        await page.selectOption('#period', '2016')
+        await expect(panel.locator('.worldFigure [data-why=change]')).toHaveCount(0)
+        await page.click('#lead-IDN')
+        await expect(page.locator('#watch')).toBeVisible()
+        await dark()
+        await page.goBack()
+        await expect(page.locator('#lead-IDN')).toBeFocused()
+        await page.goto(base + '#topic=nickel&country=IDN&vs=PHL&year=2025')
+        await expect(panel.locator('.pair')).toBeVisible()
+        await dark()
+      }
+    },
+  )
+}
+
+test('Globe stories stay on the same dark surface as the map', async ({ page }) => {
+  await page.goto('/explore/?lang=id#story=population')
+  await expect(page.locator('#storyPanel')).toBeVisible()
+  await expect(page.locator('#reader')).toHaveCSS('background-color', 'rgb(7, 29, 44)')
+})

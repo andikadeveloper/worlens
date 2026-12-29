@@ -67,7 +67,7 @@ interface NavigationDeps {
   erasApi: { eraEntry(): string }
   playApi: { playDay(): number; renderPlayPage(panel: HTMLElement): void; passport(): string }
   classroomApi: { readonly classIndex: number; classroomEntry(): string }
-  detailApi: { restoreReading(): void }
+  detailApi: { restoreReading(): void; addSubjectMark(): void }
 }
 interface NavigationLate {
   readonly atlasApi: {
@@ -412,30 +412,50 @@ export function createNavigation(
     if (value == null) throw Error('Missing listed population')
     return value
   }
-  function openingReader() {
+  function populationSummary() {
     const first = prior(null)[0],
       total = num(null),
-      base = num(null, first)
-    if (total == null || base == null) throw Error('Missing opening population')
-    const growth = (total / base - 1) * 100
+      base = first ? num(null, first) : null
+    if (total == null) throw Error('Missing world population')
+    const growth = base ? (total / base - 1) * 100 : null
     const leaders = exploreApi.listed
       .slice(0, 5)
       .map(
         (p) =>
           `<button id="lead-${p.id}" data-id="${p.id}"><small>${exploreApi.listed.findIndex((q) => num(q) === num(p)) + 1}</small><span>${pretty(p)}</span><i aria-hidden="true"><i style="width:${(100 * population(p)) / population(exploreApi.listed[0])}%"></i></i><strong>${esc(cell(p))}</strong></button>`,
       )
-    reader.innerHTML = `<div class="worldHeading split"><h2>${say('World population', 'Penduduk dunia')}</h2><small>${say(coreApi.period + ' estimate', 'Estimasi ' + coreApi.period)}</small></div>
-  <div class="worldFigure">${why('value', null, fixed(total / 1e9, 2) + say(' billion', ' miliar'))}${why('change', null, (growth > 0 ? '+' : '') + percent(growth, 1) + say(' since ', ' sejak ') + esc(first))}</div>
+    return {
+      rankings: say(
+        'Browse rankings · ' + exploreApi.listed.length + ' places',
+        'Lihat peringkat · ' + exploreApi.listed.length + ' wilayah',
+      ),
+      heading: `<div class="worldHeading readerTitle"><h2>${say('World population', 'Penduduk dunia')}</h2><small>${say(coreApi.period + ' estimate', 'Estimasi ' + coreApi.period)}</small></div>
+  <div class="worldFigure">${why('value', null, fixed(total / 1e9, 2) + say(' billion', ' miliar'))}${growth == null ? '' : why('change', null, (growth > 0 ? '+' : '') + percent(growth, 1) + say(' since ', ' sejak ') + esc(first))}</div>`,
+      leaders: `<h3 id="popRanks">${say('Most populous countries', 'Negara berpenduduk terbanyak')}</h3>
+  <div id="leaders">${join(leaders)}</div>`,
+    }
+  }
+
+  function openingReader() {
+    const { heading, leaders, rankings } = populationSummary()
+    reader.innerHTML = `${heading}
   <p class="worldSource">${esc(coreApi.m.source)}</p>
   ${trend(null)}
-  <h3 id="popRanks">${say('Most populous countries', 'Negara berpenduduk terbanyak')}</h3>
-  <div id="leaders">${join(leaders)}</div>
-  <details id="rankings"><summary>${say('Browse rankings · ' + exploreApi.listed.length + ' places', 'Lihat peringkat · ' + exploreApi.listed.length + ' wilayah')}</summary>${late.atlasApi.countryList()}</details>
-  <div class="worldActions"><button id="showSeries" class="plain">${say('Data table', 'Tabel data')}</button><button class="plain" id="notes">Sources & notes</button></div>
+  ${leaders}
+  <details id="rankings"><summary>${rankings}</summary>${late.atlasApi.countryList()}</details>
+  <div class="worldActions"><button class="plain" id="notes">Sources & notes</button></div>
   <div id="homeTools" class="worldActions"><button id="save" class="plain">Save view</button><button id="shareview" class="plain">Share</button><button id="restore" class="plain">Open saved view</button></div>
   <h3>${say('Explore more', 'Jelajahi lainnya')}</h3>
   <div id="connectionsGroup" class="worldActions"><button id="connections" class="plain">${say('Trade', 'Perdagangan')} · 2024 ↗</button><button id="network" class="plain">${say('Supply shocks', 'Gangguan pasokan')} ↗</button><button id="surprise" class="plain">${say('Surprise me', 'Topik acak')} ↗</button></div>`
     reader.prepend(promptBox)
+    if (!reader.querySelector('#askPopulation')) detailApi.addSubjectMark()
+    addSeriesButton($('#notes'))
+  }
+  function addSeriesButton(before: Element) {
+    before.insertAdjacentHTML(
+      'beforebegin',
+      `<button id="showSeries" class="plain">${say('Data table', 'Tabel data')}</button>`,
+    )
     const table = reader.querySelector('.trend details')
     if (!table) throw Error('Missing opening trend')
     table.remove()
@@ -464,5 +484,7 @@ export function createNavigation(
     showUtilities,
     mapScale,
     openingReader,
+    populationSummary,
+    addSeriesButton,
   }
 }

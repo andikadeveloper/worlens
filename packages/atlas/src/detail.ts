@@ -57,7 +57,11 @@ interface DetailDeps {
   classroomApi: { classOpen(hash: string): void }
 }
 interface DetailLate {
-  readonly navigationApi: { atlasIcon(path: string): string }
+  readonly navigationApi: {
+    atlasIcon(path: string): string
+    populationSummary(): { heading: string; leaders: string; rankings: string }
+    addSeriesButton(before: Element): void
+  }
   readonly atlasApi: {
     dialog(mode: 'pair', title: string): void
     actions: { compare(): void }
@@ -97,7 +101,11 @@ export function createDetail(
   // them before navigation clears the reader or refreshes the map legend.
   function restoreReading() {
     $('.left .map').style.removeProperty('--drag-size')
-    if (reader.contains($('#stats'))) $('.left').append($('#stats'), $('#reader .note'))
+    if (reader.contains($('#stats'))) {
+      const source = $('#reader .note')
+      source.classList.remove('worldSource')
+      $('.left').append($('#stats'), source)
+    }
   }
 
   // This changes only the space reserved for the map. Evidence stays in the
@@ -170,6 +178,15 @@ export function createDetail(
     Environment: 'M4 20 15 9M6 18C0 7 12 7 20 3c1 10-1 20-14 15Z',
   }
 
+  function addSubjectMark() {
+    const mark = subjectMark[coreApi.m.group]
+    if (!coreApi.profile && mark)
+      required(reader.querySelector('.readerTitle h2')).insertAdjacentHTML(
+        'beforebegin',
+        late.navigationApi.atlasIcon(mark),
+      )
+  }
+
   // Assemble once, after the reader and its optional lessons have rendered.
   // Move existing controls: the square PNG button has its own click handler.
   function organizeReader() {
@@ -218,13 +235,14 @@ export function createDetail(
     if (reference || coreApi.a) countryHeading(heading, tools, reference)
     else topicHeading(heading, tools)
     if (coreApi.a) addSheetHandle()
-    const mark = subjectMark[coreApi.m.group]
-    if (!coreApi.profile && mark)
-      required(reader.querySelector('.readerTitle h2')).insertAdjacentHTML(
-        'beforebegin',
-        late.navigationApi.atlasIcon(mark),
-      )
-    if (tools.querySelector('#compare')) {
+    addSubjectMark()
+    if (reader.querySelector('.worldHeading')) {
+      const actions = document.createElement('div')
+      actions.className = 'worldActions'
+      tools.before(actions)
+      actions.append(notes)
+      late.navigationApi.addSeriesButton(notes)
+    } else if (tools.querySelector('#compare')) {
       tools.insertAdjacentHTML('afterend', '<div class="readerPath split"></div>')
       required(tools.nextElementSibling).append(notes)
     } else {
@@ -283,6 +301,29 @@ export function createDetail(
     const source = $('.left .note')
     const value = stats.querySelector('[data-why=value], [data-explain=volume]')
     const coverage = stats.querySelector('[data-why=coverage], [data-explain=count]')
+    // The URL changes from #home to an explicit topic on the first year step.
+    // Keep the same reading above the topic tools and full filtered country list.
+    if (coreApi.m.id === 'population' && !timeApi.timeBase && coverage) {
+      const summary = late.navigationApi.populationSummary()
+      const chart = required(reader.querySelector('div.trend'))
+      heading.insertAdjacentHTML('beforebegin', summary.heading)
+      source.textContent = coreApi.m.source
+      source.classList.add('worldSource')
+      heading.replaceWith(source, chart)
+      chart.insertAdjacentHTML('afterend', summary.leaders)
+      const browse = document.createElement('button')
+      browse.id = 'browseRankings'
+      browse.className = 'plain'
+      browse.textContent = summary.rankings
+      browse.onclick = () => {
+        $('#list').scrollIntoView({ block: 'start' })
+        $('#filter').focus({ preventScroll: true })
+      }
+      $('#leaders').after(browse, tools)
+      stats.replaceChildren(required(coverage.parentElement))
+      $('#list').before(stats)
+      return
+    }
     const label = oil()
       ? say('The global picture', 'Gambaran dunia')
       : value
@@ -473,5 +514,5 @@ export function createDetail(
     })
   }
 
-  return { restoreReading, organizeReader, singleMetric }
+  return { restoreReading, organizeReader, singleMetric, addSubjectMark }
 }

@@ -416,7 +416,7 @@ for (const viewport of sizes) {
       await page.goto(`/explore/?lang=${lang}#topic=population&year=2025`)
       await beforeTools(page, 'h2')
       await expect(page.locator('#reader h2').first()).toHaveText(
-        lang === 'en' ? 'Worldwide' : 'Seluruh dunia',
+        lang === 'en' ? 'World population' : 'Penduduk dunia',
       )
       const top = page.locator('#row-IND')
       await expect(top.locator('small')).toHaveText('1')

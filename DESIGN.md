@@ -104,6 +104,10 @@ components:
     textColor: '{colors.light}'
     typography: '{typography.control}'
     rounded: '{rounded.control}'
+  globe-reader:
+    backgroundColor: '{colors.night}'
+    textColor: '{colors.light}'
+    typography: '{typography.body}'
   reader:
     backgroundColor: '{colors.paper}'
     textColor: '{colors.ink}'
@@ -120,7 +124,7 @@ components:
 
 A reader should be able to point to a place, see what was measured and check who measured it. Let the shape of a coastline, the difference between two bars or the wording of a question carry the page. Keep the Meridian mark and give the globe the most visual space.
 
-Use a dark, side-by-side map layout on wide screens and stack the map above the question on phones. Put the question, answer choices and result together. Use a light surface for reading guides, browsing long lists and editing settings. Keep the same navigation, type, spacing and actions throughout. The trade-off is a visible change of surface when switching tasks. Avoid a change of surface halfway through one task.
+Keep the globe and its reading panel on one dark surface. Place them side by side on wide screens and stack the map above its reading on phones. Put the question, answer choices and result together. Use a light surface for reading guides, browsing long lists and editing settings. Keep the same navigation, type, spacing and actions throughout. The trade-off is a visible change of surface when switching tasks. Avoid a change of surface halfway through one task.
 
 The primary color maps to the existing `--green` variable. The palette, control radius and motion timings above reflect the Community reader. The type scale and spacing adapt to the available screen width and height. Keep runtime values in `packages/ui/tokens.css` and reuse `packages/ui/controls.css` and `packages/ui/navigation.css`. Follow `docs/design-system.md` and preserve the behavior in `AGENTS.md`. This guide describes the intended result and requires no runtime dependency.
 
@@ -193,7 +197,8 @@ Keep button targets at least 44 × 44 CSS pixels. Keep labels for unfamiliar ico
 
 | Surface                    | Rule                                                                                                                                                                                       |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Daily globe                | Keep one question and equally weighted A/B controls. Use smaller, readable source text beneath. Place the global figure, trend and ranked places next in the same reading flow.            |
+| Globe overview             | Align the two headings 32px below the desktop header. Keep the value, source, trend and five leading countries together across year changes and shared Population links.                   |
+| Daily globe                | Keep one question and equally weighted A/B controls in the daily game under Play. Place the source beneath the answers.                                                                    |
 | Topic and country          | Lead with place or subject, value, unit, period and source. Avoid repeating the place as a second headline. Never assign a year to an undated profile.                                     |
 | Comparison and timeline    | Align values on a common baseline. Label both countries or years. Keep the period picker, arrows, playback and exact observations available.                                               |
 | Trade, routes and conflict | Distinguish trade partners from physical routes, scenario inputs from observed values and historical events from live alerts. Put assumptions beside the result.                           |
