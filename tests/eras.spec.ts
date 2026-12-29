@@ -1,3 +1,4 @@
+import { openSection } from './open-section.ts'
 import { test, expect } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 import { readFileSync } from 'node:fs'
@@ -9,7 +10,7 @@ test('standalone rankings keep GDP nominal and show absent places without ranks'
 }) => {
   await page.context().setOffline(true)
   await page.goto(offline)
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await expect(page.locator('#daily')).toBeVisible()
   await expect(page.locator('#eras')).toBeVisible({ timeout: 1500 })
   await page.click('#eras')
@@ -34,7 +35,7 @@ test('standalone rankings keep GDP nominal and show absent places without ranks'
 test('timeline advances only on demand; pause, scrub, end, close and replay', async ({ page }) => {
   await page.clock.install()
   await page.goto('/explore/')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await page.click('#eras')
   await page.selectOption('#eraMeasure', 'population')
   const play = page.locator('#eraPlay'),
@@ -106,7 +107,7 @@ test('oil coverage changes and retained places move to new positions, not invent
 })
 test('events jump to the exact year; never carry context or supply forward', async ({ page }) => {
   await page.goto('/explore/')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await page.click('#eras')
   const event = page.locator('#eraEvent')
   await expect(event).toContainText('1960-09-24', { timeout: 1400 })
@@ -149,7 +150,7 @@ test('320px offline · fertility and longevity together, English → Indonesian 
   await page.context().setOffline(true)
   await page.goto(offline)
   await page.click('#language')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await page.click('#eras')
   await page.selectOption('#eraMeasure', 'fertility')
   await expect(page.locator('#eraTrend')).toBeAttached({ timeout: 1400 })
@@ -188,7 +189,7 @@ test('320px offline · fertility and longevity together, English → Indonesian 
 test('long Indonesian place labels and year headings fit at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/?lang=id')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await page.click('#eras')
   await page.selectOption('#eraMeasure', 'life')
   await page.selectOption('#eraFollow', 'SGS')
@@ -213,7 +214,7 @@ test('all frames rank actual observations and disclose changing coverage, units 
     { code: string; years: number[]; rows: Record<string, (number | null)[]> }
   > = JSON.parse(readFileSync('atlas/eras.json', 'utf8'))
   await page.goto('/explore/')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await page.click('#eras')
   for (const [key, track] of Object.entries(tracks)) {
     await page.selectOption('#eraMeasure', key)
@@ -255,7 +256,7 @@ test('country production bars use a fixed local scale; gaps are not a fall to ze
   page,
 }) => {
   await page.goto('/explore/')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await page.click('#eras')
   await page.selectOption('#eraMeasure', 'oil')
   await page.selectOption('#eraFollow', 'SAU')

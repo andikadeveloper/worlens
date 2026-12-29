@@ -1,10 +1,11 @@
+import { openSection } from './open-section.ts'
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 
 const openBuilder = async (page: Page) => {
   await page.goto('/explore/')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await expect(page.locator('#classroom')).toBeVisible({ timeout: 3000 })
   await page.click('#classroom')
   await expect(page).toHaveURL(/#classroom$/)

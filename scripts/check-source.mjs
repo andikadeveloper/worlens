@@ -223,6 +223,7 @@ tests/living-globe.spec.ts
 tests/living-hubs.spec.ts
 tests/living-reader.spec.ts
 tests/navigation.spec.ts
+tests/open-section.ts
 atlas/detail.css
 packages/atlas/src/detail.ts
 tests/detail.spec.ts

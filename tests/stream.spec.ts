@@ -856,7 +856,7 @@ for (const lang of ['en', 'id']) {
       await frame.goto(`/explore/?lang=${lang}#home`)
       await expect(frame.locator('#askPopulation')).toBeVisible()
       const dock = width <= 940
-      await expect(frame.locator('#paths')).toHaveCSS('position', dock ? 'fixed' : 'static')
+      await expect(frame.locator('#streamPaths')).toHaveCSS('position', dock ? 'fixed' : 'static')
       await frame.goto(`/feed/?lang=${lang}#browse`)
       const nav = frame.locator('#streamPaths')
       await expect(nav).toHaveAttribute('lang', lang)

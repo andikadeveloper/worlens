@@ -167,7 +167,7 @@
     font-size: 19px;
   }
 }
-body:has(#paths) {
+body:has(#streamPaths) {
   #timePanel {
     background: var(--paper);
     border-radius: 12px;

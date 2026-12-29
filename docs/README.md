@@ -6,7 +6,7 @@
 
 Select the topic name above the globe to change it. On a country profile, choose **Topics** beside the country name. Select the year to jump to another period or step through with the arrows. Use the magnifying glass to search by country, city or code.
 
-**Explore** returns to your last map. Look for it at the top on desktop or at the bottom on your phone. The Worlens logo takes you home.
+**Globe** returns to the map you left in this tab. The Worlens logo above the map opens the daily question. **Home** opens the story feed. On phones the four links stay at the bottom.
 
 | I want to…                 | Start here                                |
 | -------------------------- | ----------------------------------------- |
@@ -20,7 +20,7 @@ Switch languages with **ID** or **EN**. The browser remembers your choice when s
 
 ## Try the personalized feed
 
-On GitHub Pages, the feed opens by default. Choose **Globe** or use `#home` for the globe and daily question. Shared links still open their original destinations. In the classic reader, choose **Learn → Personalized feed** or append `#feed`. To run locally, use `/feed/` with `pnpm dev` or `pnpm start` after building, or open `out/feed/index.html` directly.
+On GitHub Pages, the feed opens by default. Use `#home` for the globe and daily question, or `#feed` for stories. **Discover** links to Learn, Play and Classroom. In **You**, choose **Passport, watchlist and progress** to open My World. These destinations work from a shared link or after a reload. To run locally, use `/feed/` with `pnpm dev` or `pnpm start` after building, or open `out/feed/index.html` directly.
 
 Choose subjects and places, or skip for a global mix. Expand **Format and difficulty** to refine the order. The session switch controls whether opens, completions, skips and feedback affect later cards.
 

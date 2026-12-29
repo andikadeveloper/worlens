@@ -207,16 +207,24 @@ textarea:focus-visible {
     transition-duration: var(--dur-press);
     transition-timing-function: var(--ease-atlas);
   }
-  :is(.pill, .solid, .x, .zoom button, #years button, #paths svg, #find, #language, #utilities):not(
-      :disabled
-    ):active {
+  :is(
+      .pill,
+      .solid,
+      .x,
+      .zoom button,
+      #years button,
+      #streamPaths svg,
+      #find,
+      #language,
+      #utilities
+    ):not(:disabled):active {
     scale: 0.97;
   }
   #modal[open],
   #modal[open]::backdrop,
   #timePanel,
   .limits,
-  #paths [aria-current] svg {
+  #streamPaths [aria-current] svg {
     animation: atlas-in var(--dur-panel) var(--ease-atlas);
   }
   #legend summary:after {

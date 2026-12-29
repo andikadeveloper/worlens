@@ -1,3 +1,4 @@
+import { openSection } from './open-section.ts'
 import { test, expect } from '@playwright/test'
 test('Explore prioritizes the globe, with one accessible question and phone utilities', async ({
   page,
@@ -11,19 +12,16 @@ test('Explore prioritizes the globe, with one accessible question and phone util
       const question = (await page.locator('#askPopulation').boundingBox())!
       expect(question.y).toBeGreaterThan(globe.y + globe.height)
       expect(question.y + question.height).toBeLessThanOrEqual(
-        (await page.locator('#paths').boundingBox())!.y,
+        (await page.locator('#streamPaths').boundingBox())!.y,
       )
     } else expect(globe.width).toBeGreaterThanOrEqual(480)
     await page.click('#utilities')
     await expect(page.locator('#about')).toBeVisible({ timeout: 700 })
     await page.keyboard.press('Escape')
-    await page.click('#library')
+    await openSection(page, 'my-world')
     // XP is on paper here, not on the desktop navigation's night surface.
     await expect(page.locator('#playStats')).toHaveCSS('color', 'rgb(0, 103, 86)')
-    await expect(page.locator('#library')).toHaveCSS(
-      'color',
-      width > 940 ? 'rgb(167, 243, 229)' : 'rgb(0, 103, 86)',
-    )
+    await expect(page.locator('#stream-you')).toHaveCSS('color', 'rgb(167, 243, 229)')
   }
 })
 test('holding Enter on the globe opens the finder without choosing its first result', async ({
@@ -49,28 +47,106 @@ test('country stays in Explore across sections, history and language changes', a
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/#topic=nickel&year=2024&country=IDN')
   await expect(page.locator('#watch')).toBeVisible()
-  await expect(page.locator('#paths button')).toHaveText(['Explore', 'Learn', 'Play', 'My World'], {
+  await expect(page.locator('#streamPaths a')).toHaveText(['Home', 'Discover', 'Globe', 'You'], {
     timeout: 1200,
   })
   const nickel = page.url()
-  await page.press('#learn', 'Enter')
+  await openSection(page, 'learn', true)
   await expect(page.locator('#hub h1')).toBeFocused()
   await expect(page.locator('dialog[open]')).toHaveCount(0)
   await page.click('#language')
-  await expect(page.locator('#paths button')).toHaveText(['Jelajahi', 'Belajar', 'Main', 'Duniaku'])
-  await page.click('#library')
+  await expect(page.locator('#streamPaths a')).toHaveText(['Beranda', 'Temukan', 'Globe', 'Kamu'])
+  await openSection(page, 'my-world')
   await expect(page.locator('#hub h1')).toHaveText('Duniaku')
   await page.goBack()
-  await expect(page.locator('#learn')).toHaveAttribute('aria-current', 'page')
-  await page.click('#explore')
+  await expect(page.locator('#stream [href="#my-world"]')).toBeFocused()
+  await page.goBack()
+  await expect(page.locator('#stream-browse')).toHaveAttribute('aria-current', 'page')
+  await page.click('#stream-home')
   await expect(page).toHaveURL(nickel)
   await expect(page.locator('#takeaway')).toContainText('2.310.000')
   await page.goBack()
   await page.goBack()
+  await expect(page.locator('#stream [href="#learn"]')).toBeFocused()
+  await page.goBack()
   await expect(page).toHaveURL(nickel)
+  await page.goForward()
   await page.goForward()
   await expect(page.locator('#hub h1')).toHaveText('Belajar')
 })
+for (const prior of [true, false]) {
+  test(`Globe recalls the country left via Back (prior map: ${prior})`, async ({ page }) => {
+    if (prior) {
+      await page.goto('/explore/#topic=nickel&year=2024&country=IDN')
+      await openSection(page, 'my-world')
+    } else await page.goto('/explore/#my-world')
+    await page.click('#find')
+    await page.fill('#query', 'MYS')
+    await page.press('#query', 'Enter')
+    await expect(page).toHaveURL(/country=MYS.*profile=1/)
+    const url = page.url()
+    await page.press('#globe', 'ArrowRight')
+    const camera = await page
+      .locator('#globe')
+      .evaluate(
+        (el: HTMLCanvasElement) =>
+          new Promise<string>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve(el.toDataURL()))),
+          ),
+      )
+    await page.goBack()
+    await expect(page).toHaveURL(/#my-world$/)
+    await page.click('#stream-home')
+    await expect(page).toHaveURL(url, { timeout: 1500 })
+    await expect
+      .poll(() =>
+        page
+          .locator('#globe')
+          .evaluate((el: HTMLCanvasElement, img) => el.toDataURL() === img, camera),
+      )
+      .toBe(true)
+  })
+}
+
+test('reselecting Globe keeps the current country and returns to the top', async ({ page }) => {
+  await page.goto('/explore/#topic=nickel&year=2024&country=IDN')
+  await expect(page.locator('#watch')).toBeVisible()
+  const url = page.url()
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  await page.press('#stream-home', 'Enter')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(page).toHaveURL(url, { timeout: 1500 })
+  await page.click('#brand')
+  await expect(page.locator('#askPopulation')).toBeVisible()
+})
+
+test('Globe returns from a shared challenge to the previous country, not the dialog', async ({
+  page,
+}) => {
+  await page.goto('/explore/#topic=nickel&year=2024&country=IDN')
+  await expect(page.locator('#watch')).toBeVisible()
+  const url = page.url()
+  await page.evaluate(() => (location.hash = '#challenge=1.mix.2.012345'))
+  await page.click('#playBack')
+  await expect(page).toHaveURL(/#play$/)
+  await page.click('#stream-home')
+  await expect(page).toHaveURL(url)
+  await expect(page.locator('#modal')).toBeHidden()
+})
+
+test('reselecting the daily globe returns to the top without navigating', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/explore/#home')
+  await page.click('#rankings summary')
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  const entry = await page.evaluate(() => [history.length, history.state])
+  await page.press('#stream-home', 'Enter')
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 1500 }).toBe(0)
+  expect(await page.evaluate(() => [history.length, history.state])).toEqual(entry)
+})
+
 test('My World keeps keyboard focus after removing saved views', async ({ page }) => {
   const remove = page.locator('#hub [data-remove]')
   for (const index of [0, 1]) {
@@ -78,7 +154,7 @@ test('My World keeps keyboard focus after removing saved views', async ({ page }
       await page.goto('/explore/#topic=oil&year=2025&country=' + country)
       await page.press('#watch', 'Enter')
     }
-    await page.press('#library', 'Enter')
+    await openSection(page, 'my-world', true)
     await expect(remove).toHaveCount(2)
     await remove.nth(index).press('Enter')
     await expect(remove).toHaveCount(1)
@@ -107,8 +183,10 @@ test('a practice setup and a private challenge draft survive section and languag
   await page.click('[data-level="3"]')
   await page.click('#playJoin summary')
   await page.fill('#playInput', 'partial-code')
-  await page.click('#library')
+  await openSection(page, 'my-world')
   await page.click('#language')
+  await page.goBack()
+  await expect(page).toHaveURL(/#you$/)
   await page.goBack()
   await expect(page.locator('#playInput')).toHaveValue('partial-code', { timeout: 900 })
   await expect(page.locator('#playInput')).toBeVisible()
@@ -138,10 +216,10 @@ test('a single daily prompt leads Explore, with tools in their own destinations'
   await expect(page.locator('#about')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.locator('#utilities')).toBeFocused()
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await expect(page.locator('#hub #stories')).toBeVisible()
   await expect(page.locator('#hub #study')).toBeVisible()
-  await page.click('#library')
+  await openSection(page, 'my-world')
   await expect(page.locator('#hub #passport')).toBeVisible()
   await expect(page.locator('#hub #saveStudy')).toHaveAttribute('aria-pressed', 'false')
   await page.click('#find')
@@ -149,7 +227,7 @@ test('a single daily prompt leads Explore, with tools in their own destinations'
   await page.press('#query', 'Enter')
   await expect(page).toHaveURL(/country=IDN.*profile=1/)
   await page.goBack()
-  await expect(page.locator('#library')).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('#stream-you')).toHaveAttribute('aria-current', 'page')
 })
 test('phone search icon and four persistent targets remain usable on every page', async ({
   page,
@@ -159,11 +237,12 @@ test('phone search icon and four persistent targets remain usable on every page'
     for (const lang of ['en', 'id']) {
       await page.goto('/explore/?lang=' + lang)
       await expect(page.locator('#askPopulation')).toBeVisible()
-      for (const id of ['explore', 'learn', 'library', 'play']) {
-        await page.click('#' + id)
+      for (const id of ['home', 'learn', 'my-world', 'play'] as const) {
+        if (id === 'home') await page.click('#stream-home')
+        else await openSection(page, id)
         await expect(page.locator('#find svg')).toBeVisible({ timeout: 800 })
         await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
-        for (const button of await page.locator('#paths button').all()) {
+        for (const button of await page.locator('#streamPaths a').all()) {
           await expect(button).toBeInViewport({ ratio: 1 })
           expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
         }
@@ -171,4 +250,57 @@ test('phone search icon and four persistent targets remain usable on every page'
       }
     }
   }
+})
+for (const lang of ['en', 'id']) {
+  test(`one menu survives direct Globe and all entry routes (${lang})`, async ({ page }) => {
+    for (const [hash, active] of [
+      ['home', 'home'],
+      ['topic=nickel&year=2024&country=IDN', 'home'],
+      ['learn', 'browse'],
+      ['play', 'browse'],
+      ['my-world', 'you'],
+      ['browse', 'browse'],
+      ['you', 'you'],
+    ]) {
+      await page.goto(`/explore/?lang=${lang}#${hash}`)
+      await page.reload()
+      const menu = page.locator('#streamPaths')
+      await expect(menu).toBeVisible({ timeout: 2000 })
+      await expect(page.locator('#paths')).toHaveCount(0)
+      await expect(menu.locator('a')).toHaveText(
+        lang === 'en'
+          ? ['Home', 'Discover', 'Globe', 'You']
+          : ['Beranda', 'Temukan', 'Globe', 'Kamu'],
+      )
+      await expect(menu.locator('[aria-current]')).toHaveId(`stream-${active}`)
+    }
+  })
+}
+
+test('Discover and Globe share the mobile dock and keep the last map in this tab only', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/explore/?lang=en#topic=nickel&year=2024&country=IDN')
+  await expect(page.locator('#watch')).toBeVisible()
+  const url = page.url()
+  const dock = page.locator('#streamPaths')
+  const box = await dock.boundingBox()
+  await expect(dock).toHaveCSS('background-color', 'rgb(3, 19, 33)', { timeout: 1000 })
+  await page.click('#stream-browse')
+  await expect(page.locator('[data-search-stories]')).toBeVisible()
+  expect(await dock.boundingBox()).toEqual(box)
+  const popup = page.context().waitForEvent('page')
+  await page.locator('#stream-home').click({ modifiers: ['Control'] })
+  const other = await popup
+  await expect(other.locator('#askPopulation')).toBeVisible()
+  await other.close()
+  await page.press('#stream-home', 'Enter')
+  await expect(page).toHaveURL(url)
+  await expect(page.locator('#period')).toHaveValue('2024')
+  await page.goBack()
+  await expect(page.locator('#stream-home')).toBeFocused()
+  await page.goBack()
+  await expect(page).toHaveURL(url)
+  await expect(page.locator('#stream-browse')).toBeFocused()
 })

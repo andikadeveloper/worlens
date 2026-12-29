@@ -1,3 +1,4 @@
+import { openSection } from './open-section.ts'
 import { test, expect } from '@playwright/test'
 import extension from '../atlas/indicators.json' with { type: 'json' }
 import wdi from '../atlas/wdi.json' with { type: 'json' }
@@ -8,7 +9,7 @@ import flows from '../atlas/flows.json' with { type: 'json' }
 
 test('My World continues the same topic in the selected language', async ({ page }) => {
   await page.goto('/explore/?lang=en#topic=wars&year=2024')
-  await page.click('#library')
+  await openSection(page, 'my-world')
   await expect(page.locator('#resumeView')).toContainText('Wars 2024')
   await page.click('#language')
   await expect(page.locator('#resumeView')).toContainText('Perang 2024', { timeout: 1200 })
@@ -179,7 +180,7 @@ test('quiz measurements, country observations and profile geography use reader l
   page,
 }) => {
   await page.goto('/explore/?lang=id')
-  await page.click('#play')
+  await openSection(page, 'play')
   await page.click('#quiz')
   const feedback = page.locator('#feedback')
   const rounds = []
@@ -208,7 +209,7 @@ test('daily discovery keeps compact units localized before and after toggling', 
 }) => {
   await page.clock.setFixedTime(new Date('2026-02-04T00:00:00Z'))
   await page.goto('/explore/?lang=id')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await page.waitForSelector('#daily')
   expect(await page.locator('#daily').innerText()).toMatch(/M\s+jiwa/)
   await page.click('#language')

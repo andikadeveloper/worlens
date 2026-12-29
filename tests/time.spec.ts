@@ -1,10 +1,11 @@
+import { openSection } from './open-section.ts'
 import { test, expect } from '@playwright/test'
 
 test('Learn opens a dated time view; stepping changes globe, key, reader and shareable year together', async ({
   page,
 }) => {
   await page.goto('/explore/')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await expect(page.locator('#timeEntry')).toBeVisible({ timeout: 1200 })
   await page.click('#timeEntry')
   await expect(page.locator('#period')).toHaveValue('2024')

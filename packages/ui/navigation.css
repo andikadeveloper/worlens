@@ -68,43 +68,6 @@ header #topics {
 html body.community header #brand svg {
   display: block;
 }
-#paths {
-  display: flex;
-  gap: 8px;
-  align-self: stretch;
-}
-#paths button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  font-size: 15px;
-  font-weight: 550;
-  padding-inline: 12px;
-  border-bottom: 3px solid transparent;
-  color: var(--muted);
-}
-#paths [aria-current] {
-  background: none;
-  font-weight: 700;
-  color: var(--green);
-  border-color: var(--green);
-}
-#paths svg {
-  flex: none;
-}
-@media (min-width: 941px) {
-  #paths button {
-    color: #bdd0d3;
-  }
-  #paths [aria-current] {
-    color: var(--seafoam);
-    border-color: #76dfcc;
-  }
-  #paths button:hover {
-    background: var(--glass);
-  }
-}
 html {
   scroll-padding-top: calc(var(--header) + 10px);
 }
@@ -112,9 +75,6 @@ html {
   header {
     gap: 12px;
     padding-inline: 18px;
-  }
-  #paths button {
-    padding-inline: 7px;
   }
   header #find {
     width: var(--target);
@@ -124,52 +84,7 @@ html {
     padding: 0;
   }
 }
-@media (max-width: 1090px) {
-  #paths {
-    gap: 0;
-  }
-  #paths svg {
-    display: none;
-  }
-}
 @media (max-width: 940px) {
-  #paths {
-    position: fixed;
-    inset: auto 0 0;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    background: var(--paper);
-    border-top: 1px solid var(--line);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  #paths button {
-    flex-direction: column;
-    font-size: 12px;
-    padding: 4px 1px;
-    min-height: 64px;
-    gap: 4px;
-    border: none;
-  }
-  #paths button:hover {
-    background: var(--wash);
-  }
-  #paths [aria-current] svg {
-    stroke-width: 2.1;
-  }
-  #paths [aria-current] {
-    position: relative;
-  }
-  #paths [aria-current]:before {
-    content: '';
-    position: absolute;
-    top: 0;
-    width: 34px;
-    height: 3px;
-    background: var(--green);
-  }
-  #paths svg {
-    display: block;
-  }
   body {
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
@@ -218,7 +133,7 @@ html {
   }
 }
 @media print {
-  #paths {
+  body.community #streamPaths:not([hidden]) {
     display: none;
   }
 }

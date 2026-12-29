@@ -1,3 +1,4 @@
+import { openSection } from './open-section.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 
@@ -191,9 +192,9 @@ test('Wars leads with dated world facts and keeps the coverage explanation inter
   await stats.locator('[data-why=coverage]').click()
   await expect(page.locator('#content')).toContainText('This is not a ranking.')
   await page.keyboard.press('Escape')
-  await page.click('#learn')
+  await openSection(page, 'learn')
   await expect(page.locator('.left #stats, .left .note')).toHaveCount(2)
-  await page.click('#explore')
+  await page.click('#stream-home')
   await page.click('#language')
   await expect(stats.locator('[data-why=coverage]')).toHaveText('14 wilayah terkait')
   await expect(page.locator('.toolkit #notes')).toHaveText('Sumber dan catatan')

@@ -259,8 +259,13 @@ export function createAtlas(
       footer()
     )
   }
+  // Keep the last map in this tab only. A shared #home always opens the daily globe.
+  let parked: { hash: string; position: AtlasState } | null = null
   let activeStory: Story | null = null,
     classMode = ''
+  function onMap() {
+    return !community?.streamApi.active && !navigationApi?.section && !classMode && !activeStory
+  }
   function render() {
     // The feed handles its own language changes; a hidden reader would record a visit.
     if (community?.streamApi.active) return
@@ -922,10 +927,6 @@ export function createAtlas(
   const actions = {
     ...(community
       ? {
-          explore: community.navigationApi.leaveSection,
-          learn: () => community.navigationApi.openSection('learn'),
-          play: () => community.navigationApi.openSection('play'),
-          library: () => community.navigationApi.openSection('library'),
           stories: community.storiesApi.showStories,
           eras: community.erasApi.showEras,
           network: community.networkApi.showNetwork,
@@ -955,7 +956,9 @@ export function createAtlas(
     },
     watch: toggleView,
     countActivity: () => {
-      discoverApi.usage = discoverApi.usage ? null : { explore: 0, learn: 0, play: 0, surprise: 0 }
+      discoverApi.usage = discoverApi.usage
+        ? null
+        : { 'stream-feed': 0, 'stream-browse': 0, 'stream-you': 0, surprise: 0 }
       required('#usage').outerHTML = activityPanel()
       required('#countActivity').focus()
     },
@@ -965,7 +968,7 @@ export function createAtlas(
       storeViews()
       discoverApi.answers = discoverApi.rightAnswers = 0
       if (navigationApi?.section !== 'library') refreshTools()
-      if (navigationApi) navigationApi.parked = null
+      parked = null
       discoverApi.usage = null
       visited.clear()
       discoverApi.lastView = ''
@@ -1110,9 +1113,29 @@ export function createAtlas(
     // Native fragment navigation dispatches popstate after the entry has
     // changed. Save the outgoing atlas in place, without rewriting its URL.
     const exit = community?.streamApi.atlasExit(e)
-    if (exit) {
-      const panel = navigationApi?.section ? navigationApi.hub : reader
-      history.replaceState(state(exit, panel), '')
+    if (exit && community) {
+      const inFeed = community.streamApi.active
+      if (exit === 'stream-home' && onMap()) {
+        e.preventDefault()
+        scrollTo(0, 0)
+        return
+      }
+      if (!inFeed) {
+        const before = state(exit, navigationApi?.section ? navigationApi.hub : reader)
+        history.replaceState(before, '')
+        if (onMap()) {
+          const counts = discoverApi.usage
+          if (discoverApi.landing && counts && hasKey(counts, exit)) counts[exit]++
+        }
+      }
+      if (exit === 'stream-home' && parked) {
+        e.preventDefault()
+        history.pushState(parked.position, '', parked.hash)
+        if (inFeed) enterStream()
+        load(parked.position)
+        write()
+        return
+      }
     }
     const el = e.target.closest<HTMLElement | SVGElement>('button,[data-point],[data-period-point]')
     if (!el) return
@@ -1172,6 +1195,9 @@ export function createAtlas(
     return true
   }
   window.onpopstate = (e) => {
+    // Both fragment links and Back/Forward arrive with the new URL but the
+    // previous reader still mounted. Never replace the incoming history entry.
+    if (community && onMap()) parked = { hash: route(), position: state('stream-home') }
     modal.close()
     if (!enterStream()) load(e.state)
   }

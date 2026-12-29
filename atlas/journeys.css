@@ -169,7 +169,7 @@
 .assumptions label {
   min-width: 0;
 }
-body:has(#paths) {
+body:has(#streamPaths) {
   .tradePanel label,
   .assumptions:has(#loss, #populationChange, #distance) label {
     font-weight: 600;
