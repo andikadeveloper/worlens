@@ -226,6 +226,7 @@ try {
   await compare('/embed/nickel/', 'public-extra/embed/nickel/index.html')
   for (const name of [
     'earthquakes',
+    'news',
     'indicators',
     'reporting',
     'updates/brief',

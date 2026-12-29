@@ -34,7 +34,7 @@ export function mountNews(panel: HTMLElement) {
     middleware: (get) => get().concat(api.middleware),
   })
   const request = cache.dispatch(
-    api.endpoints.latest.initiate(undefined, { subscriptionOptions: { pollingInterval: 60000 } }),
+    api.endpoints.latest.initiate(undefined, { subscriptionOptions: { pollingInterval: 30000 } }),
   )
   const select = api.endpoints.latest.select()
   const status = element('p'),
@@ -50,8 +50,8 @@ export function mountNews(panel: HTMLElement) {
     element(
       'p',
       say(
-        'English headlines indexed by GDELT. Times show when GDELT first saw each report. Coverage is partial and reports may change.',
-        'Tajuk berbahasa Inggris dari GDELT. Waktu menunjukkan saat laporan terindeks. Liputan terbatas dan laporan bisa berubah.',
+        'Selected headlines from GDELT. Times reflect publication or indexing. Coverage is partial and reports may change.',
+        'Tajuk pilihan dari GDELT. Waktu mengacu pada penerbitan atau pengindeksan. Liputan terbatas dan laporan bisa berubah.',
       ),
     ),
     status,
@@ -78,9 +78,9 @@ export function mountNews(panel: HTMLElement) {
         ? say('Unavailable', 'Tidak tersedia')
         : !data
           ? say('Checking…', 'Memeriksa…')
-          : age > 30 * 60000
+          : age > 20 * 60000
             ? say('Delayed', 'Tertunda')
-            : say('Checked', 'Diperiksa')
+            : say('Feed updated', 'Edisi diperbarui')
     if (!data || age > 86400000) {
       list.replaceChildren()
       if (url) refresh.focus({ preventScroll: true })
@@ -107,7 +107,7 @@ export function mountNews(panel: HTMLElement) {
       link.target = '_blank'
       link.rel = 'noopener noreferrer'
       const title = element('span', item.title)
-      title.lang = 'en'
+      title.dir = 'auto'
       const meta = element('small', item.source + ' ↗ · ')
       meta.append(time(item.seenAt))
       link.append(title, meta)

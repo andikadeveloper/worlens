@@ -399,7 +399,7 @@ for (const lang of ['en', 'id'])
       let calls = 0
       await page.route('**/api/live/v1/news', (route) => {
         calls++
-        const fetchedAt = new Date(Date.now() - 35 * 60000).toISOString()
+        const fetchedAt = new Date(Date.now() - 21 * 60000).toISOString()
         return calls === 1
           ? route.fulfill({
               json: {
@@ -461,7 +461,7 @@ test('a new news edition preserves the focused report and stops polling on exit'
   await page.goto('/feed/?lang=en#brief')
   const report = page.locator('[data-headlines] a')
   await report.focus()
-  await page.clock.fastForward(61000)
+  await page.clock.fastForward(31000)
   await expect(report).toHaveText(/Report 2/)
   await expect(report).toBeFocused({ timeout: 1000 })
   await page.locator('#stream-you').click()

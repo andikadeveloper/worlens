@@ -4,10 +4,12 @@ export class ProviderError extends Error {
   readonly name = 'ProviderError'
   readonly code: 'invalid-data' | 'invalid-request' | 'network' | 'timeout' | 'too-large' | 'http'
   readonly status: number | undefined
-  constructor(code: ProviderError['code'], status?: number) {
+  readonly retryAfterMs?: number
+  constructor(code: ProviderError['code'], status?: number, retryAfterMs?: number) {
     super(code)
     this.code = code
     this.status = status
+    this.retryAfterMs = retryAfterMs
   }
 }
 

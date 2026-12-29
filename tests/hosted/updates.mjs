@@ -7,6 +7,8 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { setTimeout as wait } from 'node:timers/promises'
 
+import { feedJobs } from '../../apps/worker/src/feeds.ts'
+
 assert.equal(process.cwd(), '/app')
 const server = spawn(process.execPath, ['apps/server/src/main.ts'], {
   env: {
@@ -14,6 +16,7 @@ const server = spawn(process.execPath, ['apps/server/src/main.ts'], {
     PGDATABASE: 'worlens',
     PGPASSWORD: randomBytes(32).toString('hex'),
     WL_ENABLE_UPDATES: '1',
+    WL_ENABLE_GDELT: '1',
     WL_INDICATOR_COUNTRIES: 'IDN',
   },
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -31,6 +34,26 @@ try {
   ])
   clock.abort()
   assert.equal(JSON.parse(ready[0]).event, 'listening')
+  const newsUrl = 'http://127.0.0.1:8080/api/live/v1/news'
+  assert.equal((await fetch(newsUrl)).status, 503)
+  const [news] = feedJobs({ WL_ENABLE_GDELT: '1' })
+  const original = globalThis.fetch
+  const date = new Date().toUTCString()
+  try {
+    globalThis.fetch = async () =>
+      new Response(
+        `<rss><channel><lastBuildDate>${date}</lastBuildDate><item><link>https://example.org/report</link><title>Hormuz &amp; trade</title><pubDate>${date}</pubDate></item></channel></rss>`,
+        { headers: { 'Content-Type': 'application/rss+xml' } },
+      )
+    assert.equal(await news.run(), 'published')
+  } finally {
+    globalThis.fetch = original
+  }
+  const response = await fetch(newsUrl)
+  assert.equal(response.status, 200)
+  assert.match(response.headers.get('cache-control'), /no-store/)
+  assert.equal((await response.json()).items[0].title, 'Hormuz & trade')
+  assert.ok((await (await fetch('http://127.0.0.1:8080/')).text()).includes('<body data-news>'))
   const time = (hours) => new Date(Date.now() + hours * 3600000).toISOString()
   const base = {
     source: 'Example',
