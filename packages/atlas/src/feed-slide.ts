@@ -40,6 +40,7 @@ interface SlideContext {
   d3: AtlasSnapshot['d3']
   deck: Deck
   preferredRelated?: string
+  continueFeed: () => void
   render: () => void
   revealIfNeeded: (target: HTMLElement) => void
   icon: (path: string) => string
@@ -52,6 +53,7 @@ export function mountSlide({
   d3,
   deck,
   preferredRelated,
+  continueFeed,
   render,
   revealIfNeeded,
   icon,
@@ -122,8 +124,8 @@ export function mountSlide({
       ? `${frame.choices[0]}–${frame.choices.at(-1)}`
       : frame.choices[selection]
   }
-  const button = (key: string, title: string, path: string, attrs = '') =>
-    `<button data-${key} aria-label="${title}" title="${title}" ${attrs}>${icon(path)}</button>`
+  const button = (key: string, title: string, path: string, attrs = '', content = '') =>
+    `<button data-${key} aria-label="${title}" title="${title}" ${attrs}>${icon(path)}${content}</button>`
   function updateRelated(page: HTMLElement, { id, countries, topics }: FeedCard) {
     const notes = page.querySelector('.feedNotes')
     if (!notes) return
@@ -203,15 +205,17 @@ export function mountSlide({
     const places = hidden
       ? say('Mystery country', 'Negara misteri')
       : countries.map(label).join(' · ')
+    const credit =
+      (hidden ? say('Source: ', 'Sumber: ') : places + ' · ') + esc(source.split(' · ')[0])
     const play = say('Play through time', 'Putar linimasa')
     page.innerHTML = `<div class="feedVisual"><div class="feedPlanet"><canvas tabindex="0" role="img" aria-label="${places} · ${say('Drag horizontally or use left and right arrows to rotate. Home resets.', 'Geser mendatar atau gunakan panah kiri dan kanan untuk memutar. Home mengatur ulang.')}"></canvas></div>
-    <div class="feedTools">${button('save', say('Save', 'Simpan'), 'M5 3h14v18l-7-5-7 5Z', `aria-pressed="${profile.saved.includes(id)}"`)}${button('share', say('Share', 'Bagikan'), 'M12 16V2M5 9L12 2L19 9M3 14V21H21V14')}${button('reveal', say('Evidence and sources', 'Penjelasan dan sumber'), 'M12 11v6M12 7h.01M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Z', `aria-expanded="${details}"`)}${button('feedback', feedbackLabel, 'M5 12h.2M12 12h.2M19 12h.2', 'aria-haspopup="dialog"')}</div>
-    <div class="feedPicks">${frame.choices.map((name, n) => `<button data-pick="${n}" aria-pressed="${n === selection}">${esc(name)}</button>`).join('')}${frame.play ? button('play-time', play, 'M6 4l13 8L6 20z') : ''}</div></div>
+    <span class="feedHint" aria-hidden="true">${say('Drag to rotate', 'Geser untuk memutar')}</span></div>
     <div class="feedEvidence"><div class="feedMeta">${esc(frame.label)} · ${esc(period(c, frame, selection))}</div>
     <h1 tabindex="-1">${esc(frame.prompt)}</h1>
+    <div class="feedPicks${frame.play ? ' feedPeriods' : ''}">${frame.choices.map((name, n) => `<button data-pick="${n}" aria-pressed="${n === selection}">${esc(name)}</button>`).join('')}${frame.play ? button('play-time', play, 'M6 4l13 8L6 20z') : ''}</div>
     <div data-gap>${esc(frame.gap ?? '')}</div>
     <div data-outcome aria-live="polite">${esc(outcomeText(c, frame, selection))}</div>
-    <div class="feedPlaces">${places} · ${esc(source.split(' · ')[0])}</div>
+    <div class="feedTools">${button('reveal', say('Evidence and sources', 'Penjelasan dan sumber'), 'M12 11v6M12 7h.01M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Z', `aria-expanded="${details}" aria-describedby="source-${esc(id)}"`, `<span class="feedPlaces" id="source-${esc(id)}">${credit}</span>`)}${button('save', say('Save', 'Simpan'), 'M5 3h14v18l-7-5-7 5Z', `aria-pressed="${profile.saved.includes(id)}"`)}${button('share', say('Share', 'Bagikan'), 'M12 16V2M5 9L12 2L19 9M3 14V21H21V14')}${button('feedback', feedbackLabel, 'M5 12h.2M12 12h.2M19 12h.2', 'aria-haspopup="dialog"')}</div>
     <div role="status" data-notice></div>
     ${
       details
@@ -386,7 +390,6 @@ export function mountSlide({
   globe?.addEventListener('keydown', (event) => {
     if (!event.defaultPrevented) return
     stop()
-    if (single) return
     if (isHeld()) retireDrag()
     else reset()
   })
@@ -442,7 +445,7 @@ export function mountSlide({
     // A keyboard opening can interrupt a captured rotation. Retire both owners
     // without replacing the visit or resetting the camera.
     map?.cancelDrag()
-    if (!single) reset()
+    reset()
     const modal = document.createElement('dialog')
     const session = { modal, edited: false }
     feedback = session
@@ -557,21 +560,29 @@ export function mountSlide({
     stop()
     modal.showModal()
   })
-  if (single) return cleanup
+  // The existing keyboard shortcut also works while the story heading has focus.
+  if (!following && (!single || deck.order(profile).some((row) => row.id !== id))) {
+    const hint = document.createElement('span')
+    hint.className = 'feedHint feedNext'
+    hint.textContent = say('Next story ↓', 'Cerita berikutnya ↓')
+    page.append(hint)
+  }
   // Let a tall card scroll normally first. Require another gesture at its edge.
   const atEdge = (down: boolean) =>
     down ? root.scrollHeight - root.clientHeight - root.scrollTop <= 2 : root.scrollTop <= 1
   const canMove = (down: boolean) =>
     !box.querySelector('dialog[open]') && atEdge(down) && (down || deck.position(hash) > 0)
   const { step, reset, retireDrag, isHeld } = bindMotion(root, box, page, canMove, (direction) => {
-    const next = deck.prepare(hash, profile, direction)
+    const next = single ? deck.continueFrom(id, profile) : deck.prepare(hash, profile, direction)
     const target = next && byCard.get(next.id)
     if (!next || !target) return
     stop()
     return {
       mount: () => build(target, true).page,
       commit() {
-        if (!box.querySelector('dialog[open]') && next.commit()) render()
+        if (box.querySelector('dialog[open]') || !next.commit()) return
+        if (single) continueFeed()
+        else render()
       },
     }
   })

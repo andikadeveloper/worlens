@@ -128,7 +128,7 @@ export function createNavigation(
   utilities.textContent = '•••'
   utilities.setAttribute('aria-haspopup', 'dialog')
   $('.tool').append(utilities)
-  $('.main').after($('.edition'))
+  hub.after($('.edition'))
   document.body.classList.add('community')
   // One topic picker for the entire atlas. Keep it with the globe, even while a
   // different destination is showing. Only the prompt moves between columns.

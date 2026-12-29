@@ -164,6 +164,42 @@ export function createDeck() {
     if (hash !== '#following') refreshReasons(p, [copy])
     return copy
   }
+  // A direct link has no feed cursor. Resume the reader's current story if
+  // different, otherwise advance normally. A cancelled drag must never start
+  // or replace a feed, nor count the shared story as skipped.
+  function continueFrom(id: string, p: Profile) {
+    const hash = '#feed'
+    const pos = positions.get(hash)
+    const visit = pos?.sequence[pos.index]
+    if (visit && !p.hidden.includes(visit.choice.id)) {
+      if (visit.choice.id === id) return prepare(hash, p, 1)
+      return {
+        id: visit.choice.id,
+        commit: () =>
+          positions.get(hash) === pos &&
+          pos?.sequence[pos.index] === visit &&
+          !p.hidden.includes(visit.choice.id),
+      }
+    }
+    const preview = start()
+    const eligible = retainEligible(preview, p, false)
+    if (eligible.has(id)) {
+      if (eligible.size === 1) return
+      preview.sequence.push({ token: Symbol(), choice: { id, reason: 'link' } })
+      preview.seen.push(id)
+      preview.index++
+    }
+    const card = select(hash, p, preview, signals)
+    if (!card) return
+    return {
+      id: card.id,
+      commit() {
+        if (positions.get(hash) !== pos || p.hidden.includes(card.id)) return false
+        positions.set(hash, preview)
+        return true
+      },
+    }
+  }
   function prepare(hash: string, p: Profile, direction: number) {
     const pos = positions.get(hash)
     if (!pos || readId(hash)) return
@@ -240,6 +276,7 @@ export function createDeck() {
     },
     peek,
     prepare,
+    continueFrom,
     move,
     order,
     refreshFollows(p: Profile, editing = false) {

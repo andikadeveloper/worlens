@@ -1270,7 +1270,17 @@ test.describe('hybrid globe gestures', () => {
           await point('move', 80)
           await expect.poll(async () => (await pixels()) !== initial).toBe(true)
           const held = await pixels()
-          for (let i = 0; i < 4; i++) await page.keyboard.press('Tab')
+          // The choices now follow the prompt and precede the four story tools.
+          for (const control of [
+            ...(await card.locator('.feedPicks button').all()),
+            card.locator('[data-reveal]'),
+            card.locator('[data-save]'),
+            card.locator('[data-share]'),
+          ]) {
+            await page.keyboard.press('Tab')
+            await expect(control).toBeFocused()
+          }
+          await page.keyboard.press('Tab')
           await expect(trigger).toBeFocused()
           await page.keyboard.press('Enter')
           await expect(page.locator('dialog[open] [data-dismiss]')).toBeFocused()

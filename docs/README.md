@@ -8,7 +8,7 @@ Select the topic name above the globe to change it. On a country profile, choose
 
 On a multi-year map, press **Play timeline** or drag the slider to change years. Choose **Through time** to compare two years. On phones, drag the handle above a country name up for more reading space or down for a larger globe. You can also tap the handle or focus it and press Enter.
 
-**Globe** returns to the map you left in this tab. The Worlens logo above the map opens the daily question. **Home** opens the story feed. On phones the four links stay at the bottom.
+**Globe** returns to the map you left in this tab. The Worlens logo above the map opens the daily question. **Home** opens the story feed. The four links stay on the left on desktop and at the bottom on phones.
 
 | I want to…                 | Start here                                |
 | -------------------------- | ----------------------------------------- |
@@ -22,20 +22,20 @@ Switch languages with **ID** or **EN**. The browser remembers your choice when s
 
 ## Try the personalized feed
 
-On GitHub Pages, the feed opens by default. Use `#home` for the globe and daily question, or `#feed` for stories. **Discover** links to Learn, Play and Classroom. In **You**, choose **Passport, watchlist and progress** to open My World. These destinations work from a shared link or after a reload. To run locally, use `/feed/` with `pnpm dev` or `pnpm start` after building, or open `out/feed/index.html` directly.
+On GitHub Pages, the feed opens by default. Use `#home` for the globe and daily question, or `#feed` for stories. **Discover** links to Learn, Play and Classroom. In **You**, choose **My World** in **Library** for your passport, watchlist and progress. These destinations work from a shared link or after a reload. To run locally, use `/feed/` with `pnpm dev` or `pnpm start` after building, or open `out/feed/index.html` directly.
 
 Choose subjects and places, or skip for a global mix. Expand **Format and difficulty** to refine the order. The session switch controls whether opens, completions, skips and feedback affect later cards.
 
 1. **Make a guess.** Try the [copper comparison](https://andikadeveloper.github.io/worlens/?lang=en#read=field-copper-idn-aus-2025). The pressed button marks your answer. Read both figures and the gap to see which country led. Use the information icon to check the date and source or open the full atlas. Back returns to the story.
-2. **Move the globe.** Drag sideways, even while the map is turning. With the map focused, use the left or right arrow to rotate it and Home to reset the view. The glow around the globe is illustrative. With reduced motion, the map goes straight to the result.
-3. **Explore another story.** In For You or Following, swipe up, drag the map vertically, scroll the wheel or use the up and down arrow keys. On a tall card, reach the edge first. A reversed swipe leaves your choice intact. On a timeline, choose a year or press Play to step through the available observations.
+2. **Move the globe.** Drag sideways, even while the map is turning. With the map focused, use the left or right arrow to rotate it and Home to reset the view. With reduced motion, the map goes straight to the result.
+3. **Explore another story.** In For You or Following, swipe up, drag the map vertically, scroll the wheel or use the up and down arrow keys. From a shared story, swipe or scroll down to continue in For You. Use Back to return to the shared link. On a tall card, reach the edge first. A reversed swipe leaves your choice intact. On a timeline, choose a year or press Play to step through the available observations.
 
 The [interactive scenes](feed-scenes.md) come from a finite catalog. Once you’ve seen the eligible set, the feed ranks it again. [Preparing new editions](feed-edition.md) is a separate editorial step.
 
 - **Following** starts with a choice of topics when you have no follows and there are stories available. Choose a button such as **Follow Energy** to start reading. You can also follow topics, countries and regions from a story’s **•••** menu. Choosing an interest in the survey does not follow it.
 - **Discover** searches the [bilingual catalog](feed-catalog.md) and atlas places. Type `IDN` to see the matching place above the shortcuts, or paste an offline story code such as `#read=indonesia-nickel`. If there are no matches, change the query or clear a filter. Use the same screen for lessons, games and classroom tools.
 - **Today** offers a short historical reading list, a rotating two-story lesson, practice and a [one-time calendar download](feed-today.md#study-offline). A new date does not mean new observations. [Optional server checks](feed-today.md) are separate, manual and not available in the portable file or on Pages.
-- **You** changes interests, opens saved stories and links to the existing passport and watchlist. A browser copy is an explicit snapshot, not continuous saving. Do not save on a shared device. Reset removes the feed snapshot, not the watchlist or classroom progress. Close other tabs with old choices. No activity history is included in a browser or [optional account copy](accounts.md).
+- **You** groups saved stories, follows and My World in **Library**. Edit interests under **Preferences**. Open **Privacy and data** to pause session activity or save a browser copy. A browser copy is an explicit snapshot, not continuous saving. Do not save on a shared device. Reset removes the feed snapshot, not the watchlist or classroom progress. Close other tabs with old choices. No activity history is included in a browser or [optional account copy](accounts.md).
 - [Ranking and feedback](feed-ranking.md) run in the reader. The [offline experiment](feed-experiment.md) is not part of it. Nothing here enables tracking, a live service or a learned model.
 - **You → Compare suggestions** runs a [voluntary comparison](feed-pilot.md) on this device. Nobody receives your choice.
 - Editors can [review changes for World Brief](feed-desk.md) separately from the fixed historical catalog.

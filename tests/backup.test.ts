@@ -10,6 +10,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -18,11 +19,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test, { type TestContext } from 'node:test'
 
-// Exercise the real CLI and filesystem, replacing only Docker. No host configuration or socket.
+// Exercise the CLI and filesystem with synthetic Docker output. No host configuration or socket.
 function setup(t: TestContext) {
-  const base = mkdtempSync(join(tmpdir(), 'wl-backup-'))
+  const base = mkdtempSync(join(realpathSync(tmpdir()), 'wl-backup-'))
   t.after(() => rmSync(base, { recursive: true, force: true }))
-  const dir = mkdtempSync(join(tmpdir(), 'private destination-'))
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'private destination-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   writeFileSync(
     join(base, 'docker'),
@@ -45,7 +46,40 @@ esac\n`,
     { mode: 0o700 },
   )
   mkdirSync(join(base, 'scripts'))
-  copyFileSync('scripts/backup.ts', join(base, 'scripts/backup.ts'))
+  const script = join(base, 'scripts/backup.ts')
+  if (process.platform === 'darwin') {
+    // macOS has flock(2) but no util-linux executable. Use the same inherited
+    // descriptor and real kernel locks in the disposable CLI copy, including
+    // the nonblocking contention probe. Linux exercises the original CLI.
+    const lock = join(base, 'flock')
+    writeFileSync(
+      lock,
+      `#!/usr/bin/python3 -I
+import fcntl, signal, sys
+args = sys.argv[1:]
+if args == ['-x', '-w', '60', '-E', '75', '3']:
+    signal.alarm(60)
+    mode = fcntl.LOCK_EX
+elif args == ['-s', '-n', '-E', '75', '3']:
+    mode = fcntl.LOCK_SH | fcntl.LOCK_NB
+elif args == ['-xn', '3']:
+    mode = fcntl.LOCK_EX | fcntl.LOCK_NB
+else:
+    sys.exit(2)
+try:
+    fcntl.flock(3, mode)
+except BlockingIOError:
+    sys.exit(1 if args[0] == '-xn' else 75)
+`,
+      { mode: 0o700 },
+    )
+    writeFileSync(
+      script,
+      readFileSync('scripts/backup.ts', 'utf8').replace("'/usr/bin/flock'", () =>
+        JSON.stringify(lock),
+      ),
+    )
+  } else copyFileSync('scripts/backup.ts', script)
   const cli = (command: string, env: NodeJS.ProcessEnv = {}) =>
     spawnSync(process.execPath, [join(base, 'scripts/backup.ts'), command], {
       env: {
@@ -141,7 +175,7 @@ test('initial lock and staging open failures require job monitoring even with a 
   const before = readdirSync(dir)
   const unavailable = preload(`const cp = require('node:child_process')
     const spawn = cp.spawnSync
-    cp.spawnSync = (file, ...args) => file === '/usr/bin/flock' ? { status: null } : spawn(file, ...args)`)
+    cp.spawnSync = (file, ...args) => file.endsWith('/flock') ? { status: null } : spawn(file, ...args)`)
   for (const command of ['check', 'run']) {
     const result = cli(command, unavailable)
     assert.equal(result.status, 1)
@@ -187,7 +221,7 @@ test('check excludes a scheduled run throughout checksum and reporting, then the
     } else {
       const spawn = cp.spawnSync
       cp.spawnSync = (file, args, options) => {
-        if (file === '/usr/bin/flock') {
+        if (file.endsWith('/flock')) {
           const probe = spawn(file, ['-xn', '3'], options)
           if (probe.status === 1) process.send('waiting')
         }
@@ -274,7 +308,7 @@ test('keeps the lock visible over a fresh copy when the failure marker cannot be
 })
 test('requires explicit project, private real directory outside the checkout and strict bounds before Docker', (t) => {
   const { base, cli } = setup(t)
-  const open = mkdtempSync(join(tmpdir(), 'unprotected-'))
+  const open = mkdtempSync(join(realpathSync(tmpdir()), 'unprotected-'))
   t.after(() => rmSync(open, { recursive: true, force: true }))
   chmodSync(open, 0o755)
   const alias = join(base, 'alias')

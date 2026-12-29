@@ -254,7 +254,7 @@ export function createStream(
     open()
   }
   function sheet(title: string, html: string) {
-    root.innerHTML = `<div class="feedSheet"><div class="feedLine"><strong>Worlens</strong><button data-lang>${say('ID', 'EN')}</button></div><h1 tabindex="-1">${title}</h1>${html}</div>`
+    root.innerHTML = `<div class="feedSheet"><div class="feedLine"><a class="feedBrand" href="#home" aria-label="Worlens"><span>Worlens</span></a><button data-lang>${say('ID', 'EN')}</button></div><h1 tabindex="-1">${title}</h1>${html}</div>`
   }
   let cleanup: (() => void) | undefined
   function isStream(hash: string) {
@@ -328,7 +328,7 @@ export function createStream(
       const find = say('Search countries, topics or stories', 'Cari negara, topik, atau cerita')
       sheet(
         say('Discover', 'Temukan'),
-        `<input type="search" data-search-stories aria-label="${find}" placeholder="${find}"><div class="feedList"><a href="#learn">${say('Globe stories and learning paths', 'Cerita di globe dan jalur belajar')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#classroom">${say('Classroom', 'Ruang kelas')} →</a></div>`,
+        `<input type="search" data-search-stories aria-label="${find}" placeholder="${say('Search places and stories', 'Cari wilayah dan cerita')}"><div class="feedList"><a href="#learn">${say('Globe stories and learning paths', 'Cerita di globe dan jalur belajar')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#classroom">${say('Classroom', 'Ruang kelas')} →</a></div>`,
       )
       const results = document.createElement('section')
       results.dataset.results = ''
@@ -338,7 +338,7 @@ export function createStream(
       const { day, ids } = brief
       sheet(
         say('Today', 'Hari ini'),
-        `<p class="feedLabel">${day} UTC</p><p>${say('Historical data · Your daily reading list, not live news.', 'Data historis · Pilihan bacaan harianmu, bukan berita langsung.')}</p><div data-brief class="feedList">${
+        `<p class="feedLabel">${day} UTC</p><p>${say('Historical data · Today’s reading list', 'Data historis · Bacaan hari ini')}</p><div data-brief class="feedList">${
           cardLinks(ids, core.esc, profile, deck) ||
           say('No eligible stories.', 'Tidak ada cerita yang sesuai.')
         }</div><section data-updates></section>${dailyStudy(day, profile.hidden, core.esc)}`,
@@ -355,14 +355,9 @@ export function createStream(
           )
       }
     } else if (hash === '#you') {
-      sheet(
-        say('You', 'Kamu'),
-        `<div class="feedList"><a href="#interests">${say('Edit interests', 'Ubah minat')} →</a><a href="#my-world">${say('Passport, watchlist and progress', 'Paspor, pantauan, dan kemajuan')} →</a></div>`,
-      )
+      sheet(say('You', 'Kamu'), '')
       const sheetBody = root.querySelector<HTMLElement>('.feedSheet')
       if (!sheetBody) throw Error('Missing personal space')
-      const current = document.createElement('p')
-      current.dataset.preferences = ''
       const dictionary = names()
       const interests: string[] = []
       let missing = 0
@@ -375,12 +370,22 @@ export function createStream(
       if (profile.level) interests.push(dictionary.get(profile.level) ?? profile.level)
       if (missing)
         interests.push(`${say('Unavailable interests', 'Minat tidak tersedia')} (${missing})`)
-      current.textContent = interests.join(' · ') || say('Global mix', 'Seluruh dunia')
-      sheetBody.querySelector('h1')?.after(current)
-      mountLibrary(sheetBody, profile, dictionary, deck, core.esc, restore, open, () => {
-        deck.changeMode()
-        returns.clear()
-      })
+      const preferences = interests.join(' · ') || say('Global mix', 'Seluruh dunia')
+      mountLibrary(
+        sheetBody,
+        profile,
+        dictionary,
+        deck,
+        core.esc,
+        icon,
+        preferences,
+        restore,
+        open,
+        () => {
+          deck.changeMode()
+          returns.clear()
+        },
+      )
       SELF_HOSTED: if (location.protocol !== 'file:')
         cleanup = mountAccount(sheetBody, profile, restore)
     } else {
@@ -391,6 +396,10 @@ export function createStream(
         core,
         d3,
         deck,
+        continueFeed() {
+          started = true
+          location.hash = '#feed'
+        },
         render: open,
         revealIfNeeded,
         icon,

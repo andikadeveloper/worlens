@@ -136,6 +136,8 @@ export function mountLibrary(
   names: Labels,
   deck: Deck,
   esc: (s: string) => string,
+  icon: (path: string) => string,
+  preferences: string,
   restore: (p: Profile) => void,
   render: () => void,
   changeMode: () => void,
@@ -143,8 +145,8 @@ export function mountLibrary(
   const area = document.createElement('section')
   const history = deck.history()
   const empty = say(
-    'Use the bookmark on a story to save it here.',
-    'Gunakan penanda di cerita untuk menyimpannya di sini.',
+    'Bookmark a story to keep it here.',
+    'Tandai cerita untuk menyimpannya di sini.',
   )
   const noFollows = say(
     'Open ••• on a story to follow its countries, regions and topics.',
@@ -170,17 +172,34 @@ export function mountLibrary(
     }
     return `<button data-unfollow="${esc(key)}" aria-label="${say('Unfollow', 'Berhenti mengikuti')} ${label}">${label} ×</button>`
   }
-  area.innerHTML = `<h2 tabindex="-1" data-saved-heading>${say('Saved stories', 'Cerita tersimpan')}</h2><div class="feedList" data-bookmarks>${cleanup}${profile.saved.length ? cardLinks(saved, esc) : empty}</div>
- <h2 tabindex="-1" data-following-heading>${say('Following', 'Mengikuti')}</h2><div data-options>${profile.following.map(unfollowButton).join('') || noFollows}</div>
- <h2>${say('This session', 'Sesi ini')}</h2><p>${say('Use opens, skips and feedback in this tab to choose what comes next. No activity is uploaded.', 'Gunakan cerita yang dibuka, dilewati, dan masukan di tab ini untuk memilih cerita berikutnya. Aktivitas tidak diunggah.')}</p>
- <button data-adapt aria-pressed="${deck.adaptive()}">${deck.adaptive() ? say('Pause and clear activity', 'Jeda dan hapus aktivitas') : say('Use session activity', 'Gunakan aktivitas sesi')}</button>
- ${history.length ? `<details><summary>${say('Recent stories', 'Cerita terakhir')}</summary><div class="feedList">${cardLinks(history, esc)}</div></details>` : ''}
- ${profile.hidden.length ? `<button data-unhide>${say('Restore hidden stories', 'Tampilkan lagi cerita tersembunyi')} (${profile.hidden.length})</button>` : ''}
- <h2>${say('Browser copy', 'Salinan peramban')}</h2>
- <p>${say('Save a snapshot of interests, follows, saved and hidden stories on this device. Anyone sharing this browser can see it. Save again to update it.', 'Simpan salinan minat, ikutan, cerita tersimpan dan tersembunyi di perangkat ini. Pengguna peramban ini dapat melihatnya. Simpan lagi untuk memperbarui.')}</p>
- <div class="feedList"><button data-local-copy>${say('Save a copy on this device', 'Simpan salinan di perangkat ini')}</button><button data-reset-feed>${say('Reset feed and delete browser copy', 'Atur ulang beranda dan hapus salinan peramban')}</button></div><p role="status" data-local-status></p>`
+  const arrow = icon('M9 5l7 7-7 7')
+  area.className = 'feedLibrary'
+  area.innerHTML = `<section aria-labelledby="libraryTitle">
+  <h2 id="libraryTitle">${say('Library', 'Koleksi')}</h2>
+  <a class="feedSetting" href="#my-world">${icon('M5 3h14v18H5z M5 17h14 M12 6a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M8 10h8 M12 6q-3 4 0 8 3-4 0-8')}<span>${say('My World', 'Duniaku')}<small>${say('Passport, watchlist and progress', 'Paspor, pantauan, dan kemajuan')}</small></span>${arrow}</a>
+  <h3 tabindex="-1" data-saved-heading>${icon('M6 3h12v18l-6-4-6 4Z')}${say('Saved stories', 'Cerita tersimpan')}</h3>
+  <div class="feedList" data-bookmarks>${cleanup}${profile.saved.length ? cardLinks(saved, esc) : empty}</div>
+  <h3 tabindex="-1" data-following-heading>${icon('M4 18a14 14 0 0 1 14-14M9 18a9 9 0 0 1 9-9M14 18a4 4 0 0 1 4-4')}${say('Following', 'Mengikuti')}</h3>
+  <div data-options>${profile.following.map(unfollowButton).join('') || noFollows}</div>
+  ${history.length ? `<details><summary>${say('Recent stories', 'Cerita terakhir')}</summary><div class="feedList">${cardLinks(history, esc)}</div></details>` : ''}
+  </section>
+  <div><section aria-labelledby="preferencesTitle">
+  <h2 id="preferencesTitle">${say('Preferences', 'Preferensi')}</h2>
+  <a class="feedSetting" href="#interests">${icon('M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z')}<span>${say('Edit interests', 'Ubah minat')}<small data-preferences>${esc(preferences)}</small></span>${arrow}</a>
+  ${profile.hidden.length ? `<button data-unhide>${say('Restore hidden stories', 'Tampilkan lagi cerita tersembunyi')} (${profile.hidden.length})</button>` : ''}
+  </section>
+  <section aria-labelledby="privacyTitle">
+  <h2 id="privacyTitle">${say('Privacy and data', 'Privasi dan data')}</h2>
+  <h3>${say('Session activity', 'Aktivitas sesi')}</h3>
+  <p>${say('Stories you open or skip and your feedback shape this feed. Activity stays in this tab.', 'Cerita yang kamu buka atau lewati dan masukanmu memengaruhi beranda. Aktivitas tetap di tab ini.')}</p>
+  <button class="pill" data-adapt aria-pressed="${deck.adaptive()}">${deck.adaptive() ? say('Pause and clear activity', 'Jeda dan hapus aktivitas') : say('Use session activity', 'Gunakan aktivitas sesi')}</button>
+  <h3>${say('Browser copy', 'Salinan peramban')}</h3>
+  <p>${say('Save your interests, follows, saved and hidden stories in this browser. Anyone using it can see the copy. Save again to update it.', 'Simpan minat, ikutan, cerita tersimpan dan tersembunyi di peramban ini. Siapa pun yang memakainya dapat melihat salinan ini. Simpan lagi untuk memperbarui.')}</p>
+  <div class="feedList"><button data-local-copy>${say('Save a copy on this device', 'Simpan salinan di perangkat ini')}</button><button data-reset-feed>${say('Reset feed and delete browser copy', 'Atur ulang beranda dan hapus salinan peramban')}</button></div><p role="status" data-local-status></p>
+  </section></div>`
   sheet.append(area)
-  mountPilot(area, profile)
+  const settings = area.querySelector<HTMLElement>('[aria-labelledby="preferencesTitle"]')
+  if (settings) mountPilot(settings, profile)
   const remove = area.querySelector<HTMLButtonElement>('[data-remove-unavailable="saved"]')
   if (remove)
     remove.onclick = () => {

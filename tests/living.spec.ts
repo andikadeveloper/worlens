@@ -33,7 +33,7 @@ test('The same night header and navigation follow the reader across destinations
         'rgb(167, 243, 229)',
       ])
       const nav = (await page.locator('#streamPaths').boundingBox())!
-      if (width > 940) expect(nav.y).toBe(0)
+      if (width > 940) expect(nav.y).toBe((await page.locator('header').boundingBox())!.height)
       else expect(nav.y + nav.height).toBe(568)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }

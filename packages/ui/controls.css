@@ -6,8 +6,20 @@ h1,
 h2,
 h3,
 .brand {
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: -0.035em;
+}
+/* Route changes focus a reading position, not an editable field. */
+:is(#hub, #stream .feedSheet) h1:focus-visible {
+  outline: none;
+  position: relative;
+}
+:is(#hub, #stream .feedSheet) h1:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: 0.1em auto 0.1em -10px;
+  width: var(--focus-width);
+  background: var(--green);
 }
 .visuallyHidden {
   position: absolute;
@@ -177,7 +189,7 @@ textarea:focus-visible {
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 16px;
-  box-shadow: 0 16px 70px #112c2933;
+  box-shadow: 0 14px 44px #071d2c2e;
 }
 #modal::backdrop {
   background: #071d2c85;
@@ -192,7 +204,9 @@ textarea:focus-visible {
   border-radius: var(--radius);
 }
 #dialogTitle {
-  font-size: 24px;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
 /* Finder coordinates and keyboard focus stay fixed even during entry. */

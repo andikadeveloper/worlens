@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import '@fontsource-variable/dm-sans'
 import '../styles/atlas.css'
 import '../features/finder/finder.css'
 

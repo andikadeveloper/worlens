@@ -17,19 +17,21 @@ const format = (n) =>
   n.toLocaleString('en-US', Number.isSafeInteger(n) ? undefined : { maximumSignificantDigits: 9 })
 const theme = `<meta name="theme-color" content="#071d2c">`
 const shared = `
-  body{margin:0 auto;color:#122f38;font:17px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
-  h1,h2,header{font-weight:700;line-height:1.16;letter-spacing:-.035em}
-  h1{font-size:clamp(28px,5vw,36px)} h2,header{font-size:23px}
+  body{margin:0 auto;color:#122f38;font:16px/1.55 "DM Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  h1,h2,header{font-weight:650;line-height:1.16;letter-spacing:-.035em}
+  h1{font-size:clamp(30px,5vw,40px);text-wrap:balance;margin:1em 0 .4em}
+  h2{font-size:22px;margin:1.45em 0 .5em;letter-spacing:-.02em}header{font-size:24px}
+  p{max-width:68ch}code,pre{font-size:.92em;white-space:pre-wrap}pre{padding:16px;background:#f3f7f6}
   a{text-underline-offset:4px} a:focus-visible,summary:focus-visible{outline:3px solid #e78d35}
   @media (prefers-reduced-motion: no-preference){a,path{transition:background-color 140ms,stroke 140ms}}
 `
 const style = `${shared}
-  body{max-width:760px;padding:0 6% 40px}a{color:#006756}
+  body{max-width:728px;padding:0 clamp(16px,5vw,48px) 48px}a{color:#006756}
   header,li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #dce4e1;padding:10px 0}
   header{background:#071d2c;box-shadow:0 0 0 100vmax #071d2c;clip-path:inset(0 -100vmax);color:#effbf9}
   header a{color:inherit;text-decoration:none}header a:last-child{font-size:16px;color:#a7f3e5;letter-spacing:0}
-  li{flex-wrap:wrap}li a,header a,p a,main>a,summary{display:inline-block;padding:10px 0;min-height:24px;min-width:44px}
-  summary{display:list-item;cursor:pointer}ul{padding:0}small{color:#526563}
+  li{flex-wrap:wrap;gap:0 16px;padding:4px 0}li>a:first-child{margin-right:auto;font-weight:600}li a,header a,p a,main>a,summary{display:inline-block;padding:10px 0;min-height:24px;min-width:44px}
+  summary{display:list-item;cursor:pointer}ul{padding:0}small{color:#526563;font-size:14px}
   .open{margin:8px 0;padding:12px 18px;background:#006756;border-radius:9px;color:white;text-decoration:none;font-weight:600}
   .open:hover{background:#075449}
 `
@@ -121,7 +123,7 @@ function framedMap(topology, t, regions) {
   body{padding:12px;max-width:740px;background:#071d2c;color:#effbf9;font-size:14px;line-height:1.35}
   a{color:#a7f3e5}body>a,footer a,summary,li a{display:inline-block;padding:13px 0;min-width:44px}
   h1{font-size:22px;margin:3px 0}p{margin:5px 0}
-  nav{margin-top:8px;padding:0 10px;background:#123647;border-radius:8px}
+  nav,footer{margin-top:12px;border-top:1px solid #37525e}nav{border-bottom:1px solid #37525e}
   summary{display:list-item;cursor:pointer;font-weight:700}summary:hover,li a:hover{color:#ffcf74}
   nav div{max-height:50vh;overflow:auto;padding:3px}nav div :focus-visible{outline-offset:-3px}
   details details,li{border-top:1px solid #476575}ul{padding:0;margin:0}

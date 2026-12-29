@@ -919,13 +919,14 @@ for (const lang of ['en', 'id']) {
     await ui.locator('[data-unfollow="IDN"]').focus()
     for (const action of [
       'unfollow="trade"',
-      'adapt',
+      'interests',
       'unhide',
+      'compare-picks',
+      'adapt',
       'local-copy',
       'reset-feed',
-      'compare-picks',
     ]) {
-      const button = ui.locator(`[data-${action}]`)
+      const button = ui.locator(action === 'interests' ? '[href="#interests"]' : `[data-${action}]`)
       await page.keyboard.press('Tab')
       await expect(button).toBeFocused()
       await button.evaluate((el) => el.scrollIntoView({ block: 'center' }))

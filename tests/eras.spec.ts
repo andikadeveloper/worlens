@@ -203,7 +203,9 @@ test('long Indonesian place labels and year headings fit at 320px', async ({ pag
   expect(await selected.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
   await expect(page.locator('#eraFocus')).toContainText('Tidak ada data')
   await expect(page.locator('#eraFollow')).toHaveAccessibleName('Ikuti wilayah')
-  await page.locator('#eraFollow').press('Home')
+  // macOS opens a native select menu on arrow keys. Use keyboard typeahead there.
+  if (process.platform === 'darwin') await page.locator('#eraFollow').pressSequentially('af')
+  else await page.locator('#eraFollow').press('Home')
   await expect(selected).toContainText('AFG')
 })
 test('all frames rank actual observations and disclose changing coverage, units and sources', async ({

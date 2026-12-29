@@ -56,7 +56,9 @@ test('Preview keeps keyboard focus on the rendered controls for short period lis
   await expect(period).toHaveValue('2024-07')
   await expect(prev).toBeDisabled()
   await expect(period).toBeFocused()
-  await page.keyboard.press('ArrowDown')
+  // macOS opens a native select menu on arrow keys. Use keyboard typeahead there.
+  if (process.platform === 'darwin') await period.pressSequentially('2024-08')
+  else await page.keyboard.press('ArrowDown')
   await expect(period).toHaveValue('2024-08')
   await expect(period).toBeFocused()
 

@@ -97,3 +97,168 @@ for (const [width, height] of [
     })
   }
 }
+
+for (const lang of ['en', 'id']) {
+  test(`story prompts precede equally styled choices and source tools (${lang})`, async ({
+    page,
+  }) => {
+    await page.goto(`/feed/?lang=${lang}#read=indonesia-nickel`)
+    const article = page.locator('[data-card]')
+    await expect(article.locator('[data-pick]')).toHaveCount(3)
+    await page.evaluate(() => document.fonts.ready)
+    for (const [width, height] of [
+      [390, 844],
+      [1440, 920],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width, height })
+      const layout = await article.evaluate((el) => {
+        const prompt = el.querySelector('h1')!
+        const choices = Array.from(el.querySelectorAll('[data-pick]'))
+        const tools = el.querySelector('.feedTools')!
+        const rects = [prompt, ...choices, tools].map((node) => node.getBoundingClientRect())
+        return {
+          ordered: choices.every((choice) =>
+            Boolean(prompt.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING),
+          ),
+          stacked: rects.slice(1).every((box, i) => box.top >= rects[i].bottom - 1),
+          withinScreen:
+            rects.at(-1)!.bottom <=
+            document.querySelector('#stream')!.getBoundingClientRect().bottom + 1,
+          colors: new Set(choices.map((choice) => getComputedStyle(choice).color)).size,
+          overflow: el.scrollWidth > el.clientWidth,
+        }
+      })
+      expect(layout).toEqual({
+        ordered: true,
+        stacked: true,
+        withinScreen: true,
+        colors: 1,
+        overflow: false,
+      })
+    }
+    const pick = article.locator('[data-pick="1"]')
+    await pick.press('Enter')
+    await expect(pick).toHaveAttribute('aria-pressed', 'true')
+    await expect(article.locator('.feedPlaces')).toContainText('Indonesia')
+    await article.locator('[data-reveal]').press('Enter')
+    await expect(article.locator('[data-insight]')).toBeFocused()
+  })
+}
+
+test('a shared story names the source for screen readers before a guess', async ({ page }) => {
+  await page.goto('/feed/?lang=en#read=indonesia-nickel')
+  const source = page.getByRole('button', { name: 'Evidence and sources' })
+  await expect(source).toHaveAccessibleDescription('Source: USGS', { timeout: 1500 })
+  await page.locator('[data-pick="1"]').click()
+  await expect(source).toHaveAccessibleDescription('Indonesia · USGS')
+})
+
+test('the Discover wordmark returns to the daily globe on desktop and phone', async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/feed/?lang=en#browse')
+    await page.locator('.feedLine a[href="#home"]').click({ timeout: 1800 })
+    await expect(page.locator('#askPopulation')).toBeVisible()
+    await expect(page).toHaveURL(/#home$/)
+  }
+})
+
+test('rankings and revealed actions keep a dark hover surface', async ({ page }) => {
+  await page.goto('/explore/?lang=en#home')
+  const row = page.locator('#leaders button').first()
+  await row.hover()
+  await expect(row).toHaveCSS('background-color', 'rgb(23, 53, 72)', { timeout: 1000 })
+  await page.locator('[data-guess]').first().click()
+  const more = page.locator('#moreDiscoveries')
+  await more.hover()
+  await expect(more).toHaveCSS('background-color', 'rgb(23, 53, 72)')
+})
+test('first visit lets readers open the globe without completing setup', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/feed/?lang=id#feed')
+  await page.locator('.feedLine a[href="#home"]').press('Enter', { timeout: 2000 })
+  await expect(page.locator('#askPopulation')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('[data-skip]')).toBeVisible()
+})
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [1440, 920],
+]) {
+  test(`navigation stays put across Home, Globe, Discover and You at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/feed/?lang=id#feed')
+    await page.locator('[data-skip]').click()
+    await expect(page.locator('[data-card]')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const links = page.locator('#streamPaths a')
+    const positions = () =>
+      links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))
+    const before = await positions()
+    expect(before).toHaveLength(4)
+    for (const id of ['home', 'browse', 'you', 'feed']) {
+      const link = page.locator('#stream-' + id)
+      await link.click()
+      await expect(link).toHaveAttribute('aria-current', 'page')
+      expect(await positions()).toEqual(before)
+    }
+  })
+  test(`a shared story continues into Home and Back restores the link at ${width}`, async ({
+    browser,
+  }) => {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: width === 390,
+      isMobile: width === 390,
+      reducedMotion: width === 390 ? 'no-preference' : 'reduce',
+    })
+    await page.goto('/feed/?lang=en#read=indonesia-nickel')
+    const card = page.locator('[data-card]')
+    await expect(card).toHaveAttribute('data-card', 'indonesia-nickel')
+    await page.locator('#stream').evaluate((el) => (el.scrollTop = el.scrollHeight))
+    if (width === 1440) {
+      await page.mouse.move(760, 420)
+      await page.mouse.wheel(0, 180)
+    } else if (width === 390) {
+      const client = await page.context().newCDPSession(page)
+      for (const [type, y] of [
+        ['touchStart', 540],
+        ['touchMove', 480],
+        ['touchMove', 400],
+        ['touchMove', 300],
+        ['touchEnd', 0],
+      ] as const)
+        await client.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: y ? [{ x: 150, y }] : [],
+        })
+    } else await page.keyboard.press('PageDown')
+    await expect(page).toHaveURL(/#feed$/, { timeout: 2000 })
+    await expect(card).toBeVisible()
+    await expect(card).not.toHaveAttribute('data-card', 'indonesia-nickel')
+    await page.goBack()
+    await expect(page).toHaveURL(/#read=indonesia-nickel$/)
+    await expect(card).toHaveAttribute('data-card', 'indonesia-nickel')
+    await page.close()
+  })
+}
+for (const lang of ['en', 'id']) {
+  test(`You groups reading, preferences and privacy in ${lang}`, async ({ page }) => {
+    await page.goto(`/feed/?lang=${lang}#you`)
+    const region = (name: string) => page.getByRole('region', { name, exact: true })
+    const library = region(lang === 'en' ? 'Library' : 'Koleksi')
+    await expect(library.locator('[href="#my-world"]')).toBeVisible()
+    await expect(library.locator('[data-bookmarks]')).toBeVisible()
+    await expect(
+      region(lang === 'en' ? 'Preferences' : 'Preferensi').locator('[href="#interests"]'),
+    ).toBeVisible()
+    const privacy = region(lang === 'en' ? 'Privacy and data' : 'Privasi dan data')
+    await expect(privacy.locator('[data-local-copy]')).toBeVisible()
+    await expect(privacy.locator('[data-reset-feed]')).toBeVisible()
+  })
+}

@@ -29,7 +29,7 @@
 #reader .readerTitle h2 {
   min-width: 0;
   overflow-wrap: anywhere;
-  font: 700 clamp(17px, 5cqi, 23px)/1.2 var(--serif);
+  font: 650 clamp(17px, 5cqi, 23px)/1.2 var(--serif);
   letter-spacing: -0.025em;
   margin: 0;
   text-wrap: pretty;
@@ -47,7 +47,7 @@
 #reader .note {
   display: block;
   color: var(--muted);
-  font: 450 13px/1.4 var(--sans);
+  font: 450 14px/1.45 var(--sans);
   margin: 0;
   padding: 0;
   text-align: left;
@@ -103,6 +103,7 @@
 #reader .lede .amount,
 #reader > .measure .amount {
   font-size: clamp(32px, 9.5cqi, 44px);
+  font-weight: 650;
   letter-spacing: -0.045em;
   line-height: 1.16;
 }

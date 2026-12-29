@@ -140,14 +140,23 @@ export function mountInterests(
   finish: (apply: boolean) => void,
 ) {
   const draft = survey.choices
-  root.innerHTML = `<div class="feedSheet"><div class="feedLine"><strong>Worlens</strong><button data-lang>${say('ID', 'EN')}</button><button data-skip>${editing ? say('Cancel', 'Batal') : say('Skip', 'Lewati')} →</button></div>
- <p class="feedLabel">${say('Personalize your feed', 'Atur berandamu')}</p><h1 tabindex="-1">${say('What draws you in?', 'Apa yang menarik bagimu?')}</h1>
- <p>${say('Choose topics for your first stories. All questions are optional.', 'Pilih topik untuk cerita pertamamu. Semua pertanyaan opsional.')}</p><div data-options="topics"></div>
+  const prompt = editing
+    ? say(
+        'Choose the topics you want to see in your feed.',
+        'Pilih topik yang ingin kamu lihat di beranda.',
+      )
+    : say(
+        'Pick topics for your first stories, or skip this step.',
+        'Pilih topik untuk cerita pertamamu atau lewati langkah ini.',
+      )
+  root.innerHTML = `<div class="feedSheet"><div class="feedLine"><a href="#home" aria-label="Worlens"><strong>Worlens</strong></a><button data-lang>${say('ID', 'EN')}</button><button data-skip>${editing ? say('Cancel', 'Batal') : say('Skip →', 'Lewati →')}</button></div>
+ <h1 tabindex="-1">${say('What draws you in?', 'Apa yang menarik bagimu?')}</h1>
+ <p>${prompt}</p><div data-options="topics"></div>
  <h2>${say('Which places?', 'Wilayah mana?')}</h2><p>${say('Leave blank for a global mix.', 'Kosongkan untuk melihat seluruh dunia.')}</p>
  <input type="search" data-search-place autocomplete="off" placeholder="${say('Search countries or regions', 'Cari negara atau kawasan')}" aria-label="${say('Search countries or regions', 'Cari negara atau kawasan')}"><div data-options="regions"></div><div data-options="countries"></div>
  <details><summary>${say('Format and difficulty', 'Format dan tingkat kesulitan')}</summary><h2>${say('How do you like to learn?', 'Bagaimana kamu suka belajar?')}</h2><div data-options="formats"></div><h2>${say('Your level', 'Tingkatmu')}</h2><div data-options="level"></div></details>
  <label class="feedSession"><input type="checkbox" data-session-choice ${survey.adaptive ? 'checked' : ''}>${say('Adapt to activity in this tab', 'Sesuaikan dengan aktivitas tab ini')}</label>
- <div class="feedFoot"><small>${say('Only in this tab unless you save. Change anytime in You.', 'Hanya di tab ini kecuali disimpan. Ubah kapan saja di Kamu.')}</small><button class="feedPrimary" data-apply>${say('Show my feed', 'Lihat berandaku')} →</button></div></div>`
+ <div class="feedFoot"><small>${say('Only in this tab unless you save. Change anytime in You.', 'Hanya di tab ini kecuali disimpan. Ubah kapan saja di Kamu.')}</small><button class="feedPrimary" data-apply>${say('Show my feed', 'Lihat berandaku')}</button></div></div>`
   if (!editing) {
     const links = document.querySelector(`#welcome [lang="${root.lang}"] .guideLinks`)
     if (links) root.querySelector('.feedFoot')?.before(links.cloneNode(true))

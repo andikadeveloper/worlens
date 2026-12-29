@@ -291,7 +291,7 @@ test('Discover and Globe share the mobile dock and keep the last map in this tab
   await expect(page.locator('[data-search-stories]')).toBeVisible()
   expect(await dock.boundingBox()).toEqual(box)
   const popup = page.context().waitForEvent('page')
-  await page.locator('#stream-home').click({ modifiers: ['Control'] })
+  await page.locator('#stream-home').click({ modifiers: ['ControlOrMeta'] })
   const other = await popup
   await expect(other.locator('#askPopulation')).toBeVisible()
   await other.close()

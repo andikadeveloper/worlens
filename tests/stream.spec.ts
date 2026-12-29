@@ -365,7 +365,7 @@ for (const lang of ['en', 'id']) {
     const snapshot = () => page.evaluate(() => JSON.stringify([location.href, history.state]))
     const before = await snapshot()
     const newTab = page.context().waitForEvent('page')
-    await you.click({ modifiers: ['Control'] })
+    await you.click({ modifiers: ['ControlOrMeta'] })
     const other = await newTab
     await expect(other).toHaveURL(/#you$/)
     await other.close()
@@ -444,7 +444,7 @@ for (const lang of ['en', 'id']) {
     const snapshot = () => page.evaluate(() => [location.href, history.length, history.state])
     const play = await snapshot()
     const newTab = page.context().waitForEvent('page')
-    await globe.click({ modifiers: ['Control'] })
+    await globe.click({ modifiers: ['ControlOrMeta'] })
     const other = await newTab
     await expect(other).toHaveURL(/#home$/)
     await other.close()
@@ -856,7 +856,7 @@ for (const lang of ['en', 'id']) {
       await frame.goto(`/explore/?lang=${lang}#home`)
       await expect(frame.locator('#askPopulation')).toBeVisible()
       const dock = width <= 940
-      await expect(frame.locator('#streamPaths')).toHaveCSS('position', dock ? 'fixed' : 'static')
+      await expect(frame.locator('#streamPaths')).toHaveCSS('position', 'fixed')
       await frame.goto(`/feed/?lang=${lang}#browse`)
       const nav = frame.locator('#streamPaths')
       await expect(nav).toHaveAttribute('lang', lang)
