@@ -288,7 +288,8 @@ for (const lang of ['en', 'id']) {
   })
 
   test(`Forward preserves a deliberate scroll away from evidence (${lang})`, async ({ page }) => {
-    const { root, position, forward } = await openEvidence(page, lang, 320, 568)
+    // With one explanation, 568px leaves part of the evidence visible at this offset.
+    const { root, position, forward } = await openEvidence(page, lang, 320, 480)
     expectReadable(await position())
     await root.evaluate((el) => el.scrollTo(0, 24))
     const away = await position()

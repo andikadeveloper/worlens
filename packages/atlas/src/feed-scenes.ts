@@ -5,6 +5,7 @@ export interface FeedScene {
   choices: readonly string[]
   prompt: string
   result: string
+  verdict?: string
   label: string
   focus?: string
   play?: boolean
@@ -28,17 +29,24 @@ export function scene(card: FeedCard, selection: number | undefined): FeedScene 
     label: string,
     prompt: string,
     choices: readonly string[],
-    answer: (i: number) => string,
+    answer: (i: number) => string | { verdict: string; result: string },
     places: readonly string[] = [],
   ): FeedScene {
     const base = { label, prompt, choices }
     if (selection === undefined || !Number.isInteger(selection) || !choices[selection])
       return { ...base, result: '' }
-    return { ...base, result: answer(selection), focus: places[selection] }
+    const outcome = answer(selection)
+    return {
+      ...base,
+      ...(typeof outcome === 'string' ? { result: outcome } : outcome),
+      focus: places[selection],
+    }
   }
   function verdict(correct: number, explanation = insight) {
-    return (i: number) =>
-      `${i === correct ? say('Right.', 'Benar.') : say('Not quite.', 'Belum tepat.')} ${explanation}`
+    return (i: number) => {
+      const verdict = i === correct ? say('Right.', 'Benar.') : say('Not quite.', 'Belum tepat.')
+      return { verdict, result: `${verdict} ${explanation}` }
+    }
   }
   function countryVerdict(correct: number) {
     // The catalog may ask a yes/no question. A country guess needs only the

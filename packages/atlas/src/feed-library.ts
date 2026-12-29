@@ -65,7 +65,12 @@ export function mountBrowse(
     filter.append(group)
   }
   filter.value = browse.filter
+  const shortcuts = search.nextElementSibling
   search.after(filter)
+  const status = document.createElement('div')
+  status.setAttribute('role', 'status')
+  const list = document.createElement('div')
+  results.append(status, list)
   function update(value: string) {
     if (!results) return
     const q = value.trim().toLowerCase()
@@ -85,16 +90,27 @@ export function mountBrowse(
           ]),
       )
       .map((c) => c.id)
-    results.innerHTML =
+    // Keep result links next in the tab order while searching or filtering.
+    if (shortcuts) {
+      if (q || key) results.after(shortcuts)
+      else results.before(shortcuts)
+    }
+    if (!places.length && !ids.length) {
+      status.removeAttribute('class')
+      status.textContent = say(
+        'No matches. Try a country code or another topic.',
+        'Tidak ada hasil. Coba kode negara atau topik lain.',
+      )
+      list.replaceChildren()
+      return
+    }
+    status.className = 'feedResultCount'
+    status.textContent = `${say('Places', 'Wilayah')}: ${places.length} · ${say('Stories', 'Cerita')}: ${ids.length}`
+    list.innerHTML =
       (places.length
         ? `<h2>${say('Places', 'Wilayah')}</h2><div class="feedList">${places.map((p) => `<a href="#topic=population&amp;country=${esc(p.id)}&amp;profile=1">${esc(core.name(p))} <small>${esc(p.id)}</small></a>`).join('')}</div>`
         : '') +
       `<h2>${say('Stories', 'Cerita')} · ${ids.length}</h2><div class="feedList">${cardLinks(ids, esc)}</div>`
-    if (!places.length && !ids.length)
-      results.textContent = say(
-        'No matches. Try a country code or another topic.',
-        'Tidak ada hasil. Coba kode negara atau topik lain.',
-      )
   }
   search.value = browse.search
   update(browse.search)

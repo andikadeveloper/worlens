@@ -58,7 +58,7 @@ export function createStream(
   const bookmark = '[data-bookmarks] a'
   const unfollowButton = (key: string) => `[data-unfollow="${window.CSS.escape(key)}"]`
   function readingPosition(target: HTMLElement) {
-    const evidence = target.matches('[data-insight]')
+    const readingBlock = target.matches('[data-insight], .feedStage h1')
     const panel = nav.contains(target) ? nav : root
     if (!panel.contains(target)) return
     const row = target.getBoundingClientRect()
@@ -67,15 +67,15 @@ export function createStream(
     const foot = panel.querySelector('.feedFoot')
     const top = tabs && !tabs.contains(target) ? tabs.getBoundingClientRect().bottom : bounds.top
     const bottom = foot && !foot.contains(target) ? foot.getBoundingClientRect().top : bounds.bottom
-    // For oversized evidence keep the start, not the middle, below the sticky tabs.
-    const end = evidence ? row.top + Math.min(row.height, bottom - top) : row.bottom
+    // Keep the start of long questions and evidence below the sticky tabs.
+    const end = readingBlock ? row.top + Math.min(row.height, bottom - top) : row.bottom
     return {
       // Scrolling can round a fractional edge to the nearest CSS pixel.
       visible: row.top >= top - 1 && end <= bottom + 1,
       reveal() {
         // Centering includes sheet controls' scroll margins and can clip the
         // control itself. Move only to the measured edge, clear of the footer.
-        if (evidence || panel === nav || target.closest('.feedSheet'))
+        if (readingBlock || panel === nav || target.closest('.feedSheet'))
           panel.scrollTop += row.top < top ? Math.floor(row.top - top) : Math.ceil(end - bottom)
         else target.scrollIntoView({ block: 'center' })
       },
@@ -143,6 +143,7 @@ export function createStream(
       browse: root.querySelector('[data-search-stories]') ? { ...browse } : undefined,
       href,
       browseResult: focus?.matches('[data-results] a'),
+      inFinish: !!focus?.closest('.feedFinish'),
       savedIndex: focus?.matches(bookmark)
         ? Array.from(root.querySelectorAll(bookmark)).indexOf(focus)
         : undefined,
@@ -413,7 +414,10 @@ export function createStream(
       if (memory.href)
         target = Array.from(scope.querySelectorAll('a')).find(
           (a) =>
-            a.getAttribute('href') === memory.href && !!a.closest('details') === memory.inDetails,
+            a.getAttribute('href') === memory.href &&
+            !!a.closest('details') === memory.inDetails &&
+            // Find stories and Only one match both point to Discover.
+            !!a.closest('.feedFinish') === memory.inFinish,
         )
       else if (memory.control) {
         target = scope.querySelector<HTMLElement>(memory.control)
@@ -432,6 +436,9 @@ export function createStream(
           (b) => b.dataset.pick === memory.pick,
         )
       else target = root.querySelector('h1')
+      // Following can lose a starter, the whole empty state or the singleton link.
+      // Keep the original visibility check so a deliberate scroll away still wins.
+      if (!target && hash === '#following' && !memory.nav) target = root.querySelector('h1')
       if (!target && memory.followFallback) {
         const remaining = new Set(profile.following)
         const next = memory.followFallback.find((key) => remaining.has(key)) ?? profile.following[0]

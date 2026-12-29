@@ -538,6 +538,14 @@ body.inStream #streamPaths [data-collapse] {
 #stream .feedFeedback button:focus-visible {
   outline-color: var(--focus);
 }
+#stream .feedFinish [data-options] button {
+  color: var(--seafoam);
+  background: var(--glass);
+  border-color: var(--edge);
+}
+#stream .feedFinish [data-options] button:hover {
+  border-color: currentColor;
+}
 .feedFinish {
   margin: auto;
   padding: 20px;
@@ -683,6 +691,25 @@ body.inStream #streamPaths [data-collapse] {
     min-height: calc(var(--scene) * 0.63);
   }
 }
+@media (min-width: 640px) and (max-width: 940px) and (max-height: 520px) {
+  .feedStage {
+    --scene: max(256px, calc(100dvh - var(--feed-edge) - var(--tabs)));
+    max-width: none;
+  }
+  .feedScene {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+  }
+  .feedVisual {
+    align-self: start;
+    min-height: var(--scene);
+    padding-bottom: 8px;
+  }
+  .feedPlanet {
+    bottom: 0;
+  }
+}
 #stream .feedTabs .feedBrand {
   gap: 8px;
   color: var(--light);
@@ -729,6 +756,13 @@ body.inStream #streamPaths [data-collapse] {
 #stream .feedFeedback [data-report] {
   color: var(--green);
 }
+.feedResultCount {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 #stream [data-browse-filter] {
   display: block;
   width: 100%;
@@ -740,6 +774,24 @@ body.inStream #streamPaths [data-collapse] {
   border-radius: 10px;
   padding: 8px;
   font-size: 16px;
+}
+@media (min-width: 640px) and (max-height: 520px) {
+  #stream .feedSheet:has([data-search-stories]) {
+    padding-block: 12px;
+  }
+  #stream .feedSheet:has([data-search-stories]) .feedLine {
+    margin-bottom: 0;
+  }
+  #stream input[data-search-stories],
+  #stream [data-browse-filter] {
+    display: inline-block;
+    vertical-align: middle;
+    margin: 4px 0;
+    width: calc(50% - 5px);
+  }
+  #stream [data-browse-filter] {
+    margin-left: 10px;
+  }
 }
 #stream .feedSession {
   display: flex;
