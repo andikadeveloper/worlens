@@ -13,13 +13,12 @@ function parse(text: string): Bulletin {
   let build = NaN
   let row = { title: '', link: '', pubDate: '' }
   let field = ''
-  let valid = 0
-  const items = new Map<string, Headline>()
+  const rows: (typeof row)[] = []
   xml.on('doctype', () => {
     throw new ProviderError('invalid-data')
   })
   xml.on('opentag', ({ name }) => {
-    check(path.length < 12)
+    check(path.length < 12 && name.length <= 128)
     path.push(name)
     field = ''
     if (path.join('/') === 'rss/channel/item') row = { title: '', link: '', pubDate: '' }
@@ -42,22 +41,27 @@ function parse(text: string): Bulletin {
       (name === 'title' || name === 'link' || name === 'pubDate')
     )
       row[name] = field.trim()
-    if (key !== 'rss/channel/item') return
-    const time = Date.parse(row.pubDate)
-    if (!Number.isFinite(time) || !URL.canParse(row.link)) return
-    const source = new URL(row.link).hostname.replace(/^www\./, '')
-    const report = headline(
-      { url: row.link, title: row.title, source, seenAt: new Date(time).toISOString() },
-      build,
-    )
-    if (!report) return
-    valid++
-    if (topics.test(report.title) && !items.has(report.url)) items.set(report.url, report)
+    if (key === 'rss/channel/item' && row.title && row.link && row.pubDate) rows.push(row)
   })
   try {
     xml.write(text).close()
   } catch {
     throw new ProviderError('invalid-data')
+  }
+  // RSS channel metadata can follow the items it describes.
+  const items = new Map<string, Headline>()
+  let valid = 0
+  for (const row of rows) {
+    const time = Date.parse(row.pubDate)
+    if (!Number.isFinite(time) || !URL.canParse(row.link)) continue
+    const source = new URL(row.link).hostname.replace(/^www\./, '')
+    const report = headline(
+      { url: row.link, title: row.title, source, seenAt: new Date(time).toISOString() },
+      build,
+    )
+    if (!report) continue
+    valid++
+    if (topics.test(report.title) && !items.has(report.url)) items.set(report.url, report)
   }
   check(valid > 0)
   // Keep the existing wire format. A cached RSS response must never renew an edition.

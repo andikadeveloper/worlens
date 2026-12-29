@@ -101,3 +101,27 @@ test('GDELT handles conditional requests and honors both forms of Retry-After', 
     await assert.rejects(fetchNews('"known"'), { code: 'http', status: 429, retryAfterMs: 120000 })
   assert.equal(request.mock.callCount(), 3)
 })
+
+test('GDELT accepts the edition date after the items and caps results newest first', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now })
+  const rows = Array.from({ length: 80 }, (_, i) =>
+    item(
+      'https://example.org/' + i,
+      'Gempa',
+      new Date(Date.parse(date) - (79 - i) * 60000).toUTCString(),
+    ),
+  )
+  t.mock.method(globalThis, 'fetch', async () =>
+    rss(
+      '<rss><channel>' +
+        rows.join('') +
+        '<lastBuildDate>' +
+        date +
+        '</lastBuildDate></channel></rss>',
+    ),
+  )
+  const data = await fetchNews()
+  assert.equal(data?.items.length, 75)
+  assert.equal(data?.items[0].url, 'https://example.org/79')
+  assert.equal(data?.items.at(-1)?.url, 'https://example.org/5')
+})
