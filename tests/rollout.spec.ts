@@ -117,3 +117,19 @@ test('swiping up the feed restores earlier series after reaching a new chapter',
   }
   await expect(page.locator('[data-lesson-story="crossing"]')).toBeVisible({ timeout: 1600 })
 })
+
+test('curriculum status stays on its own line on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const lang of ['en', 'id']) {
+    await page.goto('/feed/?lang=' + lang + '#curriculum')
+    const recommended = page.locator('[data-chapter="1"] small')
+    await expect(recommended).toHaveText(lang === 'en' ? 'Up next' : 'Berikutnya')
+    expect(
+      await recommended.evaluate((el) => {
+        const title = document.createRange()
+        title.selectNode(el.previousSibling!)
+        return el.getBoundingClientRect().top >= title.getBoundingClientRect().bottom
+      }),
+    ).toBe(true)
+  }
+})

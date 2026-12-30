@@ -1831,3 +1831,9 @@ body.community #streamPaths [data-collapse] {
     padding-block: 20px;
   }
 }
+#stream [data-chapter] small:not(:empty) {
+  display: block;
+  margin-top: 4px;
+  color: var(--green);
+  font-weight: 600;
+}
