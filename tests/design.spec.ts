@@ -484,3 +484,81 @@ test('the Population table identifies the selected year and returns to the updat
     await page.keyboard.press('Escape')
   }
 })
+
+test('Discover and You keep the desktop title baseline and language switch still', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 920 })
+  for (const lang of ['en', 'id']) {
+    await page.goto('/feed/?lang=' + lang + '#browse')
+    const line = page.locator('#stream .feedLine [data-lang]')
+    const title = page.locator('#stream h1')
+    await line.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const before = await line.boundingBox()
+    const top = (await title.boundingBox())!.y
+    await page.locator('#stream-you').click()
+    await page.locator('.feedLibrary').waitFor()
+    expect.soft(await line.boundingBox()).toEqual(before)
+    expect.soft((await title.boundingBox())!.y).toEqual(top)
+  }
+})
+
+test('the Indonesian emissions title wraps at words with the date accessible', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/explore/?lang=id#topic=power-intensity')
+  const title = page.locator('#topics')
+  await expect(title).toContainText('pembangkitan')
+  await page.evaluate(() => document.fonts.ready)
+  const lines = await title.evaluate((el) => {
+    const text = el.firstChild!
+    const start = text.textContent!.indexOf('pembangkitan')
+    const range = document.createRange()
+    range.setStart(text, start)
+    range.setEnd(text, start + 'pembangkitan'.length)
+    return range.getClientRects().length
+  })
+  expect(lines).toBe(1)
+  await expect(page.locator('#period')).toBeInViewport({ ratio: 1 })
+  expect((await title.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+})
+
+test('Globe sources and Share are touch sized and the edition stays on the dark surface', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const [route, selector] of [
+    ['home', '#homeTools #shareview'],
+    ['topic=oil-price&country=USA', '#comparisonNote a'],
+    ['topic=wars&country=BFA', '#reader .refs a'],
+    ['topic=earthquakes&country=CHL', '#reader .entry a'],
+    ['topic=population&country=MDG&profile=1', '#neighbors .refs a'],
+  ]) {
+    await page.goto('/explore/?lang=en#' + route)
+    const controls = page.locator(selector + ':visible')
+    await controls.first().waitFor()
+    for (const c of await controls.all()) {
+      const box = (await c.boundingBox())!
+      expect.soft(Math.min(box.width, box.height), selector).toBeGreaterThanOrEqual(44)
+    }
+    const surface = await page
+      .locator('#reader')
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
+    expect
+      .soft(await page.locator('.edition').evaluate((el) => getComputedStyle(el).backgroundColor))
+      .toBe(surface)
+  }
+})
+
+test('Indonesian guide actions have separate touch targets for opening and sharing', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const guide of ['nickel', 'hormuz', 'population', 'income', 'china']) {
+    await page.goto('/public-extra/read/' + guide + '/#id')
+    const open = (await page.locator('section[lang=id] .open').boundingBox())!
+    const share = (await page.locator('section[lang=id] summary').first().boundingBox())!
+    expect.soft(open.height, guide).toBeGreaterThanOrEqual(44)
+    expect.soft(open.y + open.height, guide).toBeLessThanOrEqual(share.y)
+  }
+})

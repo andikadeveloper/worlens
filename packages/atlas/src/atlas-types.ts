@@ -187,7 +187,7 @@ export interface AtlasDependencies {
     shown(p: AtlasPlace): Reading
     units(): string
     nf(value: Reading): string
-    short(value: number): string
+    short(value: number, unit?: string): string
     cell(p: AtlasPlace): string
     join(parts: string[]): string
     refs(sources: readonly Source[]): string

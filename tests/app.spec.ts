@@ -117,3 +117,138 @@ for (const change of ['keyboard rotation', 'keyboard zoom', 'canvas resize'])
     await expect(location).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'World Brief' })).toBeVisible()
   })
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [1440, 920],
+]) {
+  test(`event navigation restores the filtered brief, scroll and originating row at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await page.locator('canvas').waitFor()
+    const filter = page.getByRole('searchbox', { name: 'Filter events' })
+    const origin = page
+      .locator('article')
+      .filter({ hasText: 'Tanimbar Islands' })
+      .getByRole('button')
+    const position = () => origin.evaluate((el) => el.getBoundingClientRect().top)
+    await filter.fill('2023')
+    await origin.focus()
+    const initial = await position()
+    await page.keyboard.press('Enter')
+    const country = page.getByRole('heading', { name: 'Indonesia', exact: true })
+    await expect(country).toBeFocused()
+    await expect(country).toBeInViewport()
+    await expect(filter).toHaveValue('')
+    await filter.fill('Java')
+    await expect(page.locator('article')).toHaveCount(1)
+    await page.getByRole('button', { name: 'World Brief' }).press('Enter')
+    await expect(filter).toHaveValue('2023')
+    await expect(origin).toBeFocused()
+    expect(await position()).toBeCloseTo(initial, 0)
+    await filter.fill('Tanimbar')
+    await origin.press('Enter')
+    await expect(country).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(filter).toHaveValue('Tanimbar')
+    await expect(page.locator('article')).toHaveCount(1)
+    await expect(origin).toBeFocused()
+  })
+
+  test(`event finder keeps its controls still and event actions have touch room at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await page.locator('canvas').waitFor()
+    const open = page.getByRole('button', { name: 'Find a country' })
+    await open.click()
+    const search = page.locator('#place-search')
+    await search.fill('IDN')
+    await search.press('Enter')
+    await expect(page.getByRole('heading', { name: 'Indonesia', exact: true })).toBeVisible()
+    await open.click()
+    const panel = page.getByRole('dialog')
+    const box = await panel.boundingBox()
+    if (width <= 390) expect(box).toEqual({ x: 0, y: 0, width, height })
+    else expect(box!.y).toBeLessThanOrEqual(48)
+    const start = await search.boundingBox()
+    await page.getByRole('combobox', { name: 'Jump to letter' }).selectOption('Z')
+    await expect(page.locator('#place-results button').last()).toBeInViewport()
+    expect(await search.boundingBox()).toEqual(start)
+    const clear = page.getByRole('button', { name: 'Clear recently viewed countries' })
+    expect((await clear.boundingBox())!.width).toBeGreaterThanOrEqual(44)
+    await clear.click()
+    await expect(search).toBeFocused()
+    await page.keyboard.press('Escape')
+    const packs = page.getByRole('button', { name: 'Data packs' })
+    expect((await packs.boundingBox())!.width).toBeGreaterThanOrEqual(44)
+    await packs.click()
+    for (const action of [
+      page.locator('input[type=file]'),
+      page.getByRole('link', { name: 'Download example' }),
+    ]) {
+      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    }
+  })
+}
+
+test('returning to a brief in a different layout keeps the focused event visible', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 920 })
+  await page.goto('/')
+  await page.locator('canvas').waitFor()
+  const origin = page.locator('article').last().getByRole('button')
+  await origin.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Indonesia', exact: true })).toBeFocused()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.keyboard.press('Escape')
+  await expect(origin).toBeFocused()
+  await expect(origin).toBeInViewport({ ratio: 1 })
+})
+test('returning from the event finder restores the trigger without losing the brief position', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.locator('canvas').waitFor()
+  await page.getByRole('searchbox', { name: 'Filter events' }).fill('2023')
+  await page.locator('article').last().scrollIntoViewIfNeeded()
+  const position = await page.evaluate(() => window.scrollY)
+  const open = page.getByRole('button', { name: 'Find a country' })
+  await open.click()
+  await page.locator('#place-search').fill('IDN')
+  await page.locator('#place-search').press('Enter')
+  await expect(page.getByRole('heading', { name: 'Indonesia', exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(open).toBeFocused()
+  await expect(page.getByRole('searchbox', { name: 'Filter events' })).toHaveValue('2023')
+  expect(await page.evaluate(() => window.scrollY)).toBe(position)
+})
+
+test('reselecting the same event country focuses its heading and held Escape returns once', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('canvas').waitFor()
+  const filter = page.getByRole('searchbox', { name: 'Filter events' })
+  await filter.fill('Tanimbar')
+  await page.locator('article button').first().press('Enter')
+  const heading = page.getByRole('heading', { name: 'Indonesia', exact: true })
+  await expect(heading).toBeFocused()
+  await filter.fill('Java')
+  await page.getByRole('button', { name: 'Find a country' }).click()
+  await page.locator('#place-search').fill('IDN')
+  await page.locator('#place-search').press('Enter')
+  await expect(filter).toHaveValue('')
+  await expect.soft(heading).toBeFocused({ timeout: 2000 })
+  await page.keyboard.down('Escape')
+  await expect(filter).toHaveValue('Tanimbar')
+  await page.keyboard.down('Escape')
+  await page.keyboard.up('Escape')
+  await expect(filter).toHaveValue('Tanimbar', { timeout: 2000 })
+})

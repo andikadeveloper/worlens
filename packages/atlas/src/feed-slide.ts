@@ -7,6 +7,10 @@ import { limitMessage, toggleItem, type Profile, type Labels } from './feed-prof
 import type { FeedCard } from './feed-catalog.ts'
 import { byCard, choices, readId, type Deck } from './feed-deck.ts'
 import type { AtlasSnapshot } from './atlas-types.ts'
+export function briefTitle() {
+  SELF_HOSTED: if (document.body.hasAttribute('data-news')) return say('News', 'Berita')
+  return say('Today', 'Hari ini')
+}
 export function isReadRoute(hash: string) {
   return hash.startsWith('#read=') || hash.startsWith('#practice=')
 }
@@ -69,9 +73,7 @@ export function mountSlide({
     card = choice && byCard.get(choice.id),
     visit = deck.visit(hash)
   const { esc } = core
-  let today = say('Today', 'Hari ini')
-  SELF_HOSTED: if (document.body.hasAttribute('data-news')) today = say('News', 'Berita')
-  const tabs = `<div class="feedTabs"><a class="feedBrand" href="#home" aria-label="Worlens"><span>Worlens</span></a><a href="#feed" ${!following && !single ? 'aria-current="page"' : ''}>${say('For You', 'Untukmu')}</a><a href="#following" ${following ? 'aria-current="page"' : ''}>${say('Following', 'Mengikuti')}</a><a href="#brief">${today}</a><button data-lang>${say('ID', 'EN')}</button></div>`
+  const tabs = `<div class="feedTabs"><a class="feedBrand" href="#home" aria-label="Worlens"><span>Worlens</span></a><a href="#feed" ${!following && !single ? 'aria-current="page"' : ''}>${say('For You', 'Untukmu')}</a><a href="#following" ${following ? 'aria-current="page"' : ''}>${say('Following', 'Mengikuti')}</a><a href="#brief">${briefTitle()}</a><button data-lang>${say('ID', 'EN')}</button></div>`
   root.innerHTML = `<div class="feedStage">${tabs}<div class="feedFrame"></div></div>`
   const box = root.querySelector<HTMLElement>('.feedFrame')
   if (!box) throw Error('Missing story')

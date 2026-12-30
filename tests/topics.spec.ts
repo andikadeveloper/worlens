@@ -274,3 +274,57 @@ test('Topic finder uses singular coverage for a one-country series', async ({ pa
   )
   await expect(page.locator('#content [role=status]')).toContainText('1 result')
 })
+
+for (const lang of ['en', 'id']) {
+  test(
+    'single-country topics lead with the covered place and its observation in ' + lang,
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      for (const [topic, value] of [
+        ['oil-price', 63.41],
+        ['oil-exports', 3961],
+        ['oil-imports', 6168],
+        ['oil-reserves', 45951],
+        ['us-military-outlays', 868426],
+      ] as const) {
+        // Exercise fresh deep links, including the initial camera recorded on mount.
+        await page.goto('about:blank')
+        await page.goto('/explore/?lang=' + lang + '#topic=' + topic)
+        await page.locator('#row-USA').waitFor()
+        expect
+          .soft(await page.locator('.readerTitle h2').innerText(), topic)
+          .toBe(lang === 'en' ? 'United States' : 'Amerika Serikat')
+        expect.soft(await page.locator('#stats').innerText()).not.toContain('1 places listed')
+        expect
+          .soft(await page.locator('#stats [data-why=value][data-for=USA]').allTextContents())
+          .toEqual([expect.stringContaining(value.toLocaleString(lang))])
+        expect.soft(await page.evaluate(() => history.state.lon), topic).toBeLessThan(-70)
+        await expect(page.locator('#compare')).toHaveCount(0)
+        expect(page.url()).not.toContain('country=')
+      }
+      await page.locator('#stats [data-why=value]').click({ timeout: 1500 })
+      await expect(page.locator('#modal')).toContainText(
+        lang === 'en' ? 'United States' : 'Amerika Serikat',
+      )
+    },
+  )
+
+  test('scaled world units use one magnitude in ' + lang, async ({ page }) => {
+    for (const [topic, amount] of [
+      ['coal', 8789794.837],
+      ['coal-imports', 1551668.297],
+      ['coal-exports', 1482872.326],
+      ['coal-reserves', 1285176.615],
+      ['liquids-use', 104802.914],
+      ['liquids-supply', 106485.11],
+    ] as const) {
+      await page.goto('/explore/?lang=' + lang + '#topic=' + topic + '&year=2025')
+      const value = page.locator('#stats [data-why=value]')
+      await expect(value, topic).toContainText(amount.toLocaleString(lang))
+      await expect.soft(page.locator('#legend'), topic).not.toContainText(/\d\s*(?:K|M|rb|jt)\b/)
+      await expect
+        .soft(page.locator('#reader .trend .split').first(), topic)
+        .toContainText(amount.toLocaleString(lang))
+    }
+  })
+}

@@ -43,7 +43,7 @@ export interface ReadingTools<T extends ReadingTopic = CatalogTopic> {
   has(p: Place | null, year?: string, topic?: T): boolean
   shares(): boolean
   nf(n: number | undefined, digits?: number): string
-  short(n: number | undefined): string
+  short(n: number | undefined, unit?: string): string
   join(rows: string[]): string
   link(url: string | null | undefined, label: string): string
   refs(sources: readonly { label: string; url: string }[]): string
@@ -146,7 +146,7 @@ export function createFacts<T extends ReadingTopic>(
           }),
         ),
       ),
-    )}${join(ys.map((y, i) => `<rect x="${px(i) - Math.min(10, 144 / (ys.length - 1))}" width="${Math.min(20, 288 / (ys.length - 1))}" height="100" fill="transparent" data-period-point="${esc(y)}"><title>${esc(y)} · ${rows.map((r) => nf(num(r, y))).join(' / ')}</title></rect>`))}</svg><div class="split"><small>${esc(ys[0])} · ${short(num(p, ys[0]))}</small><small>${esc(ys.at(-1))} · ${short(num(p, ys.at(-1)))}</small></div>${p && peer ? `<p class="hint">Green: ${pretty(p)} · Copper: ${pretty(peer)}</p>` : ''}<details><summary>Figures by period</summary><table><thead><tr><th>Period</th>${join(rows.map((r) => `<th>${r ? pretty(r) : 'Reference'}</th>`))}</tr></thead><tbody>${join(ys.map((y) => `<tr><td><button class="plain" data-period-point="${esc(y)}">${esc(y)}</button></td>${join(rows.map((r) => `<td>${nf(num(r, y), 6)}</td>`))}</tr>`))}</tbody></table></details></div>`
+    )}${join(ys.map((y, i) => `<rect x="${px(i) - Math.min(10, 144 / (ys.length - 1))}" width="${Math.min(20, 288 / (ys.length - 1))}" height="100" fill="transparent" data-period-point="${esc(y)}"><title>${esc(y)} · ${rows.map((r) => nf(num(r, y))).join(' / ')}</title></rect>`))}</svg><div class="split"><small>${esc(ys[0])} · ${short(num(p, ys[0]), coreApi.m.unit)}</small><small>${esc(ys.at(-1))} · ${short(num(p, ys.at(-1)), coreApi.m.unit)}</small></div>${p && peer ? `<p class="hint">Green: ${pretty(p)} · Copper: ${pretty(peer)}</p>` : ''}<details><summary>Figures by period</summary><table><thead><tr><th>Period</th>${join(rows.map((r) => `<th>${r ? pretty(r) : 'Reference'}</th>`))}</tr></thead><tbody>${join(ys.map((y) => `<tr><td><button class="plain" data-period-point="${esc(y)}">${esc(y)}</button></td>${join(rows.map((r) => `<td>${nf(num(r, y), 6)}</td>`))}</tr>`))}</tbody></table></details></div>`
   }
   function missing(p: Place) {
     const prev = !records() && data(p) ? coreApi.m.years.filter((y) => has(p, y)) : []
@@ -309,7 +309,7 @@ export function createFacts<T extends ReadingTopic>(
       if (!late.detailApi?.singleMetric) throw Error('Missing community detail renderer')
       return late.detailApi.singleMetric(p, v)
     }
-    return `<div class="measure">${coreApi.b ? `<h3>${pretty(p)}</h3>` : ''}${why('value', p, `<span class="amount">${Math.abs(v) > 1e11 || coreApi.b ? short(v) : nf(v)}</span><span class="subtle">${esc(coreApi.m.unit)}</span>`, 'What does it mean?')}${shares() && v >= 0 ? why('share', p, fraction(v, num(null)) + ' of world', 'How?') : ''}${prior(p).length ? why('change', p, changeOf(p) + ' since ' + esc(prior(p)[0]), 'Why?') : ''}${coreApi.m.rankable === false ? `<small>${esc(coreApi.m.scope)}</small>` : why('rank', p, '#' + (exploreApi.listed.findIndex((q) => num(q) === v) + 1) + ' of ' + exploreApi.listed.length + ' listed')}</div>`
+    return `<div class="measure">${coreApi.b ? `<h3>${pretty(p)}</h3>` : ''}${why('value', p, `<span class="amount">${Math.abs(v) > 1e11 || coreApi.b ? short(v, coreApi.m.unit) : nf(v)}</span><span class="subtle">${esc(coreApi.m.unit)}</span>`, 'What does it mean?')}${shares() && v >= 0 ? why('share', p, fraction(v, num(null)) + ' of world', 'How?') : ''}${prior(p).length ? why('change', p, changeOf(p) + ' since ' + esc(prior(p)[0]), 'Why?') : ''}${coreApi.m.rankable === false ? `<small>${esc(coreApi.m.scope)}</small>` : why('rank', p, '#' + (exploreApi.listed.findIndex((q) => num(q) === v) + 1) + ' of ' + exploreApi.listed.length + ' listed')}</div>`
   }
   function conflictBody(p: Place | null) {
     if (!coreApi.m.events) throw Error('Missing conflict records')

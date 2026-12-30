@@ -65,6 +65,7 @@ interface GlobeLate {
     refreshQuestion(): void
   }
   readonly exploreApi: {
+    readonly solePlace: GlobePlace | null
     records(): boolean
     war(): boolean
     onRoutes(): boolean
@@ -541,7 +542,8 @@ export function createGlobe(
     moveGlobe(...d3.geoInterpolate(start, end)(fraction), scale)
   }
   function home() {
-    let pt: Point = coreApi.a ? globeCenter(coreApi.a) : [55, 27]
+    const focus = coreApi.a ?? late.exploreApi.solePlace
+    let pt: Point = focus ? globeCenter(focus) : [55, 27]
     let scale = coreApi.a ? (coreApi.b ? 1.3 : 1.55) : 1
     const pair = late.discoverApi.landing
       ? globePair()

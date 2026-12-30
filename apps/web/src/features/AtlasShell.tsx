@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react'
 import { configureStore, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import { Provider, useSelector, useDispatch } from 'react-redux'
 import dynamic from 'next/dynamic'
@@ -79,23 +79,33 @@ function Packs({ close, load }: { close: () => void; load: (p: Pack) => void }) 
   )
 }
 
-type View = { pack: Pack; selected?: string; dialog?: 'finder' | 'pack'; query: string }
-const initialState: View = { pack: demo, query: '' }
+type View = {
+  pack: Pack
+  selection?: { name: string }
+  dialog?: 'finder' | 'pack'
+  briefQuery: string
+  countryQuery: string
+}
+const initialState: View = { pack: demo, briefQuery: '', countryQuery: '' }
 const view = createSlice({
   name: 'events',
   initialState,
   reducers: {
     load(_, action: PayloadAction<Pack>) {
-      return { pack: action.payload, query: '' }
+      return { ...initialState, pack: action.payload }
     },
     select(state, { payload }: PayloadAction<string | undefined>) {
-      state.selected = payload
+      // A fresh selection also moves focus when the finder reopens the same country.
+      state.selection = payload ? { name: payload } : undefined
+      state.dialog = undefined
+      state.countryQuery = ''
     },
     show(state, { payload }: PayloadAction<View['dialog']>) {
       state.dialog = payload
     },
     search(state, { payload }: PayloadAction<string>) {
-      state.query = payload
+      if (state.selection) state.countryQuery = payload
+      else state.briefQuery = payload
     },
   },
 })
@@ -110,13 +120,17 @@ export default function AtlasShell() {
   )
 }
 function EventReader() {
-  const { pack, selected, dialog, query } = useSelector((state: { view: View }) => state.view)
+  const { pack, selection, dialog, briefQuery, countryQuery } = useSelector(
+    (state: { view: View }) => state.view,
+  )
+  const selected = selection?.name
+  const query = selected ? countryQuery : briefQuery
   const dispatch = useDispatch()
   const show = (target: View['dialog']) => dispatch(view.actions.show(target))
   const search = (query: string) => dispatch(view.actions.search(query))
-  const select = (name?: string) => dispatch(view.actions.select(name))
-  const setPack = (p: Pack) => dispatch(view.actions.load(p))
   const pane = useRef<HTMLElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const brief = useRef<{ trigger: string; pageY: number; paneY: number } | null>(null)
   const places = useMemo(
     () => Array.from(new Set(pack.events.map((row) => names.get(row.code)!))),
     [pack],
@@ -129,13 +143,40 @@ function EventReader() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   )
-  function choose(name?: string) {
-    show(undefined)
-    search('')
-    select(name)
+  function toTop() {
     pane.current?.scrollTo(0, 0)
-    if (window.innerWidth <= 760) window.scrollTo(0, 0)
+    window.scrollTo(0, 0)
   }
+  function reset(next: Pack) {
+    brief.current = null
+    dispatch(view.actions.load(next))
+    toTop()
+  }
+  function choose(name: string, trigger = 'brief-title') {
+    if (!selected)
+      brief.current = { trigger, pageY: window.scrollY, paneY: pane.current?.scrollTop ?? 0 }
+    dispatch(view.actions.select(name))
+    toTop()
+  }
+  function back() {
+    if (selected) dispatch(view.actions.select(undefined))
+    else reset(pack)
+  }
+  // The brief scrolls inside the panel on desktop and with the page on phones.
+  // Restore only after React has put the filtered rows back in the document.
+  useLayoutEffect(() => {
+    const saved = brief.current
+    if (!saved) return
+    if (selection) {
+      heading.current?.focus()
+      return
+    }
+    brief.current = null
+    pane.current?.scrollTo(0, saved.paneY)
+    window.scrollTo(0, saved.pageY)
+    // Native focus also brings the row back into view after a layout change.
+    document.getElementById(saved.trigger)?.focus()
+  }, [selection])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (dialog || e.target instanceof HTMLInputElement || e.ctrlKey || e.altKey || e.metaKey)
@@ -144,15 +185,15 @@ function EventReader() {
         e.preventDefault()
         show('finder')
       }
-      if (e.key === 'Escape') choose()
+      if (e.key === 'Escape' && !e.repeat) back()
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [dialog])
+  }, [dialog, selected, pack])
   return (
     <div className="app">
       <header>
-        <button className="brand" aria-label="Worlens home" onClick={() => choose()}>
+        <button className="brand" aria-label="Worlens home" onClick={() => reset(pack)}>
           <svg
             width="35"
             height="35"
@@ -172,6 +213,7 @@ function EventReader() {
           Worlens
         </button>
         <button
+          id="find-country"
           className="pill"
           aria-label="Find a country"
           aria-keyshortcuts="/"
@@ -201,11 +243,13 @@ function EventReader() {
           <div className="tag">{pack === demo ? 'Demo · not live' : 'Local pack · not live'}</div>
           {process.env.NODE_ENV === 'production' && <a href="/explore/">Explore topics →</a>}
           {selected && (
-            <button className="back" aria-label="World Brief" onClick={() => choose()}>
+            <button className="back" aria-label="World Brief" onClick={back}>
               ← World Brief
             </button>
           )}
-          <h1>{selected || 'World Brief'}</h1>
+          <h1 id="brief-title" ref={heading} tabIndex={-1}>
+            {selected || 'World Brief'}
+          </h1>
           <p className="subtitle">{pack.name}</p>
           <div className="meta" role="status">
             {events.length} {events.length === 1 ? 'event' : 'events'} ·{' '}
@@ -232,7 +276,12 @@ function EventReader() {
             <article key={e.id}>
               <div className="line">
                 {!selected && (
-                  <button onClick={() => choose(names.get(e.code))}>{names.get(e.code)} ↗</button>
+                  <button
+                    id={'event-' + e.id}
+                    onClick={(event) => choose(names.get(e.code)!, event.currentTarget.id)}
+                  >
+                    {names.get(e.code)} ↗
+                  </button>
                 )}
                 <time dateTime={e.date}>{date.format(new Date(e.date))}</time>
               </div>
@@ -255,17 +304,13 @@ function EventReader() {
         </section>
       </main>
       {dialog === 'finder' && (
-        <Finder brief={places.slice(0, 3)} onChoose={choose} onClose={() => show(undefined)} />
-      )}
-      {dialog === 'pack' && (
-        <Packs
-          close={() => show(undefined)}
-          load={(p) => {
-            setPack(p)
-            choose()
-          }}
+        <Finder
+          brief={places.slice(0, 3)}
+          onChoose={(name) => choose(name, 'find-country')}
+          onClose={() => show(undefined)}
         />
       )}
+      {dialog === 'pack' && <Packs close={() => show(undefined)} load={reset} />}
     </div>
   )
 }

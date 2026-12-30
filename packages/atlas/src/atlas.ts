@@ -207,7 +207,7 @@ export function createAtlas(
         why(
           'value',
           null,
-          `<strong>${flag(null)}${short(w)}</strong> ${esc(!sample && war() ? coreApi.m.title : coreApi.m.unit)}`,
+          `<strong>${flag(null)}${short(w, coreApi.m.unit)}</strong> ${esc(!sample && war() ? coreApi.m.title : coreApi.m.unit)}`,
         ),
       )
     if (Object.keys(coreApi.m.rows).length)
@@ -215,7 +215,7 @@ export function createAtlas(
         why(
           'coverage',
           null,
-          `<strong>${exploreApi.listed.length}</strong> ${war() ? 'linked places' : 'places listed'}`,
+          `<strong>${exploreApi.listed.length}</strong> ${war() ? 'linked places' : exploreApi.listed.length === 1 ? say('place listed', 'wilayah tercantum') : 'places listed'}`,
         ),
       )
     if (!records() && has(null) && prior(null).length)
