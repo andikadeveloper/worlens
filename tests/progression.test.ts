@@ -149,3 +149,33 @@ test('visual check records survive legacy saves and reject malformed scores', ()
   assert.deepEqual(readProgress(pilot), pilot)
   assert.equal(readProgress({ ...old, series: { day: 2, bridge: 'yes', dock: true } }), null)
 })
+import { trialTasks } from '../packages/atlas/src/geopolitics.ts'
+test('rank challenges alternate distinct cases, with no smaller or larger answer shortcut', () => {
+  for (const lang of [0, 1]) {
+    const seen = new Set<string>()
+    for (let rank = 0; rank < 6; rank++) {
+      const comparisons = new Set<number>()
+      for (let day = 0; day < 15; day++) {
+        const trial = trialTasks(rank, day)
+        assert.equal(trial.length, 3)
+        for (const q of trial) {
+          assert.ok(cards.some((c) => c.id === q.story))
+          for (const pair of [q.context, q.answer, q.distractor, q.reason]) {
+            assert.ok(pair[lang].trim())
+            assert.notEqual(...pair)
+          }
+          assert.notEqual(q.answer[lang], q.distractor[lang])
+          assert.ok(
+            !trialTasks(rank, day + 1).some((other) => other.context[lang] === q.context[lang]),
+          )
+          if (day < 2) seen.add(q.context[lang])
+          const a = parseInt(q.answer[lang]),
+            b = parseInt(q.distractor[lang])
+          if (Number.isFinite(a - b)) comparisons.add(Math.sign(a - b))
+        }
+      }
+      assert.deepEqual([...comparisons].sort(), [-1, 1])
+    }
+    assert.equal(seen.size, 36)
+  }
+})

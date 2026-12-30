@@ -1,11 +1,10 @@
 import { chapterDiagram } from './visual-scenes.ts'
-import { lessonId, nextLesson, type Progress } from '../../domain/src/progression.ts'
+import { caseVariant, lessonId, type Progress } from '../../domain/src/progression.ts'
 import { lessons } from './curriculum.ts'
 import { ranks } from './geopolitics.ts'
 import { say as t } from './locale.ts'
 
-export function curriculumList(p: Progress, day: number) {
-  const suggestion = nextLesson(p, day)
+export function curriculumList(p: Progress, suggestion?: number) {
   return `<div class="feedList"><a href="#progress">${t('Your progress', 'Kemajuanmu')} · ${t(...ranks[p.rank])} →</a>
  <p>${t('Read across, then swipe up for a case. Later ranks are open for practice.', 'Geser ke samping untuk membaca, lalu ke atas untuk latihan. Peringkat berikutnya bisa dicoba tanpa skor.')}</p>
  ${ranks
@@ -35,14 +34,21 @@ export function slideNav(slide: number, count = 3) {
     `<button data-${back ? 'prev' : 'next'}-slide aria-label="${back ? t('Previous slide', 'Slide sebelumnya') : t('Next slide', 'Slide berikutnya')}" ${slide === (back ? 0 : count - 1) ? 'disabled' : ''}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${back ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7'}"/></svg></button>`
   return `<div class="slideNav">${button(true)}<div class="slideTrack" aria-hidden="true">${Array.from({ length: count }, (_, i) => `<i class="${i <= slide ? 'read' : ''}"></i>`).join('')}</div><span data-slide-count>${slide + 1} / ${count}</span>${button(false)}</div>`
 }
-export function chapterView(n: number) {
+export function chapterView(n: number, p: Progress, day: number, random = Math.random) {
+  // Shuffle once per visit. Redraw, Back and translation reuse this order.
+  const order = [0, 1, 2]
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[order[i], order[j]] = [order[j], order[i]]
+  }
   return {
     n,
     slide: 0,
     selected: [] as number[],
     judged: undefined as boolean | undefined,
     credited: false,
-    order: [0, 1, 2].map((i) => (i + Math.floor((n + 3) * 1.618)) % 3),
+    order,
+    variant: caseVariant(p, lessonId(n), day),
   }
 }
 export function drawLevel(
@@ -56,6 +62,7 @@ export function drawLevel(
 ) {
   const { n, slide, selected, judged } = view,
     lesson = lessons[n],
+    problem = view.variant ? lesson.followUp : lesson,
     resolved = judged !== undefined
   const page = document.createElement('article')
   const name = (check ? 'check-' : 'level-') + (n + 1)
@@ -75,12 +82,12 @@ export function drawLevel(
         lesson.steps.map((s) => t(...s.label)),
       )
     : `<ol class="learningPath">${lesson.steps.map((s, i) => `<li ${i === slide && !check ? 'aria-current="step"' : ''}><b>0${i + 1}</b>${t(...s.label)}</li>`).join('')}</ol>`
-  const choices = `<div class="storyChoice claimList">${view.order.map((i) => `<button data-evidence-piece="${i}" aria-pressed="${selected.includes(i)}" ${resolved ? 'disabled' : ''}>${resolved ? (i === 2 ? '× ' : '✓ ') : ''}${t(...lesson.answers[i])}</button>`).join('')}</div>`
-  const feedback = `<p data-judgment role="status" tabindex="-1"><b>${judged ? t('Both supported.', 'Keduanya didukung bukti.') : t('Check the claim marked ×.', 'Periksa pernyataan bertanda ×.')}</b> ${t(...lesson.reason)} <small>${view.credited ? (judged ? t('Recorded', 'Tercatat') : t('Try again tomorrow', 'Coba lagi besok')) : t('Practice only', 'Latihan tanpa skor')}</small></p>`
+  const choices = `<div class="storyChoice claimList">${view.order.map((i) => `<button data-evidence-piece="${i}" aria-pressed="${selected.includes(i)}" ${resolved ? 'disabled' : ''}>${resolved ? (i === 2 ? '× ' : '✓ ') : ''}${t(...problem.answers[i])}</button>`).join('')}</div>`
+  const feedback = `<p data-judgment role="status" tabindex="-1"><b>${judged ? t('Both supported.', 'Keduanya didukung bukti.') : t('Check the claim marked ×.', 'Periksa pernyataan bertanda ×.')}</b> ${t(...problem.reason)} <small>${view.credited ? (judged ? t('Recorded', 'Tercatat') : t('Try again tomorrow', 'Coba lagi besok')) : t('Practice only', 'Latihan tanpa skor')}</small></p>`
   page.innerHTML = `<div class="feedVisual lessonArt">${art}</div><div class="lessonText">
  <div class="lessonOverline"><span>Level ${n + 1} · ${t(...ranks[Math.floor(n / 5)])}</span><span>${check && !eligible && !view.credited ? t('Practice only', 'Latihan tanpa skor') : t('Scenario', 'Skenario')}</span></div>
  <h1 tabindex="-1">${check ? t('Which two claims hold up?', 'Dua pernyataan mana yang didukung bukti?') : t(...lesson.title)}</h1>
- <p>${t(...(check ? lesson.test : lesson.steps[slide].text))}</p>
+ <p>${t(...(check ? problem.test : lesson.steps[slide].text))}</p>
  ${check ? choices + (resolved ? feedback : `<button class="solid" data-judge ${selected.length === 2 ? '' : 'disabled'}>${t('Check answer', 'Periksa jawaban')}</button>`) : slideNav(slide)}
  ${n === 15 ? `<div class="lessonSources"><a class="feedSource" target="_blank" rel="noopener noreferrer" href="https://asean.org/wp-content/uploads/2024/07/27th-reprint_The-ASEAN-Charter-14042020-final.pdf#page=26">${t('ASEAN Charter · Article 20', 'Piagam ASEAN · Pasal 20')}</a></div>` : ''}
  <div class="storyFoot"><a href="#curriculum">${t('All levels', 'Semua level')}</a><a href="#progress">${t('Progress', 'Kemajuan')}</a><button data-advance-story>${check && !resolved ? t('Skip', 'Lewati') : t('Next story', 'Cerita berikutnya')} ↓</button></div></div>`

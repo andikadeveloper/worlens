@@ -1,11 +1,14 @@
 import type { Pair } from './geopolitics.ts'
-export interface Lesson {
-  title: Pair
-  steps: { label: Pair; text: Pair }[]
+interface Problem {
   test: Pair
   // Two defensible claims followed by one overreach. Display order varies.
-  answers: Pair[]
+  answers: [Pair, Pair, Pair]
   reason: Pair
+}
+export interface Lesson extends Problem {
+  title: Pair
+  steps: { label: Pair; text: Pair }[]
+  followUp: Problem
 }
 export const lessons: Lesson[] = [
   {
@@ -46,6 +49,21 @@ export const lessons: Lesson[] = [
       'Follow the shared channel first. Stocks buy time while both ships wait.',
       'Kedua kapal harus melewati kanal itu. Stok memberi waktu selama kapal menunggu.',
     ],
+    followUp: {
+      test: [
+        'A railway and a road cross the same bridge. A landslide blocks the railway before the bridge. The road is clear.',
+        'Rel dan jalan raya melewati jembatan yang sama. Longsor menutup rel sebelum jembatan. Jalan raya tetap terbuka.',
+      ],
+      answers: [
+        ['Trucks can still cross', 'Truk masih bisa menyeberang'],
+        ['A bridge closure would hit both routes', 'Penutupan jembatan akan memutus kedua jalur'],
+        ['The landslide cuts both routes', 'Longsor memutus kedua jalur'],
+      ],
+      reason: [
+        'Trace the disruption to its location. Only the bridge is shared.',
+        'Lihat lokasi gangguan. Hanya jembatan yang dipakai bersama.',
+      ],
+    },
   },
   {
     title: ['Who draws this border?', 'Siapa yang menggambar perbatasan ini?'],
@@ -85,6 +103,21 @@ export const lessons: Lesson[] = [
       'A checkpoint and a map answer different questions. Neither settles legal title here.',
       'Pos dan peta menjawab pertanyaan berbeda. Status hukum lembah masih belum jelas.',
     ],
+    followUp: {
+      test: [
+        'An old map assigns a bay to A. B now issues permits there. Negotiations over ownership continue.',
+        'Peta lama menempatkan teluk di A. Kini B menerbitkan izin di sana. Kepemilikan masih dirundingkan.',
+      ],
+      answers: [
+        ['B exercises some authority', 'B menjalankan sebagian wewenang'],
+        ['The map records an earlier position', 'Peta mencatat posisi terdahulu'],
+        ['Permits settle the maritime boundary', 'Izin menentukan batas laut'],
+      ],
+      reason: [
+        'Permits show administration. Check the latest boundary agreement to assess title.',
+        'Izin menunjukkan pengelolaan. Periksa perjanjian batas terbaru untuk menilai hak wilayah.',
+      ],
+    },
   },
   {
     title: ['Is a nation the same as a state?', 'Apakah bangsa sama dengan negara?'],
@@ -124,6 +157,27 @@ export const lessons: Lesson[] = [
       'Shared identity can cross borders. Political preferences need separate evidence.',
       'Identitas bisa melintasi perbatasan. Pilihan politik perlu bukti tersendiri.',
     ],
+    followUp: {
+      test: [
+        'People in two states share a language. In a poll in one state, most speakers favor local autonomy within that state.',
+        'Warga dua negara berbahasa sama. Dalam survei di satu negara, mayoritas penutur mendukung otonomi dalam negara itu.',
+      ],
+      answers: [
+        ['The poll covers only one state', 'Survei hanya mencakup satu negara'],
+        [
+          'Self-rule can coexist with current borders',
+          'Otonomi bisa berjalan tanpa mengubah batas',
+        ],
+        [
+          'Most speakers in both states seek union',
+          'Mayoritas penutur di kedua negara ingin bersatu',
+        ],
+      ],
+      reason: [
+        'A shared language says little about votes across the border. Autonomy can leave sovereignty intact.',
+        'Kesamaan bahasa tak menjelaskan pilihan warga di seberang batas. Otonomi bisa tetap menjaga kedaulatan.',
+      ],
+    },
   },
   {
     title: [
@@ -154,18 +208,36 @@ export const lessons: Lesson[] = [
       },
     ],
     test: [
-      'Two roads reach different ports through one border gate. The gate cuts its hours in half.',
-      'Dua jalan menuju pelabuhan berbeda lewat satu gerbang perbatasan. Jam buka gerbang dipangkas separuh.',
+      'Two roads reach different ports through one border gate. A transit deal now limits crossings to mornings. The ports stay open all day.',
+      'Dua jalan menuju pelabuhan berbeda melewati satu gerbang. Perjanjian transit kini hanya mengizinkan penyeberangan pagi. Pelabuhan buka sepanjang hari.',
     ],
     answers: [
-      ['Both roads are affected', 'Kedua jalan terdampak'],
-      ['Longer gate hours could help', 'Tambahan jam buka bisa membantu'],
-      ['Port capacity has halved', 'Kapasitas pelabuhan turun separuh'],
+      ['Both roads face the new limit', 'Kedua jalan terkena batas baru'],
+      ['Negotiating longer gate hours could help', 'Perundingan jam gerbang bisa membantu'],
+      ['Moving to the other port avoids the rule', 'Pindah pelabuhan menghindari aturan'],
     ],
     reason: [
-      'The constraint is at the gate. We have no new information about unloading capacity.',
-      'Hambatan ada di gerbang. Belum ada informasi baru tentang kapasitas bongkar.',
+      'Follow both routes to the gate. Its hours are set by the agreement even when the ports have space.',
+      'Telusuri kedua jalur ke gerbang. Jamnya diatur perjanjian meski pelabuhan masih punya ruang.',
     ],
+    followUp: {
+      test: [
+        'Two railways cross B to different harbours. B suspends grain permits for both. One harbour adds a berth.',
+        'Dua rel melintasi B menuju pelabuhan berbeda. B menangguhkan izin gandum di kedua jalur. Satu pelabuhan menambah dermaga.',
+      ],
+      answers: [
+        ['Both grain routes still need consent', 'Kedua jalur gandum masih perlu izin'],
+        [
+          'A transit waiver could restore access',
+          'Pengecualian izin transit bisa memulihkan akses',
+        ],
+        ['The extra berth bypasses B', 'Dermaga baru melewati wilayah B tanpa izin'],
+      ],
+      reason: [
+        'An extra berth helps only after the grain reaches the coast. Both routes cross the same jurisdiction.',
+        'Dermaga tambahan berguna setelah gandum tiba di pantai. Kedua jalur berada di bawah aturan B.',
+      ],
+    },
   },
   {
     title: ['What does a dark patch on a map mean?', 'Apa arti warna gelap di peta?'],
@@ -205,6 +277,21 @@ export const lessons: Lesson[] = [
       'Only B has a known range. The legend gives no upper or lower bound for A.',
       'Hanya rentang B yang diketahui. Legenda tak memberi batas nilai A.',
     ],
+    followUp: {
+      test: [
+        'A map groups all rates below 5% in yellow. Two districts are yellow. A third has no survey.',
+        'Peta memberi warna kuning untuk angka di bawah 5%. Dua daerah berwarna kuning. Daerah ketiga belum disurvei.',
+      ],
+      answers: [
+        ['Both surveyed rates are below 5%', 'Angka kedua daerah di bawah 5%'],
+        ['The third rate is unknown', 'Angka daerah ketiga belum diketahui'],
+        ['The two surveyed rates are equal', 'Angka kedua daerah sama'],
+      ],
+      reason: [
+        'One color covers a range. A missing survey gives no value to compare.',
+        'Satu warna mencakup rentang nilai. Tanpa survei, angka belum bisa dibandingkan.',
+      ],
+    },
   },
   {
     title: [
@@ -247,6 +334,24 @@ export const lessons: Lesson[] = [
       'Subtract both purchases from sales. The split between workers, owners and government is still open.',
       'Kurangi penjualan dengan kedua biaya tadi. Pembagian ke pekerja, pemilik, dan pemerintah belum diketahui.',
     ],
+    followUp: {
+      test: [
+        'A foreign-owned mill sells steel for 140. Ore costs 65 and other purchased inputs cost 25. Wages are paid locally.',
+        'Pabrik asing menjual baja senilai 140. Bijih seharga 65 dan input lain 25. Upah dibayar secara lokal.',
+      ],
+      answers: [
+        ['The mill adds 50 in value', 'Nilai tambah pabrik 50'],
+        [
+          'We need profit flows to assess local gains',
+          'Aliran laba perlu ditelusuri untuk menilai manfaat lokal',
+        ],
+        ['All 50 goes to local workers', 'Semua 50 masuk ke pekerja lokal'],
+      ],
+      reason: [
+        'Subtract purchased inputs. Wages and profits can go to different groups and countries.',
+        'Kurangi input yang dibeli. Upah dan laba bisa mengalir ke kelompok dan negara berbeda.',
+      ],
+    },
   },
   {
     title: [
@@ -289,6 +394,21 @@ export const lessons: Lesson[] = [
       'Five days times the gap of five gives 25 delayed loads. Their final fate is unknown.',
       'Selisih lima per hari selama lima hari membuat 25 muatan tertunda. Nasib akhirnya belum diketahui.',
     ],
+    followUp: {
+      test: [
+        'A gas line usually supplies 12 units a day. During a three-day outage a terminal offers eight one-unit slots per day, five booked each day.',
+        'Pipa gas memasok 12 unit per hari. Saat pipa mati tiga hari, terminal menyediakan delapan slot per hari untuk satu unit per slot. Lima sudah dipesan tiap hari.',
+      ],
+      answers: [
+        ['Nine units can be rerouted', 'Sembilan unit bisa dialihkan'],
+        ['27 units need another solution', '27 unit perlu solusi lain'],
+        ['24 extra units fit at the terminal', 'Terminal bisa menampung 24 unit tambahan'],
+      ],
+      reason: [
+        'Only three slots a day are free. Subtract nine from 36 exposed units.',
+        'Hanya tiga slot per hari yang kosong. Kurangi sembilan dari 36 unit terdampak.',
+      ],
+    },
   },
   {
     title: [
@@ -299,8 +419,8 @@ export const lessons: Lesson[] = [
       {
         label: ['Grain', 'Gandum'],
         text: [
-          'A grain shipment is late. The mill can draw down its silo before cutting flour deliveries.',
-          'Kiriman gandum terlambat. Penggilingan bisa memakai stok sebelum mengurangi kiriman tepung.',
+          'Fighting closes a border crossing. Trace each supplier’s route before counting how many can still reach the mill.',
+          'Konflik menutup satu pos perbatasan. Telusuri jalur tiap pemasok sebelum menghitung berapa yang masih bisa mencapai penggilingan.',
         ],
       },
       {
@@ -313,24 +433,45 @@ export const lessons: Lesson[] = [
       {
         label: ['Bread', 'Roti'],
         text: [
-          'Ask when the next contract starts and what the new flour costs per loaf.',
-          'Cari tahu kapan kontrak baru dimulai dan berapa biaya tepung per roti.',
+          'A relief corridor may reopen one route. Compare its first delivery date with the day each neighbourhood runs out of bread.',
+          'Koridor bantuan bisa membuka kembali satu jalur. Bandingkan hari kiriman pertama dengan hari tiap kawasan kehabisan roti.',
         ],
       },
     ],
     test: [
-      'A bakery has flour for six days. Deliveries stop for four days and its price is fixed this month.',
-      'Stok tepung toko cukup enam hari. Kiriman berhenti empat hari dan harga tepung tetap bulan ini.',
+      'Border fighting cuts a bakery’s two flour routes for four days. Both use the same crossing. Stocks last six days at normal use.',
+      'Konflik perbatasan memutus dua jalur tepung toko roti selama empat hari. Keduanya lewat pos yang sama. Stok cukup enam hari pada pemakaian biasa.',
     ],
     answers: [
-      ['Stock covers the pause', 'Stok cukup selama jeda'],
-      ['Next month’s price is uncertain', 'Harga bulan depan belum pasti'],
-      ['Bread must cost more today', 'Harga roti pasti naik hari ini'],
+      [
+        'The bakery can maintain normal use for four days',
+        'Pemakaian biasa bisa berlanjut empat hari',
+      ],
+      ['A safe second crossing would reduce exposure', 'Pos lain yang aman bisa mengurangi risiko'],
+      [
+        'The two routes already protect against this closure',
+        'Dua jalur itu sudah melindungi dari penutupan ini',
+      ],
     ],
     reason: [
-      'Four days fit inside the buffer. The contract gives no price beyond this month.',
-      'Stok cukup untuk empat hari. Kontrak tak menentukan harga setelah bulan ini.',
+      'Stocks buy time. Both routes still depend on security at one crossing.',
+      'Stok memberi waktu. Kedua jalur masih bergantung pada keamanan satu pos.',
     ],
+    followUp: {
+      test: [
+        'A blockade stops flour imports for five days. The capital has eight days of stocks. A border town has two and no open road to the capital.',
+        'Blokade menghentikan impor tepung lima hari. Stok ibu kota cukup delapan hari. Kota perbatasan hanya punya dua hari dan jalan ke ibu kota ditutup.',
+      ],
+      answers: [
+        ['The town faces the earlier shortage', 'Kota perbatasan lebih dulu kekurangan tepung'],
+        ['A relief corridor could change the risk', 'Koridor bantuan bisa mengubah risiko'],
+        ['The capital’s stock secures both places', 'Stok ibu kota menjamin pasokan keduanya'],
+      ],
+      reason: [
+        'Food security depends on who can reach supplies during a blockade. A national stock count hides local gaps.',
+        'Ketahanan pangan saat blokade bergantung pada akses. Stok nasional bisa menyamarkan kekurangan setempat.',
+      ],
+    },
   },
   {
     title: [
@@ -373,6 +514,21 @@ export const lessons: Lesson[] = [
       'The timetable fixes trips. Demand and other ferries also affect fares.',
       'Jadwal menentukan jumlah perjalanan. Permintaan dan feri lain ikut memengaruhi tarif.',
     ],
+    followUp: {
+      test: [
+        'A detour doubles a ship’s round trip from five to ten days. A second identical ship joins immediately. Both sail continuously for 20 days.',
+        'Rute memutar menambah waktu pulang pergi dari lima ke sepuluh hari. Kapal kedua yang sama langsung bergabung. Keduanya berlayar terus selama 20 hari.',
+      ],
+      answers: [
+        ['The fleet completes four trips', 'Armada menyelesaikan empat perjalanan'],
+        ['The original schedule is feasible in volume', 'Volume angkutan semula bisa terpenuhi'],
+        ['The cost per trip stays the same', 'Biaya per perjalanan tetap sama'],
+      ],
+      reason: [
+        'Two ships making two trips each match one making four. Fuel and charter costs can still change.',
+        'Dua kapal masing-masing dua kali menyamai satu kapal empat kali. Biaya bahan bakar dan sewa bisa berubah.',
+      ],
+    },
   },
   {
     title: [
@@ -403,18 +559,36 @@ export const lessons: Lesson[] = [
       },
     ],
     test: [
-      'A dam shifts May releases to August. Farms plant in May and have no wells.',
-      'Bendungan menggeser aliran Mei ke Agustus. Petani menanam pada Mei dan tak punya sumur.',
+      'Upstream can buy power elsewhere. Downstream farms have no wells and need May water. The dam plans to shift May releases to August.',
+      'Pihak hulu bisa membeli listrik dari tempat lain. Petani hilir tanpa sumur butuh air pada Mei. Bendungan akan menggeser pelepasan air Mei ke Agustus.',
     ],
     answers: [
-      ['Planting faces risk', 'Masa tanam berisiko'],
-      ['A May minimum could help', 'Batas minimum Mei bisa membantu'],
-      ['The yearly total must fall', 'Total tahunan pasti turun'],
+      ['Farms have fewer alternatives in May', 'Petani punya lebih sedikit pilihan pada Mei'],
+      ['A May minimum could protect planting', 'Batas minimum Mei bisa melindungi masa tanam'],
+      [
+        'An unchanged annual volume protects both sides equally',
+        'Volume tahunan tetap melindungi kedua pihak secara setara',
+      ],
     ],
     reason: [
-      'Timing creates exposure even when the annual total holds steady.',
-      'Waktu aliran memicu risiko meski total tahunan tetap.',
+      'Power can be replaced here. A missed planting window is harder to recover, so timing belongs in the agreement.',
+      'Listrik bisa diganti. Waktu tanam yang terlewat lebih sulit dipulihkan sehingga jadwal perlu masuk kesepakatan.',
     ],
+    followUp: {
+      test: [
+        'An upstream city needs winter power and has no other source. Farms below can use wells through summer. The city asks to delay releases.',
+        'Kota di hulu hanya punya listrik dari bendungan untuk musim dingin. Petani di hilir bisa memakai sumur sepanjang musim panas. Kota meminta penundaan aliran.',
+      ],
+      answers: [
+        ['Wells give farmers room to negotiate', 'Sumur memberi petani ruang berunding'],
+        ['Winter supply matters to the city', 'Pasokan musim dingin penting bagi kota'],
+        ['The city has the better fallback', 'Kota punya alternatif lebih baik'],
+      ],
+      reason: [
+        'Compare each side’s next best option. Control of the dam and dependence on its timing are different questions.',
+        'Bandingkan alternatif kedua pihak. Kendali bendungan dan ketergantungan pada jadwalnya adalah dua hal berbeda.',
+      ],
+    },
   },
   {
     title: ['Why did yesterday’s border survive?', 'Mengapa batas lama masih bertahan?'],
@@ -454,6 +628,24 @@ export const lessons: Lesson[] = [
       'The warehouses create a cost of moving. The fee came long after the line.',
       'Gudang membuat relokasi mahal. Pungutan muncul jauh setelah batas terbentuk.',
     ],
+    followUp: {
+      test: [
+        'A border follows a rail concession signed in 1890. Warehouses grew around it in 1930. A new customs fee prompted a strike this year.',
+        'Batas mengikuti konsesi rel tahun 1890. Gudang dibangun di sekitarnya pada 1930. Bea baru memicu mogok tahun ini.',
+      ],
+      answers: [
+        ['The concession predates the warehouses', 'Konsesi mendahului gudang'],
+        [
+          'Existing facilities may make change costly',
+          'Fasilitas lama bisa membuat perubahan mahal',
+        ],
+        ['The strike explains the original route', 'Mogok menjelaskan pilihan rute awal'],
+      ],
+      reason: [
+        'Order the events, then separate why the route started from what keeps it in use.',
+        'Urutkan peristiwa lalu bedakan asal rute dari alasan rute tetap dipakai.',
+      ],
+    },
   },
   {
     title: [
@@ -484,18 +676,33 @@ export const lessons: Lesson[] = [
       },
     ],
     test: [
-      'A timber quota cuts local log prices. Mills buy logs and forest owners sell them.',
-      'Kuota ekspor kayu menekan harga lokal. Pabrik membeli kayu dari pemilik hutan.',
+      'A timber quota cuts local log prices. Mills buy logs and forest owners sell them. Both seek a meeting with the minister.',
+      'Kuota kayu menurunkan harga lokal. Pabrik membeli kayu dari pemilik hutan. Keduanya ingin bertemu menteri.',
     ],
     answers: [
-      ['Mills save on inputs', 'Pabrik menghemat biaya bahan'],
-      ['Sellers earn less per log', 'Pendapatan per batang penjual turun'],
-      ['Both groups gain per log', 'Keduanya untung per batang'],
+      ['Mills have a reason to defend the quota', 'Pabrik punya alasan mempertahankan kuota'],
+      ['Owners have a reason to oppose it', 'Pemilik hutan punya alasan menolaknya'],
+      ['The meeting requests prove collusion', 'Permintaan pertemuan membuktikan kolusi'],
     ],
     reason: [
-      'The same price appears as revenue on one ledger and cost on another.',
-      'Harga yang sama tercatat sebagai pendapatan bagi satu pihak dan biaya bagi pihak lain.',
+      'Lower prices divide buyers and sellers. To assess influence, trace who secured changes to the policy.',
+      'Harga rendah membedakan kepentingan pembeli dan penjual. Telusuri siapa yang berhasil mengubah kebijakan.',
     ],
+    followUp: {
+      test: [
+        'A cotton export ban lowers local prices. Textile mills petition to extend it. Farmers demand its repeal.',
+        'Larangan ekspor kapas menurunkan harga lokal. Pabrik tekstil meminta perpanjangan. Petani menuntut pencabutan.',
+      ],
+      answers: [
+        ['Mills have a cost incentive to lobby', 'Biaya bahan baku mendorong lobi pabrik'],
+        ['Farmers lose access to foreign bids', 'Petani kehilangan tawaran asing'],
+        ['The petition proves who wrote the ban', 'Petisi membuktikan siapa penyusun larangan'],
+      ],
+      reason: [
+        'A public position reveals an interest. Influence over the original decision needs records from that time.',
+        'Sikap terbuka menunjukkan kepentingan. Pengaruh pada keputusan awal perlu bukti dari masa itu.',
+      ],
+    },
   },
   {
     title: [
@@ -538,6 +745,21 @@ export const lessons: Lesson[] = [
       'Communication and an outside option change incentives. Conflict remains possible.',
       'Komunikasi dan pilihan lain mengubah insentif. Konflik masih mungkin terjadi.',
     ],
+    followUp: {
+      test: [
+        'Two rivals use a mediation panel. A finds a new buyer. B still depends on A for a component.',
+        'Dua negara rival memakai panel mediasi. A mendapat pembeli baru. B masih bergantung pada A untuk satu komponen.',
+      ],
+      answers: [
+        ['A has a new exit option', 'A punya alternatif baru'],
+        ['Mediation offers a channel for talks', 'Mediasi membuka jalur dialog'],
+        ['The panel removes B’s dependence', 'Panel menghapus ketergantungan B'],
+      ],
+      reason: [
+        'A place to talk can coexist with unequal costs of walking away.',
+        'Forum dialog bisa berjalan meski biaya memutus hubungan berbeda.',
+      ],
+    },
   },
   {
     title: [
@@ -580,6 +802,21 @@ export const lessons: Lesson[] = [
       'Twenty is half of 40 but just a quarter of 80.',
       'Dua puluh adalah separuh dari 40 dan seperempat dari 80.',
     ],
+    followUp: {
+      test: [
+        'Exports were 120, then 90, then 108. The ministry calls the latest year a recovery.',
+        'Nilai ekspor 120, lalu 90, kemudian 108. Kementerian menyebut tahun terakhir sebagai pemulihan.',
+      ],
+      answers: [
+        ['20% above the low', '20% di atas titik terendah'],
+        ['10% below the start', '10% di bawah nilai awal'],
+        ['18% above the low', '18% di atas titik terendah'],
+      ],
+      reason: [
+        'The increase of 18 uses 90 as its base. The remaining gap of 12 uses 120.',
+        'Kenaikan 18 memakai dasar 90. Selisih 12 dari awal memakai dasar 120.',
+      ],
+    },
   },
   {
     title: ['Did sanctions cause this decline?', 'Apakah sanksi menyebabkan penurunan ini?'],
@@ -619,6 +856,21 @@ export const lessons: Lesson[] = [
       'A common fall weakens a single-cause story. Check differences in buyers before assigning the gap.',
       'Penurunan bersama melemahkan dugaan sebab tunggal. Periksa perbedaan pembeli sebelum menyimpulkan.',
     ],
+    followUp: {
+      test: [
+        'After an embargo, targeted exports fall 12%. Exempt exports rise 4%, but they had grown faster for years before the embargo.',
+        'Setelah embargo, ekspor sasaran turun 12%. Ekspor bebas embargo naik 4%, tetapi sejak lama tumbuh lebih cepat.',
+      ],
+      answers: [
+        ['The observed gap is 16 percentage points', 'Selisih teramati 16 poin persentase'],
+        ['Earlier trends weaken this comparison', 'Tren sebelumnya melemahkan perbandingan'],
+        ['The embargo cost exactly 16%', 'Dampak embargo tepat 16%'],
+      ],
+      reason: [
+        'A pre-existing divergence can continue without a new policy. Look for a closer comparison group.',
+        'Perbedaan tren lama bisa berlanjut tanpa kebijakan baru. Cari kelompok pembanding yang lebih serupa.',
+      ],
+    },
   },
   {
     title: [
@@ -661,6 +913,21 @@ export const lessons: Lesson[] = [
       'Article 20 leaves room for further talks and a case-specific decision on procedure.',
       'Pasal 20 membuka ruang perundingan lanjutan dan penentuan prosedur untuk kasus tertentu.',
     ],
+    followUp: {
+      test: [
+        'At an ASEAN consultation, one member withholds consent. The chair proposes revised language. No other procedure has been set.',
+        'Dalam konsultasi ASEAN, satu anggota belum setuju. Ketua mengusulkan redaksi baru. Belum ada prosedur lain.',
+      ],
+      answers: [
+        ['Consultation may continue', 'Konsultasi bisa berlanjut'],
+        ['The Summit can decide how to proceed', 'KTT bisa menentukan cara mengambil keputusan'],
+        ['The chair’s edit alone adopts the text', 'Revisi ketua langsung mengesahkan naskah'],
+      ],
+      reason: [
+        'Under Article 20, consultation and consensus are the basic rule. The Summit can decide how a specific decision will be made if consensus fails.',
+        'Menurut Pasal 20, konsultasi dan konsensus adalah aturan dasar. Jika konsensus gagal, KTT bisa menentukan cara mengambil keputusan tertentu.',
+      ],
+    },
   },
   {
     title: ['What does an alliance actually promise?', 'Apa yang sebenarnya dijanjikan aliansi?'],
@@ -700,6 +967,21 @@ export const lessons: Lesson[] = [
       'The deadline applies only to consultation. Look for a separate commitment on aid.',
       'Tenggat hanya berlaku untuk konsultasi. Cari komitmen tersendiri soal bantuan.',
     ],
+    followUp: {
+      test: [
+        'A treaty requires members to meet after a cyber incident. Funding a response needs a separate unanimous vote. One member objects to funding.',
+        'Perjanjian mewajibkan rapat setelah insiden siber. Pendanaan memerlukan suara bulat tersendiri. Satu anggota menolak pendanaan.',
+      ],
+      answers: [
+        ['The meeting is still required', 'Rapat tetap wajib'],
+        ['Funding lacks approval', 'Pendanaan belum disetujui'],
+        ['The objection cancels consultation', 'Keberatan membatalkan konsultasi'],
+      ],
+      reason: [
+        'Read each clause separately. A veto on money leaves the duty to meet intact.',
+        'Baca tiap pasal secara terpisah. Veto dana tetap menyisakan kewajiban rapat.',
+      ],
+    },
   },
   {
     title: [
@@ -710,15 +992,15 @@ export const lessons: Lesson[] = [
       {
         label: ['Intent', 'Niat'],
         text: [
-          'A government recalls an old crisis and schedules a defensive drill to reassure its public.',
-          'Pemerintah mengingat krisis lama dan menjadwalkan latihan pertahanan untuk menenangkan warga.',
+          'After a border crisis two governments agree to announce drills. Read the record of the talks. Did they limit troop numbers or just require notice?',
+          'Usai krisis perbatasan, dua pemerintah sepakat mengumumkan latihan. Baca catatan perundingan. Apakah jumlah pasukan dibatasi atau pemberitahuan saja yang wajib?',
         ],
       },
       {
         label: ['Signal', 'Sinyal'],
         text: [
-          'A neighbour sees activity but lacks the schedule. It may interpret preparation as a warning.',
-          'Tetangga melihat kegiatan tanpa tahu jadwalnya. Persiapan itu bisa terbaca sebagai ancaman.',
+          'A neighbour sees troops moving. Compare earlier exercise logs with the new deployment before deciding what has changed.',
+          'Negara tetangga melihat pergerakan pasukan. Bandingkan catatan latihan terdahulu dengan pengerahan baru untuk menilai perubahannya.',
         ],
       },
       {
@@ -730,18 +1012,36 @@ export const lessons: Lesson[] = [
       },
     ],
     test: [
-      'Two states increase patrols. Each calls its own move defensive. No schedules are shared.',
-      'Dua negara meningkatkan patroli. Keduanya menyebut tindakannya defensif. Jadwal tak dibagikan.',
+      'After a crisis both states pledged to limit patrols. Previous logs show two per month on each side. A now runs six and calls them routine.',
+      'Usai krisis kedua negara berjanji membatasi patroli. Catatan sebelumnya menunjukkan dua per bulan di tiap sisi. A kini melakukan enam dan menyebutnya rutin.',
     ],
     answers: [
-      ['Misreading is possible', 'Salah tafsir mungkin terjadi'],
-      ['Sharing schedules could help', 'Berbagi jadwal bisa membantu'],
-      ['Hostile intent is proven', 'Niat menyerang terbukti'],
+      ['The logs challenge A’s account of routine', 'Catatan meragukan klaim rutinitas A'],
+      ['Check the pledge for a numerical limit', 'Periksa batas angka dalam janji itu'],
+      ['Six patrols prove a breach of the pledge', 'Enam patroli membuktikan pelanggaran janji'],
     ],
     reason: [
-      'The same movement fits several motives. Additional information could narrow the possibilities.',
-      'Gerakan yang sama bisa punya beberapa motif. Informasi tambahan bisa mempersempit kemungkinan.',
+      'The old pattern supplies a baseline. To establish a violation you also need the actual terms.',
+      'Pola lama memberi patokan. Untuk memastikan pelanggaran, periksa juga isi janji.',
     ],
+    followUp: {
+      test: [
+        'Archives show both armies announced annual drills after a past crisis. This year one repeats the same drill without notice.',
+        'Arsip menunjukkan kedua militer selalu mengumumkan latihan tahunan sejak krisis sebelumnya. Tahun ini satu pihak mengulang latihan tanpa pemberitahuan.',
+      ],
+      answers: [
+        ['The exercise has precedent', 'Latihan serupa pernah dilakukan'],
+        [
+          'The break in notice may raise tensions',
+          'Terputusnya pemberitahuan bisa memicu ketegangan',
+        ],
+        ['The drill itself is unprecedented', 'Latihan itu baru pertama kali terjadi'],
+      ],
+      reason: [
+        'Historical records separate continuity in operations from a political change in signalling.',
+        'Catatan sejarah membedakan kesinambungan operasi dari perubahan sinyal politik.',
+      ],
+    },
   },
   {
     title: ['Can rivals share scarce water?', 'Bisakah dua pesaing berbagi air yang terbatas?'],
@@ -763,24 +1063,42 @@ export const lessons: Lesson[] = [
       {
         label: ['Gauge', 'Pengukur'],
         text: [
-          'Joint gauges and meter readings make both promises easier to verify.',
-          'Alat ukur aliran dan meter listrik bersama memudahkan verifikasi kedua janji.',
+          'Trace canals and tributaries between the dam and farms. Compare gauges before and after each junction, then check the power meter separately.',
+          'Telusuri kanal dan anak sungai antara bendungan dan ladang. Bandingkan debit sebelum dan sesudah tiap percabangan, lalu periksa meteran listrik secara terpisah.',
         ],
       },
     ],
     test: [
-      'A offers spring water in exchange for autumn power. There is only a river gauge.',
-      'A menawarkan air musim semi ditukar listrik musim gugur. Hanya ada pengukur aliran sungai.',
+      'A dam promises summer releases to farms downstream. A canal diverts water between the dam and farms. Only the dam outlet is measured.',
+      'Bendungan menjanjikan aliran musim panas ke petani hilir. Kanal mengalihkan air di antara keduanya. Hanya keluaran bendungan yang diukur.',
     ],
     answers: [
-      ['Water flows can be checked', 'Aliran air bisa diperiksa'],
-      ['Power delivery needs a meter', 'Pasokan listrik perlu meter'],
-      ['The gauge verifies both promises', 'Alat sungai memeriksa keduanya'],
+      ['The outlet records the release', 'Alat di keluaran mencatat pelepasan'],
+      [
+        'Measure after the diversion to check delivery',
+        'Ukur setelah percabangan untuk memeriksa kiriman',
+      ],
+      ['All released water reaches the farms', 'Seluruh air yang dilepas sampai ke ladang'],
     ],
     reason: [
-      'Each side delivers a different good. Measuring one leaves a gap in verification.',
-      'Setiap pihak menyerahkan barang berbeda. Mengukur satu saja menyisakan celah verifikasi.',
+      'Follow the water past the canal. A second gauge at the farms tests how much arrived.',
+      'Ikuti aliran melewati kanal. Pengukur kedua di ladang menunjukkan berapa banyak yang sampai.',
     ],
+    followUp: {
+      test: [
+        'A tributary enters between an upstream dam and the border. A storm swells the tributary. The border gauge rises.',
+        'Anak sungai bergabung di antara bendungan hulu dan perbatasan. Badai meningkatkan aliran anak sungai. Debit di perbatasan naik.',
+      ],
+      answers: [
+        ['Runoff could explain the rise', 'Limpasan bisa menjelaskan kenaikan'],
+        ['A gauge at the dam outlet would help', 'Pengukur di keluaran bendungan bisa membantu'],
+        ['The rise proves a larger dam release', 'Kenaikan membuktikan pelepasan air lebih besar'],
+      ],
+      reason: [
+        'Move the measurement above the junction to isolate the dam’s contribution.',
+        'Ukur di atas pertemuan sungai untuk memisahkan kontribusi bendungan.',
+      ],
+    },
   },
   {
     title: [
@@ -823,6 +1141,21 @@ export const lessons: Lesson[] = [
       'Divide 24 by the residual gap of three. A ninth day needs another source.',
       'Bagi 24 dengan sisa defisit tiga. Hari kesembilan perlu sumber lain.',
     ],
+    followUp: {
+      test: [
+        'A town uses eight fuel units daily. It has 28 in storage. A bypass supplies six daily starting on day three.',
+        'Kota memakai delapan unit bahan bakar per hari. Stok awal 28. Jalur alternatif memasok enam per hari mulai hari ketiga.',
+      ],
+      answers: [
+        ['12 remain after day two', 'Tersisa 12 setelah hari kedua'],
+        ['Stocks last through day eight', 'Stok cukup hingga akhir hari kedelapan'],
+        ['Stocks cover 14 days', 'Stok cukup untuk 14 hari'],
+      ],
+      reason: [
+        'Use 16 before the bypass opens. The remaining 12 cover six more daily gaps of two.',
+        'Pakai 16 sebelum jalur dibuka. Sisa 12 menutup kekurangan dua per hari selama enam hari lagi.',
+      ],
+    },
   },
   {
     title: [
@@ -853,18 +1186,36 @@ export const lessons: Lesson[] = [
       },
     ],
     test: [
-      'Route A adds three days at sea. B needs a pipeline already running at its limit.',
-      'Rute A menambah tiga hari di laut. B membutuhkan pipa yang sudah beroperasi penuh.',
+      'A tanker can sail around a closed strait in three extra days. A pipeline to the far coast has room but starts inland with no link to the tanker.',
+      'Kapal tanker bisa memutari selat tertutup dengan tambahan tiga hari. Pipa ke pantai seberang punya ruang tetapi bermula di darat tanpa sambungan ke kapal.',
     ],
     answers: [
-      ['A costs ship time', 'A menyita waktu kapal'],
-      ['B has no spare pipeline capacity', 'B tak punya sisa kapasitas pipa'],
-      ['Both options absorb extra cargo today', 'Keduanya bisa menyerap muatan tambahan hari ini'],
+      ['The detour uses extra ship time', 'Rute memutar memakan waktu kapal'],
+      ['Access to the pipeline is the constraint', 'Akses ke pipa menjadi kendala'],
+      [
+        'Spare pipeline space lets this cargo bypass today',
+        'Ruang pipa membuat muatan bisa dialihkan hari ini',
+      ],
     ],
     reason: [
-      'A delay and a binding volume limit require different responses.',
-      'Keterlambatan dan batas volume yang sudah tercapai memerlukan respons berbeda.',
+      'Trace the cargo to the entrance before counting available capacity.',
+      'Telusuri akses muatan ke titik masuk sebelum menghitung kapasitas yang tersedia.',
     ],
+    followUp: {
+      test: [
+        'A closed canal separates a mine from its usual port. A rail bypass starts on the port side. A longer road links the mine to a second port.',
+        'Kanal tertutup memisahkan tambang dari pelabuhan utama. Rel alternatif berawal di sisi pelabuhan. Jalan lebih panjang menghubungkan tambang ke pelabuhan kedua.',
+      ],
+      answers: [
+        ['The road connects to the mine', 'Jalan terhubung ke tambang'],
+        ['Truck capacity now matters', 'Kapasitas truk kini penting'],
+        ['Spare rail slots solve the crossing', 'Slot kereta kosong mengatasi penyeberangan'],
+      ],
+      reason: [
+        'A bypass must be reachable from the cargo’s starting point. Then check how much it can carry.',
+        'Jalur alternatif harus terjangkau dari asal muatan. Lalu periksa daya angkutnya.',
+      ],
+    },
   },
   {
     title: [
@@ -907,6 +1258,24 @@ export const lessons: Lesson[] = [
       'The guarantee matters if repayment fails. Passing through a village gives no right to load there.',
       'Jaminan berpengaruh jika pembayaran gagal. Jalur yang melintas belum memberi akses muat.',
     ],
+    followUp: {
+      test: [
+        'A port contract guarantees the operator 80 in annual revenue. Fees bring in 55. The state covers the gap. Local traders get lower shipping costs.',
+        'Kontrak pelabuhan menjamin pendapatan operator 80 per tahun. Tarif menghasilkan 55. Negara menutup selisihnya. Ongkos kirim pedagang lokal turun.',
+      ],
+      answers: [
+        ['The public payment is 25', 'Pembayaran negara sebesar 25'],
+        [
+          'Traders can gain while taxpayers pay',
+          'Pedagang bisa untung saat pembayar pajak menanggung biaya',
+        ],
+        ['The operator bears the full shortfall', 'Operator menanggung seluruh kekurangan'],
+      ],
+      reason: [
+        'Read who guarantees the revenue. Freight savings and fiscal costs can occur together.',
+        'Periksa siapa penjamin pendapatan. Penghematan ongkos dan biaya fiskal bisa terjadi bersamaan.',
+      ],
+    },
   },
   {
     title: [
@@ -937,18 +1306,36 @@ export const lessons: Lesson[] = [
       },
     ],
     test: [
-      'Approval needs 12 votes. Nine islands coauthor a proposal and vote together.',
-      'Pengesahan perlu 12 suara. Sembilan negara pulau menyusun usulan dan memilih bersama.',
+      'Nine islands draft a shipping rule. Adoption takes 12 votes. Three partners will join only if an exemption is added.',
+      'Sembilan negara pulau menyusun aturan pelayaran. Pengesahan butuh 12 suara. Tiga mitra hanya akan bergabung jika ada pengecualian.',
     ],
     answers: [
-      ['They need three more votes', 'Perlu tiga suara lagi'],
-      ['They shaped the draft', 'Mereka memengaruhi naskah'],
-      ['They can pass it alone', 'Mereka bisa mengesahkan sendiri'],
+      ['The islands shaped the agenda', 'Negara pulau membentuk agenda'],
+      ['The exemption could secure a majority of 12', 'Pengecualian bisa menghasilkan 12 suara'],
+      ['Drafting gives the islands enough votes alone', 'Penyusun punya cukup suara sendiri'],
     ],
     reason: [
-      'Drafting influence and the voting threshold are separate sources of leverage.',
-      'Pengaruh dalam penyusunan dan jumlah suara adalah dua sumber daya tawar yang berbeda.',
+      'Drafting sets the starting terms. The partners can trade their pivotal votes for a concession.',
+      'Penyusun menentukan isi awal. Mitra bisa menukar suara penentu dengan konsesi.',
     ],
+    followUp: {
+      test: [
+        'A council of 15 needs 11 votes. Five coastal states agree to oppose a text unless it includes flood insurance.',
+        'Dewan beranggota 15 memerlukan 11 suara. Lima negara pesisir sepakat menolak naskah tanpa asuransi banjir.',
+      ],
+      answers: [
+        ['The group can block adoption', 'Kelompok bisa menghalangi pengesahan'],
+        [
+          'They need allies to pass their own text',
+          'Mereka perlu sekutu untuk meloloskan usul sendiri',
+        ],
+        ['They can enact insurance alone', 'Mereka bisa mengesahkan asuransi sendiri'],
+      ],
+      reason: [
+        'Ten remaining votes fall short of 11. A blocking coalition still needs six partners to pass its alternative.',
+        'Sepuluh suara tersisa kurang dari 11. Koalisi penghambat masih butuh enam mitra untuk mengesahkan alternatifnya.',
+      ],
+    },
   },
   {
     title: [
@@ -979,18 +1366,33 @@ export const lessons: Lesson[] = [
       },
     ],
     test: [
-      'A camp starts with 200 residents. It records 60 entries and 40 exits with no other changes.',
-      'Kamp semula berisi 200 orang. Tercatat 60 masuk dan 40 keluar tanpa perubahan lain.',
+      'A camp starts with 200 residents. A border office logs 60 entries, including 10 repeat entries. All 50 newcomers stay and 40 original residents leave.',
+      'Kamp awalnya berisi 200 penghuni. Kantor perbatasan mencatat 60 kedatangan, termasuk 10 kedatangan ulang. Semua 50 pendatang baru menetap dan 40 penghuni awal pergi.',
     ],
     answers: [
-      ['Net inflow is 20', 'Arus masuk bersih 20'],
-      ['Closing count is 220', 'Jumlah akhir 220'],
-      ['There are 260 residents at closing', 'Penghuni akhir 260'],
+      ['The resident count rises by 10', 'Penghuni bertambah 10'],
+      ['The closing count is 210', 'Jumlah akhir 210'],
+      ['The 60 entries mean 60 new residents', '60 kedatangan berarti 60 penghuni baru'],
     ],
     reason: [
-      'Subtract exits from entries before adding the balance to the opening count.',
-      'Kurangi angka masuk dengan angka keluar lalu tambahkan selisih ke jumlah awal.',
+      'Count each newcomer once. The office counts crossings while the camp counts people.',
+      'Hitung tiap pendatang sekali. Kantor mencatat penyeberangan sedangkan kamp menghitung orang.',
     ],
+    followUp: {
+      test: [
+        'A border office logs 120 entries. Twenty visitors entered twice each. Everyone else entered once. A shelter lists 75 residents that night.',
+        'Petugas mencatat 120 kedatangan. Dua puluh orang masing-masing masuk dua kali. Sisanya sekali. Penampungan mencatat 75 penghuni malam itu.',
+      ],
+      answers: [
+        ['100 distinct people entered', 'Ada 100 orang berbeda yang masuk'],
+        ['The shelter counts a different population', 'Cakupan penghuni penampungan berbeda'],
+        ['Exactly 25 people left the country', 'Tepat 25 orang meninggalkan negara'],
+      ],
+      reason: [
+        'Remove 20 repeated entries. People can stay elsewhere, so the shelter cannot measure exits.',
+        'Kurangi 20 catatan ganda. Orang bisa tinggal di tempat lain sehingga angka penghuni tak menunjukkan jumlah yang keluar.',
+      ],
+    },
   },
   {
     title: [
@@ -1033,6 +1435,21 @@ export const lessons: Lesson[] = [
       'The upstream increase offsets part of the factory saving. Add the signed changes.',
       'Kenaikan di hulu mengurangi penghematan pabrik. Jumlahkan perubahan beserta tandanya.',
     ],
+    followUp: {
+      test: [
+        'Per identical panel, assembly emissions fall by nine and shipping rises by five. The new supplier has no mining records.',
+        'Per panel yang sama, emisi perakitan turun sembilan dan pengiriman naik lima. Pemasok baru tak punya catatan pertambangan.',
+      ],
+      answers: [
+        ['Reported stages save four units', 'Tahap yang dilaporkan menghemat empat unit'],
+        ['Mining could reverse that result', 'Pertambangan bisa membalikkan hasil'],
+        ['Full supply chain savings are four', 'Penghematan seluruh rantai pasok sebesar empat'],
+      ],
+      reason: [
+        'The observed balance covers two stages. A mining increase above four would outweigh it if other stages stayed fixed.',
+        'Selisih teramati mencakup dua tahap. Kenaikan emisi tambang di atas empat akan menghapusnya jika tahap lain tetap.',
+      ],
+    },
   },
   {
     title: ['Three reports or one original source?', 'Tiga laporan atau satu sumber awal?'],
@@ -1072,6 +1489,21 @@ export const lessons: Lesson[] = [
       'Check what the counter measures. Vehicle counts can test a traffic claim but cannot identify motives.',
       'Periksa apa yang diukur. Jumlah kendaraan bisa menguji klaim lalu lintas tanpa mengungkap motif.',
     ],
+    followUp: {
+      test: [
+        'A minister cites a satellite image. Two newspapers reproduce it. A separate customs ledger logs shipments but omits their contents.',
+        'Menteri mengutip citra satelit. Dua koran memuat ulang citra itu. Buku bea cukai terpisah mencatat pengiriman tanpa rincian isi.',
+      ],
+      answers: [
+        ['The papers share a source', 'Kedua koran memakai sumber yang sama'],
+        ['The ledger can corroborate movement', 'Catatan bisa menguatkan adanya pengiriman'],
+        ['The ledger confirms the cargo type', 'Catatan memastikan jenis muatan'],
+      ],
+      reason: [
+        'Independence and relevance are separate tests. A second record can confirm movement while leaving the cargo unidentified.',
+        'Kemandirian dan relevansi perlu diuji terpisah. Catatan kedua bisa menguatkan pengiriman meski isinya belum diketahui.',
+      ],
+    },
   },
   {
     title: [
@@ -1102,18 +1534,39 @@ export const lessons: Lesson[] = [
       },
     ],
     test: [
-      'After calm returns, ordinary cargo moves normally at both ports. Inspected cargo still waits at A.',
-      'Setelah cuaca tenang, muatan biasa lancar di kedua pelabuhan. Muatan yang diperiksa masih menunggu di A.',
+      'After calm returns, ordinary cargo moves normally at both ports. Inspected cargo still waits at A. Only A changed its inspection rule.',
+      'Setelah cuaca tenang, muatan biasa lancar di kedua pelabuhan. Muatan yang diperiksa masih tertahan di A. Hanya A yang mengubah aturan inspeksi.',
     ],
     answers: [
-      ['Inspections deserve closer study', 'Inspeksi perlu diteliti'],
-      ['Weather alone fits less well', 'Cuaca saja kurang menjelaskan'],
-      ['Deliberate sabotage is established', 'Sabotase disengaja terbukti'],
+      ['Check inspection times before the change', 'Periksa durasi inspeksi sebelum perubahan'],
+      ['Weather alone fits less well', 'Cuaca saja kurang menjelaskan pola'],
+      [
+        'Current delays measure the exact cost of the rule',
+        'Penundaan kini mengukur tepat dampak aturan',
+      ],
     ],
     reason: [
-      'The remaining delay follows the inspection category. Evidence of intent would require a separate inquiry.',
-      'Penundaan tersisa mengikuti kategori inspeksi. Bukti niat perlu penyelidikan terpisah.',
+      'Targeted delays point to inspection. Compare previous waits and cargo mix before attributing the full change.',
+      'Pola penundaan mengarah ke inspeksi. Bandingkan antrean sebelumnya dan jenis muatan sebelum menilai seluruh dampak.',
     ],
+    followUp: {
+      test: [
+        'A strike ends as a new permit rule starts. At two comparable crossings, only trucks needing the permit remain delayed. The rule applies at both.',
+        'Mogok berakhir saat aturan izin baru berlaku. Di dua perlintasan serupa, hanya truk wajib izin yang masih tertunda. Aturan berlaku di keduanya.',
+      ],
+      answers: [
+        ['The pattern fits permit delays', 'Pola sesuai dengan hambatan izin'],
+        ['Check earlier waits for those trucks', 'Periksa waktu tunggu truk itu sebelumnya'],
+        [
+          'One crossing is an untreated control',
+          'Satu perlintasan bebas aturan sebagai pembanding',
+        ],
+      ],
+      reason: [
+        'Both crossings adopted the rule. Compare truck groups over time to check for pre-existing delays.',
+        'Kedua perlintasan menerapkan aturan. Bandingkan kelompok truk dari waktu ke waktu untuk memeriksa keterlambatan lama.',
+      ],
+    },
   },
   {
     title: [
@@ -1156,6 +1609,21 @@ export const lessons: Lesson[] = [
       'A cost increase needs a route into farm decisions. Supplies already in hand can delay transmission.',
       'Kenaikan biaya perlu jalur ke keputusan petani. Persediaan yang ada bisa menunda dampak.',
     ],
+    followUp: {
+      test: [
+        'Imported gas prices double. A fertilizer plant has a fixed gas price until July. Farms must order in August for October planting.',
+        'Harga gas impor berlipat dua. Harga gas pabrik pupuk tetap sampai Juli. Petani harus memesan pada Agustus untuk tanam Oktober.',
+      ],
+      answers: [
+        ['Renewal terms affect planting costs', 'Syarat perpanjangan memengaruhi biaya tanam'],
+        ['August orders may transmit the shock', 'Pesanan Agustus bisa meneruskan guncangan'],
+        ['October food prices must double', 'Harga pangan Oktober pasti berlipat dua'],
+      ],
+      reason: [
+        'Check the gas contract, fertilizer quote and crop response in order. Gas is only one input.',
+        'Periksa kontrak gas, harga pupuk, lalu respons tanaman. Gas hanya satu input.',
+      ],
+    },
   },
   {
     title: ['Which agreement survives a drought?', 'Kesepakatan mana yang bertahan saat kemarau?'],
@@ -1183,18 +1651,39 @@ export const lessons: Lesson[] = [
       },
     ],
     test: [
-      'Inflow is 50 with no reserves. A fixed promise is 55. A half share must cover a need of 30.',
-      'Aliran 50 tanpa cadangan. Janji tetap 55. Separuh aliran harus memenuhi kebutuhan 30.',
+      'Inflow is 50 with no reserves. A treaty promises 55. An alternative gives half the inflow and triggers talks below a minimum need of 30.',
+      'Aliran 50 tanpa cadangan. Perjanjian menjanjikan 55. Alternatif memberi separuh aliran dan memicu perundingan bila kebutuhan minimum 30 tak terpenuhi.',
     ],
     answers: [
-      ['The fixed promise is infeasible', 'Janji tetap tak mungkin dipenuhi'],
-      ['The half share falls short by five', 'Separuh aliran kurang lima'],
-      ['Both plans cover basic needs', 'Kedua rencana memenuhi kebutuhan dasar'],
+      ['The fixed promise is infeasible', 'Janji tetap mustahil dipenuhi'],
+      [
+        'The shared rule triggers talks over a gap of five',
+        'Aturan bagi hasil memicu perundingan atas kekurangan lima',
+      ],
+      [
+        'Talks automatically supply the missing five',
+        'Perundingan otomatis memasok kekurangan lima',
+      ],
     ],
     reason: [
-      'A share adapts to supply but still leaves a gap. Compare 25 available with 30 needed.',
-      'Proporsi menyesuaikan pasokan tetapi masih kurang. Bandingkan ketersediaan 25 dengan kebutuhan 30.',
+      'Half delivers 25. A review clause gives both sides a procedure, but they still need water or demand cuts.',
+      'Separuh memberi 25. Klausul peninjauan menyediakan prosedur, tetapi kedua pihak masih perlu air atau pengurangan pemakaian.',
     ],
+    followUp: {
+      test: [
+        'A pact allocates half of measured inflow downstream. Below 20 units delivered, joint emergency purchases start. Inflow is 36. Only the upstream side reads the gauge.',
+        'Pakta memberi hilir separuh aliran terukur. Jika kiriman di bawah 20 unit, pembelian darurat bersama dimulai. Aliran 36. Hanya pihak hulu membaca alat ukur.',
+      ],
+      answers: [
+        ['The emergency clause applies', 'Klausul darurat berlaku'],
+        ['Joint readings would aid verification', 'Pembacaan bersama memudahkan verifikasi'],
+        ['The pact guarantees 20 from the river', 'Pakta menjamin 20 dari sungai'],
+      ],
+      reason: [
+        'The river supplies 18. The clause triggers purchases, and shared readings let both parties verify the trigger.',
+        'Sungai memasok 18. Klausul memicu pembelian dan pembacaan bersama membantu kedua pihak memeriksa pemicunya.',
+      ],
+    },
   },
   {
     title: [
@@ -1205,37 +1694,55 @@ export const lessons: Lesson[] = [
       {
         label: ['Estimate', 'Perkiraan'],
         text: [
-          'A memo predicts a shortage in five days if the port stays closed. Record the daily draw and the assumed stock.',
-          'Memo memperkirakan kelangkaan dalam lima hari jika pelabuhan tetap tutup. Catat pemakaian harian dan asumsi stok.',
+          'A governor promises trade will resume by Friday. Reconstruct the timeline. An old agreement opened the port, but a later amendment required inspections.',
+          'Gubernur menjanjikan perdagangan pulih pada Jumat. Susun urutannya. Perjanjian lama membuka pelabuhan, tetapi amendemen berikutnya mewajibkan inspeksi.',
         ],
       },
       {
         label: ['Test', 'Uji'],
         text: [
-          'Specify a revision trigger in advance. A verified delivery or a new stock count should change the estimate.',
-          'Tentukan pemicu revisi sejak awal. Kiriman terverifikasi atau hitungan stok baru perlu mengubah perkiraan.',
+          'A photo shows a ship unloading. It could be exempt relief cargo. Which record would distinguish an exception from a general reopening?',
+          'Foto menunjukkan kapal membongkar muatan. Bisa jadi itu bantuan yang dikecualikan. Dokumen apa yang membedakan pengecualian dari pembukaan umum?',
         ],
       },
       {
         label: ['Revision', 'Revisi'],
         text: [
-          'An audit doubles usable stocks. At unchanged demand the buffer doubles. Explain why the estimate moved and what remains unknown.',
-          'Audit menggandakan stok siap pakai. Jika permintaan tetap, waktu aman berlipat dua. Jelaskan alasan revisi dan ketidakpastian tersisa.',
+          'A customs log now confirms one commercial delivery. Revise the briefing to include that crossing. Check the current rules before predicting regular service.',
+          'Catatan bea cukai kini memastikan satu pengiriman niaga. Tambahkan pengiriman itu dalam laporan. Periksa aturan terbaru sebelum memprediksi layanan rutin.',
         ],
       },
     ],
     test: [
-      'Today’s audit finds 48 usable units. Daily use is eight. A rumoured delivery has no confirmation.',
-      'Audit hari ini menemukan 48 satuan siap pakai. Pemakaian harian delapan. Kabar kiriman belum terkonfirmasi.',
+      'A 1995 treaty opened a rail border. A 2018 protocol suspended freight until a joint vote. A minister announces reopening. Records show a passenger train and no vote yet.',
+      'Perjanjian 1995 membuka perbatasan rel. Protokol 2018 menangguhkan angkutan barang hingga pemungutan suara bersama. Menteri mengumumkan pembukaan. Catatan menunjukkan kereta penumpang dan belum ada pemungutan suara.',
     ],
     answers: [
-      ['Report six days at current use', 'Laporkan enam hari pada laju ini'],
-      ['Recalculate on verified arrival', 'Hitung ulang saat kiriman terverifikasi'],
-      ['Count the rumour as delivered', 'Hitung kabar sebagai kiriman masuk'],
+      ['The later rule still limits freight', 'Aturan baru masih membatasi angkutan barang'],
+      [
+        'Check the vote and freight logs separately',
+        'Periksa hasil suara dan catatan barang terpisah',
+      ],
+      ['The passenger train confirms freight access', 'Kereta penumpang memastikan akses barang'],
     ],
     reason: [
-      'Separate confirmed stock from a conditional scenario. The six-day estimate depends on unchanged use and no new supply.',
-      'Pisahkan stok terkonfirmasi dari skenario bersyarat. Perkiraan enam hari bergantung pada pemakaian tetap tanpa pasokan baru.',
+      'The protocol changed the earlier right. A vote would change formal access. A freight manifest would show whether goods actually crossed.',
+      'Protokol mengubah hak lama. Hasil suara akan mengubah izin resmi. Manifes barang menunjukkan apakah muatan benar-benar melintas.',
     ],
+    followUp: {
+      test: [
+        'A 1980 treaty opened both passes. A 2010 amendment restricted the east pass to relief convoys. A minister claims full reopening. New logs show only aid trucks in the east.',
+        'Perjanjian 1980 membuka dua jalur. Amendemen 2010 membatasi jalur timur untuk bantuan. Menteri mengklaim pembukaan penuh. Catatan baru di timur hanya memuat truk bantuan.',
+      ],
+      answers: [
+        ['Aid traffic fits the amendment', 'Truk bantuan sesuai amendemen'],
+        ['Seek a later order or commercial crossing', 'Cari aturan baru atau lintasan niaga'],
+        ['The logs confirm the minister’s full claim', 'Catatan membenarkan seluruh klaim menteri'],
+      ],
+      reason: [
+        'The same traffic fits both accounts. A new order tests the rule and a commercial crossing tests its implementation.',
+        'Lalu lintas itu cocok dengan kedua versi. Aturan baru menguji dasar kebijakan dan lintasan niaga menguji pelaksanaannya.',
+      ],
+    },
   },
 ]

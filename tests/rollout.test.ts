@@ -122,3 +122,110 @@ test('single observations show the measured quantity and its scope together', ()
     }
   }
 })
+
+import { nextLesson } from '../packages/domain/src/progression.ts'
+import { chapterView } from '../packages/atlas/src/level-story.ts'
+import { readingHint } from '../packages/atlas/src/learning-copy.ts'
+
+test('skip defers only the skipped level, even for a placement gap', () => {
+  const p = fresh()
+  for (let n = 0; n < 30; n += 5) {
+    p.rank = n / 5
+    p.gaps = [lessonSkill[n]]
+    const skipped = new Set<number>()
+    for (let i = 0; i < 5; i++) {
+      assert.equal(nextLesson(p, 12, skipped), n + i)
+      skipped.add(n + i)
+    }
+    assert.equal(nextLesson(p, 12, skipped), undefined)
+    assert.equal(nextLesson(p, 13), n)
+  }
+})
+test('each level has a distinct bilingual follow-up and feedback for both cases', () => {
+  for (const lang of [0, 1]) {
+    const prompts = new Set<string>()
+    for (const lesson of lessons) {
+      for (const item of [lesson, lesson.followUp]) {
+        assert.ok(item, lesson.title[0])
+        assert.equal(new Set(item.answers.map((a) => a[lang])).size, 3)
+        for (const pair of [item.test, ...item.answers, item.reason]) {
+          assert.ok(pair[lang].trim())
+          assert.notEqual(...pair)
+        }
+        prompts.add(item.test[lang])
+      }
+      assert.ok(
+        lesson.followUp.answers.every((a) => !lesson.answers.some((b) => b[lang] === a[lang])),
+      )
+    }
+    assert.equal(prompts.size, 60)
+  }
+})
+test('security, history, geography and the capstone require their credited skills', () => {
+  for (const [n, en, id] of [
+    [8, /blockade|border|conflict/, /blokade|perbatasan|konflik/],
+    [18, /record|archive|previous|prior/, /catatan|arsip|sebelum/],
+    [19, /upstream|tributary|downstream/, /hulu|anak sungai|hilir/],
+    [30, /treaty|agreement|accord/, /perjanjian|kesepakatan/],
+  ] as const) {
+    for (const c of [lessons[n - 1], lessons[n - 1].followUp]) {
+      assert.match(c.test[0].toLowerCase(), en)
+      assert.match(c.test[1].toLowerCase(), id)
+    }
+  }
+})
+test('a correction after a miss is not evidence of two spaced successes', () => {
+  const id = lessonId(0)
+  const win = attempt(fresh(), id, true, 10)
+  const miss = attempt(win, id, false, 12)
+  const correction = attempt(miss, id, true, 14)
+  assert.equal(correction.cases[id].retained, false)
+  assert.equal(attempt(correction, id, true, 16).cases[id].retained, true)
+})
+test('chapter visits shuffle all three positions and only rotate the case after a recorded day', () => {
+  const p = fresh()
+  const id = lessonId(0)
+  const orders = [0, 0.4, 0.9].map((v) => chapterView(0, p, 10, () => v).order)
+  for (const order of orders) assert.deepEqual([...order].sort(), [0, 1, 2])
+  assert.equal(new Set(orders.map((o) => o.indexOf(2))).size, 3)
+  const win = attempt(p, id, true, 10)
+  assert.equal(chapterView(0, win, 10).variant, 0)
+  assert.equal(chapterView(0, win, 12).variant, 1)
+  const later = attempt(win, id, true, 12)
+  assert.deepEqual(readProgress(later), later)
+  assert.equal(chapterView(0, later, 12).variant, 1)
+  assert.equal(chapterView(0, later, 14).variant, 0)
+  assert.equal(
+    readProgress({ ...later, cases: { [id]: { ...later.cases[id], variant: 7 } } }),
+    null,
+  )
+})
+test('reading guidance uses the story evidence at all six ranks in both languages', () => {
+  for (const lang of ['en', 'id'] as const) {
+    for (const c of cards) {
+      const hints = Array.from({ length: 6 }, (_, i) => readingHint(c, i, lang))
+      assert.equal(new Set(hints).size, 6, c.id)
+      if (c.id === 'hormuz-week') continue
+      const [first, last] = panels(c, lang)
+      for (const hint of hints) {
+        assert.ok(
+          [first.heading, last.heading].some((s) => hint.toLowerCase().includes(s.toLowerCase())),
+          c.id,
+        )
+        assert.doesNotMatch(hint, /undefined|both sides|kedua pihak/i)
+      }
+    }
+  }
+})
+test('legacy saved wins survive migration without treating a missed retry as a success', () => {
+  const id = lessonId(0)
+  const saved = {
+    ...fresh(),
+    cases: { [id]: { day: 10, last: 12, solved: 10, first: true, pass: true, retained: false } },
+  }
+  const p = readProgress(saved)!
+  assert.equal(level(p), 2)
+  assert.equal(attempt(p, id, true, 14).cases[id].retained, false)
+  const once = readProgress({ ...saved, cases: { [id]: { ...saved.cases[id], last: 10 } } })!
+  assert.equal(attempt(once, id, true, 14).cases[id].retained, true)
+})
