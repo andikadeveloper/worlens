@@ -37,8 +37,12 @@ The shipping demo uses original schematic geography and explanatory text. See [E
 
 ### Hormuz and Indonesian nickel
 
-- The Hormuz exercise uses a single historical EIA estimate from [World Oil Transit Chokepoints, table 3](https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints), based on Vortexa tanker tracking. The first-half 2025 average was 20.9 million barrels of oil per day. No tracking records are included. Days closed and rerouted shares are hypothetical.
+- The Hormuz exercises use historical EIA estimates from [World Oil Transit Chokepoints, table 3](https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints), based on Vortexa tanker tracking. The first-half 2025 average was 20.9 million barrels of oil per day. The visual story also uses EIA’s approximate quarter of maritime oil trade and 89% Asian destination share for crude oil and condensate in the same period. Diagrams are original. No tracking records are included. Days closed and rerouted shares are hypothetical.
 - The [USGS Minerals Yearbook, Indonesia 2024](https://pubs.usgs.gov/myb/vol3/2024/myb3-2024-indonesia.pdf) describes processing demand behind higher nickel output in 2024. The example does not attribute the next year's market share to a single cause.
+
+### Geopolitics curriculum
+
+The 30 lesson scenarios, schematic diagrams and assessments are original. The procedural example in level 16 summarizes [Article 20 of the ASEAN Charter](https://asean.org/wp-content/uploads/2024/07/27th-reprint_The-ASEAN-Charter-14042020-final.pdf#page=26). The document is linked for reference only. The catalog charts reuse the observations, dates, rounding and source links in the community stories. Simulated quantities in the lessons are fictional.
 
 ## Optional self-hosting
 

@@ -6,6 +6,7 @@ export function bindMotion(
   current: HTMLElement,
   canMove: (forward: boolean) => boolean,
   preview: (direction: number) => { mount: () => HTMLElement; commit: () => void } | undefined,
+  horizontal?: (direction: number) => void,
 ) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   let neighbour: { page: HTMLElement; commit: () => void } | undefined
@@ -116,6 +117,8 @@ export function bindMotion(
     prepare(sign)
     settle(true)
   }
+  const slides = (target: EventTarget | null) =>
+    horizontal && !(target instanceof window.HTMLCanvasElement)
   function begin(point: Touch | PointerEvent, time: number, source: Source) {
     reset()
     drag = {
@@ -140,6 +143,7 @@ export function bindMotion(
     // The map still owns the pointer when the reader stops tracking its movement.
     if (Math.abs(dx) >= Math.abs(dy)) {
       from.axis = 'horizontal'
+      if (slides(from.target) && from.source === 'mouse') box.setPointerCapture(from.id)
       return
     }
     if (!(dy > 0 ? from.up : from.down)) {
@@ -152,6 +156,8 @@ export function bindMotion(
   function move(e: TouchEvent | PointerEvent, point: Touch | PointerEvent) {
     lockAxis(point)
     const from = drag
+    if (horizontal && from?.axis === 'horizontal' && slides(from.target) && e.cancelable)
+      e.preventDefault()
     if (from?.axis !== 'vertical') return
     const dy = from.y - point.clientY
     e.preventDefault()
@@ -167,9 +173,20 @@ export function bindMotion(
     prepare(sign)
     if (neighbour) shift(sign * Math.min(Math.abs(dy), root.clientHeight))
   }
-  function finish(now: number, y: number) {
+  function finish(now: number, y: number, x: number) {
     const from = drag
     release()
+    if (
+      horizontal &&
+      from?.axis === 'horizontal' &&
+      slides(from.target) &&
+      !from.retired &&
+      Math.abs(x - from.x) > 48
+    ) {
+      clear()
+      horizontal(Math.sign(from.x - x))
+      return
+    }
     if (from?.axis !== 'vertical' || from.retired) {
       clear()
       return
@@ -185,7 +202,12 @@ export function bindMotion(
     )
   }
   function interruptTouch(e: TouchEvent) {
-    if (drag?.source !== 'touch' || drag.retired || drag.axis === 'horizontal') return
+    if (
+      drag?.source !== 'touch' ||
+      drag.retired ||
+      (!slides(drag.target) && drag.axis === 'horizontal')
+    )
+      return
     if (e.touches.length < 2 || !Array.from(e.touches).some((t) => t.identifier === drag?.id))
       return reset()
     // Preserve a possible globe turn, but never resume paging or admit a
@@ -216,7 +238,7 @@ export function bindMotion(
     (e) => {
       const t = changedTouch(e)
       if (!t || drag?.retired) return
-      if (drag?.axis === 'horizontal') {
+      if (drag?.axis === 'horizontal' && !slides(drag.target)) {
         // A late vertical pan would cancel the globe's pointer. Leave pinch alone.
         if (
           e.touches.length === 1 &&
@@ -242,7 +264,7 @@ export function bindMotion(
     const t = changedTouch(e)
     if (!t) return
     if (e.type === 'touchcancel' || e.touches.length || !e.composedPath().includes(box)) reset()
-    else finish(e.timeStamp, t.clientY)
+    else finish(e.timeStamp, t.clientY, t.clientX)
   }
   function startPointer(e: PointerEvent) {
     // Each device can be primary. Reject a second pointer before
@@ -286,7 +308,7 @@ export function bindMotion(
     if (ownsPointer(e) && e.pointerType === 'mouse') move(e, e)
   }
   box.onpointerup = (e) => {
-    if (ownsPointer(e)) finish(e.timeStamp, e.clientY)
+    if (ownsPointer(e)) finish(e.timeStamp, e.clientY, e.clientX)
   }
   box.onlostpointercapture = (e) => {
     if (ownsPointer(e) && (e.target === box || drag?.axis !== 'vertical')) reset()

@@ -1128,3 +1128,706 @@ body.community #streamPaths [data-collapse] {
     min-height: 110px;
   }
 }
+
+/* Learning follows the same reading column and navigation as other sheets. */
+#stream [data-placement]:not(.solid) {
+  padding-inline: 0;
+  color: var(--green);
+  font-weight: 650;
+}
+#stream .learnSummary {
+  display: flex;
+  justify-content: space-between;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  margin: 22px 0 0;
+  padding: 16px 0;
+  color: var(--ink);
+  font-size: 18px;
+}
+.learnSummary small {
+  display: block;
+  margin-top: 3px;
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 550;
+}
+.learnSummary svg {
+  flex: none;
+  color: var(--green);
+}
+.learnPanel,
+.learnCase {
+  margin: 20px 0 38px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.learnPanel section {
+  border-top: 1px solid var(--line);
+  margin-top: 26px;
+}
+#stream .learnPanel h2 {
+  letter-spacing: -0.035em;
+  margin-top: 20px;
+}
+.learnHero {
+  background: var(--night);
+  color: var(--light);
+  padding: clamp(18px, 3.5vw, 28px);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+.learnHero small,
+.learnHero strong {
+  color: var(--seafoam);
+  font-size: 15px;
+  font-weight: 650;
+}
+#stream .learnHero h2 {
+  margin: 0;
+  line-height: 1.22;
+  font-size: clamp(26px, 4vw, 36px);
+  color: var(--light);
+}
+.learnHero > p,
+.learnSteps,
+.learnHero progress,
+.learnHero > h2 {
+  grid-column: 1/-1;
+}
+#stream .learnHero p {
+  margin: 0;
+  color: var(--stage-muted);
+  font-size: 15px;
+}
+.learnSteps {
+  display: flex;
+  gap: 5px;
+  margin: 4px 0;
+}
+.learnSteps i {
+  height: 6px;
+  flex: 1;
+  background: var(--edge);
+  border-radius: 3px;
+}
+.learnSteps i.done {
+  background: var(--seafoam);
+}
+.learnActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+#stream :is(.learnPanel, .learnCase) :is(.pill, .solid, button) {
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: normal;
+  height: auto;
+  min-height: 46px;
+  margin: 0;
+}
+#stream :is(.learnActions, .learnCase) .solid {
+  background: var(--green);
+  color: white;
+  border: 1px solid var(--green);
+}
+#stream :is(.learnActions, .learnCase) .solid:hover {
+  background: #075449;
+}
+#stream .learnActions .pill {
+  color: var(--green);
+  border: 1px solid var(--control-line);
+}
+#stream .learnPanel .learnNotice,
+#stream .learnCase [data-feedback] {
+  background: var(--wash);
+  padding: 16px 18px;
+  border-left: 3px solid var(--green);
+  color: var(--ink);
+  margin: 18px 0;
+}
+.learnSkill {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  align-items: center;
+  margin: 16px 0;
+  font-size: 15px;
+}
+.learnSkill small,
+.learnSkill span {
+  text-align: right;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#stream .learnPanel progress,
+#stream .learnCase progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line);
+}
+.learnPanel progress::-webkit-progress-bar,
+.learnCase progress::-webkit-progress-bar {
+  background: transparent;
+}
+.learnPanel progress::-webkit-progress-value {
+  background: var(--green);
+}
+.learnCase progress::-webkit-progress-value {
+  background: var(--seafoam);
+}
+.learnPanel progress::-moz-progress-bar {
+  background: var(--green);
+}
+.learnCase progress::-moz-progress-bar {
+  background: var(--seafoam);
+}
+#stream .learnCase progress {
+  background: var(--edge);
+}
+.learnReport,
+.learnCounter {
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 15px;
+}
+.learnReport strong {
+  display: block;
+  font-size: 21px;
+  color: var(--ink);
+}
+.learnReport {
+  justify-content: start;
+  gap: 10%;
+}
+.learnPanel label,
+.learnCase label {
+  display: block;
+  font-weight: 600;
+  margin: 15px 0;
+}
+#stream :is(.learnPanel, .learnCase) select {
+  display: block;
+  max-width: 100%;
+  min-height: 46px;
+  margin-top: 6px;
+  font-size: 16px;
+  width: 100%;
+}
+#stream .learnPanel button[aria-pressed='true'],
+#stream .learnCase button[aria-pressed='true'] {
+  background: var(--green);
+  color: white;
+}
+#stream [data-reset-learning] {
+  color: var(--copper);
+}
+.learnCounter {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0 14px;
+  color: var(--green);
+}
+#stream .learnCase h2 {
+  margin: 8px 0 23px;
+  font-size: clamp(21px, 3.2vw, 28px);
+  line-height: 1.28;
+  text-wrap: pretty;
+}
+#stream .learnCase :is([data-answer], [data-policy]) {
+  display: flex;
+  width: 100%;
+  gap: 14px;
+  justify-content: flex-start;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--control-line);
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  color: var(--ink);
+  font-size: 16px;
+  opacity: 1;
+}
+#stream .learnCase [data-answer] span {
+  color: var(--green);
+  font-weight: 700;
+}
+#stream .learnCase [data-answer].correct,
+#stream .learnCase :is([data-answer], [data-policy]):enabled:hover {
+  border-color: var(--green);
+  background: var(--wash);
+  color: var(--green);
+}
+#stream .learnCase [data-feedback] p {
+  margin: 5px 0;
+  color: var(--ink);
+}
+#stream .learnCase [data-feedback] a,
+#stream .learnCase > a {
+  padding-inline: 0;
+}
+#stream .learnCase [data-impact] {
+  margin-top: 22px;
+}
+#stream .learnCase [data-impact] h2 {
+  margin: 0;
+}
+.learnHint {
+  font-size: 15px;
+  color: var(--stage-muted);
+  line-height: 1.45;
+}
+#stream .feedStage .learnRank {
+  padding-inline: 0;
+  margin-right: 16px;
+  font-size: 14px;
+}
+@media (max-width: 520px) {
+  .learnActions > * {
+    flex: 1 1 auto;
+  }
+  .learnPanel,
+  .learnCase {
+    font-size: 15px;
+  }
+  #stream .learnPanel button {
+    width: 100%;
+  }
+}
+
+/* The series stays inside the same swipe frame as ordinary Home stories. */
+#stream .feedSheet h1 + [data-series-start] {
+  display: flex;
+  font-weight: 700;
+  align-items: center;
+  min-height: 44px;
+}
+#stream .visualStory .lessonArt {
+  background: radial-gradient(ellipse at 50% 44%, #113349, #071d2d);
+  justify-content: center;
+  height: var(--scene);
+  overflow: clip;
+  user-select: none;
+}
+.lessonArt .storyDiagram,
+.routeTask {
+  width: 100%;
+  max-width: 800px;
+  display: block;
+}
+.lessonArt svg text {
+  font: 650 13px var(--sans);
+  fill: #f4fbff;
+}
+.lessonArt svg .line {
+  stroke: #a4efe5;
+}
+.lessonArt svg .faint {
+  stroke: #466172;
+  stroke-dasharray: 4 7;
+}
+.lessonArt svg .leader {
+  stroke: #ffcf74;
+  stroke-width: 1.3;
+}
+.lessonArt svg .dotted {
+  stroke: #ffcf74;
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.lessonArt svg .line.gold {
+  stroke: #ffcf74;
+}
+.lessonArt svg text.gold {
+  fill: #ffcf74;
+}
+.lessonArt svg .large {
+  font-size: 60px;
+  letter-spacing: -2px;
+  fill: #ffcf74;
+}
+.lessonArt svg .amount {
+  font-size: 24px;
+}
+.lessonArt svg .sea {
+  font-size: 11px;
+  fill: #b8d9e3;
+}
+.lessonArt svg .dark {
+  fill: #071d2d;
+}
+#stream .visualStory .routeTask {
+  position: relative;
+  font-size: clamp(13px, 1.25vw, 18px);
+}
+#stream .visualStory .routeTask button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #0b303e;
+  border: 1px solid var(--seafoam);
+  color: var(--light);
+  border-radius: 9px;
+  padding: 0 9px;
+  white-space: nowrap;
+  min-height: 44px;
+}
+#stream .visualStory [data-crossing='north'] {
+  left: 39%;
+  top: 23%;
+}
+#stream .visualStory [data-crossing='south'] {
+  left: 39%;
+  top: 77%;
+}
+#stream .visualStory [data-crossing='east'] {
+  left: 72%;
+  top: 50%;
+}
+#stream .visualStory .routeTask button[aria-pressed='true'] {
+  background: var(--gold);
+  color: #071d2d;
+  border-color: var(--gold);
+  opacity: 1;
+}
+.lessonText {
+  padding: 28px clamp(26px, 3.25vw, 60px);
+  font-size: clamp(16px, 1.35vw, 21px);
+  min-width: 0;
+  line-height: 1.48;
+}
+#stream .visualStory .lessonText h1 {
+  margin: 16px 0 12px;
+  font-size: clamp(28px, 2.9vw, 48px);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.lessonText p {
+  margin: 0 0 14px;
+  color: var(--stage-muted);
+}
+.lessonText .lessonOverline,
+.slideNav,
+.storyFoot,
+.lessonSources,
+.storyChoice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 650;
+}
+.lessonText .lessonOverline {
+  color: var(--gold);
+}
+.lessonOverline span + span {
+  color: var(--stage-muted);
+}
+.slideNav {
+  margin: 20px 0 10px;
+}
+.slideTrack {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  margin: 0 5px;
+}
+.slideTrack i {
+  height: 4px;
+  flex: 1;
+  background: var(--stage-line);
+  border-radius: 5px;
+}
+.slideTrack i.read {
+  background: var(--seafoam);
+}
+#stream .visualStory :is(.slideNav, .storyChoice) button {
+  border: 1px solid var(--stage-line);
+  border-radius: 50%;
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+#stream .visualStory .storyChoice button {
+  border-radius: 8px;
+  padding: 0 10px;
+}
+#stream .visualStory .storyChoice button[aria-pressed='true'] {
+  background: var(--seafoam);
+  color: #071d2d;
+}
+.storyChoice {
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
+.storyChoice output {
+  min-width: 26px;
+  text-align: center;
+  font-size: 18px;
+}
+#stream .visualStory :is(.storyFoot, .lessonSources) :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  font-size: inherit;
+  margin: 0;
+}
+#stream .visualStory .lessonSources a {
+  color: var(--stage-muted);
+}
+.storyFoot {
+  margin-top: 6px;
+  border-top: 1px solid var(--stage-line);
+  padding-top: 6px;
+}
+#stream .visualStory [data-explanation],
+#stream .visualStory [data-comparison] {
+  padding-left: 14px;
+  border-left: 3px solid var(--gold);
+  font-size: 0.92em;
+  color: var(--light);
+}
+@media (max-width: 940px) {
+  #stream .visualStory .lessonArt {
+    height: auto;
+    flex: 1;
+    min-height: min(66.67vw, 390px);
+  }
+  .lessonText {
+    padding: 18px 6% 12px;
+    font-size: 16px;
+  }
+  #stream .visualStory .lessonText h1 {
+    font-size: clamp(25px, 6.6vw, 35px);
+    margin: 10px 0;
+  }
+  .slideNav {
+    margin: 12px 0 4px;
+  }
+}
+@media (max-width: 360px) {
+  .lessonText {
+    font-size: 15px;
+    padding: 14px 16px 6px;
+  }
+  .lessonText .lessonOverline,
+  .storyFoot,
+  .lessonSources,
+  .storyChoice {
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+/* The map problem reads question first, then the crossings, then navigation. */
+@media (min-width: 941px) {
+  #stream .visualStory:has(.routeTask) .lessonText {
+    grid-column: 2;
+  }
+  #stream .visualStory:has(.routeTask) .lessonArt {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: min(calc(100% - 334px), 57.627%);
+    height: 100%;
+  }
+}
+@media (max-width: 940px) {
+  #stream .visualStory:has(.routeTask) .lessonText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px 0 12px;
+  }
+  #stream .visualStory:has(.routeTask) .lessonText > :not(.lessonArt) {
+    margin-inline: 5%;
+  }
+}
+@media (max-width: 360px) {
+  #stream .visualStory .routeTask button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  #stream .visualStory [data-crossing='east'] {
+    left: 70%;
+  }
+}
+@media (min-width: 640px) and (max-width: 940px) and (max-height: 520px) {
+  #stream .visualStory .lessonArt {
+    min-height: var(--scene);
+    width: 100%;
+  }
+  #stream .visualStory:has(.routeTask) .lessonText {
+    grid-column: 2;
+  }
+  #stream .visualStory:has(.routeTask) .lessonArt {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 50%;
+    height: 100%;
+  }
+}
+
+/* A story keeps its globe on page one. Pages two and three share the
+   lesson canvas, with real text for numeric and non-numeric evidence. */
+#stream .feedVisual button.slideStart {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 15px;
+  min-height: 44px;
+  color: var(--stage-text, #fff);
+  border: 1px solid #75939f;
+  background: #0a2637e8;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+#stream .feedVisual button.slideStart:hover {
+  background: #1b4254;
+}
+.learningPath,
+[data-chart] {
+  margin: 0 auto;
+  width: min(82%, 570px);
+  padding: 20px 0;
+  list-style: none;
+  display: grid;
+  gap: clamp(18px, 3vw, 46px);
+  line-height: 1.25;
+}
+.learningPath li {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  color: var(--stage-muted);
+  font-size: clamp(19px, 2.1vw, 32px);
+  font-weight: 600;
+  position: relative;
+}
+.learningPath li b {
+  width: clamp(38px, 5vw, 68px);
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  border: 1px solid #54727c;
+  border-radius: 50%;
+  font-size: 0.72em;
+  font-variant-numeric: tabular-nums;
+}
+.learningPath li + li:before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: clamp(19px, 2.5vw, 34px);
+  height: clamp(18px, 3vw, 46px);
+  border-left: 1px solid #54727c;
+}
+.learningPath [aria-current] {
+  color: white;
+}
+.learningPath [aria-current] b {
+  color: #051a29;
+  background: var(--gold);
+  border-color: transparent;
+}
+#stream .claimList {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+#stream .claimList button {
+  width: 100%;
+  text-align: left;
+  height: auto;
+  line-height: 1.4;
+  padding: 10px 14px;
+  min-height: 44px;
+}
+#stream .claimList button:disabled {
+  opacity: 1;
+}
+#stream [data-judgment] small {
+  display: block;
+  color: var(--gold);
+  margin-top: 8px;
+}
+[data-chart] dt {
+  font-size: clamp(14px, 1.2vw, 18px);
+  color: var(--stage-muted);
+}
+[data-chart] dd {
+  font-size: clamp(19px, 2.35vw, 38px);
+  margin: 4px 0 0;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+[data-chart] > div + div:not(:has(.barTrack)) {
+  border-top: 1px solid #436170;
+  padding-top: 16px;
+}
+.barTrack {
+  height: 9px;
+  position: relative;
+  background: #304d61;
+  margin-top: 12px;
+  border-radius: 2px;
+}
+.barTrack i,
+.barTrack b {
+  position: absolute;
+  background: var(--accent);
+  height: 100%;
+  border-radius: 2px;
+}
+.barTrack b {
+  height: 17px;
+  top: -4px;
+  width: 1px;
+  background: white;
+}
+#stream [data-panel] .slideNav button {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 940px) {
+  #stream .feedVisual button.slideStart {
+    top: 6px;
+    right: 8px;
+  }
+  #stream .visualStory .lessonArt:has([data-chart], .learningPath) {
+    height: auto;
+    overflow: visible;
+    min-height: max-content;
+  }
+  .learningPath,
+  [data-chart] {
+    width: 88%;
+    padding-block: 20px;
+  }
+}

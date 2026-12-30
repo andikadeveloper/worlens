@@ -1,3 +1,4 @@
+import { createLearning, learningRoute } from './learning.ts'
 import { mountNews } from './news.ts'
 import {
   createReaderStore,
@@ -41,6 +42,7 @@ export function createStream(
   let started = false,
     profileLoaded = false
   const deck = createDeck(store)
+  const course = createLearning(store, root, open)
   const browse = { search: '', filter: '' }
   // An automatic reload replaces this document, but it's still the same tab.
   // Use a single-use handoff. Keep activity, guesses and drafts out of storage.
@@ -65,6 +67,8 @@ export function createStream(
     }
   }
   function prepareUpdate() {
+    if (course.busy || root.querySelector('[data-card][data-panel]:not([data-panel="0"])'))
+      return false
     if (!profileLoaded) return
     const card = root.querySelector<HTMLElement>('[data-card]')?.dataset.card
     if (
@@ -161,6 +165,11 @@ export function createStream(
       '[data-feedback]',
       '[data-reveal]',
       '[data-play-time]',
+      '[data-next-slide]',
+      '[data-prev-slide]',
+      '[data-series-start]',
+      '[data-add]',
+      '[data-submit-load]',
       '[data-lang]',
       '[data-collapse]',
       '[data-skip]',
@@ -199,6 +208,8 @@ export function createStream(
     const pick = focus?.getAttribute('data-pick')
     return {
       survey,
+      panel: root.querySelector<HTMLElement>('[data-card]')?.dataset.panel,
+      chapter: focus?.getAttribute('data-chapter'),
       browse: root.querySelector('[data-search-stories]') ? { ...browse } : undefined,
       href,
       browseResult: focus?.matches('[data-results] a'),
@@ -233,6 +244,7 @@ export function createStream(
   type Brief = { day: string; ids: string[] }
   type ReturnPoint = {
     hash: string
+    visual?: () => void
     visit?: symbol
     brief?: Brief
     reading?: ReturnType<typeof reading>
@@ -257,6 +269,7 @@ export function createStream(
       history.replaceState({ streamEntry: key }, '')
     }
     const point: ReturnPoint = { hash, visit: deck.visit(hash), brief }
+    if (hash === '#feed') point.visual = course.series.checkpoint(point.visit)
     returns.delete(key)
     returns.set(key, point)
     const oldest = returns.keys().next().value
@@ -321,11 +334,14 @@ export function createStream(
   let cleanup: (() => void) | undefined
   function isStream(hash: string) {
     return (
+      learningRoute(hash) ||
       ['#feed', '#following', '#interests', '#browse', '#you', '#brief', '#practice'].includes(
         hash,
-      ) || isReadRoute(hash)
+      ) ||
+      isReadRoute(hash)
     )
   }
+  let lastHash = ''
   function open() {
     remember?.()
     remember = undefined
@@ -334,6 +350,10 @@ export function createStream(
     if (!location.hash && document.body.dataset.start === 'feed')
       history.replaceState(null, '', '#feed')
     const hash = location.hash
+    const navigating = lastHash !== hash
+    const newHome = hash === '#feed' && navigating
+    lastHash = hash
+    course.leave(hash)
     const active = isStream(hash)
     if (active && !profileLoaded) {
       profileLoaded = true
@@ -347,12 +367,13 @@ export function createStream(
     root.hidden = !active
     nav.hidden = false
     root.replaceChildren()
+    if (course.current().active) started = true
     const surveying = hash === '#interests' || (hash === '#feed' && !started)
     if (!active) return false
     menu(
-      hash === '#interests'
+      hash === '#interests' || hash === '#progress'
         ? '#you'
-        : hash.startsWith('#practice')
+        : learningRoute(hash) || hash.startsWith('#practice')
           ? '#browse'
           : hash === '#browse' || hash === '#you'
             ? hash
@@ -378,6 +399,9 @@ export function createStream(
       (!saved.visit || deck.resume(hash, profile, saved.visit))
         ? saved.reading
         : undefined
+    if (navigating && (memory?.panel !== undefined || hash.startsWith('#read=')))
+      deck.setPanel(hash, Number(memory?.panel ?? 0))
+    if (newHome) course.series.arrive(memory ? saved?.visual : undefined)
     const survey = surveying
       ? (memory?.survey ?? interestDraft(profile, deck.adaptive()))
       : undefined
@@ -394,12 +418,29 @@ export function createStream(
       mountInterests(root, hash === '#interests', choices, names(), survey, (apply) =>
         showProfile(survey, apply),
       )
+      if (
+        hash === '#feed' &&
+        course.current().placement === null &&
+        !Object.keys(course.current().cases).length
+      )
+        root
+          .querySelector('.feedSheet h1')
+          ?.insertAdjacentHTML(
+            'afterend',
+            `<a data-series-start href="#feed">${say('Visual stories · The routes we rely on', 'Cerita visual · Jalur yang kita andalkan')} →</a><a data-placement href="#placement">${say('Find my level · 5 questions', 'Cek levelku · 5 pertanyaan')} →</a>`,
+          )
+    } else if (learningRoute(hash)) {
+      course.display(hash, sheet)
+      if (location.hash !== hash) return true
+      root.querySelector('.learnActions a[href="#feed"]')?.addEventListener('click', () => {
+        started = true
+      })
     } else if (hash === '#browse') {
       if (memory?.browse) Object.assign(browse, memory.browse)
       const find = say('Search countries, topics or stories', 'Cari negara, topik, atau cerita')
       sheet(
         say('Discover', 'Temukan'),
-        `<input type="search" data-search-stories aria-label="${find}" placeholder="${say('Search places and stories', 'Cari wilayah dan cerita')}"><div class="feedList"><a href="#learn">${say('Globe stories and learning paths', 'Cerita di globe dan jalur belajar')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#classroom">${say('Classroom', 'Ruang kelas')} →</a></div>`,
+        `<input type="search" data-search-stories aria-label="${find}" placeholder="${say('Search places and stories', 'Cari wilayah dan cerita')}"><div class="feedList"><a href="#learn">${say('Globe stories and learning paths', 'Cerita di globe dan jalur belajar')} →</a><a href="#curriculum">${say('Geopolitics · 30 levels', 'Geopolitik · 30 level')} →</a><a data-series-start href="#feed">${say('Visual stories · The routes we rely on', 'Cerita visual · Jalur yang kita andalkan')} →</a><a href="#progress">${say('Geopolitics · Check your level', 'Geopolitik · Cek levelmu')} →</a><a href="#simulation">${say('Oil supply simulation', 'Simulasi pasokan minyak')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#classroom">${say('Classroom', 'Ruang kelas')} →</a></div>`,
       )
       const results = document.createElement('section')
       results.dataset.results = ''
@@ -475,10 +516,12 @@ export function createStream(
           returns.clear()
         },
       )
+      sheetBody.querySelector('.feedLibrary')?.insertAdjacentHTML('beforebegin', course.summary())
       SELF_HOSTED: if (location.protocol !== 'file:')
         cleanup = mountAccount(sheetBody, profile, restore)
     } else {
       cleanup = mountSlide({
+        course,
         root,
         profile,
         names: names(),
@@ -495,6 +538,35 @@ export function createStream(
         preferredRelated: memory?.related ? readId(memory.related) : undefined,
       })
     }
+    if (survey) {
+      for (const shortcut of root.querySelectorAll<HTMLAnchorElement>(
+        '[data-series-start],[data-placement]',
+      )) {
+        shortcut.addEventListener('click', (event) => {
+          if (!localLink(event)) return
+          const consent = root.querySelector<HTMLInputElement>('[data-session-choice]')
+          if (consent && consent.checked !== deck.adaptive()) deck.reset(consent.checked)
+        })
+      }
+    }
+    for (const link of root.querySelectorAll<HTMLAnchorElement>('[data-chapter]')) {
+      link.addEventListener('click', (event) => {
+        if (!localLink(event)) return
+        started = true
+        course.series.start(deck.adaptive(), Number(link.dataset.chapter) - 1)
+      })
+    }
+    root
+      .querySelector<HTMLAnchorElement>('[data-series-start]')
+      ?.addEventListener('click', (event) => {
+        if (!localLink(event)) return
+        started = true
+        course.series.start(deck.adaptive())
+        if (location.hash === '#feed') {
+          event.preventDefault()
+          open()
+        }
+      })
     const brand = document.querySelector('#brand svg')
     if (brand) root.querySelector('.feedLine strong,.feedBrand')?.prepend(brand.cloneNode(true))
     root.querySelector('[data-lang]')?.addEventListener('click', () => {
@@ -508,7 +580,9 @@ export function createStream(
     offset = 0
     if (memory) {
       const scope = memory.nav ? nav : root
-      if (memory.href)
+      if (memory.chapter)
+        target = root.querySelector<HTMLElement>(`[data-chapter="${memory.chapter}"]`)
+      else if (memory.href)
         target = Array.from(scope.querySelectorAll('a')).find(
           (a) =>
             a.getAttribute('href') === memory.href &&
