@@ -531,6 +531,7 @@ test('Globe sources and Share are touch sized and the edition stays on the dark 
     ['home', '#homeTools #shareview'],
     ['topic=oil-price&country=USA', '#comparisonNote a'],
     ['topic=wars&country=BFA', '#reader .refs a'],
+    ['topic=earthquakes&country=CHL', '#reader .entry a'],
     ['topic=population&country=MDG&profile=1', '#neighbors .refs a'],
   ]) {
     await page.goto('/explore/?lang=en#' + route)

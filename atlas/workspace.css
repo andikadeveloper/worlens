@@ -776,7 +776,7 @@
   ) {
   background: var(--night);
 }
-#reader :is(.refs, #comparisonNote) a {
+#reader :is(.refs, .entry, #comparisonNote) a {
   display: inline-flex;
   align-items: center;
   min-width: var(--target);
