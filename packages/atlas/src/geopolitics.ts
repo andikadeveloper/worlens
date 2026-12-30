@@ -718,129 +718,558 @@ export function exposure(days: number, flow: number, alternative: number, stocks
   const released = Math.min(affected - diverted, stocks)
   return { affected, diverted, released, shortfall: affected - diverted - released }
 }
-const decisions = /* @__PURE__ */ buildDecisions()
-function buildDecisions(): Task[] {
+
+// Two parallel three-part forms per rank. Adjacent UTC days use disjoint
+// questions. The quantitative problems include both under- and overcounts.
+const challenges = /* @__PURE__ */ buildChallenges()
+function buildChallenges(): Task[][] {
   return [
-    task(
-      'kazakhstan-land',
-      [
-        'A port reopens but the single connecting railway is damaged. What should you verify first?',
-        'Pelabuhan dibuka tetapi satu-satunya jalur keretanya rusak. Apa yang perlu diperiksa dulu?',
-      ],
-      ['Inland delivery capacity', 'Kapasitas pengiriman darat'],
-      ['The port’s original opening date', 'Tanggal peresmian pelabuhan'],
-      [
-        'Cargo must reach its users after unloading.',
-        'Muatan harus mencapai pengguna setelah dibongkar.',
-      ],
-    ),
-    task(
-      'indonesia-nickel',
-      [
-        'Supply is restored but processing is still suspended. Which figure best shows recovery?',
-        'Pasokan pulih tetapi pengolahan masih terhenti. Angka mana paling mencerminkan pemulihan?',
-      ],
-      ['Finished shipments to customers', 'Kiriman barang jadi ke pelanggan'],
-      ['Raw materials arriving at the gate', 'Bahan mentah yang tiba di gerbang'],
-      ['Each stage can constrain the next.', 'Setiap tahap bisa membatasi tahap berikutnya.'],
-    ),
-    task(
-      'malaysia-imports',
-      [
-        'A supplier offers a lower price conditional on exclusivity. What cost could the headline price hide?',
-        'Pemasok menawarkan harga lebih rendah dengan syarat eksklusivitas. Biaya apa yang mungkin tersembunyi?',
-      ],
-      ['Losing the ability to switch suppliers', 'Hilangnya pilihan berganti pemasok'],
-      ['A guaranteed drop in demand', 'Penurunan permintaan yang pasti'],
-      ['Flexibility has value in a disruption.', 'Fleksibilitas bernilai saat terjadi gangguan.'],
-    ),
-    task(
-      'cambodia-border',
-      [
-        'Transit depends on a neighboring state. What would help distinguish a credible promise from a press statement?',
-        'Transit bergantung pada negara tetangga. Apa yang membedakan janji yang kredibel dari sekadar siaran pers?',
-      ],
-      ['An enforceable access agreement', 'Kesepakatan akses yang dapat ditegakkan'],
-      ['The length of the joint statement', 'Panjang pernyataan bersama'],
-      [
-        'Check obligations, enforcement and incentives to withdraw.',
-        'Periksa kewajiban, penegakan, dan insentif untuk menarik diri.',
-      ],
-    ),
-    task(
-      'yemen-red-sea',
-      [
-        'Two relief plans both assume exclusive use of the same spare vessels. How should the joint estimate change?',
-        'Dua rencana bantuan mengandalkan penggunaan eksklusif kapal cadangan yang sama. Bagaimana menghitung kapasitas gabungan?',
-      ],
-      ['Allocate each ship only once', 'Alokasikan tiap kapal hanya sekali'],
-      ['Add both independent estimates', 'Jumlahkan kedua estimasi terpisah'],
-      [
-        'Shared assets create correlated limits.',
-        'Aset bersama menimbulkan batas yang saling berkaitan.',
-      ],
-    ),
-    task(
-      'us-crude-price',
-      [
-        'Prices fall after the reserve release. A recession starts that week. What would help isolate the policy effect?',
-        'Harga turun setelah pelepasan cadangan. Resesi dimulai pada pekan yang sama. Apa yang membantu memisahkan dampak kebijakan?',
-      ],
-      [
-        'A comparable market facing the recession without the release',
-        'Pasar sebanding yang mengalami resesi tanpa pelepasan cadangan',
-      ],
-      [
-        'The price immediately after the announcement alone',
-        'Harga sesaat setelah pengumuman saja',
-      ],
-      [
-        'A useful comparison shares the demand shock without the intervention. Check spillovers too.',
-        'Pembanding yang berguna mengalami guncangan permintaan tanpa intervensi itu. Periksa juga efek rambatan.',
-      ],
-    ),
+    // Explorer
+    [
+      task(
+        'kazakhstan-land',
+        [
+          'Two rail lines merge at one pass. The pass closes for three days. A town has food for five days. At normal use, what remains when the pass reopens?',
+          'Dua rel bertemu di satu celah gunung. Celah ditutup tiga hari. Stok pangan kota cukup lima hari. Berapa sisa saat dibuka pada pemakaian biasa?',
+        ],
+        ['2 days', '2 hari'],
+        ['3 days', '3 hari'],
+        [
+          'Both lines stop at the pass. Five days of supplies minus three leaves two.',
+          'Kedua jalur terputus. Lima hari persediaan dikurangi tiga menyisakan dua.',
+        ],
+      ),
+      task(
+        'cambodia-border',
+        [
+          'A patrol staffs a disputed post. Which conclusion can you draw from a photo taken there today?',
+          'Patroli menjaga pos sengketa. Kesimpulan apa yang didukung foto di sana hari ini?',
+        ],
+        ['The patrol was present at that post', 'Patroli berada di pos itu'],
+        ['The patrol’s state owns the valley', 'Negara asal patroli memiliki lembah'],
+        [
+          'A dated photo documents presence at a point. Check boundary agreements for title.',
+          'Foto bertanggal menunjukkan keberadaan di satu titik. Periksa perjanjian batas untuk hak wilayah.',
+        ],
+      ),
+      task(
+        'kazakhstan-land',
+        [
+          'A port reopens but the single railway inland is damaged. Which figure best indicates how much aid can reach inland towns?',
+          'Pelabuhan dibuka tetapi satu-satunya rel ke pedalaman rusak. Angka apa yang paling menunjukkan banyaknya bantuan yang bisa sampai?',
+        ],
+        ['Working rail capacity', 'Kapasitas rel yang berfungsi'],
+        ['Available unloading space', 'Ruang bongkar tersedia'],
+        [
+          'Unloading and inland delivery are separate stages. The broken link limits the second.',
+          'Bongkar muat dan pengiriman ke pedalaman adalah tahap berbeda. Rel rusak membatasi tahap kedua.',
+        ],
+      ),
+    ],
+    [
+      task(
+        'pakistan-border',
+        [
+          'Two valleys share a language and an old trade route. Which evidence would best show how residents view the border today?',
+          'Dua lembah berbagi bahasa dan jalur dagang lama. Bukti apa yang paling baik menunjukkan pandangan penduduk tentang batas saat ini?',
+        ],
+        ['A representative poll on both sides', 'Survei perwakilan di kedua sisi'],
+        ['A map of languages in both valleys', 'Peta bahasa kedua lembah'],
+        [
+          'Political preferences need direct evidence from the populations concerned.',
+          'Pilihan politik perlu bukti langsung dari penduduk terkait.',
+        ],
+      ),
+      task(
+        'mongolia-density',
+        [
+          'A map groups 4 districts in the low band and 3 in the high band. Two grey districts lack data. How many districts can you compare by band?',
+          'Peta memuat 4 daerah di kelompok rendah dan 3 di kelompok tinggi. Dua daerah abu-abu tanpa data. Berapa daerah yang bisa dibandingkan menurut kelompok?',
+        ],
+        ['7 districts', '7 daerah'],
+        ['4 districts', '4 daerah'],
+        [
+          'Both colored bands provide data. Grey districts cannot be assigned to either band.',
+          'Kedua kelompok berwarna punya data. Daerah abu-abu belum bisa dimasukkan ke salah satunya.',
+        ],
+      ),
+      task(
+        'kazakhstan-land',
+        [
+          'A neighbour permits only medical cargo to cross. Grain trucks are waiting. Which change would directly remove the legal barrier?',
+          'Negara tetangga hanya mengizinkan muatan medis lewat. Truk gandum menunggu. Perubahan apa yang langsung menghapus hambatan hukum?',
+        ],
+        ['Expand the transit permit to food', 'Perluas izin transit untuk pangan'],
+        ['Lengthen the medical lane’s hours', 'Perpanjang jam jalur medis'],
+        [
+          'An extra hour cannot change which cargo qualifies. The permit must cover food.',
+          'Tambahan waktu tak mengubah jenis muatan yang diizinkan. Izin perlu mencakup pangan.',
+        ],
+      ),
+    ],
+    // Observer
+    [
+      task(
+        'indonesia-nickel',
+        [
+          'A processor sells metal for 110. Ore costs 60 and purchased power costs 15. These are its only intermediate inputs. What value does it add?',
+          'Pengolah menjual logam seharga 110. Bijih seharga 60 dan listrik yang dibeli 15. Hanya itu input antaranya. Berapa nilai tambahnya?',
+        ],
+        ['35 units', '35 unit'],
+        ['50 units', '50 unit'],
+        [
+          'Subtract both purchased inputs from 110. The remainder includes wages and operating surplus.',
+          'Kurangi kedua input dari 110. Sisanya termasuk upah dan surplus usaha.',
+        ],
+      ),
+      task(
+        'indonesia-nickel',
+        [
+          'Ore deliveries resume while processing is still suspended. Which observation would establish that customers are receiving finished metal again?',
+          'Kiriman bijih pulih saat pengolahan masih terhenti. Apa yang membuktikan pelanggan kembali menerima logam jadi?',
+        ],
+        ['Customer receipts for refined metal', 'Bukti penerimaan logam olahan'],
+        ['Ore receipts at the plant', 'Bukti penerimaan bijih di pabrik'],
+        [
+          'The supply chain can stall after the mine. Track the product to the buyer.',
+          'Rantai pasok bisa terhenti setelah tambang. Telusuri produk sampai pembeli.',
+        ],
+      ),
+      task(
+        'egypt-ukraine-grain',
+        [
+          'An armed group blocks the road to two mills. Both have grain, but the mountain village has one day of flour left. What would protect it first?',
+          'Kelompok bersenjata memblokir jalan ke dua penggilingan. Keduanya punya gandum, tetapi desa pegunungan hanya punya tepung sehari. Apa prioritas desa?',
+        ],
+        ['Secure delivery of flour by another route', 'Amankan pengiriman tepung lewat jalur lain'],
+        ['Increase stocks at the mills', 'Tambah stok di penggilingan'],
+        [
+          'The urgent constraint is safe delivery from storage to households.',
+          'Kendala mendesak adalah pengiriman aman dari gudang ke rumah tangga.',
+        ],
+      ),
+    ],
+    [
+      task(
+        'hormuz-week',
+        [
+          'A strait closes for four days. Six tankers usually pass each day. A bypass takes two daily. How many tankers miss their scheduled passage after rerouting?',
+          'Selat tutup empat hari. Biasanya enam tanker lewat tiap hari. Jalur lain bisa melayani dua per hari. Berapa tanker masih tertunda setelah pengalihan?',
+        ],
+        ['16 tankers', '16 tanker'],
+        ['8 tankers', '8 tanker'],
+        [
+          'Of 24 scheduled tankers, eight can divert. The other 16 face delays.',
+          'Dari 24 tanker, delapan bisa dialihkan. Sisa 16 tertunda.',
+        ],
+      ),
+      task(
+        'egypt-ukraine-grain',
+        [
+          'An upstream dam can earn more by generating later. Farms downstream need spring water. Which proposal addresses both interests?',
+          'Bendungan hulu bisa untung lebih besar jika menunda pembangkitan. Petani hilir perlu air musim semi. Usul mana yang menjawab kedua kepentingan?',
+        ],
+        ['Pay for a guaranteed spring release', 'Bayar untuk jaminan aliran musim semi'],
+        ['Guarantee an annual volume only', 'Jamin volume tahunan saja'],
+        [
+          'A seasonal guarantee protects crops. Payment can offset lost generation revenue.',
+          'Jaminan musiman melindungi tanaman. Pembayaran bisa mengganti pendapatan listrik yang hilang.',
+        ],
+      ),
+      task(
+        'singapore-exports',
+        [
+          'A detour doubles the trip time of a fully used fleet. Port capacity is ample. What would help restore the previous delivery frequency?',
+          'Jalur memutar menggandakan waktu perjalanan armada yang sudah terpakai penuh. Kapasitas pelabuhan cukup. Apa yang membantu memulihkan frekuensi kiriman?',
+        ],
+        ['Charter additional vessels', 'Sewa kapal tambahan'],
+        ['Add unloading space', 'Tambah ruang bongkar'],
+        [
+          'Longer trips tie up vessels. There is already room to unload.',
+          'Perjalanan lebih lama mengikat kapal. Ruang bongkar sudah cukup.',
+        ],
+      ),
+    ],
+    // Analyst
+    [
+      task(
+        'argentina-growth',
+        [
+          'Exports fall from 100 to 60 and rise to 90. What is the increase from the low as a percentage of the low?',
+          'Ekspor turun dari 100 ke 60 lalu naik ke 90. Berapa persen kenaikan dari titik terendah terhadap titik itu?',
+        ],
+        ['50 percent', '50 persen'],
+        ['30 percent', '30 persen'],
+        [
+          'The gain of 30 is half of 60. The starting year answers a different question.',
+          'Kenaikan 30 adalah separuh dari 60. Tahun awal menjawab pertanyaan berbeda.',
+        ],
+      ),
+      task(
+        'malaysia-imports',
+        [
+          'A supplier offers a price cut for exclusivity. Which cost should a trade ministry include when assessing vulnerability to a future embargo?',
+          'Pemasok memberi diskon dengan syarat eksklusif. Biaya apa yang perlu diperhitungkan kementerian saat menilai kerentanan terhadap embargo kelak?',
+        ],
+        ['Time and cost to switch suppliers', 'Waktu dan biaya berganti pemasok'],
+        ['Last year’s import invoice alone', 'Tagihan impor tahun lalu saja'],
+        [
+          'Exclusivity can leave firms without an approved substitute during a shock.',
+          'Eksklusivitas bisa membuat perusahaan kehilangan pemasok alternatif yang disetujui saat krisis.',
+        ],
+      ),
+      task(
+        'mali-government',
+        [
+          'A tax dispute starts this year along a border drawn in 1920. Which evidence best explains why officials chose the original line?',
+          'Sengketa pajak muncul tahun ini di batas yang dibuat pada 1920. Bukti mana paling menjelaskan pilihan garis awal?',
+        ],
+        ['Survey records from the negotiations', 'Catatan survei saat perundingan'],
+        ['Current tax receipts at the crossing', 'Penerimaan pajak pos saat ini'],
+        [
+          'Use records from the decision period. Current revenue might explain why the line persists.',
+          'Gunakan catatan masa keputusan. Pendapatan kini bisa menjelaskan mengapa garis bertahan.',
+        ],
+      ),
+    ],
+    [
+      task(
+        'singapore-exports',
+        [
+          'Restricted exports drop 18%. Comparable unrestricted exports drop 11%. How much larger is the first decline in percentage points?',
+          'Ekspor yang dibatasi turun 18%. Ekspor pembanding tanpa pembatasan turun 11%. Berapa poin persentase selisih penurunannya?',
+        ],
+        ['7 points', '7 poin'],
+        ['18 points', '18 poin'],
+        [
+          'Subtract 11 from 18. The gap alone does not identify the policy’s effect.',
+          'Kurangi 18 dengan 11. Selisih saja belum menentukan dampak kebijakan.',
+        ],
+      ),
+      task(
+        'indonesia-coal-exports',
+        [
+          'A country caps coal exports to lower domestic prices. Which group has a direct incentive to lobby against the cap while foreign prices are higher?',
+          'Negara membatasi ekspor batu bara demi menurunkan harga lokal. Siapa yang berkepentingan langsung menolak batas saat harga luar negeri lebih tinggi?',
+        ],
+        ['Mines losing export sales', 'Tambang yang kehilangan penjualan ekspor'],
+        ['Local power plants buying coal', 'Pembangkit lokal pembeli batu bara'],
+        [
+          'The cap cuts access to premium prices abroad. Local customers may gain cheaper inputs.',
+          'Batas mengurangi akses harga tinggi di luar negeri. Pembeli lokal bisa mendapat input murah.',
+        ],
+      ),
+      task(
+        'cambodia-border',
+        [
+          'Rivals reopen a crossing after talks. Freight demand also rebounds. Which comparison would help separate the effect of reopening from the demand recovery?',
+          'Negara rival membuka kembali pos usai perundingan. Permintaan angkutan juga pulih. Pembanding mana membantu memisahkan efek pembukaan dari pemulihan permintaan?',
+        ],
+        [
+          'A similar continuously open route facing the rebound',
+          'Jalur serupa yang tetap buka dan mengalami pemulihan',
+        ],
+        ['Only the reopened post’s busiest day', 'Hari tersibuk di pos yang dibuka saja'],
+        [
+          'Use a comparable route exposed to the same demand change and check for diverted freight.',
+          'Pilih jalur dengan perubahan permintaan serupa dan periksa pengalihan muatan.',
+        ],
+      ),
+    ],
+    // Strategist
+    [
+      task(
+        'hormuz-week',
+        [
+          'A state needs 15 loads daily. A pact offers eight one-load bypass slots per day. Three are booked each day. Stocks cover 40 loads. How long can it meet demand with those free slots and stocks?',
+          'Negara perlu 15 muatan per hari. Pakta memberi delapan slot per hari untuk satu muatan per slot. Tiga slot sudah dipesan tiap hari. Stok 40 muatan. Berapa lama kebutuhan terpenuhi dengan slot kosong dan stok?',
+        ],
+        ['4 days', '4 hari'],
+        ['5 days', '5 hari'],
+        [
+          'Five free slots leave ten loads per day to draw from stocks. Forty covers four days.',
+          'Lima slot kosong menyisakan kebutuhan sepuluh per hari dari stok. Empat puluh cukup empat hari.',
+        ],
+      ),
+      task(
+        'cambodia-border',
+        [
+          'A transit pact obliges parties to consult during a closure. A minister promises access. Which document would give shippers a stronger basis for expecting passage?',
+          'Pakta transit mewajibkan konsultasi saat penutupan. Menteri menjanjikan akses. Dokumen apa paling menguatkan harapan pengirim bisa lewat?',
+        ],
+        ['A binding amendment guaranteeing access', 'Amendemen mengikat yang menjamin akses'],
+        [
+          'Minutes confirming consultation took place',
+          'Risalah yang memastikan konsultasi berlangsung',
+        ],
+        [
+          'A duty to consult can be satisfied while the crossing stays closed.',
+          'Kewajiban konsultasi bisa terpenuhi meski pos tetap ditutup.',
+        ],
+      ),
+      task(
+        'pakistan-border',
+        [
+          'A patrol reaches a ridge once used as a staging point. It has also trained there each spring for ten years. What best tests the alarm raised by the old crisis?',
+          'Patroli tiba di bukit yang dulu dipakai untuk persiapan operasi. Latihan juga berlangsung di sana tiap musim semi selama sepuluh tahun. Apa cara terbaik menilai kekhawatiran akibat krisis lama?',
+        ],
+        [
+          'Compare equipment and timing with routine drills',
+          'Bandingkan peralatan dan waktu dengan latihan rutin',
+        ],
+        [
+          'Check only whether the location matches the crisis',
+          'Periksa hanya apakah lokasi sama dengan krisis',
+        ],
+        [
+          'Both accounts predict activity at the ridge. A departure from the seasonal pattern would be informative.',
+          'Kedua penjelasan memprediksi aktivitas di bukit. Penyimpangan dari pola musiman memberi petunjuk.',
+        ],
+      ),
+    ],
+    [
+      task(
+        'kazakhstan-land',
+        [
+          'A dam releases 30 units. A tributary adds 12 before the border. Farms divert five between the junction and border. With no other changes, what crosses the border?',
+          'Bendungan melepas 30 unit. Anak sungai menambah 12 sebelum perbatasan. Petani mengambil lima di antara pertemuan dan batas. Tanpa perubahan lain, berapa yang melintasi batas?',
+        ],
+        ['37 units', '37 unit'],
+        ['25 units', '25 unit'],
+        [
+          'Trace the river in order. Add 12 to 30 and subtract five. The border reading alone cannot verify the dam release.',
+          'Ikuti aliran. Tambahkan 12 ke 30 lalu kurangi lima. Angka di perbatasan saja tak memastikan pelepasan bendungan.',
+        ],
+      ),
+      task(
+        'singapore-exports',
+        [
+          'A regional body uses consensus unless its summit chooses another procedure. One state objects and no exception is agreed. Which step respects the rule?',
+          'Badan kawasan memakai konsensus kecuali KTT memilih prosedur lain. Satu negara keberatan dan belum ada pengecualian. Langkah mana sesuai aturan?',
+        ],
+        ['Negotiate revised wording', 'Rundingkan redaksi baru'],
+        ['Adopt by a show of majority support', 'Sahkan melalui dukungan mayoritas'],
+        [
+          'A majority has no agreed authority under the current procedure. Consultation remains available.',
+          'Mayoritas belum berwenang menurut prosedur yang berlaku. Konsultasi masih tersedia.',
+        ],
+      ),
+      task(
+        'ukraine-war',
+        [
+          'A defence pact requires consultation and permits aid at each member’s discretion. Partners meet and decline aid. How should the decision be assessed?',
+          'Pakta pertahanan mewajibkan konsultasi dan menyerahkan bantuan pada pilihan tiap anggota. Mitra bertemu dan menolak bantuan. Bagaimana menilai keputusan itu?',
+        ],
+        ['The stated procedural duty was met', 'Kewajiban prosedur itu terpenuhi'],
+        ['The refusal itself violates the aid clause', 'Penolakan itu melanggar pasal bantuan'],
+        [
+          'A government can disappoint an ally while complying with a discretionary clause.',
+          'Pemerintah bisa mengecewakan sekutu meski mematuhi pasal yang memberi kebebasan memilih.',
+        ],
+      ),
+    ],
+    // Specialist
+    [
+      task(
+        'mexico-migration',
+        [
+          'A registry lists 180 entries. Thirty people each entered twice. All others entered once. How many different people entered?',
+          'Daftar memuat 180 kedatangan. Tiga puluh orang masing-masing masuk dua kali. Sisanya sekali. Berapa orang berbeda yang masuk?',
+        ],
+        ['150 people', '150 orang'],
+        ['120 people', '120 orang'],
+        [
+          'Keep one entry per person. Subtract the 30 extra records, not all 60 records for repeat entrants.',
+          'Pertahankan satu catatan per orang. Kurangi hanya 30 catatan ganda dari 180.',
+        ],
+      ),
+      task(
+        'france-poland-power',
+        [
+          'A treaty rewards lower lifecycle emissions per turbine. A supplier reports cleaner assembly but outsources steelmaking. What evidence should the auditor request?',
+          'Perjanjian memberi insentif bagi penurunan emisi daur hidup per turbin. Pemasok melaporkan perakitan lebih bersih tetapi mengalihdayakan pembuatan baja. Bukti apa yang perlu diminta pemeriksa?',
+        ],
+        [
+          'Steel and assembly emissions per equivalent turbine in both years',
+          'Emisi baja dan perakitan per turbin setara pada kedua tahun',
+        ],
+        [
+          'The assembly plant’s new annual emissions total',
+          'Total emisi tahunan terbaru pabrik perakitan',
+        ],
+        [
+          'Keep both the product and the production boundary comparable when a stage moves abroad.',
+          'Gunakan produk dan cakupan produksi yang sebanding saat satu tahap pindah ke luar negeri.',
+        ],
+      ),
+      task(
+        'yemen-red-sea',
+        [
+          'Two relief plans claim the same spare vessels for overlapping voyages. How should planners estimate joint capacity?',
+          'Dua rencana bantuan mengandalkan kapal cadangan yang sama untuk perjalanan yang waktunya bertumpuk. Bagaimana menghitung kapasitas gabungan?',
+        ],
+        [
+          'Assign each vessel once during the overlap',
+          'Alokasikan tiap kapal sekali saat jadwal bertumpuk',
+        ],
+        [
+          'Sum the capacity listed in both plans',
+          'Jumlahkan kapasitas yang tercantum di kedua rencana',
+        ],
+        [
+          'The same vessel cannot serve two simultaneous routes. Match departure windows to the fleet.',
+          'Kapal yang sama tak bisa melayani dua rute serentak. Cocokkan jadwal dengan armada.',
+        ],
+      ),
+    ],
+    [
+      task(
+        'singapore-exports',
+        [
+          'A council needs 16 of 22 votes. Seven islands oppose the draft. How many more votes can supporters gain at most from the remaining members if they already have 12?',
+          'Dewan perlu 16 dari 22 suara. Tujuh negara pulau menolak draf. Jika sudah punya 12 suara, berapa tambahan maksimal dari anggota yang tersisa?',
+        ],
+        ['3 votes', '3 suara'],
+        ['4 votes', '4 suara'],
+        [
+          'At most 15 can support it, leaving only three more. The coalition can block adoption.',
+          'Maksimal 15 mendukung sehingga hanya ada tiga suara tambahan. Koalisi bisa menghalangi pengesahan.',
+        ],
+      ),
+      task(
+        'kazakhstan-land',
+        [
+          'A rail guarantee covers revenue below a fixed target. Freight shifts to a new road. Which indicator best measures the immediate public liability?',
+          'Jaminan rel menutup pendapatan di bawah target tetap. Muatan beralih ke jalan baru. Indikator mana paling mengukur kewajiban langsung negara?',
+        ],
+        [
+          'The gap between guaranteed and collected revenue',
+          'Selisih pendapatan terjamin dan penerimaan aktual',
+        ],
+        ['The road’s total cargo value', 'Nilai seluruh muatan jalan baru'],
+        [
+          'The guarantee pays against lost rail revenue. Cargo value alone does not reveal the payment.',
+          'Jaminan menutup kekurangan pendapatan rel. Nilai muatan saja tak menunjukkan pembayarannya.',
+        ],
+      ),
+      task(
+        'hormuz-week',
+        [
+          'An exporter offers a pipeline bypass at a western terminal. Oil from the eastern field has no feeder line there. Which check comes before adding bypass capacity?',
+          'Eksportir menawarkan pipa alternatif di terminal barat. Ladang timur tidak punya pipa penghubung ke sana. Apa yang perlu diperiksa sebelum menambah kapasitas alternatif?',
+        ],
+        [
+          'Whether another link can move eastern crude west',
+          'Apakah jalur lain bisa mengirim minyak timur ke barat',
+        ],
+        ['The bypass nameplate rating alone', 'Kapasitas nominal pipa saja'],
+        [
+          'A route contributes only to the extent that cargo can reach it and exit it.',
+          'Jalur berkontribusi sebatas muatan bisa masuk dan keluar.',
+        ],
+      ),
+    ],
+    // Expert
+    [
+      task(
+        'egypt-ukraine-grain',
+        [
+          'A drought pact sends 40% of verified inflow downstream and buys the gap below a 30-unit floor. Inflow is 50. How much must be purchased?',
+          'Pakta kekeringan mengirim 40% aliran terverifikasi ke hilir lalu membeli kekurangan dari batas minimum 30 unit. Aliran 50. Berapa yang harus dibeli?',
+        ],
+        ['10 units', '10 unit'],
+        ['20 units', '20 unit'],
+        [
+          'The river provides 20. The purchase covers the difference between 20 and 30.',
+          'Sungai memberi 20. Pembelian menutup selisih antara 20 dan 30.',
+        ],
+      ),
+      task(
+        'us-crude-price',
+        [
+          'Prices fall after a reserve release just as demand contracts. Which comparison best tests the policy explanation?',
+          'Harga turun setelah pelepasan cadangan saat permintaan juga menyusut. Perbandingan mana paling menguji penjelasan kebijakan?',
+        ],
+        [
+          'A similar market facing the contraction without the release',
+          'Pasar serupa yang mengalami kontraksi tanpa pelepasan',
+        ],
+        ['The same market during last year’s boom', 'Pasar yang sama saat lonjakan tahun lalu'],
+        [
+          'Match the demand shock and check that the reserve release did not spill over into the comparison market.',
+          'Samakan guncangan permintaan dan periksa apakah dampak pelepasan merambat ke pasar pembanding.',
+        ],
+      ),
+      task(
+        'cambodia-border',
+        [
+          'A treaty was amended to require joint approval for military transit. Three outlets repeat one official’s claim that approval was granted. Which new evidence best tests compliance?',
+          'Perjanjian diubah sehingga transit militer perlu persetujuan bersama. Tiga media mengulang klaim satu pejabat bahwa izin sudah diberikan. Bukti baru mana paling menguji kepatuhan?',
+        ],
+        [
+          'Dated endorsements from both governments before transit',
+          'Persetujuan bertanggal kedua pemerintah sebelum transit',
+        ],
+        ['A second photo of troops after crossing', 'Foto kedua pasukan setelah menyeberang'],
+        [
+          'A crossing can occur without permission. The amended rule requires evidence of prior joint approval.',
+          'Penyeberangan bisa terjadi tanpa izin. Aturan baru perlu bukti persetujuan bersama sebelumnya.',
+        ],
+      ),
+    ],
+    [
+      task(
+        'indonesia-coal-exports',
+        [
+          'A fuel shock raises fertilizer quotes by 20%. A cooperative locked in 60% of its order at the old price. Assuming identical original unit prices, how much does the whole bill rise?',
+          'Guncangan bahan bakar menaikkan harga pupuk 20%. Koperasi mengunci 60% pesanan pada harga lama. Jika harga awal per unit sama, berapa kenaikan seluruh tagihan?',
+        ],
+        ['8 percent', '8 persen'],
+        ['4 percent', '4 persen'],
+        [
+          'Only 40% reprices. Multiplying that share by 20% gives an 8% increase before any change in quantity.',
+          'Hanya 40% terkena harga baru. Kalikan bagian itu dengan 20% sehingga tagihan naik 8% pada jumlah tetap.',
+        ],
+      ),
+      task(
+        'yemen-red-sea',
+        [
+          'A blockade and fuel rationing start together. Similar ports face the same ration, but only one is blockaded. Which observation most weakens the fuel-only explanation?',
+          'Blokade dan penjatahan bahan bakar mulai bersamaan. Pelabuhan sebanding mendapat jatah sama, tetapi hanya satu diblokade. Temuan mana paling melemahkan dugaan bahwa bahan bakar satu-satunya penyebab?',
+        ],
+        [
+          'A new delay confined to the blockaded port',
+          'Penundaan baru hanya di pelabuhan yang diblokade',
+        ],
+        ['Equal new delays across both ports', 'Penundaan baru yang sama di kedua pelabuhan'],
+        [
+          'Shared rationing predicts similar shifts under comparable conditions. A local difference calls for another explanation.',
+          'Penjatahan sama memprediksi perubahan serupa dalam kondisi sebanding. Perbedaan lokal perlu penjelasan lain.',
+        ],
+      ),
+      task(
+        'pakistan-border',
+        [
+          'An archive shows a crossing was open before sanctions. A later decree permits medical convoys only. A new video shows ambulances. How should a briefing on commercial access change?',
+          'Arsip menunjukkan pos terbuka sebelum sanksi. Aturan kemudian hanya mengizinkan konvoi medis. Video baru menunjukkan ambulans. Bagaimana memperbarui laporan akses niaga?',
+        ],
+        [
+          'Confirm medical passage and seek commercial manifests',
+          'Catat lintasan medis dan cari manifes niaga',
+        ],
+        [
+          'Infer a return to the pre-sanctions policy',
+          'Simpulkan kebijakan sebelum sanksi kembali berlaku',
+        ],
+        [
+          'Both the exception and full reopening predict ambulances. Freight evidence would distinguish the two accounts.',
+          'Pengecualian dan pembukaan penuh sama-sama memungkinkan ambulans. Bukti muatan niaga bisa membedakan keduanya.',
+        ],
+      ),
+    ],
   ]
 }
 
 export function trialTasks(rank: number, day: number): Task[] {
-  const days = 3 + (day % 5) + rank,
-    flow = 5 + rank,
-    alt = 1 + (day % 3),
-    stock = rank + 2
-  const { affected, diverted, shortfall } = exposure(days, flow, alt, stock)
-  const extra = rank >= 3 ? 2 : 0
-  const context: Pair = [
-    `A terminal closes for ${days} days. It normally delivers ${flow} loads daily. A second port has ${alt + extra} slots a day${extra ? ', of which 2 are already booked' : ''}.`,
-    `Terminal tutup ${days} hari. Biasanya terminal mengirim ${flow} muatan per hari. Pelabuhan kedua memiliki ${alt + extra} slot per hari${extra ? ', termasuk 2 yang sudah dipesan' : ''}.`,
-  ]
-  const loads = (n: number): Pair => [`${n} loads`, `${n} muatan`]
-  return [
-    task(
-      'hormuz-week',
-      [
-        context[0] + ' How many loads can be diverted?',
-        context[1] + ' Berapa muatan yang bisa dialihkan?',
-      ],
-      loads(diverted),
-      loads(extra ? diverted + days * extra : affected),
-      [
-        `${alt} free slots × ${days} days = ${diverted}.`,
-        `${alt} slot kosong × ${days} hari = ${diverted}.`,
-      ],
-    ),
-    task(
-      'egypt-ukraine-grain',
-      [
-        `Of ${affected} loads, ${diverted} can take another route. Reserves cover ${stock} loads in total. How much demand remains unmet?`,
-        `Dari ${affected} muatan, ${diverted} bisa dialihkan. Cadangan cukup untuk total ${stock} muatan. Berapa kebutuhan yang tersisa?`,
-      ],
-      loads(shortfall),
-      loads(affected - diverted),
-      [
-        `Subtract both buffers. ${affected} − ${diverted} − ${stock} = ${shortfall}.`,
-        `Kurangi kedua penyangga. ${affected} − ${diverted} − ${stock} = ${shortfall}.`,
-      ],
-    ),
-    decisions[rank],
-  ]
+  return challenges[2 * rank + (day % 2)]
 }

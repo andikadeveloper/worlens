@@ -27,6 +27,8 @@ type Result = {
   day: number
   last: number
   retained: boolean
+  lastPass?: boolean
+  variant?: 0 | 1
 }
 export interface Progress {
   active: boolean
@@ -108,7 +110,9 @@ export function readProgress(value: unknown): Progress | null {
       row.pass !== (row.solved !== null) ||
       typeof row.first !== 'boolean' ||
       typeof row.pass !== 'boolean' ||
-      typeof row.retained !== 'boolean'
+      typeof row.retained !== 'boolean' ||
+      ('lastPass' in row && typeof row.lastPass !== 'boolean') ||
+      ('variant' in row && (+key < 42 || (row.variant !== 0 && row.variant !== 1)))
     )
       return null
     cases[+key] = {
@@ -118,6 +122,8 @@ export function readProgress(value: unknown): Progress | null {
       first: row.first,
       pass: row.pass,
       retained: row.retained,
+      ...(typeof row.lastPass === 'boolean' ? { lastPass: row.lastPass } : {}),
+      ...(row.variant === 0 || row.variant === 1 ? { variant: row.variant } : {}),
     }
   }
   for (const [id, n] of Object.entries(value.stories)) {
@@ -164,6 +170,14 @@ export function recordStory(p: Progress, id: string, evidence: boolean): Progres
     stories: { ...p.stories, [id]: value },
   }
 }
+// Legacy saves used the original case. Practice on the same UTC day
+// keeps that day's form, even after a failed attempt.
+export function caseVariant(p: Progress, id: number, day: number): 0 | 1 {
+  const prior = p.cases[id]
+  if (!prior) return 0
+  if (prior.last >= day) return prior.variant ?? 0
+  return prior.variant === 1 ? 0 : 1
+}
 export function attempt(p: Progress, id: number, pass: boolean, day: number): Progress {
   if (!validCase(id) || Math.floor((id % 42) / 7) > p.rank) return p
   const prior = p.cases[id]
@@ -174,9 +188,14 @@ export function attempt(p: Progress, id: number, pass: boolean, day: number): Pr
         last: day,
         solved: prior.solved ?? (pass ? day : null),
         pass: prior.pass || pass,
-        retained: day - prior.last >= 2 ? prior.pass && pass : prior.retained && pass,
+        retained:
+          day - prior.last >= 2
+            ? (prior.lastPass ?? (prior.retained || prior.solved === prior.last)) && pass
+            : prior.retained && pass,
       }
     : { day, last: day, solved: pass ? day : null, first: pass, pass, retained: false }
+  row.lastPass = pass
+  if (id >= 42) row.variant = caseVariant(p, id, day)
   return {
     ...p,
     gaps: pass ? p.gaps.filter((g) => g !== id % 7) : p.gaps,
@@ -229,9 +248,11 @@ export function evidence(p: Progress, skill: number) {
     retained: rows.filter((group) => group.some((r) => r.retained)).length,
   }
 }
-export function nextLesson(p: Progress, day: number) {
+export function nextLesson(p: Progress, day: number, skipped?: ReadonlySet<number>) {
   const levels = Array.from({ length: 5 }, (_, n) => p.rank * 5 + n)
-  const eligible = levels.filter((n) => !p.cases[lessonId(n)] || p.cases[lessonId(n)].last < day)
+  const eligible = levels.filter(
+    (n) => !skipped?.has(n) && (!p.cases[lessonId(n)] || p.cases[lessonId(n)].last < day),
+  )
   const unsolved = eligible.filter(
     (n) => !skillRows(p, p.rank, lessonSkill[n]).some((row) => row.pass),
   )

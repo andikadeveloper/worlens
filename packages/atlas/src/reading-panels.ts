@@ -421,6 +421,10 @@ const singles: Record<string, [number, Pair, Pair]> = {
     ['Government as primary party', 'Pemerintah sebagai pihak utama'],
   ],
 }
+export function readingLens(card: FeedCard) {
+  return lenses[card.hash.slice(7).split('&')[0]]
+}
+
 export function panels(
   card: FeedCard,
   lang: Language,
@@ -428,8 +432,7 @@ export function panels(
   place: (key: string) => string = (key) => key,
 ): [Panel, Panel] {
   const i = lang === 'id' ? 1 : 0
-  const topic = card.hash.slice(7).split('&')[0]
-  const lens = lenses[topic]
+  const lens = readingLens(card)
   const { id, field, year } = card
   const what = lens.measured[i],
     next = lens.missing[i]

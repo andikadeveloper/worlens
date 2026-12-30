@@ -29,12 +29,13 @@ for (const lang of ['en', 'id'])
   })
 import { cases, placement, trialTasks, type Task } from '../packages/atlas/src/geopolitics.ts'
 import type { Page } from '@playwright/test'
-async function solve(page: Page, questions: Task[]) {
+async function solve(page: Page, questions: Task[], rank?: string) {
   const prompt = await page.locator('.learnCase h2').innerText()
   const question = questions.find((item) => item.context[0] === prompt)
   expect(question, prompt).toBeDefined()
   await page.locator('[data-answer]').filter({ hasText: question!.answer[0] }).first().click()
   await expect(page.locator('[data-feedback] strong')).toHaveText('Correct')
+  if (rank) await expect(page.locator('.learnCounter strong')).toHaveText(rank, { timeout: 1000 })
   await page.locator('[data-next-case]').click()
 }
 test('placement changes story depth, evidence grants XP once and manual level remains available', async ({
@@ -78,7 +79,8 @@ test('weekly practice, delayed transfer and a new rank on an offline phone', asy
   await page.locator('#stream-you').click()
   await page.locator('.learnSummary').click()
   await page.locator('[href="#challenge"]').click()
-  for (let i = 0; i < 3; i++) await solve(page, trialTasks(0, Math.floor(+later / 86400000)))
+  for (let i = 0; i < 3; i++)
+    await solve(page, trialTasks(0, Math.floor(+later / 86400000)), 'Explorer')
   await expect(page.locator('[data-level]')).toHaveText('Level 6 / 30')
   await expect(page.locator('[data-xp]')).toHaveText('175 XP')
   await expect(page.locator('.learnHero h2')).toHaveText('Observer')

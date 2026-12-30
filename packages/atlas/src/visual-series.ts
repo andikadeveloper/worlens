@@ -1,6 +1,7 @@
 import { chapterView, drawLevel, slideNav } from './level-story.ts'
 import {
   attempt,
+  caseVariant,
   lessonId,
   nextLesson,
   recordStory,
@@ -37,6 +38,8 @@ export function createSeries(
   let requestedLevel: number | undefined
   let replay = false
   let chapter: ReturnType<typeof chapterView> | undefined
+  const skipped = new Set<number>()
+  let skippedDay = -1
   const empty = Symbol()
   const stops = new Map<
     symbol,
@@ -52,6 +55,7 @@ export function createSeries(
   let views = Array.from({ length: 5 }, freshView)
   function reset() {
     generation++
+    skipped.clear()
     chapter = requestedLevel = undefined
     stops.clear()
     replay = false
@@ -103,9 +107,19 @@ export function createSeries(
       views.forEach((view, i) => (view.slide = snapshot.slides[i]))
     }
   }
+  function deferred() {
+    if (skippedDay !== today()) {
+      skippedDay = today()
+      skipped.clear()
+    }
+    return skipped
+  }
+  function recommendation() {
+    return nextLesson(current(), today(), deferred())
+  }
   function suggest() {
     const p = current()
-    return p.active && !p.paused ? nextLesson(p, today()) : undefined
+    return p.active && !p.paused ? recommendation() : undefined
   }
   function preview(visit: symbol) {
     if (anchor === visit) return cursor
@@ -137,7 +151,7 @@ export function createSeries(
       anchor = visit
       cursor = replay ? first : undefined
     } else if (requested || due || introduce) {
-      chapter = requestedLevel === undefined ? undefined : chapterView(requestedLevel)
+      chapter = requestedLevel === undefined ? undefined : chapterView(requestedLevel, p, today())
       anchor = visit
       manual = requested
       advanced = (p.depth ?? p.rank) >= 3
@@ -163,6 +177,16 @@ export function createSeries(
     const p = current()
     if (recording && index === 3 && !p.series)
       change({ ...p, series: { day: today(), bridge: null, dock: null } })
+    if (
+      recording &&
+      cursor === 6 &&
+      index > last &&
+      chapter &&
+      chapter.judged === undefined &&
+      Math.floor(chapter.n / 5) === p.rank
+    ) {
+      deferred().add(chapter.n)
+    }
     cursor = index > last ? undefined : index
   }
   function score(key: 'bridge' | 'dock', correct: boolean) {
@@ -196,10 +220,11 @@ export function createSeries(
     upcoming?: number,
   ) {
     if (index >= 5) {
-      const view = upcoming === undefined ? chapter! : chapterView(upcoming)
+      const view = upcoming === undefined ? chapter! : chapterView(upcoming, current(), today())
       const id = lessonId(view.n)
       const eligible =
         canPractice &&
+        view.variant === caseVariant(current(), id, today()) &&
         Math.floor(view.n / 5) <= current().rank &&
         (current().cases[id]?.last ?? -1) < today()
       return drawLevel(
@@ -209,7 +234,8 @@ export function createSeries(
         eligible,
         (pass) => {
           const before = current()
-          if (!eligible || before.paused) return false
+          if (!eligible || before.paused || view.variant !== caseVariant(before, id, today()))
+            return false
           const after = attempt(before, id, pass, today())
           if (after === before) return false
           change(after)
@@ -296,6 +322,7 @@ export function createSeries(
   }
   return {
     suggest,
+    recommendation,
     revisit: (visit: symbol) => stops.get(visit)?.chapter?.n,
     reset,
     start,

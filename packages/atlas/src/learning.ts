@@ -42,6 +42,7 @@ export const learningRoute = (hash: string) => routes.includes(hash)
 const storageKey = 'worlens.learning.1'
 const today = () => Math.floor(Date.now() / 86400000)
 type Round = {
+  rank: number
   hash: string
   ids: number[]
   questions: Task[]
@@ -356,6 +357,7 @@ export function createLearning(
       hash,
       ids,
       questions,
+      rank: p.rank,
       day,
       index: 0,
       answers: [],
@@ -379,7 +381,7 @@ export function createLearning(
     const label = placing
       ? t('Starting estimate', 'Perkiraan awal')
       : challenge
-        ? t('Port closure', 'Penutupan pelabuhan')
+        ? t(...ranks[r.rank])
         : t(...fields[ids[index] % 7])
     sheet(
       t(...title),
@@ -491,7 +493,7 @@ export function createLearning(
     if (hash === '#curriculum')
       return sheet(
         t('Geopolitics · 30 levels', 'Geopolitik · 30 level'),
-        curriculumList(current(), today()),
+        curriculumList(current(), series.recommendation()),
       )
     if (hash === '#progress') {
       progress(sheet)

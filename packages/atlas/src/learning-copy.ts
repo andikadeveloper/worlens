@@ -1,6 +1,7 @@
-import { subject, type Progress } from '../../domain/src/progression.ts'
+import type { Progress } from '../../domain/src/progression.ts'
 import type { FeedCard } from './feed-catalog.ts'
-import { say } from './locale.ts'
+import { readingLens } from './reading-panels.ts'
+import { say, type Language } from './locale.ts'
 import type { Pair } from './geopolitics.ts'
 
 const hormuz: Pair[] = [
@@ -75,52 +76,53 @@ const nickel: Pair[] = [
     'Kapan pembeli bisa mengatasi kekurangan pasokan nikel?',
   ],
 ]
-const lenses: Pair[] = [
-  [
-    'Locate the places first. Which borders or distances matter here?',
-    'Temukan wilayahnya. Perbatasan atau jarak mana yang berpengaruh?',
-  ],
-  [
-    'Look for the relationship. Who relies more on whom?',
-    'Telusuri hubungan kedua pihak. Siapa lebih bergantung pada siapa?',
-  ],
-  [
-    'Trace one cause and one consequence. What else could explain the gap?',
-    'Telusuri satu sebab dan akibatnya. Apa penjelasan lain untuk selisih ini?',
-  ],
-  [
-    'Consider both sides. What could each gain by cooperating?',
-    'Pertimbangkan kedua pihak. Apa manfaat kerja sama bagi masing-masing?',
-  ],
-  [
-    'Find the limiting factor. What would change if a key assumption failed?',
-    'Temukan faktor pembatas. Apa yang berubah jika asumsi utama keliru?',
-  ],
-  [
-    'Build a rival explanation. What new evidence would change your judgment?',
-    'Susun penjelasan tandingan. Bukti baru apa yang akan mengubah penilaianmu?',
-  ],
-]
-const guide: Pair[] = [
-  ['Trace a route across the map.', 'Telusuri rute di peta.'],
-  [
-    'Check which part of the economy the figure covers.',
-    'Periksa bagian ekonomi yang dicakup angka ini.',
-  ],
-  ['Distinguish production from reserves.', 'Bedakan produksi dan cadangan.'],
-  ['Separate a promise from an obligation.', 'Bedakan janji dan kewajiban.'],
-  [
-    'Consider who might be missing from the records.',
-    'Pertimbangkan siapa yang mungkin luput dari catatan.',
-  ],
-  ['Check which events occurred first.', 'Periksa peristiwa mana yang terjadi lebih dulu.'],
-  ['Check dates, units and the original source.', 'Periksa tanggal, satuan, dan sumber asli.'],
-]
+
+export function readingHint(card: FeedCard, rank: number, lang: Language) {
+  const i = lang === 'id' ? 1 : 0
+  if (card.id === 'hormuz-week') return passage[rank][i]
+  const lens = readingLens(card)
+  const measured = lens.measured[i],
+    missing = lens.missing[i]
+  const names = card.field?.places.map((p) => p[i])
+  const frame =
+    names?.length === 2
+      ? names.join(i ? ' dan ' : ' and ')
+      : names
+        ? `${names[0]} · ${card.field!.start}–${card.year}`
+        : card.year
+  const focus = `${measured} · ${frame}`
+  switch (rank) {
+    case 0:
+      return i
+        ? `${focus}. Temukan satu angka dan sebutkan satuannya.`
+        : `${focus}. Pick one figure and name its unit.`
+    case 1:
+      return i
+        ? `${focus}. Bisakah kamu juga menyimpulkan “${missing}” dari data ini?`
+        : `${focus}. Can you also infer “${missing}” from these data?`
+    case 2:
+      return i
+        ? `${focus}. Bagaimana “${missing}” bisa mengubah kesimpulanmu?`
+        : `${focus}. How could “${missing}” change your conclusion?`
+    case 3:
+      return i
+        ? `${frame} · ${missing}. Siapa yang paling berisiko jika hal ini diabaikan dalam kebijakan?`
+        : `${frame} · ${missing}. Who stands to lose if a policy ignores this factor?`
+    case 4:
+      return i
+        ? `${focus}. Bayangkan angkanya tetap, tetapi “${missing}” berubah. Keputusan apa yang perlu ditinjau?`
+        : `${focus}. Hold this fixed and vary “${missing}”. Which decision would you reconsider?`
+    default:
+      return i
+        ? `${focus}. Susun dua penjelasan. Data tentang “${missing}” apa yang bisa membedakannya?`
+        : `${focus}. Give two explanations. What evidence on “${missing}” could distinguish them?`
+  }
+}
 export function storyDepth(card: FeedCard, p: Progress) {
   const i = p.depth ?? p.rank
   if (card.id === 'hormuz-week') return { title: say(...hormuz[i]), hint: say(...passage[i]) }
   return {
     title: card.id === 'indonesia-nickel' ? say(...nickel[i]) : undefined,
-    hint: say(...guide[subject(card)]) + ' ' + say(...lenses[i]),
+    hint: readingHint(card, i, say<Language>('en', 'id')),
   }
 }
