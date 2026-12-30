@@ -360,6 +360,9 @@ export function createTime(
   }
 
   return {
+    get playing() {
+      return timeTimer !== null
+    },
     get timeBase() {
       return timeBase
     },

@@ -6,6 +6,7 @@ const allowed = new Set(
   `.github/dependabot.yml
 packages/atlas/src/redux-vendor.ts
 packages/atlas/src/reader-state.ts
+packages/atlas/src/offline-client.ts
 packages/atlas/src/news.ts
 packages/domain/src/news.ts
 packages/providers/src/gdelt.ts

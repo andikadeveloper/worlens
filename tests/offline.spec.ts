@@ -32,8 +32,6 @@ async function serve(
   const cookies: string[] = []
   const server = createServer((req, res) => {
     const path = new URL(req.url!, 'http://127.0.0.1').pathname
-    if (path === '/activation-check')
-      return res.writeHead(200, { 'Content-Type': 'text/html' }).end()
     const name = path.slice('/worlens/'.length) || 'index.html'
     if (!path.startsWith('/worlens/') || !Object.hasOwn(types, name) || !Object.hasOwn(files, name))
       return res.writeHead(404).end()
@@ -283,7 +281,8 @@ test('a failed rollback while an update waits preserves the active offline copy'
     const original = files['sw.js']
     const notice = files.NOTICE
     files.NOTICE = Buffer.concat([notice, Buffer.from('\n')])
-    files['sw.js'] = Buffer.from(serviceWorker(files))
+    // Emulate a release from before automatic activation.
+    files['sw.js'] = Buffer.from(serviceWorker(files).replace('await self.skipWaiting()', ''))
     const update = () =>
       page.evaluate(async () => {
         await (await navigator.serviceWorker.ready).update()
@@ -297,11 +296,13 @@ test('a failed rollback while an update waits preserves the active offline copy'
     files['sw.js'] = original
     await update()
     await expect(status).toContainText('Update failed')
-    await expect(status).toContainText('Close all tabs and reopen.')
+    await expect(status).toContainText('Another update is ready. Close all tabs and reopen.')
     await expect(status).not.toContainText('Try again')
     await expect(page.locator('#offline button')).toBeDisabled()
     await page.evaluate(() => (document.documentElement.lang = 'id'))
-    await expect(status).toContainText('Tutup semua tab dan buka kembali.')
+    await expect(status).toContainText(
+      'Pembaruan lain sudah siap. Tutup semua tab dan buka kembali.',
+    )
     expect(await page.evaluate(() => caches.keys())).toEqual(staged)
     await context.setOffline(true)
     expect(await (await page.goto(root + 'NOTICE'))?.text()).toBe(notice.toString())
@@ -335,37 +336,34 @@ test('stages complete updates only and removes stale caches for this scope only'
     files.NOTICE = notice
     await update()
     await expect(status).toContainText('Update ready')
-    expect(await page.evaluate(() => caches.keys())).toHaveLength(3)
-    // A closed tab may still be releasing its service worker client. Observe
-    // activation outside the project scope so reopening cannot pin the old worker.
-    const reopened = await context.newPage()
-    const observer = new URL('/activation-check', root).href
-    await reopened.goto(observer)
-    expect(await reopened.evaluate(() => navigator.serviceWorker.controller === null)).toBe(true)
-    // Track this release specifically. The previous worker can still report
-    // "activated" briefly as the waiting slot is cleared.
-    const staged = await reopened.evaluateHandle(async (url) => {
-      const registration = await navigator.serviceWorker.getRegistration(url)
-      if (!registration?.waiting) throw Error('Expected the staged update')
-      return registration.waiting
-    }, root)
-    await page.close()
-    await reopened.waitForFunction((worker) => worker.state === 'activated', staged)
-    expect(
-      await reopened.evaluate(async (worker) => {
-        const registration = await navigator.serviceWorker.getRegistration(worker.scriptURL)
-        return !registration?.waiting && registration?.active === worker
-      }, staged),
-    ).toBe(true)
-    expect((await reopened.goto(root))?.fromServiceWorker()).toBe(true)
-    await expect(reopened.locator('#stream [data-skip]')).toBeVisible()
-    await expect(reopened.locator('#offline [role=status]')).toHaveText('Ready offline')
-    const updated = await reopened.evaluate(() => caches.keys())
+    // Activation and cleanup no longer depend on closing the old tab.
+    await expect
+      .poll(() =>
+        page.evaluate(async (old) => {
+          const registration = await navigator.serviceWorker.ready
+          return (
+            !registration.waiting &&
+            registration.active === navigator.serviceWorker.controller &&
+            registration.active?.state === 'activated' &&
+            !(await caches.has(old))
+          )
+        }, original[0]),
+      )
+      .toBe(true)
+    const updated = await page.evaluate(() => caches.keys())
     expect(updated).toHaveLength(2)
     expect(updated).toContain('other-app')
     expect(updated).not.toContain(original[0])
     await context.setOffline(true)
-    expect(await (await reopened.goto(root + 'NOTICE'))?.text()).toBe(notice.toString())
+    await expect(status).toBeVisible()
+    const navigation = page.waitForEvent('response', (r) => r.request().isNavigationRequest())
+    await page.keyboard.press('Escape')
+    expect((await navigation).fromServiceWorker()).toBe(true)
+    await expect(page.locator('#leaders')).toBeVisible()
+    await expect(page.locator('#offline [role=status]')).toHaveText('Ready offline')
+    expect(await (await page.goto(root + 'NOTICE'))?.text()).toBe(notice.toString())
+    await page.goto(root)
+    await expect(page.locator('#stream [data-skip]')).toBeVisible()
   })
 })
 
@@ -413,5 +411,173 @@ test('Globe ends at related topics and keeps offline tools only in About Worlens
       await expect(page.locator('.edition')).toBeHidden()
       await page.keyboard.press('Escape')
     }
+  })
+})
+
+function publish(files: Record<string, Buffer>, version: string) {
+  files['index.html'] = Buffer.from(
+    files['index.html']
+      .toString()
+      .replace('</head>', `<meta name="test-build" content="${version}"></head>`),
+  )
+  files['sw.js'] = Buffer.from(serviceWorker(files))
+}
+
+test('automatic update refreshes idle tabs once and waits for an open search', async ({
+  page,
+  context,
+}) => {
+  await serve(async (root, files) => {
+    const other = await context.newPage()
+    let visits = 0
+    page.on('load', () => visits++)
+    const url = root + '?lang=id#topic=gdp&year=2025&measure=share&list=missing'
+    await page.goto(url)
+    await expect(page.locator('#offline [role=status]')).toHaveText('Siap digunakan luring')
+    await other.goto(root + '?lang=en#home')
+    await expect(other.locator('#offline [role=status]')).toHaveText('Ready offline')
+    await other.locator('#find').click()
+    await other.locator('#query').fill('India')
+    await page.locator('#list').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    const y = await page.evaluate(() => scrollY)
+    expect(y).toBeGreaterThan(0)
+    expect(visits).toBe(1)
+    publish(files, 'two')
+    await context.setOffline(true)
+    await context.setOffline(false)
+    const marker = 'meta[name=test-build]'
+    await expect(page.locator(marker)).toHaveAttribute('content', 'two', { timeout: 10000 })
+    await expect(page).toHaveURL(url)
+    await expect(page.locator('#measure')).toHaveValue('share')
+    await expect(page.locator('#filter')).toHaveValue('missing')
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(y, 0)
+    await expect(other.locator(marker)).toHaveCount(0)
+    await expect(other.locator('#query')).toHaveValue('India')
+    await other.keyboard.press('Escape')
+    await expect(other.locator(marker)).toHaveAttribute('content', 'two')
+    await expect(other.locator('#leaders')).toBeVisible()
+    await expect(other).toHaveURL(root + '?lang=en#home')
+    expect(visits).toBe(2)
+  })
+})
+
+test('a periodic check keeps the current story and tab-only saves through one refresh', async ({
+  page,
+}) => {
+  await serve(async (root, files) => {
+    await page.clock.install()
+    await page.goto(root)
+    const status = page.locator('#offline [role=status]')
+    await expect(status).toHaveText('Ready offline')
+    await page.locator('#stream [data-skip]').click()
+    const card = page.locator('#stream [data-card]')
+    await expect(card).toHaveAttribute('data-card', 'hormuz-week')
+    await card.locator('h1').press('ArrowDown')
+    await expect(card).not.toHaveAttribute('data-card', 'hormuz-week')
+    const id = await card.getAttribute('data-card')
+    expect(id).toBeTruthy()
+    const save = card.locator('[data-save]')
+    await save.click()
+    await expect(save).toHaveAttribute('aria-pressed', 'true')
+    const before = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+    publish(files, 'scheduled')
+    await page.mouse.move(200, 200)
+    await page.mouse.down()
+    await page.clock.fastForward(15 * 60 * 1000)
+    await expect(status).toContainText('Update ready')
+    await page.clock.fastForward(10000)
+    const marker = page.locator('meta[name=test-build]')
+    await expect(marker).toHaveCount(0)
+    await page.mouse.up()
+    await page.clock.fastForward(6000)
+    await expect(marker).toHaveAttribute('content', 'scheduled')
+    await expect(card).toHaveAttribute('data-card', id!)
+    await expect(save).toHaveAttribute('aria-pressed', 'true')
+    await expect(page).toHaveURL(root + '#feed')
+    expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).toBe(before)
+  })
+})
+
+test('launching a cached reader checks for a release and keeps this tab’s language', async ({
+  page,
+}) => {
+  await serve(async (root, files) => {
+    await page.goto(root + '#home')
+    const status = page.locator('#offline [role=status]')
+    await expect(status).toHaveText('Ready offline')
+    await page.evaluate(() => localStorage.setItem('worlens.language', 'id'))
+    publish(files, 'launch')
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'id')
+    await expect(status).toContainText('Pembaruan siap')
+    // Another window changes the browser default before this tab becomes idle.
+    await page.evaluate(() => localStorage.setItem('worlens.language', 'en'))
+    await expect(page.locator('meta[name=test-build]')).toHaveAttribute('content', 'launch')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'id')
+    await expect(page).toHaveURL(root + '#home')
+    expect(await page.evaluate(() => localStorage.getItem('worlens.language'))).toBe('en')
+  })
+})
+
+for (const missing of ['sw.js', 'NOTICE']) {
+  test(`first install retries on reconnect after a missing ${missing}`, async ({ page }) => {
+    await serve(async (root, files) => {
+      const original = files[missing]
+      delete files[missing]
+      await page.goto(root + '#home')
+      const status = page.locator('#offline [role=status]')
+      await expect(status).toContainText('Offline copy unavailable')
+      files[missing] = original
+      await page.evaluate(() => window.dispatchEvent(new Event('online')))
+      await expect(status).toHaveText('Ready offline')
+      expect(
+        await page.evaluate(() => performance.getEntriesByType('navigation')[0].toJSON().type),
+      ).toBe('navigate')
+    })
+  })
+}
+
+test('automatic updates protect tab-only passport progress', async ({ page }) => {
+  await serve(async (root, files) => {
+    await page.clock.install()
+    await page.goto(root + '#country=IDN&profile=1')
+    const status = page.locator('#offline [role=status]')
+    await expect(status).toHaveText('Ready offline')
+    await page.locator('#stampPlace').click()
+    await expect(page.locator('#stampPlace')).toBeDisabled()
+    publish(files, 'stamp')
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    await expect(status).toContainText('Update ready')
+    await page.clock.fastForward(10000)
+    await expect(page.locator('#stampPlace')).toBeDisabled()
+    await expect(page.locator('meta[name=test-build]')).toHaveCount(0)
+    expect(await page.evaluate(() => localStorage.getItem('worlens.study.1'))).toBeNull()
+  })
+})
+
+test('updates wait for evidence reading and restore the parked globe from Discover', async ({
+  page,
+}) => {
+  await serve(async (root, files) => {
+    await page.clock.install()
+    await page.goto(root + '#topic=gdp&year=2025&measure=output&country=IDN')
+    const status = page.locator('#offline [role=status]')
+    await expect(status).toHaveText('Ready offline')
+    const url = page.url()
+    await page.locator('#streamPaths a[href="#feed"]').click()
+    await page.locator('[data-skip]').click()
+    await page.locator('[data-reveal]').click()
+    await expect(page.locator('.feedNotes')).toBeVisible()
+    publish(files, 'story')
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    await expect(status).toContainText('Update ready')
+    await page.clock.fastForward(10000)
+    await expect(page.locator('.feedNotes')).toBeVisible()
+    await page.locator('#streamPaths a[href="#browse"]').click()
+    await expect(page.locator('[data-search-stories]')).toBeVisible()
+    await page.clock.fastForward(6000)
+    await expect(page.locator('meta[name=test-build]')).toHaveCount(1)
+    await page.locator('#stream-home').click()
+    await expect(page).toHaveURL(url)
   })
 })
