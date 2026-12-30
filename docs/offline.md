@@ -12,7 +12,7 @@ The steps below are for the **website**. / Langkah berikut berlaku untuk **situs
 
 ## Read and install
 
-1. Open [the globe](https://andikadeveloper.github.io/worlens/?lang=en#home) online in a regular browser window, or choose **Globe** from the feed. Below the atlas, expand **Install Worlens & read offline**. Wait for **Ready offline**. If your browser blocks storage or service workers, you can still read online.
+1. Open [the globe](https://andikadeveloper.github.io/worlens/?lang=en#home) online in a regular browser window, or choose **Globe** from the feed. Select **••• (About and tools)**. In **About Worlens**, expand **Install Worlens & read offline**. Wait for **Ready offline**. If your browser blocks storage or service workers, you can still read online.
 2. Bookmark the page or choose **Install app** in your browser menu if available. On iPhone, use **Share → Add to Home Screen**. Open the installed app online once and check readiness there too. It may have separate storage.
 3. Turn off the network and reopen the reader before you travel. The globe, topics, country comparisons, source notes and local licence files should work. Figures remain historical. Publisher links, directory pages, articles, embeds and separate API files need a connection.
 
@@ -22,7 +22,7 @@ The steps below are for the **website**. / Langkah berikut berlaku untuk **situs
 
 ## Membaca dan memasang
 
-1. Saat daring, buka [globe](https://andikadeveloper.github.io/worlens/?lang=id#home) di jendela peramban biasa atau pilih **Globe** dari beranda. Di bawah atlas, buka **Pasang Worlens & baca luring**. Tunggu hingga muncul **Siap digunakan luring**. Jika peramban memblokir penyimpanan atau pekerja layanan, atlas tetap bisa dibaca saat daring.
+1. Saat daring, buka [globe](https://andikadeveloper.github.io/worlens/?lang=id#home) di jendela peramban biasa atau pilih **Globe** dari beranda. Pilih **••• (Tentang dan alat)**. Di **Tentang Worlens**, buka **Pasang Worlens & baca luring**. Tunggu hingga muncul **Siap digunakan luring**. Jika peramban memblokir penyimpanan atau pekerja layanan, atlas tetap bisa dibaca saat daring.
 2. Tandai halaman atau pilih **Instal aplikasi** di menu peramban jika tersedia. Di iPhone, pilih **Bagikan → Tambahkan ke Layar Utama**. Buka aplikasi sekali saat daring dan periksa lagi statusnya karena penyimpanannya bisa terpisah.
 3. Sebelum bepergian, matikan koneksi lalu buka kembali atlas. Globe, topik, perbandingan negara, catatan sumber, dan berkas lisensi lokal tetap tersedia. Angkanya tetap berupa data historis. Tautan penerbit, halaman direktori, artikel, sematan, dan berkas API terpisah memerlukan koneksi.
 

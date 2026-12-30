@@ -176,7 +176,27 @@ for (const [width, height] of [
     if (width <= 390) expect(box).toEqual({ x: 0, y: 0, width, height })
     else expect(box!.y).toBeLessThanOrEqual(48)
     const start = await search.boundingBox()
-    await page.getByRole('combobox', { name: 'Jump to letter' }).selectOption('Z')
+    const jump = page.getByRole('combobox', { name: 'Jump to letter' })
+    await jump.focus()
+    const trigger = page.locator('.finder-jump')
+    expect(
+      await trigger.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight)),
+    ).toBeGreaterThanOrEqual(30)
+    await expect(trigger).toHaveCSS('outline-width', '3px')
+    // Keep the whole focus ring inside the scrolling results.
+    expect(
+      await trigger.evaluate((el) => {
+        const css = getComputedStyle(el)
+        const edge = el.closest('.finder-scroll')!.getBoundingClientRect().right
+        return (
+          el.getBoundingClientRect().right +
+          parseFloat(css.outlineOffset) +
+          parseFloat(css.outlineWidth) -
+          edge
+        )
+      }),
+    ).toBeLessThanOrEqual(0)
+    await jump.selectOption('Z')
     await expect(page.locator('#place-results button').last()).toBeInViewport()
     expect(await search.boundingBox()).toEqual(start)
     const clear = page.getByRole('button', { name: 'Clear recently viewed countries' })

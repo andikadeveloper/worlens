@@ -33,10 +33,11 @@ interface NavigationDeps {
   }
   readerApi: { reader: HTMLElement; modal: HTMLDialogElement; pretty(p: Place): string }
   exploreApi: {
+    readonly solePlace: Place | null
     readonly cut: readonly number[]
     readonly listed: readonly Place[]
     num(p: Place | null, year?: string): number | undefined | null
-    nf(n: number): string
+    nf(n: number | null | undefined, digits?: number): string
     short(n: number): string
     cell(p: Place): string
     join(rows: string[]): string
@@ -128,7 +129,8 @@ export function createNavigation(
   utilities.textContent = '•••'
   utilities.setAttribute('aria-haspopup', 'dialog')
   $('.tool').append(utilities)
-  hub.after($('.edition'))
+  // Keep the original status and update controls alive when dialog content changes.
+  readerApi.modal.append(...document.querySelectorAll('.edition, #offline'))
   document.body.classList.add('community')
   // One topic picker for the entire atlas. Keep it with the globe, even while a
   // different destination is showing. Only the prompt moves between columns.
@@ -407,10 +409,39 @@ export function createNavigation(
       .map((color, i) => `${color} ${i * 25}% ${(i + 1) * 25}%`)
       .join(',')})`
   }
-  function population(p: Place) {
-    const value = num(p)
-    if (value == null) throw Error('Missing listed population')
-    return value
+  function rankingSummary() {
+    const oil = coreApi.m.id === 'oil'
+    const population = coreApi.m.id === 'population'
+    // The oil list ranks producers only. Reported zero is still available in its filter.
+    const rows = oil ? exploreApi.listed.filter((p) => (num(p) ?? 0) > 0) : exploreApi.listed
+    const top = rows.slice(0, 5)
+    const max = top.length ? num(top[0]) : null
+    const bars = max != null && max > 0 && top.every((p) => (num(p) ?? -1) >= 0)
+    const leaders = top.map((p) => {
+      const value = num(p)
+      if (value == null) throw Error('Missing ranked value')
+      const rank = top.findIndex((q) => num(q) === value) + 1
+      const width = bars && max ? (100 * value) / max : 0
+      const label = oil && coreApi.mode !== 'share' ? short(value * 1000) : cell(p)
+      return `<button id="lead-${p.id}" data-id="${p.id}"><small>${rank}</small><span>${pretty(p)}</span>${bars ? `<i aria-hidden="true"><i style="width:${width}%"></i></i>` : ''}<strong>${esc(label)}</strong></button>`
+    })
+    const title = population
+      ? say('Most populous countries', 'Negara berpenduduk terbanyak')
+      : oil
+        ? say('Largest producers', 'Produsen terbesar')
+        : say('Highest values', 'Nilai tertinggi')
+    const unit =
+      coreApi.mode === 'share'
+        ? say('% of world', '% dari dunia')
+        : num(null) == null
+          ? say(coreApi.m.unit, idLabel(coreApi.m.unit))
+          : ''
+    return {
+      rankings: `<span>${say('Browse rankings', 'Lihat peringkat')}</span>
+        <small>${rows.length} ${oil ? say('producers', 'produsen') : say('places', 'wilayah')}</small>${atlasIcon('M6 9l6 6 6-6')}`,
+      leaders: `<h3 id="popRanks">${title}${unit ? ` · ${unit}` : ''}</h3>
+        <div id="leaders">${join(leaders)}</div>`,
+    }
   }
   function populationSummary() {
     const first = prior(null)[0],
@@ -418,21 +449,10 @@ export function createNavigation(
       base = first ? num(null, first) : null
     if (total == null) throw Error('Missing world population')
     const growth = base ? (total / base - 1) * 100 : null
-    const leaders = exploreApi.listed
-      .slice(0, 5)
-      .map(
-        (p) =>
-          `<button id="lead-${p.id}" data-id="${p.id}"><small>${exploreApi.listed.findIndex((q) => num(q) === num(p)) + 1}</small><span>${pretty(p)}</span><i aria-hidden="true"><i style="width:${(100 * population(p)) / population(exploreApi.listed[0])}%"></i></i><strong>${esc(cell(p))}</strong></button>`,
-      )
     return {
-      rankings: say(
-        'Browse rankings · ' + exploreApi.listed.length + ' places',
-        'Lihat peringkat · ' + exploreApi.listed.length + ' wilayah',
-      ),
+      ...rankingSummary(),
       heading: `<div class="worldHeading readerTitle"><h2>${say('World population', 'Penduduk dunia')}</h2><small>${say(coreApi.period + ' estimate', 'Estimasi ' + coreApi.period)}</small></div>
   <div class="worldFigure">${why('value', null, fixed(total / 1e9, 2) + say(' billion', ' miliar'))}${growth == null ? '' : why('change', null, (growth > 0 ? '+' : '') + percent(growth, 1) + say(' since ', ' sejak ') + esc(first))}</div>`,
-      leaders: `<h3 id="popRanks">${say('Most populous countries', 'Negara berpenduduk terbanyak')}</h3>
-  <div id="leaders">${join(leaders)}</div>`,
     }
   }
 
@@ -444,27 +464,91 @@ export function createNavigation(
   ${leaders}
   <details id="rankings"><summary>${rankings}</summary>${late.atlasApi.countryList()}</details>
   <div class="worldActions"><button class="plain" id="notes">Sources & notes</button></div>
-  <div id="homeTools" class="worldActions"><button id="save" class="plain">Save view</button><button id="shareview" class="plain">Share</button><button id="restore" class="plain">Open saved view</button></div>
+  <div id="homeTools" class="worldActions" role="group" aria-label="${say('Map view', 'Tampilan peta')}">
+    <button id="save" class="plain" aria-label="${say('Save view code', 'Simpan kode tampilan')}">
+      ${atlasIcon('M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z')}${say('Save', 'Simpan')}
+    </button>
+    <button id="shareview" class="plain">
+      ${atlasIcon('M12 15V3m-5 5 5-5 5 5M5 12H3v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2')}${say('Share', 'Bagikan')}
+    </button>
+    <button id="restore" class="plain" aria-label="${say('Open code for saved view', 'Buka kode tampilan')}">
+      ${atlasIcon('M3 18V5a1 1 0 0 1 1-1h5l2 3h8a1 1 0 0 1 1 1v3M3 19l3-8h16l-3 9H4a1 1 0 0 1-1-1Z')}${say('Open code', 'Buka kode')}
+    </button>
+  </div>
   <h3>${say('Explore more', 'Jelajahi lainnya')}</h3>
-  <div id="connectionsGroup" class="worldActions"><button id="connections" class="plain">${say('Trade', 'Perdagangan')} · 2024 ↗</button><button id="network" class="plain">${say('Supply shocks', 'Gangguan pasokan')} ↗</button><button id="surprise" class="plain">${say('Surprise me', 'Topik acak')} ↗</button></div>`
+  <div id="connectionsGroup">
+    <button id="connections" class="plain">
+      ${atlasIcon('M3 7h17l-4-4M21 17H4l4 4')}${say('Trade', 'Perdagangan')} <small>2024</small>
+    </button>
+    <button id="network" class="plain">
+      ${atlasIcon('M2 12h5l3-9 4 18 3-9h5')}${say('Supply shocks', 'Gangguan pasokan')}
+    </button>
+    <button id="surprise" class="plain">
+      ${atlasIcon('M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3-1 4.5-3M14.5 9C16 7 17 6 19 6h2m-3-3 3 3-3 3')}${say('Surprise me', 'Topik acak')}
+    </button>
+  </div>`
     reader.prepend(promptBox)
     detailApi.labelReading()
     addSeriesButton($('#notes'))
   }
-  function addSeriesButton(before: Element) {
-    before.insertAdjacentHTML(
+  function seriesUnit() {
+    return coreApi.m.id === 'oil'
+      ? say('barrels per day', 'barel per hari')
+      : say(coreApi.m.unit, idLabel(coreApi.m.unit))
+  }
+  function addSeriesButton(notes: Element) {
+    const table = reader.querySelector('div.trend details table, .chartKey ~ details table')
+    const label = say('Sources & notes', 'Sumber dan catatan')
+    notes.setAttribute('aria-label', label)
+    notes.innerHTML =
+      atlasIcon('M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h4') +
+      say('Sources', 'Sumber') +
+      `<span class="visuallyHidden">${say(' & notes', ' dan catatan')}</span>`
+    notes.insertAdjacentHTML(
       'beforebegin',
-      `<button id="showSeries" class="plain">${say('Data table', 'Tabel data')}</button>`,
+      `<button id="showSeries" class="plain">${atlasIcon('M3 4h18v16H3zM3 10h18M3 15h18M9 10v10')}${say('Data table', 'Tabel data')}</button>`,
     )
-    const table = reader.querySelector('.trend details')
-    if (!table) throw Error('Missing opening trend')
-    table.remove()
-    $('#showSeries').onclick = () =>
+    const oilChart = reader.querySelector('svg.trend')
+    if (oilChart) {
+      const title = oilChart.closest('.section')?.querySelector('h3')?.textContent || ''
+      oilChart.setAttribute(
+        'aria-label',
+        say(
+          `${title}, 2020–2025. See Data table.`,
+          `${idLabel(title)}, 2020–2025. Lihat Tabel data.`,
+        ),
+      )
+    }
+    table?.closest('details')?.remove()
+    $('#showSeries').onclick = () => {
+      // A country may be selected on a world-only map. The table follows
+      // the chart's subject, not the camera position.
+      const place = reader.querySelector('.worldHeading') ? exploreApi.solePlace : coreApi.a
+      const units = seriesUnit()
+      const scope = !table
+        ? esc(coreApi.period)
+        : place
+          ? pretty(place)
+          : say('Worldwide', 'Seluruh dunia')
+      const coverage =
+        place || coreApi.m.id === 'oil' || !exploreApi.listed.length
+          ? ''
+          : why(
+              'coverage',
+              null,
+              exploreApi.listed.length + say(' places listed', ' wilayah tercantum'),
+            )
+      // A single-period map has country rows but no time series.
+      const figures = table
+        ? table.outerHTML
+        : `<table class="placeValues"><thead><tr><th>${say('Place', 'Wilayah')}</th><th>${esc(coreApi.period)}</th></tr></thead>
+         <tbody>${join(exploreApi.listed.map((p) => `<tr><td>${pretty(p)}</td><td>${nf(num(p), 6)}</td></tr>`))}</tbody></table>`
       late.atlasApi.dialog(
         'series',
-        say('Figures by period', 'Angka per periode'),
-        `<p>${esc(coreApi.m.definition)}</p><p class="hint">${esc(coreApi.m.scope)}</p>${why('coverage', null, exploreApi.listed.length + say(' places listed', ' wilayah tercantum'))}${table.innerHTML.replace(/<summary[\s\S]*?<\/summary>/, '')}`,
+        table ? say('Figures by period', 'Angka per periode') : say('Data table', 'Tabel data'),
+        `<p><strong>${scope} · ${esc(units)}</strong></p><p>${esc(coreApi.m.definition)}</p><p class="hint">${esc(coreApi.m.scope)}</p>${coverage}${figures}`,
       )
+    }
   }
 
   return {
@@ -485,6 +569,8 @@ export function createNavigation(
     mapScale,
     openingReader,
     populationSummary,
+    rankingSummary,
     addSeriesButton,
+    seriesUnit,
   }
 }

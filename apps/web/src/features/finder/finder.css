@@ -78,8 +78,7 @@
   color: inherit;
   font: 450 16px/1.4 var(--sans);
 }
-#place-finder .place-choice::after,
-#place-finder .finder-jump::after {
+#place-finder .place-choice::after {
   content: '';
   width: 6px;
   height: 6px;
@@ -167,8 +166,7 @@
 #place-finder .finder-bar:last-child {
   margin-bottom: -6px;
 }
-#place-finder .finder-clear,
-#place-finder .finder-jump {
+#place-finder .finder-clear {
   position: relative;
   display: flex;
   align-items: center;
@@ -182,21 +180,11 @@
   background: transparent;
   white-space: nowrap;
 }
-#place-finder .finder-jump::after {
-  transform: rotate(45deg);
-  width: 4px;
-  height: 4px;
+#place-finder .finder-jump {
+  --focus-offset: -3px;
+  flex: none;
+  font-weight: 550;
 }
-#place-finder .finder-jump select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-  font-size: 16px;
-}
-#place-finder .finder-jump:focus-within,
 #place-finder button:focus-visible {
   outline: 2px solid #246257;
   outline-offset: -2px;
@@ -210,8 +198,7 @@
 #place-finder .place-choice:focus-visible {
   background: #eef3ec;
 }
-#place-finder .finder-clear:hover,
-#place-finder .finder-jump:hover {
+#place-finder .finder-clear:hover {
   text-decoration: underline;
 }
 @media (max-width: 680px) {

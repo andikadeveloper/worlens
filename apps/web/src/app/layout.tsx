@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import '@fontsource-variable/dm-sans'
 import '../styles/atlas.css'
 import '../features/finder/finder.css'
+import '../../../../packages/ui/select.css'
 
 const title = 'Worlens: Your Window to the World'
 const description =

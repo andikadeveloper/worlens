@@ -66,6 +66,7 @@ async function openOfflinePanel(page: Page) {
   await page.locator('#stream [data-skip]').click()
   await expect(page.locator('#stream [data-card]')).toBeVisible()
   await openGlobe(page)
+  await page.locator('#utilities').click()
   await page.locator('#offline summary').click({ timeout: 3000 })
   await expect(page.locator('#offline [role=status]')).toBeVisible()
 }
@@ -174,6 +175,7 @@ test('installable Pages reader restores a shared comparison offline, not arbitra
     await expect(page.locator('#reader')).toContainText('Malaysia')
     await expect(page.locator('#period')).toHaveValue('2024')
     await expect(page.locator('#find')).toContainText('Cari negara')
+    await page.locator('#utilities').click()
     await panel.locator('summary').click()
     await expect(panel.getByRole('status')).toHaveText('Siap digunakan luring')
     // Request interception and navigator.onLine are separate Chromium controls.
@@ -187,8 +189,11 @@ test('installable Pages reader restores a shared comparison offline, not arbitra
       timeout: 2000,
     })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    await page.locator('#close').click()
     await page.locator('#language').click()
+    await page.locator('#utilities').click()
     await expect(panel.getByRole('status')).toHaveText('Ready offline')
+    await page.locator('#close').click()
     await page.locator('#find').click()
     await expect(page.locator('#query')).toBeVisible()
     const paths = await page.evaluate(async () => {
@@ -337,11 +342,21 @@ test('stages complete updates only and removes stale caches for this scope only'
     const observer = new URL('/activation-check', root).href
     await reopened.goto(observer)
     expect(await reopened.evaluate(() => navigator.serviceWorker.controller === null)).toBe(true)
-    await page.close()
-    await reopened.waitForFunction(async (url) => {
+    // Track this release specifically. The previous worker can still report
+    // "activated" briefly as the waiting slot is cleared.
+    const staged = await reopened.evaluateHandle(async (url) => {
       const registration = await navigator.serviceWorker.getRegistration(url)
-      return !registration?.waiting && registration?.active?.state === 'activated'
+      if (!registration?.waiting) throw Error('Expected the staged update')
+      return registration.waiting
     }, root)
+    await page.close()
+    await reopened.waitForFunction((worker) => worker.state === 'activated', staged)
+    expect(
+      await reopened.evaluate(async (worker) => {
+        const registration = await navigator.serviceWorker.getRegistration(worker.scriptURL)
+        return !registration?.waiting && registration?.active === worker
+      }, staged),
+    ).toBe(true)
     expect((await reopened.goto(root))?.fromServiceWorker()).toBe(true)
     await expect(reopened.locator('#stream [data-skip]')).toBeVisible()
     await expect(reopened.locator('#offline [role=status]')).toHaveText('Ready offline')
@@ -351,5 +366,52 @@ test('stages complete updates only and removes stale caches for this scope only'
     expect(updated).not.toContain(original[0])
     await context.setOffline(true)
     expect(await (await reopened.goto(root + 'NOTICE'))?.text()).toBe(notice.toString())
+  })
+})
+
+test('Globe ends at related topics and keeps offline tools only in About Worlens', async ({
+  page,
+}) => {
+  await serve(async (root) => {
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [1440, 920],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await page.goto(root + '?lang=id#home')
+      await page.locator('#homeTools').waitFor()
+      await expect(page.locator('.edition, #offline').filter({ visible: true })).toHaveCount(0)
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+      const gap = await page.evaluate(
+        () => innerHeight - document.body.getBoundingClientRect().bottom,
+      )
+      expect(gap).toBeLessThanOrEqual(1)
+      await expect(page.locator('#surprise')).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('#reader')).toHaveCSS('background-color', 'rgb(7, 29, 44)')
+      await page.locator('#utilities').press('Enter')
+      const dialog = page.getByRole('dialog', { name: 'Tentang Worlens' })
+      await expect(dialog.locator('.edition')).toBeVisible()
+      await expect(dialog.locator('.edition')).toHaveText('Edisi Komunitas · Data historis')
+      const summary = dialog.locator('#offline summary')
+      await summary.press('Enter')
+      await expect(dialog.getByRole('button', { name: 'Periksa pembaruan' })).toBeVisible()
+      for (const name of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md']) {
+        await expect(dialog.getByRole('link', { name, exact: true })).toHaveAttribute(
+          'href',
+          './' + name,
+        )
+      }
+      expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+      await summary.press('Enter')
+      await expect(dialog.locator('#offline button')).toBeHidden()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#utilities')).toBeFocused()
+      await page.locator('#notes').click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await expect(page.locator('#offline')).toBeHidden()
+      await expect(page.locator('.edition')).toBeHidden()
+      await page.keyboard.press('Escape')
+    }
   })
 })

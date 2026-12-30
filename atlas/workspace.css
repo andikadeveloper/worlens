@@ -556,7 +556,7 @@
 .landing #reader .answerActions button:hover,
 #reader .worldFigure button:hover,
 .landing #reader select:hover {
-  background: var(--glass);
+  background-color: var(--glass);
 }
 #leaders strong {
   text-align: right;
@@ -585,15 +585,35 @@
 #rankings .bar {
   background: var(--line);
 }
-#rankings summary {
+#rankings summary,
+#reader > #browseRankings {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 0;
   list-style: none;
+  text-align: start;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
 }
-#rankings summary:after,
-#browseRankings::after {
-  content: ' ↓';
+#rankings summary::-webkit-details-marker {
+  display: none;
 }
-#rankings[open] summary:after {
-  content: ' ↑';
+#rankings[open] summary svg {
+  transform: rotate(180deg);
+}
+#rankings summary small,
+#browseRankings small,
+#connectionsGroup small {
+  margin-inline-start: auto;
+  font: 500 13px var(--sans);
+  color: var(--muted);
+}
+#reader > #browseRankings {
+  border-block: 1px solid var(--line);
 }
 #reader:has(#rankings[open]) #leaders {
   display: none;
@@ -753,10 +773,7 @@
   }
 }
 /* All map readings share a surface. Dialogs and study pages keep paper tokens. */
-.community #reader:has(> :is(.worldHeading, .toolkit, #storyPanel)),
-.community
-  .main:not([hidden]):has(#reader > :is(.worldHeading, .toolkit, #storyPanel))
-  ~ :is(.edition, #offline) {
+.community #reader:has(> :is(.worldHeading, .toolkit, #storyPanel)) {
   color-scheme: dark;
   --muted: var(--stage-muted);
   --ink: var(--light);
@@ -1207,47 +1224,229 @@
 .community.landing #reader #discover[hidden] {
   display: none;
 }
+/* Keep the evidence controls together on both Population routes. */
 .worldActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.worldActions button.plain,
+#connectionsGroup button {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0 14px;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 4px;
+  min-height: var(--target);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font: 550 14px/1.35 var(--sans);
 }
-.worldActions button.plain {
-  min-width: var(--target);
-  padding: 0;
-  min-height: 44px;
-  text-align: start;
-  font-size: 14px;
+.worldActions svg,
+#connectionsGroup svg {
+  color: var(--green);
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 #homeTools {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 8px;
+  gap: 0;
 }
-
+#homeTools button {
+  padding-inline: 0;
+  border: 0;
+  gap: 6px;
+  color: var(--green);
+  font-size: 13px;
+}
 #homeTools + h3 {
-  margin: 24px 0 8px;
+  margin: 16px 0 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
   font-size: 17px;
   letter-spacing: -0.02em;
 }
-#reader > #browseRankings {
+#connectionsGroup button {
   width: 100%;
+  margin: 0;
+  justify-content: start;
+  gap: 12px;
   text-align: start;
-  font-size: 14px;
-  font-weight: 600;
   padding: 12px 0;
-  min-height: 49px;
-  border-block: 1px solid var(--line);
+  min-height: 50px;
+  font-size: 15px;
+  border: none;
+  border-radius: 0;
+}
+#connectionsGroup button + button {
+  border-top: 1px solid var(--line);
+}
+#connectionsGroup button::after,
+.community #offline summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: 0 6px 0 auto;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  flex: none;
+}
+#connectionsGroup button:has(small)::after {
+  margin-inline-start: 0;
 }
 #reader:has(.worldHeading) #list {
   scroll-margin-top: var(--header);
 }
-#reader > :is(#rankings, #browseRankings) + .worldActions {
-  padding-top: 4px;
+
+/* These persistent controls belong only to About Worlens. */
+#modal:not(:has(#about)) > :is(.edition, #offline) {
+  display: none;
+}
+#modal > .edition {
+  background: none;
+  color: var(--muted);
+  text-align: start;
+  font: 500 13px/1.5 var(--sans);
+  padding: 16px 0 12px;
+}
+#modal > #offline {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.community #offline summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  min-height: var(--target);
+  font: 550 14px/1.4 var(--sans);
+  list-style: none;
+}
+.community #offline summary::-webkit-details-marker {
+  display: none;
+}
+.community #offline summary::after {
+  transform: rotate(135deg);
+}
+.community #offline[open] summary::after {
+  transform: rotate(-45deg);
 }
 @media (max-width: 940px) {
   .main #reader:has(> .worldHeading):not(:has(#askPopulation)) {
     padding-top: 16px;
     border-top: 1px solid var(--line);
   }
+}
+
+/* Topic and country summaries use the same reading order as the opening map. */
+#reader .worldHeading + #stats {
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+#reader .worldHeading + #stats > div:first-child button {
+  font-size: clamp(17px, 5cqi, 22px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+#reader .worldHeading + #stats > div:first-child strong {
+  font-size: clamp(32px, 10cqi, 44px);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+#reader .worldHeading + #stats > div:first-child button .linktext {
+  text-decoration: none;
+}
+#leaders button:not(:has(i)) {
+  grid-template-columns: 20px 1fr auto;
+}
+#leaders button > span {
+  overflow-wrap: anywhere;
+}
+#leaders strong {
+  font-variant-numeric: tabular-nums;
+}
+.worldActions:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+#reader .placeReading > div > .fact:first-child .subtle {
+  color: var(--muted);
+  font-size: clamp(16px, 5cqi, 22px);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+#reader .placeReading :is(#takeaway, #comparisonNote) {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 6px 0 12px;
+}
+#reader .placeReading #takeaway h3 {
+  margin: 0 0 4px;
+  font-weight: 500;
+  font-size: clamp(16px, 4.8cqi, 19px);
+}
+#reader .placeReading #takeaway > span {
+  color: var(--green);
+  font-weight: 550;
+}
+#reader .placeReading .note {
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+  margin: 10px 0 12px;
+}
+#reader .placeReading #takeaway div.trend {
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+}
+#reader .placeReading #takeaway .trend .kicker {
+  display: none;
+}
+#reader .placeReading #takeaway details {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+#reader .placeReading .fact .linktext b {
+  font-size: clamp(16px, 5cqi, 19px);
+  font-weight: 600;
+}
+#reader .toolkit.withEvidence {
+  flex-wrap: wrap;
+}
+#reader .toolkit.withEvidence .worldActions {
+  flex: 0 0 100%;
+  margin: 0;
+}
+#reader .toolkit.withEvidence #watch {
+  flex: 1;
+}
+#reader .placeReading > div > :is(.section, details) {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+#reader .placeReading > div > .section {
+  margin: 0;
+}
+#reader .placeReading > div > details {
+  margin: 8px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+#content .placeValues :is(td, th):first-child {
+  width: 55%;
+  text-align: start;
+}
+#reader .worldSource + .trend .unavailablePeriod {
+  display: block;
+}
+#reader .placeReading #comparisonNote .note {
+  margin: 0;
+}
+#reader .placeReading #comparisonNote {
+  margin-bottom: 4px;
 }

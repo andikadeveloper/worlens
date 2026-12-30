@@ -523,7 +523,7 @@ test('the Indonesian emissions title wraps at words with the date accessible', a
   expect((await title.boundingBox())!.height).toBeGreaterThanOrEqual(44)
 })
 
-test('Globe sources and Share are touch sized and the edition stays on the dark surface', async ({
+test('Globe sources and Share are touch sized and the dark reader has no edition footer', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -541,12 +541,8 @@ test('Globe sources and Share are touch sized and the edition stays on the dark 
       const box = (await c.boundingBox())!
       expect.soft(Math.min(box.width, box.height), selector).toBeGreaterThanOrEqual(44)
     }
-    const surface = await page
-      .locator('#reader')
-      .evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect
-      .soft(await page.locator('.edition').evaluate((el) => getComputedStyle(el).backgroundColor))
-      .toBe(surface)
+    await expect(page.locator('.edition')).toBeHidden()
+    await expect(page.locator('#reader')).toHaveCSS('background-color', 'rgb(7, 29, 44)')
   }
 })
 
@@ -560,5 +556,263 @@ test('Indonesian guide actions have separate touch targets for opening and shari
     const share = (await page.locator('section[lang=id] summary').first().boundingBox())!
     expect.soft(open.height, guide).toBeGreaterThanOrEqual(44)
     expect.soft(open.y + open.height, guide).toBeLessThanOrEqual(share.y)
+  }
+})
+
+for (const lang of ['id', 'en']) {
+  test(
+    'Globe keeps data and view actions in rows and related topics full width in ' + lang,
+    async ({ page }) => {
+      await page.goto('/explore/?lang=' + lang + '#home')
+      await page.locator('#homeTools').waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      for (const [width, height] of [
+        [320, 568],
+        [390, 844],
+        [768, 1024],
+        [941, 820],
+        [1440, 920],
+      ]) {
+        await page.setViewportSize({ width, height })
+        const controls = page.locator(
+          '#rankings > summary, .worldActions button, #connectionsGroup button',
+        )
+        const boxes = await controls.evaluateAll((nodes) =>
+          nodes.map((el) => {
+            const rect = el.getBoundingClientRect()
+            return {
+              x: Math.round(rect.x),
+              y: Math.round(rect.y),
+              width: Math.round(rect.width),
+              height: rect.height,
+              clipped: el.scrollWidth > el.clientWidth + 1,
+            }
+          }),
+        )
+        const [rank, table, notes, save, share, open, ...topics] = boxes
+        expect
+          .soft(
+            boxes.every((b) => b.width >= 44 && b.height >= 44 && !b.clipped),
+            String(width),
+          )
+          .toBe(true)
+        expect.soft(table.y).toBe(notes.y)
+        expect.soft(Math.abs(table.width - notes.width)).toBeLessThanOrEqual(1)
+        expect.soft([save.y, share.y, open.y]).toEqual([save.y, save.y, save.y])
+        expect.soft(topics.map((b) => [b.x, b.width])).toEqual(Array(3).fill([rank.x, rank.width]))
+      }
+      await expect(page.locator('#connectionsGroup')).not.toContainText('↗')
+      for (const id of ['save', 'shareview', 'restore', 'notes', 'showSeries']) {
+        const control = page.locator('#' + id)
+        await control.press('Enter')
+        await expect(page.getByRole('dialog')).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(control).toBeFocused()
+      }
+      await page.locator('#rankings summary').press('Enter')
+      await expect(page.locator('#rankings #filter')).toBeVisible()
+      await page.locator('#rankings summary').press('Enter')
+      await expect(page.locator('#leaders')).toBeVisible()
+    },
+  )
+}
+
+for (const lang of ['en', 'id']) {
+  test(
+    'Globe gives comparable topics a shared overview and explains one country at a time in ' + lang,
+    async ({ page }) => {
+      const base = '/explore/?lang=' + lang + '#topic='
+      const panel = page.locator('#reader')
+      await page.setViewportSize({ width: 1191, height: 854 })
+      for (const topic of ['oil', 'gdp', 'coal', 'population']) {
+        await page.goto(base + topic + '&year=2025')
+        await expect(panel.locator('.worldHeading small')).toContainText('2025', { timeout: 2000 })
+        await expect(panel.locator('#leaders button')).toHaveCount(5)
+        await expect(panel.locator('#leaders button').first()).toHaveAttribute(
+          'data-id',
+          topic === 'population' ? 'IND' : topic === 'coal' ? 'CHN' : 'USA',
+        )
+        const starts = await Promise.all(
+          [
+            '.worldHeading',
+            '.worldSource',
+            'div.trend',
+            '#leaders',
+            '#browseRankings',
+            '.worldActions',
+            '.toolkit',
+          ].map(async (s) => (await panel.locator(s).boundingBox())!.y),
+        )
+        expect(starts).toEqual([...starts].sort((a, b) => a - b))
+        await panel.locator('#showSeries').click()
+        await expect(page.getByRole('dialog').locator('[aria-current=true]')).toHaveText('2025')
+        await page.keyboard.press('Escape')
+        await panel.locator('#browseRankings').click()
+        await expect(page.locator('#filter')).toBeFocused()
+      }
+      await page.setViewportSize({ width: 320, height: 568 })
+      await page.goto(base + 'population&year=2025&country=IND')
+      const amount = panel.locator('.lede .amount')
+      await expect(amount).toHaveText(lang === 'en' ? '1.46 billion' : '1,46 miliar')
+      await expect(panel.locator('#takeaway h3')).toContainText('India')
+      await expect(panel.locator('#takeaway h3')).not.toContainText('%')
+      await expect(panel.locator('div.trend details')).toHaveCount(0)
+      const bottom = (await panel.locator('.trend svg').boundingBox())!
+      expect(bottom.y + bottom.height).toBeLessThanOrEqual(
+        (await panel.locator('#watch').boundingBox())!.y,
+      )
+      await amount.click()
+      await expect(page.getByRole('dialog')).toContainText((1463865525).toLocaleString(lang))
+      await page.keyboard.press('Escape')
+      await panel.locator('#showSeries').click()
+      await expect(page.getByRole('dialog').locator('table')).toContainText(
+        (1463865525).toLocaleString(lang),
+      )
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#showSeries')).toBeFocused()
+      for (const topic of ['wars', 'earthquakes', 'routes', 'oil-price']) {
+        await page.goto(base + topic)
+        await expect(panel.locator('.readerTitle')).toBeVisible()
+        await expect(panel.locator('#leaders,#browseRankings')).toHaveCount(0)
+        await expect(panel.locator('#notes')).toBeVisible()
+      }
+    },
+  )
+}
+
+for (const lang of ['en', 'id']) {
+  test(
+    'Data tables preserve world references, producer units and single-period values in ' + lang,
+    async ({ page }) => {
+      const topic = '/explore/?lang=' + lang + '#topic='
+      const dialog = page.getByRole('dialog')
+      await page.goto(topic + 'battle-deaths&country=IDN&year=2025')
+      await page.click('#showSeries')
+      await expect(dialog.locator('strong').first()).toContainText(
+        lang === 'en' ? 'Worldwide' : 'Seluruh dunia',
+        { timeout: 1500 },
+      )
+      await expect(dialog.locator('table')).toContainText((153643).toLocaleString(lang))
+      await page.keyboard.press('Escape')
+      await page.goto(topic + 'oil&year=2025')
+      const end = page.locator('#reader .trend .split small').last()
+      await expect(end).toContainText(lang === 'en' ? '84.68M' : '84,68 jt')
+      await page.click('#showSeries')
+      await expect(dialog.locator('strong').first()).toContainText(
+        lang === 'en' ? 'barrels per day' : 'barel per hari',
+      )
+      await expect(dialog.locator('tr.on')).toContainText((84675461).toLocaleString(lang))
+      await dialog.locator('[data-period-point="2023"]').click()
+      await expect(page.locator('#period')).toHaveValue('2023')
+      await page.selectOption('#measure', 'share')
+      await expect(page.locator('#leaders strong').first()).toContainText('%')
+      await page.goto(topic + 'education-score')
+      await expect(page.locator('#reader .trend')).toHaveCount(0)
+      await page.click('#showSeries')
+      await expect(dialog.locator('tbody tr')).toHaveCount(166)
+      await expect(dialog.locator('tbody tr').first()).toContainText(
+        lang === 'en' ? 'Singapore' : 'Singapura',
+      )
+    },
+  )
+}
+
+test('Local changes name their measure and partial global charts label the gap', async ({
+  page,
+}) => {
+  for (const lang of ['en', 'id']) {
+    const topic = '/explore/?lang=' + lang + '#topic='
+    await page.goto(topic + 'gdp&country=AUS&year=2025')
+    await expect(page.locator('#takeaway > span')).toContainText(
+      lang === 'en' ? 'GDP rose 2.6%' : 'PDB naik 2,6%',
+      { timeout: 1600 },
+    )
+    await page.goto(topic + 'population-density&year=2024')
+    const caption = page.locator('#reader .trend .kicker')
+    await expect(caption).toBeVisible()
+    await expect(caption).toContainText('2024')
+    await expect(caption).toContainText(lang === 'en' ? 'World trend' : 'Tren dunia')
+    await page.goto(topic + 'oil&year=2025&country=USA')
+    await expect(page.locator('svg.trend')).toHaveAccessibleName(
+      lang === 'en' ? /Data table/ : /Tabel data/,
+    )
+  }
+})
+
+for (const lang of ['en', 'id']) {
+  test(
+    'ranking dropdowns keep units, keyboard order and labels clear in ' + lang,
+    async ({ page }) => {
+      for (const topic of ['gdp', 'oil']) {
+        await page.goto('/explore/?lang=' + lang + '#topic=' + topic + '&year=2025&measure=output')
+        const coverage = page.locator('#filter')
+        const measure = page.locator('#measure')
+        await coverage.waitFor()
+        await page.evaluate(() => document.fonts.ready)
+        for (const [width, height] of [
+          [1191, 854],
+          [390, 844],
+          [320, 568],
+          [1440, 920],
+        ]) {
+          await page.setViewportSize({ width, height })
+          const a = (await coverage.boundingBox())!
+          const b = (await measure.boundingBox())!
+          const heading = (await page.locator('#list').boundingBox())!
+          expect(a.y).toBeGreaterThanOrEqual(heading.y + heading.height)
+          if (width >= 390) expect(b.y).toBeCloseTo(a.y, 0)
+          expect(a.x).toBeCloseTo(heading.x, 0)
+          expect(b.x + b.width).toBeCloseTo(heading.x + heading.width, 0)
+          expect(await page.locator('#list small').innerText()).toMatch(
+            topic === 'gdp' ? /USD|US\$/ : /2025/,
+          )
+          for (const field of [coverage, measure]) {
+            expect(
+              await field.evaluate((el: HTMLSelectElement) => {
+                const css = getComputedStyle(el)
+                const ctx = document.createElement('canvas').getContext('2d')!
+                ctx.font = css.fontWeight + ' ' + css.fontSize + ' ' + css.fontFamily
+                const textWidth =
+                  el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)
+                return (
+                  el.offsetHeight >= 44 &&
+                  parseFloat(css.paddingRight) >= 30 &&
+                  Array.from(el.options).every(
+                    (o) => ctx.measureText(o.text).width <= textWidth + 1,
+                  )
+                )
+              }),
+            ).toBe(true)
+          }
+        }
+        await coverage.press('Tab')
+        await expect(measure).toBeFocused()
+        await expect(measure).toHaveCSS('outline-width', '3px')
+        await measure.selectOption('share')
+        await expect(page).toHaveURL(/measure=share/)
+        await coverage.selectOption('all')
+        await expect(measure).toHaveValue('share')
+        await expect(coverage).toHaveValue('all')
+        await expect(page.locator('#period')).toHaveValue('2025')
+      }
+    },
+  )
+}
+
+test('dialog dropdowns reserve room for an inset chevron at phone width', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/explore/?lang=id#home')
+  for (const [opener, field] of [
+    ['#connections', '#tradeProduct'],
+    ['#network', '.netPicker'],
+  ]) {
+    await page.locator(opener).click()
+    const control = page.locator(field).first()
+    await control.hover()
+    expect(
+      await control.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight)),
+    ).toBeGreaterThanOrEqual(30)
+    await expect(control).not.toHaveCSS('background-image', 'none')
+    await page.keyboard.press('Escape')
   }
 })

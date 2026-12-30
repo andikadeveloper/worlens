@@ -143,6 +143,7 @@ tests/registry.test.ts
 packages/ui/package.json
 packages/ui/controls.css
 packages/ui/navigation.css
+packages/ui/select.css
 packages/ui/tokens.css
 docs/design-system.md
 tests/design.spec.ts

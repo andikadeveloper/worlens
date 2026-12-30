@@ -212,7 +212,7 @@ export default function Finder({ brief, onChoose, onClose }: Props) {
               )}
               <div className="finder-bar">
                 <h3>All countries &amp; territories</h3>
-                <span className="finder-jump">
+                <span className="selectField finder-jump">
                   Jump to letter
                   <select
                     aria-label="Jump to letter"

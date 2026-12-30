@@ -17,6 +17,11 @@ interface ReadingPosition {
   readonly y?: number
 }
 
+export function rankingControls(unit: string, coverage: string, measure = '') {
+  return `<div class="split listTop" id="list"><h2>By country</h2><small>${unit}</small></div>
+    <div class="searchline">${coverage}${measure}</div>`
+}
+
 export function createReader({ world }: OilData, { coreApi }: { coreApi: ReaderCore }) {
   const { $, esc, places, name, amount, percent, value, share, show, unit } = coreApi
   const reader = $('#reader'),
@@ -67,7 +72,7 @@ export function createReader({ world }: OilData, { coreApi }: { coreApi: ReaderC
   function showList() {
     const l = listFor(),
       sub = expanded ? l : l.slice(0, 8)
-    return `<div class="split listTop" id="list"><h2>By country</h2>${measure()}</div><div class="searchline">${select(
+    const coverage = select(
       'filter',
       [
         ['positive', `Producers (${coreApi.producers.length})`],
@@ -77,7 +82,8 @@ export function createReader({ world }: OilData, { coreApi }: { coreApi: ReaderC
       ],
       filter,
       'Coverage filter',
-    )}<span class="hint">${unit()} · ${2020 + coreApi.year}</span></div><div id="rows">${sub.map((p) => row(p)).join('')}</div>${l.length > 8 ? `<button class="pill full" id="expand" aria-expanded="${expanded}">${expanded ? 'Show top rows ↑' : `Show all ${l.length} ${filter === 'positive' ? 'producers' : 'places'} ↓`}</button>` : ''}`
+    )
+    return `${rankingControls(esc(unit()) + ' · ' + (2020 + coreApi.year), coverage, measure())}<div id="rows">${sub.map((p) => row(p)).join('')}</div>${l.length > 8 ? `<button class="pill full" id="expand" aria-expanded="${expanded}">${expanded ? 'Show top rows ↑' : `Show all ${l.length} ${filter === 'positive' ? 'producers' : 'places'} ↓`}</button>` : ''}`
   }
   function overview() {
     const t = coreApi.producers.slice(0, 3)

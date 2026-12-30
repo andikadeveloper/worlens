@@ -276,7 +276,7 @@ export function createEras(
     <p id="eraUnit"></p><small id="eraScope"></small>
     <small id="eraInfo"></small>
     <div class="era-grid"><div id="eraRanks"></div><div>
-    <div id="eraCountry"><label>${say('Follow a place', 'Ikuti wilayah')}<span class="era-picker"><span aria-hidden="true" id="eraPlaceLabel"></span><select id="eraFollow">${join(countries)}</select></span></label>
+    <div id="eraCountry"><label>${say('Follow a place', 'Ikuti wilayah')}<span class="selectField era-picker"><span aria-hidden="true" id="eraPlaceLabel"></span><select id="eraFollow">${join(countries)}</select></span></label>
     <p id="eraFocus" tabindex="-1"></p><details id="eraTrend"></details></div>
     <div id="eraContext"><div class="split"><b>${say('In that year', 'Pada tahun itu')}</b><select id="eraJump" aria-label="${say('Jump to event', 'Pilih peristiwa')}"></select></div>
     <p id="eraEvent"></p><small>${say('Global context, not an explanation for the rankings.', 'Konteks dunia, bukan penjelasan peringkat.')}</small></div></div></div>
