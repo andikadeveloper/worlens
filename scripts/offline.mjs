@@ -1,5 +1,7 @@
 import { crc32, deflateSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
 
 function uint(value) {
   const bytes = Buffer.alloc(4)
@@ -85,12 +87,12 @@ export const offlinePanel = `<details id="offline">
       <p><button class="pill" type="button" disabled><span lang="en">Check for updates</span><span lang="id">Periksa pembaruan</span></button></p>
       <div lang="en">
         <p>Stay online until you see “Ready offline”. The globe, country comparisons and credits are saved in this browser. External links and the data directory need a connection.</p>
-        <p>For a shortcut, choose Install app in the browser menu, or Share → Add to Home Screen on iPhone. Check for updates online. When an update is ready, close every Worlens window and tab, then reopen.</p>
+        <p>For a shortcut, choose Install app in the browser menu, or Share → Add to Home Screen on iPhone. Updates download automatically when online. Each tab refreshes after a pause. Finish any open task first.</p>
         <p>To remove the copy, uninstall the app and clear site data in your browser. This can also erase saved views and preferences.</p>
       </div>
       <div lang="id">
         <p>Tetap terhubung sampai muncul “Siap digunakan luring”. Globe, perbandingan negara, dan kredit disimpan di peramban ini. Tautan eksternal dan direktori data memerlukan koneksi.</p>
-        <p>Untuk membuat pintasan, pilih Instal aplikasi di menu peramban atau Bagikan → Tambahkan ke Layar Utama di iPhone. Periksa pembaruan saat daring. Jika pembaruan siap, tutup semua jendela dan tab Worlens, lalu buka kembali.</p>
+        <p>Untuk membuat pintasan, pilih Instal aplikasi di menu peramban atau Bagikan → Tambahkan ke Layar Utama di iPhone. Pembaruan diunduh otomatis saat daring. Setiap tab dimuat ulang saat tidak digunakan. Selesaikan aktivitas yang masih terbuka terlebih dahulu.</p>
         <p>Untuk menghapus salinan, hapus aplikasi dan bersihkan data situs di peramban. Tampilan tersimpan dan preferensi juga bisa terhapus.</p>
       </div>
       <a href="./LICENSE">LICENSE</a> · <a href="./NOTICE">NOTICE</a> · <a href="./THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>
@@ -98,77 +100,10 @@ export const offlinePanel = `<details id="offline">
 
 // Keep the two original scripts byte-identical. This third, hash-pinned script
 // only exists on Pages. Don't depend on a browser-specific install prompt.
-export const installScript = `(() => {
-  const status = document.querySelector('#offline [role=status]')
-  const unavailable = ['Offline copy unavailable. Try again online.', 'Salinan luring tidak tersedia. Coba lagi saat daring.']
-  let message = unavailable
-  function render() {
-    status.textContent = message[document.documentElement.lang === 'id' ? 1 : 0]
-  }
-  function show(next) { message = next; render() }
-  new MutationObserver(render).observe(document.documentElement, { attributeFilter: ['lang'] })
-  render()
-  const canonical = document.querySelector('link[rel=canonical]')
-  if (!isSecureContext || !('serviceWorker' in navigator) || !canonical || !['https:', 'http:'].includes(location.protocol)) return
-  const target = new URL(canonical.href)
-  if (new URL('./', location.href).pathname !== target.pathname || (location.protocol === 'https:' && location.origin !== target.origin)) return
-  const workers = navigator.serviceWorker
-  show(['Preparing offline copy…', 'Menyiapkan salinan luring…'])
-  workers.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(registration => {
-    const button = document.querySelector('#offline button')
-    function failed() {
-      if (!workers.controller) return show(unavailable)
-      show(registration.waiting
-        ? ['Update failed. Another update is ready. Close all tabs and reopen.', 'Pembaruan gagal. Pembaruan lain sudah siap. Tutup semua tab dan buka kembali.']
-        : ['Update failed. Try again online.', 'Pembaruan gagal. Coba lagi saat daring.'])
-    }
-    function enable() {
-      button.disabled = !navigator.onLine || !workers.controller || !!registration.installing || !!registration.waiting
-    }
-    addEventListener('online', enable)
-    addEventListener('offline', enable)
-    button.onclick = async () => {
-      button.disabled = true
-      show(['Checking for updates…', 'Memeriksa pembaruan…'])
-      try {
-        await registration.update()
-        if (!registration.installing && !registration.waiting) show(['No update found.', 'Tidak ada pembaruan.'])
-      } catch {
-        failed()
-      } finally {
-        enable()
-      }
-    }
-    function check() {
-      enable()
-      if (registration.waiting && workers.controller) {
-        show(['Update ready. Close all tabs and reopen.', 'Pembaruan siap. Tutup semua tab dan buka kembali.'])
-      } else if (workers.controller) {
-        const channel = new MessageChannel()
-        channel.port1.onmessage = event => {
-          channel.port1.close()
-          if (!registration.waiting) show(event.data === true ? ['Ready offline', 'Siap digunakan luring'] : unavailable)
-        }
-        workers.controller.postMessage('check', [channel.port2])
-      }
-    }
-    function watch() {
-      const worker = registration.installing
-      if (!worker) return
-      enable()
-      worker.addEventListener('statechange', () => {
-        if (worker.state === 'redundant') {
-          enable()
-          failed()
-        } else check()
-      })
-    }
-    workers.addEventListener('controllerchange', check)
-    registration.addEventListener('updatefound', watch)
-    watch()
-    check()
-  }).catch(() => show(unavailable))
-})()`
+// The live checker also reconstructs this script without installed dependencies.
+export const installScript = stripTypeScriptTypes(
+  readFileSync(new URL('../packages/atlas/src/offline-client.ts', import.meta.url), 'utf8'),
+)
 export const scriptTag = `<script id="offline-install">${installScript}</script>`
 
 // This body and the exact bytes of all cached files determine the version.
@@ -192,6 +127,9 @@ self.addEventListener('install', event => {
       if (!existed) await caches.delete(key)
       throw error
     }
+    // Claim the complete release even if another tab is busy. Each reader
+    // chooses its own safe time to navigate to the new document.
+    await self.skipWaiting()
   })())
 })
 self.addEventListener('activate', event => {

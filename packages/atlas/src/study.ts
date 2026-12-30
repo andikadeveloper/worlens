@@ -141,6 +141,9 @@ export function createStudy(
     }
   }
   let studyState = blankStudy()
+  // The comparison stays in memory. Reload only when a fresh tab could
+  // recover this progress, including while a write is queued or withdrawn.
+  let recoverable = JSON.stringify(studyState)
   function studyEntry() {
     return `<button id="study" class="sug" aria-haspopup="dialog"><span>${say('Learning paths', 'Jalur belajar')}<small id="pathHint">${studyHint()}</small></span><b>→</b></button>`
   }
@@ -347,6 +350,7 @@ export function createStudy(
       }
       studyCopy = raw
       studyState = fresh
+      recoverable = JSON.stringify(fresh)
     } catch {
       studyWarning = true
     }
@@ -356,6 +360,7 @@ export function createStudy(
     studyRevision++
     studyGeneration = null
     studyCopy = null
+    recoverable = JSON.stringify(blankStudy())
     studyConflict = current !== null
   }
   window.addEventListener('storage', async (e) => {
@@ -407,6 +412,7 @@ export function createStudy(
           lastSavedAttempt = attempt
           studyRevision++
           studyCopy = copy
+          recoverable = JSON.stringify(studyState)
           studyGeneration = generation
           studyConflict = false
         }
@@ -729,6 +735,9 @@ export function createStudy(
     studyPair,
     studyResume,
     showStudy,
+    get unsavedProgress() {
+      return studyPending || JSON.stringify(studyState) !== recoverable
+    },
     get studyRead() {
       return studyRead
     },

@@ -1216,6 +1216,44 @@ export function createAtlas(
     if (hasKey(actions, el.id)) actions[el.id]?.()
   })
   history.scrollRestoration = 'manual'
+  // Snapshot the current entry without changing the URL or adding a Back step.
+  window.addEventListener('worlens:before-update', (event) => {
+    if (!community) return
+    const { streamApi } = community
+    if (
+      studyApi.unsavedProgress ||
+      (!streamApi.active &&
+        (classMode ||
+          timeApi.playing ||
+          document.querySelector('#studyRound, #playBack') ||
+          document.querySelector<HTMLTextAreaElement>('#playInput')?.value))
+    ) {
+      event.preventDefault()
+      return
+    }
+    const updateToken = streamApi.prepareUpdate()
+    if (updateToken === false) {
+      event.preventDefault()
+      return
+    }
+    const focus = document.activeElement
+    const bounds = focus?.getBoundingClientRect()
+    const id =
+      bounds && bounds.top >= 0 && bounds.bottom <= window.innerHeight ? focus?.id || null : null
+    const entry = streamApi.active
+      ? history.state
+      : state(id, navigationApi?.section ? navigationApi.hub : reader)
+    const updateMap =
+      !onMap() && parked ? { route: streamApi.store.getState().globe.lastMap, parked } : null
+    try {
+      history.replaceState(
+        { ...entry, updateMap, updateToken, updateLanguage: document.documentElement.lang },
+        '',
+      )
+    } catch {
+      event.preventDefault()
+    }
+  })
   function enterStream() {
     if (!community?.streamApi.open()) return false
     stopGlobeFlight()
@@ -1236,6 +1274,16 @@ export function createAtlas(
   required('#reset').onclick = locate
   function start() {
     if (sample) readViews()
+    const map = history.state?.updateMap
+    if (
+      community &&
+      map?.parked &&
+      typeof map.route === 'string' &&
+      (map.route === '#home' || (map.route.startsWith('#topic=') && parse(map.route)))
+    ) {
+      parked = map.parked
+      community.streamApi.store.dispatch(mapState.actions.park(map.route))
+    }
     if (enterStream()) return
     load(history.state)
     if (!modal.open) write()

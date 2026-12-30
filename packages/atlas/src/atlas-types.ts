@@ -80,6 +80,7 @@ export interface CommunityFeatures {
   streamApi: {
     store: ReturnType<typeof import('./reader-state.ts').createReaderStore>
     open(): boolean
+    prepareUpdate(): string | false | undefined
     readonly active: boolean
     atlasExit(e: MouseEvent): string | undefined
     atlasMenu(section: AtlasSection, classMode: string): void
@@ -255,6 +256,7 @@ export interface AtlasDependencies {
     restoreModel(params: URLSearchParams): void
   }
   studyApi: {
+    readonly unsavedProgress: boolean
     showStudy(): void
     studyPick(p: AtlasPlace): boolean
     studyWeek(): void
@@ -275,6 +277,7 @@ export interface AtlasDependencies {
     showTrade(savedTrade?: undefined): void
   }
   timeApi: {
+    readonly playing: boolean
     timeBase: string
     timeEligible(topic: Topic): boolean
     pauseTime(): void

@@ -270,6 +270,16 @@ export function createDeck(store = createReaderStore()) {
       lastWheel = now
     },
     current,
+    // Re-evaluate eligibility and the explanation against the new catalog.
+    restoreCard(hash: string, p: Profile, id: string) {
+      if (hash !== '#feed' && hash !== '#following') return
+      const choice = order(p, hash === '#following').find((row) => row.id === id)
+      if (!choice) return
+      const pos = start()
+      pos.sequence.push({ token: Symbol(), choice })
+      pos.seen.push(id)
+      positions.set(hash, pos)
+    },
     // Neither a card ID (repeated passes) nor an index (pruning) identifies a stop.
     visit(hash: string) {
       const pos = positions.get(hash)

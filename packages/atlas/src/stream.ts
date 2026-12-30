@@ -7,7 +7,7 @@ import {
   preferences,
 } from './reader-state.ts'
 import { say, isIndonesian } from './locale.ts'
-import { interestDraft, labels, mountInterests, type Profile } from './feed-profile.ts'
+import { readProfile, interestDraft, labels, mountInterests, type Profile } from './feed-profile.ts'
 import type { AtlasSection, AtlasSnapshot } from './atlas-types.ts'
 import { mountAccount } from './feed-sync.ts'
 import { dailyStudy, downloadReminder } from './feed-daily.ts'
@@ -42,6 +42,61 @@ export function createStream(
     profileLoaded = false
   const deck = createDeck(store)
   const browse = { search: '', filter: '' }
+  // An automatic reload replaces this document, but it's still the same tab.
+  // Use a single-use handoff. Keep activity, guesses and drafts out of storage.
+  const handoff = 'worlens.update.1'
+  let offset = 0
+  if (history.state?.updateToken) {
+    try {
+      const raw = window.sessionStorage.getItem(handoff)
+      window.sessionStorage.removeItem(handoff)
+      const saved = raw && JSON.parse(raw)
+      const next = saved?.token === history.state.updateToken && readProfile(saved.profile)
+      if (next) {
+        store.dispatch(loadProfile(next))
+        profileLoaded = true
+        started = saved.started === true
+        deck.reset(saved.adaptive !== false)
+        deck.restoreCard(location.hash, profile, saved.card)
+        if (Number.isFinite(saved.offset)) offset = saved.offset
+      }
+    } catch {
+      // A blocked or invalid handoff falls back to normal startup.
+    }
+  }
+  function prepareUpdate() {
+    if (!profileLoaded) return
+    const card = root.querySelector<HTMLElement>('[data-card]')?.dataset.card
+    if (
+      !root.hidden &&
+      ((card && (deck.shown(card) || deck.answer(card) !== undefined)) ||
+        location.hash === '#interests' ||
+        location.hash.startsWith('#practice=') ||
+        root.querySelector(
+          '[data-choice][aria-pressed=true], [data-session-choice]:not(:checked), [data-search-place]:not(:placeholder-shown), [data-search-stories]:not(:placeholder-shown)',
+        ) ||
+        (location.hash === '#browse' && browse.filter))
+    )
+      return false
+    try {
+      const token = window.crypto.getRandomValues(new Uint32Array(2)).join('-')
+      window.sessionStorage.setItem(
+        handoff,
+        JSON.stringify({
+          token,
+          profile,
+          started,
+          adaptive: deck.adaptive(),
+          card,
+          offset: root.hidden ? 0 : root.scrollTop,
+        }),
+      )
+      return token
+    } catch {
+      // Keep the current document if tab-only preferences cannot be carried over.
+      return false
+    }
+  }
   function restore(next: Profile) {
     store.dispatch(loadProfile(next))
     browse.search = browse.filter = ''
@@ -449,7 +504,8 @@ export function createStream(
     track(hash, brief, survey)
     let target: HTMLElement | null | undefined
     let revealTarget = memory?.visibleControl
-    let scroll = 0
+    let scroll = offset
+    offset = 0
     if (memory) {
       const scope = memory.nav ? nav : root
       if (memory.href)
@@ -544,6 +600,7 @@ export function createStream(
   return {
     store,
     open,
+    prepareUpdate,
     get active() {
       return !root.hidden
     },

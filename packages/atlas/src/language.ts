@@ -1320,6 +1320,8 @@ export function createLanguage(
       observe()
     }
     let lang = new URLSearchParams(location.search).get('lang')
+    const reloadLanguage = history.state?.updateLanguage
+    if (reloadLanguage === 'id' || reloadLanguage === 'en') lang = reloadLanguage
     if (lang !== 'id' && lang !== 'en') {
       try {
         lang = window.localStorage.getItem(key)
