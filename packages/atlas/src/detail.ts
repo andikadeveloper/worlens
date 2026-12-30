@@ -40,9 +40,10 @@ interface DetailDeps {
     shares(): boolean
     canPair(): boolean
     nf(n: number): string
-    short(n: number | undefined | null): string
+    short(n: number | undefined | null, unit?: string): string
     join(rows: string[]): string
     readonly listed: readonly Place[]
+    readonly solePlace: Place | null
   }
   factsApi: {
     prior(p: Place): readonly string[]
@@ -325,20 +326,28 @@ export function createDetail(
       $('#list').before(stats)
       return
     }
-    const label = oil()
-      ? say('The global picture', 'Gambaran dunia')
-      : value
-        ? say('Worldwide', 'Seluruh dunia')
-        : say('Coverage', 'Cakupan')
+    const place = exploreApi.solePlace
+    if (place) {
+      const reading = required(num(place))
+      const text = `<strong>${nf(reading)}</strong> ${esc(coreApi.m.unit)}`
+      stats.insertAdjacentHTML('afterbegin', `<div>${why('value', place, text)}</div>`)
+    }
+    const label = place
+      ? pretty(place)
+      : oil()
+        ? say('The global picture', 'Gambaran dunia')
+        : value
+          ? say('Worldwide', 'Seluruh dunia')
+          : say('Coverage', 'Cakupan')
     heading.insertAdjacentHTML(
       'beforebegin',
-      `<div class="readerTitle"><h2>${label}</h2><small>${esc(readingDate(null))}</small></div>`,
+      `<div class="readerTitle"><h2>${label}</h2><small>${esc(readingDate(place))}</small></div>`,
     )
     heading.replaceWith(stats)
     // Read amount, change, credit, then coverage in the same order as Tab.
     if (!oil()) source.textContent = coreApi.m.source
     stats.append(source)
-    if (value && coverage) stats.append(required(coverage.parentElement))
+    if ((place || value) && coverage) stats.append(required(coverage.parentElement))
     const scope = reader.querySelector(':scope > .hint')
     if (war() && scope) stats.after(scope, tools)
     else stats.after(tools)
@@ -426,7 +435,7 @@ export function createDetail(
     const amount = millions
       ? localNumber(v / 1e6, 3) + say(' million', ' juta')
       : Math.abs(v) > 1e11
-        ? short(v)
+        ? short(v, coreApi.m.unit)
         : nf(v)
     const value = why(
       'value',
@@ -488,7 +497,7 @@ export function createDetail(
     legend.innerHTML = join(
       [coreApi.a, coreApi.b].map(
         (p) =>
-          `<span>${esc(short(num(p, first)))}</span><b>${pretty(p)}</b><span>${esc(short(num(p, last)))}</span>`,
+          `<span>${esc(short(num(p, first), coreApi.m.unit))}</span><b>${pretty(p)}</b><span>${esc(short(num(p, last), coreApi.m.unit))}</span>`,
       ),
     )
   }

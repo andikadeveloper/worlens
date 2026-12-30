@@ -53,7 +53,7 @@ interface DiscoverDeps {
     data: (p: Place, t: Topic) => TopicRow | undefined
     num: (p: Place | null, year: string, t: Topic) => number | undefined
     has: (p: Place, year: string, t: Topic) => boolean
-    short(value: number): string
+    short(value: number, unit?: string): string
     join(rows: string[]): string
     link: (url: string | null, label: string) => string
     refs: (sources: readonly Citation[]) => string
@@ -162,7 +162,8 @@ export function createDiscover(
     const i = Math.floor(today / pool.length) % Math.min(10, sorted.length),
       p = sorted[i],
       v = num(p, y, t)
-    const amountLabel = t.id === 'oil' ? amount(v) + ' barrels/day' : short(v) + ' ' + esc(t.unit)
+    const amountLabel =
+      t.id === 'oil' ? amount(v) + ' barrels/day' : short(v, t.unit) + ' ' + esc(t.unit)
     return `<button id="daily" data-view="#topic=${esc(t.id)}&amp;country=${p.id}&amp;year=${esc(y)}"><span class="kicker">Daily discovery · ${esc(y)}</span><strong>${pretty(p)} · ${esc(t.title)}</strong><span>${amountLabel} <b>→</b></span></button>`
   }
   // The route parser validates the fragment but only needs a subset of a
@@ -547,7 +548,7 @@ export function createDiscover(
         const y = t.years.findLast((y) => has(p, y, t))
         if (!y) return ''
         const v = num(p, y, t)
-        return `<button class="keyrow" data-topic="${esc(k)}" data-period="${esc(y)}"><span>${esc(t.title)}<small>${esc(y)} · ${k === 'oil' ? 'barrels/day' : esc(t.unit)}</small></span><b>${k === 'oil' ? esc(amount(v)) : short(v)} ›</b></button>`
+        return `<button class="keyrow" data-topic="${esc(k)}" data-period="${esc(y)}"><span>${esc(t.title)}<small>${esc(y)} · ${k === 'oil' ? 'barrels/day' : esc(t.unit)}</small></span><b>${k === 'oil' ? esc(amount(v)) : short(v, t.unit)} ›</b></button>`
       }),
     )
     const more = all.filter((t) => data(p, t) && !quick.includes(t.id))

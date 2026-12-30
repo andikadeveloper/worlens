@@ -23,6 +23,7 @@ select {
 }
 button {
   min-height: 44px;
+  min-width: 44px;
   background: none;
   border: 0;
   padding: 0;
@@ -317,8 +318,25 @@ dialog::backdrop {
   width: 100%;
   margin: 12px 0;
 }
+.packs input::file-selector-button {
+  min-height: 44px;
+  padding: 0 12px;
+  margin-right: 8px;
+  border: none;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 600;
+  background: var(--green);
+  color: var(--paper);
+  cursor: pointer;
+}
+.packs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .packs .pill {
-  margin-top: 16px;
+  margin-top: 8px;
 }
 .packs [role='alert'] {
   color: #a02310;
@@ -455,5 +473,14 @@ dialog::backdrop {
   }
   .tag {
     letter-spacing: 1px;
+  }
+}
+@media (max-height: 580px) {
+  .packs {
+    padding-block: 16px;
+  }
+  .packs p,
+  .packs label {
+    margin: 10px 0;
   }
 }

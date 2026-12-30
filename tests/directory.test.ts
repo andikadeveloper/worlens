@@ -233,11 +233,11 @@ test('guides expose copyable public links in each reading language without reade
   }
 })
 
-test('Explore the globe in a guide opens the globe, not the default feed', async () => {
+test('Explore the globe opens the globe from every guide, country, topic and API page', async () => {
   const { directory } = await import('../scripts/publish-index.mjs')
   const { base } = await import('../scripts/check-pages.mjs')
   for (const [path, html] of directory()) {
-    if (!path.startsWith('read/')) continue
+    if (!/^(read|country|topic|api)\/.*index\.html$/.test(path)) continue
     const target = html.match(/<a href="([^"]+)">Explore the globe<\/a>/)[1]
     assert.equal(new URL(target, base + path).href, base + '#home', path)
   }

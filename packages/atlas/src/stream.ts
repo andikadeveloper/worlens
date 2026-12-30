@@ -15,7 +15,7 @@ import { mountToday } from './feed-today.ts'
 import { scene } from './feed-scenes.ts'
 import { cards } from './feed-catalog.ts'
 import { createDeck, choices, utcDay, readId } from './feed-deck.ts'
-import { isReadRoute, mountSlide, type StreamCore } from './feed-slide.ts'
+import { briefTitle, isReadRoute, mountSlide, type StreamCore } from './feed-slide.ts'
 import { cardLinks, loadCopy, mountBrowse, mountLibrary } from './feed-library.ts'
 const interestLists = ['topics', 'regions', 'countries', 'formats'] as const
 const icons = [
@@ -359,7 +359,7 @@ export function createStream(
     } else if (brief) {
       const { day, ids } = brief
       sheet(
-        say('Today', 'Hari ini'),
+        briefTitle(),
         `<p class="feedLabel">${day} UTC</p><p>${say('Historical data · Today’s reading list', 'Data historis · Bacaan hari ini')}</p><div data-brief class="feedList">${
           cardLinks(ids, core.esc, profile) ||
           say('No eligible stories.', 'Tidak ada cerita yang sesuai.')

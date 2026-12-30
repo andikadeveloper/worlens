@@ -418,6 +418,9 @@ for (const lang of ['en', 'id'])
       })
       await page.goto('/feed/?lang=' + lang + '#read=hormuz-week')
       await page.locator('[href="#brief"]').click()
+      await expect(page.locator('#stream h1')).toHaveText(lang === 'en' ? 'News' : 'Berita', {
+        timeout: 1200,
+      })
       const news = page.locator('[data-headlines]')
       await expect(news.locator('a')).toContainText('Example <b>report</b>', { timeout: 1300 })
       await expect(news.locator('a')).toHaveAttribute('rel', 'noopener noreferrer')

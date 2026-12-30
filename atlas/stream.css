@@ -965,7 +965,19 @@ body.community #streamPaths [data-collapse] {
 
 #stream .feedSheet:has(.feedLibrary) {
   max-width: 1060px;
-  padding-top: 16px;
+}
+@media (min-width: 941px) {
+  /* Keep page controls aligned even when the library has two columns. */
+  #stream .feedSheet:not(:has(.feedFoot)) {
+    padding-top: 16px;
+  }
+  #stream .feedSheet:not(:has(.feedFoot)) > .feedLine {
+    min-height: var(--target);
+  }
+  #stream .feedSheet:not(:has(.feedFoot)) > .feedLine [data-lang] {
+    position: absolute;
+    right: max(24px, (100% - 976px) / 2);
+  }
 }
 .feedLibrary {
   display: grid;

@@ -70,21 +70,24 @@ export function createExplore<P extends ExplorePlace>(
         : x !== 0 && Math.abs(x) < 10 ** -precision
           ? x.toPrecision(3)
           : fmt(x, precision),
-    short = (x: Reading) =>
-      !finite(x)
-        ? '—'
-        : Math.abs(x) < 10000
-          ? nf(x, 2)
-          : x.toLocaleString(isIndonesian() ? 'id-ID' : 'en-US', {
-              notation: 'compact',
-              maximumFractionDigits: 2,
-            }),
+    // Do not add a second multiplier to quantities already expressed in thousands or millions.
+    short = (x: Reading, unit = '') =>
+      /^(thousand|million) /.test(unit)
+        ? nf(x)
+        : !finite(x)
+          ? '—'
+          : Math.abs(x) < 10000
+            ? nf(x, 2)
+            : x.toLocaleString(isIndonesian() ? 'id-ID' : 'en-US', {
+                notation: 'compact',
+                maximumFractionDigits: 2,
+              }),
     cell = (p: Pick<ExplorePlace, 'n'>) =>
       !has(p)
         ? 'No data'
         : records()
           ? text(p)?.label || 'Read →'
-          : short(shown(p)) + (units() === '%' || coreApi.mode === 'share' ? '%' : ''),
+          : short(shown(p), units()) + (units() === '%' || coreApi.mode === 'share' ? '%' : ''),
     join = (a: readonly string[]) => a.join(''),
     link = (u: string | null | undefined, n: string) =>
       typeof u === 'string' && /^https:\/\//.test(u)
@@ -396,7 +399,10 @@ export function createExplore<P extends ExplorePlace>(
         'No data',
         ...(values.includes(0) ? ['Zero'] : ['']),
         ...(vs.length
-          ? [cut.length ? 'Below ' + short(cut[0]) : 'Reported', ...cut.map((x) => '≥ ' + short(x))]
+          ? [
+              cut.length ? 'Below ' + short(cut[0], units()) : 'Reported',
+              ...cut.map((x) => '≥ ' + short(x, units())),
+            ]
           : []),
       ]
       coreApi.shading = (p) =>
@@ -551,7 +557,7 @@ export function createExplore<P extends ExplorePlace>(
         const t = catalog[k]
         if (!t || t.kind === 'text' || !data(p, t)) return ''
         const y = t.years.findLast((y) => has(p, y, t))
-        return `<button class="keyrow" data-topic="${esc(k)}" data-period="${esc(y)}"><span>${esc(t.title)}<small>${esc(y)} · ${esc(t.unit)}</small></span><b>${short(num(p, y, t))} ›</b></button>`
+        return `<button class="keyrow" data-topic="${esc(k)}" data-period="${esc(y)}"><span>${esc(t.title)}<small>${esc(y)} · ${esc(t.unit)}</small></span><b>${short(num(p, y, t), t.unit)} ›</b></button>`
       }),
     )}<div class="btns">${join(['oil', 'nickel', 'wars', 'partners', 'history'].filter((k) => catalog[k] && data(p, catalog[k]) && !quick.slice(0, 8).includes(k)).map((k) => card(k)))}</div></div>${c.topics.length ? `<details><summary>Why ${pretty(p)} matters</summary>${join(c.topics.map((x) => `<h3>${esc(x.title)}</h3><p>${esc(x.fact)}</p><p>${esc(x.impact)}</p>${refs(x.sources)}`))}</details>` : ''}${t ? `<details><summary>Resources & trade</summary><p>${esc(t.resources.join(', '))}</p>${partnerRows(t)}${card('partners', 'Map connections')}</details>` : ''}<details><summary>Leadership · dated records</summary>${join(c.leaders.map((l) => `<p>${esc(l.roleTitle)} · ${link(l.sourceUrl, l.personName)}<br>Verified ${esc(l.verifiedAt.slice(0, 10))}</p>`)) || 'No verified entries in this snapshot.'}</details><details><summary>History · ${c.history.length} milestones</summary>${join(c.history.map(storyLine))}</details><details><summary>Geography & sources</summary>${refs(c.profile.sources)}${join(c.statistics.indicators.filter((s) => s.value != null).map((s) => `<p>${link(s.sourceUrl, s.label)} · ${esc(s.year)}<br>${esc(s.provider || '')}${link(s.licenseUrl, 'Terms')}</p>`))}</details>${late.atlasApi.footer()}`
   }
@@ -581,6 +587,12 @@ export function createExplore<P extends ExplorePlace>(
     placeLink,
     eyebrow,
     family,
+    // A sparse year on a global map is not a single-country series.
+    get solePlace() {
+      return sample && coreApi.m.rankable === false && listed.length === 1 && !has(null)
+        ? listed[0]
+        : null
+    },
     get listed() {
       return listed
     },
