@@ -1,3 +1,9 @@
+import { chart, panels } from './reading-panels.ts'
+import { slideNav } from './level-story.ts'
+import { subject } from '../../domain/src/progression.ts'
+import type { createLearning } from './learning.ts'
+import { storyDepth } from './learning-copy.ts'
+import { ranks } from './geopolitics.ts'
 import { mountMap, type StreamCore } from './feed-map.ts'
 export type { StreamCore } from './feed-map.ts'
 import { bindMotion } from './feed-motion.ts'
@@ -36,6 +42,7 @@ function explanation(reason: string) {
   )
 }
 interface SlideContext {
+  course: ReturnType<typeof createLearning>
   root: HTMLElement
   profile: Profile
   names: Labels
@@ -49,6 +56,7 @@ interface SlideContext {
   icon: (path: string) => string
 }
 export function mountSlide({
+  course,
   root,
   profile,
   names,
@@ -73,6 +81,13 @@ export function mountSlide({
     card = choice && byCard.get(choice.id),
     visit = deck.visit(hash)
   const { esc } = core
+  const series =
+    hash === '#feed'
+      ? course.series.enter(visit, deck.adaptive(), profile.hidden.includes('hormuz-week'))
+      : undefined
+  const index = series?.index
+  const progress = course.current()
+  const learning = !practice && progress.active && deck.adaptive()
   const tabs = `<div class="feedTabs"><a class="feedBrand" href="#home" aria-label="Worlens"><span>Worlens</span></a><a href="#feed" ${!following && !single ? 'aria-current="page"' : ''}>${say('For You', 'Untukmu')}</a><a href="#following" ${following ? 'aria-current="page"' : ''}>${say('Following', 'Mengikuti')}</a><a href="#brief">${briefTitle()}</a><button data-lang>${say('ID', 'EN')}</button></div>`
   root.innerHTML = `<div class="feedStage">${tabs}<div class="feedFrame"></div></div>`
   const box = root.querySelector<HTMLElement>('.feedFrame')
@@ -81,7 +96,7 @@ export function mountSlide({
     box.innerHTML = `<div class="feedFinish"><h1 tabindex="-1">${say('This story is unavailable', 'Cerita ini tidak tersedia')}</h1><a href="#browse">${say('Discover other stories', 'Temukan cerita lain')} →</a></div>`
     return
   }
-  if (!choice || !card) {
+  if ((!choice || !card) && index === undefined) {
     const start = following && !profile.following.length
     box.innerHTML = `<div class="feedFinish"><h1 tabindex="-1">${start ? say('Follow a topic to start', 'Ikuti topik untuk mulai') : say('You’re caught up', 'Semua sudah dibaca')}</h1><a href="#browse">${say('Find stories', 'Cari cerita')} →</a><a href="#you">${say('Your interests', 'Minatmu')}</a></div>`
     if (start) {
@@ -122,7 +137,7 @@ export function mountSlide({
     }
     return
   }
-  const { id, topics, countries } = card
+  const id = card?.id ?? ''
   const label = (key: string) => esc(names.get(key) ?? key)
   const feedbackLabel = say('Why this story?', 'Mengapa cerita ini?')
   function period(c: FeedCard, frame: ReturnType<typeof scene>, selection: number | undefined) {
@@ -176,7 +191,36 @@ export function mountSlide({
       return surface === 'map' ? '' : `${say('Selected', 'Pilihan')}: ${frame.choices[selection]}`
     return result
   }
-  function build(c: FeedCard, preview = false) {
+  function build(
+    c: FeedCard | undefined,
+    preview = false,
+    lesson?: number,
+    chapter?: number,
+    token?: symbol,
+  ) {
+    if (lesson !== undefined) {
+      const page = course.series.draw(
+        lesson,
+        preview,
+        core,
+        d3,
+        render,
+        (direction) => step(direction),
+        chapter,
+      )
+      box?.append(page)
+      return { page, map: null, hidden: false }
+    }
+    if (!c) {
+      // The last lesson can lead to the empty feed when all stories are hidden.
+      const page = document.createElement('article')
+      page.className = 'feedScene'
+      page.inert = true
+      page.dataset.preview = 'empty'
+      page.innerHTML = `<div class="feedFinish">${say('You’re caught up', 'Semua sudah dibaca')}</div>`
+      box?.append(page)
+      return { page, map: null, hidden: false }
+    }
     const { id, topics, countries, insight, source, url, story } = c
     const quiz = practice && !preview
     const answerKey = key(id, quiz)
@@ -217,27 +261,64 @@ export function mountSlide({
     const places = hidden
       ? say('Mystery country', 'Negara misteri')
       : countries.map(label).join(' · ')
+    const depth = learning ? storyDepth(c, progress) : undefined
     const credit =
       (hidden ? say('Source: ', 'Sumber: ') : places + ' · ') + esc(source.split(' · ')[0])
     const play = say('Play through time', 'Putar linimasa')
     page.innerHTML = `<div class="feedVisual"><div class="feedPlanet"><canvas tabindex="0" role="img" aria-label="${places} · ${say('Drag horizontally or use left and right arrows to rotate. Home resets.', 'Geser mendatar atau gunakan panah kiri dan kanan untuk memutar. Home mengatur ulang.')}"></canvas></div>
     <span class="feedHint" aria-hidden="true">${say('Drag to rotate', 'Geser untuk memutar')}</span></div>
     <div class="feedEvidence"><div class="feedMeta">${esc(frame.label)} · ${esc(period(c, frame, selection))}</div>
-    <h1 tabindex="-1">${esc(frame.prompt)}</h1>
+    <h1 tabindex="-1">${esc(depth?.title ?? frame.prompt)}</h1>
     ${quiz ? '' : `<p data-story-lede>${esc(frame.lede)}</p>`}
+    ${depth ? `<p class="learnHint">${esc(depth.hint)}</p>` : ''}
     <div class="feedPicks${frame.play || !quiz ? ' feedPeriods' : ''}">${frame.choices.map((name, n) => `<button data-pick="${n}" aria-pressed="${n === selection}">${esc(name)}</button>`).join('')}${frame.play ? button('play-time', play, 'M6 4l13 8L6 20z') : ''}</div>
     <div data-gap>${esc(frame.gap ?? '')}</div>
     <div data-outcome aria-live="polite">${esc(outcomeText(c, frame, selection, 'card', details))}</div>
     <div class="feedTools">${button('reveal', say('Evidence and sources', 'Penjelasan dan sumber'), 'M12 11v6M12 7h.01M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Z', `aria-expanded="${details}" aria-describedby="source-${esc(id)}"`, `<span class="feedPlaces" id="source-${esc(id)}">${credit}</span>`)}${button('save', say('Save', 'Simpan'), 'M5 3h14v18l-7-5-7 5Z', `aria-pressed="${profile.saved.includes(id)}"`)}${button('share', say('Share', 'Bagikan'), 'M12 16V2M5 9L12 2L19 9M3 14V21H21V14')}${button('feedback', feedbackLabel, 'M5 12h.2M12 12h.2M19 12h.2', 'aria-haspopup="dialog"')}</div>
     <div role="status" data-notice></div>
+    ${learning ? `<a class="learnRank" href="#progress">${say(...ranks[progress.rank])} · ${say('Your progress', 'Kemajuanmu')} →</a>` : ''}
     ${
       details
         ? `<div class="feedNotes">${evidence}
       <a class="feedSource" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(source)} ↗</a>
       <a data-globe-link href="${esc(c.hash)}">${openLabel} →</a>
+      ${!quiz && single ? `<a data-related-case href="#check">${say('Try a related case', 'Coba kasus terkait')} →</a>` : ''}
       ${story ? `<a data-story-link href="${esc(story)}">${say('Try the story', 'Coba cerita')} →</a>` : ''}</div>`
         : ''
     }</div>`
+    if (!quiz) {
+      const n = preview && !token ? 0 : deck.panel(hash, token)
+      page.dataset.panel = String(n)
+      const visual = page.querySelector<HTMLElement>('.feedVisual')!
+      if (n === 0) {
+        visual.insertAdjacentHTML(
+          'afterbegin',
+          `<button class="slideStart" data-next-slide aria-label="${say('Next slide', 'Slide berikutnya')}"><span data-slide-count>1 / 3</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></button>`,
+        )
+      } else {
+        const panel = panels(
+          c,
+          say('en' as const, 'id' as const),
+          frame,
+          (key) => names.get(key) ?? key,
+        )[n - 1]
+        page.classList.add('visualStory')
+        visual.classList.add('lessonArt')
+        visual.innerHTML = chart(panel.rows, esc)
+        page.querySelector('.feedMeta')!.textContent =
+          cardPeriod(c) + ' · ' + countries.map((k) => names.get(k) ?? k).join(' · ')
+        page.querySelector('h1')!.textContent = panel.heading
+        const body = page.querySelector('[data-story-lede]')!
+        body.textContent = panel.body
+        for (const el of page.querySelectorAll('.learnHint,.feedPicks,[data-gap],[data-outcome]'))
+          el.remove()
+        body.insertAdjacentHTML('afterend', slideNav(n))
+      }
+      if (!preview) {
+        page.querySelector('[data-next-slide]')?.addEventListener('click', () => turn(1))
+        page.querySelector('[data-prev-slide]')?.addEventListener('click', () => turn(-1))
+      }
+    }
     box?.append(page)
     if (details) updateRelated(page, c)
     const canvas = page.querySelector('canvas')
@@ -289,7 +370,8 @@ export function mountSlide({
     )
     article.querySelector('.feedEvidence')?.append(link)
   }
-  const { page, map, hidden } = build(card)
+  if (card && learning && index === undefined) course.visit(card.id)
+  const { page, map, hidden } = build(card, false, index)
   updateOnlyMatch(page)
   const shareHint = say(
     'Guess the country or open Evidence and sources before sharing.',
@@ -328,7 +410,7 @@ export function mountSlide({
     (b, n) =>
       (b.onclick = () => {
         stop()
-        select(card, n)
+        if (card) select(card, n)
       }),
   )
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -340,7 +422,7 @@ export function mountSlide({
       }
       const tick = (n: number) => {
         if (!page.isConnected) return
-        select(card, n)
+        if (card) select(card, n)
         if (n + 1 === picks.length) {
           stop()
           return
@@ -354,7 +436,7 @@ export function mountSlide({
     if (motion.matches) map?.finish()
     if (timer !== undefined && motion.matches) {
       stop()
-      select(card, picks.length - 1)
+      if (card) select(card, picks.length - 1)
     }
   }
   motion.addEventListener('change', finish)
@@ -374,7 +456,7 @@ export function mountSlide({
       return
     }
     page.dataset.position = String(deck.position(hash))
-    updateRelated(page, card)
+    if (card) updateRelated(page, card)
     updateOnlyMatch(page)
     if (message !== null) notice(message)
     return true
@@ -415,6 +497,8 @@ export function mountSlide({
     return status
   }
   box.querySelector('[data-reveal]')?.addEventListener('click', () => {
+    if (!card) return
+    if (learning) course.visit(card.id, true)
     deck.reveal(card, key(card.id))
     render()
     const insight = root.querySelector<HTMLElement>('[data-insight]')
@@ -445,6 +529,9 @@ export function mountSlide({
         : say('Removed from saved.', 'Dihapus dari simpanan.'),
     )
   })
+  if (card)
+    for (const link of page.querySelectorAll('[data-related-case]'))
+      link.addEventListener('click', () => course.focusSkill(subject(card)))
   for (const link of box.querySelectorAll('[data-globe-link],[data-story-link]'))
     link.addEventListener('click', () => deck.record(id, 'open'))
   box.querySelector('[data-share]')?.addEventListener('click', () => {
@@ -464,12 +551,67 @@ export function mountSlide({
     field.focus()
     field.select()
   })
-  function prepareStep(direction: number) {
+  function prepareStep(
+    direction: number,
+  ):
+    | { id: string; lesson?: number; chapter?: number; visit?: symbol; commit: () => boolean }
+    | undefined {
+    if (series && (index !== undefined || direction < 0)) {
+      const to = (index ?? series.last + 1) + direction
+      if (to < series.first) return deck.prepare(hash, profile, direction)
+      return {
+        id,
+        lesson: to > series.last ? undefined : to,
+        commit: () => {
+          if (!page.isConnected || deck.visit(hash) !== visit) return false
+          course.series.move(to)
+          return true
+        },
+      }
+    }
     if (single) return direction > 0 ? deck.continueFrom(id, profile) : undefined
-    return deck.prepare(hash, profile, direction)
+    const prepared = deck.prepare(hash, profile, direction)
+    if (!prepared || hash !== '#feed') return prepared
+    // Readers can skip placement. Pin the visual opener to a real forward
+    // visit so a canceled preview never starts a lesson or records a score.
+    if (
+      direction > 0 &&
+      deck.adaptive() &&
+      !profile.hidden.includes('hormuz-week') &&
+      course.series.offerAfter(deck.position(hash))
+    ) {
+      return {
+        id: prepared.id,
+        lesson: 0,
+        commit: () => {
+          if (!prepared.commit()) return false
+          course.series.start(false)
+          return true
+        },
+      }
+    }
+    const chapter =
+      direction > 0 && deck.adaptive()
+        ? (course.series.revisit(prepared.visit) ??
+          (prepared.lessonDue ? course.series.suggest() : undefined))
+        : undefined
+    if (chapter !== undefined) {
+      return {
+        id: prepared.id,
+        lesson: 5,
+        chapter,
+        commit() {
+          if (!prepared.commit()) return false
+          course.series.start(false, chapter, true)
+          return true
+        },
+      }
+    }
+    return { ...prepared, lesson: course.series.preview(prepared.visit) }
   }
   box.querySelector('[data-feedback]')?.addEventListener('click', () => {
-    if (!box.isConnected || feedback?.modal.open) return
+    if (!box.isConnected || feedback?.modal.open || !card || !choice) return
+    const { topics, countries } = card
     // close() queues its event. Finish the previous edits before reopening,
     // and only reopen if the same story survived pruning.
     if (finishFollows() && following && !refreshFollowing()) return
@@ -594,7 +736,7 @@ export function mountSlide({
     modal.showModal()
   })
   // The existing keyboard shortcut also works while the story heading has focus.
-  if (!following && prepareStep(1)) {
+  if (index === undefined && !following && prepareStep(1)) {
     const hint = document.createElement('span')
     hint.className = 'feedHint feedNext'
     hint.textContent = say('Next story ↓', 'Cerita berikutnya ↓')
@@ -604,21 +746,42 @@ export function mountSlide({
   const atEdge = (down: boolean) =>
     down ? root.scrollHeight - root.clientHeight - root.scrollTop <= 2 : root.scrollTop <= 1
   const canMove = (down: boolean) =>
-    !box.querySelector('dialog[open]') && atEdge(down) && (down || deck.position(hash) > 0)
-  const { step, reset, retireDrag, isHeld } = bindMotion(root, box, page, canMove, (direction) => {
-    const next = prepareStep(direction)
-    const target = next && byCard.get(next.id)
-    if (!next || !target) return
-    stop()
-    return {
-      mount: () => build(target, true).page,
-      commit() {
-        if (box.querySelector('dialog[open]') || !next.commit()) return
-        if (single) continueFeed()
-        else render()
-      },
+    !box.querySelector('dialog[open]') &&
+    atEdge(down) &&
+    (down || deck.position(hash) > 0 || (!!series && index !== series.first))
+  function turn(direction: number) {
+    if (!page.isConnected || practice || box?.querySelector('dialog[open]')) return
+    if (index !== undefined) {
+      if (course.series.turn(direction)) render()
+      return
     }
-  })
+    const n = deck.panel(hash) + direction
+    if (n < 0 || n > 2) return
+    deck.setPanel(hash, n)
+    render()
+    root.querySelector<HTMLElement>('[data-card] h1')?.focus({ preventScroll: true })
+  }
+  const { step, reset, retireDrag, isHeld } = bindMotion(
+    root,
+    box,
+    page,
+    canMove,
+    (direction) => {
+      const next = prepareStep(direction)
+      const target = next && byCard.get(next.id)
+      if (!next || (!target && next.id)) return
+      stop()
+      return {
+        mount: () => build(target, true, next.lesson, next.chapter, next.visit).page,
+        commit() {
+          if (box.querySelector('dialog[open]') || !next.commit()) return
+          if (single) continueFeed()
+          else render()
+        },
+      }
+    },
+    practice ? undefined : turn,
+  )
   // Keyboard and assistive activation can arrive without a pointerdown. Only
   // an action on the live card, not a focus change, supersedes a settling step.
   page.addEventListener(
@@ -639,6 +802,18 @@ export function mountSlide({
       e.target instanceof window.HTMLInputElement
     )
       return
+    if (
+      !practice &&
+      !isHeld() &&
+      !(e.target instanceof window.HTMLCanvasElement) &&
+      !box.querySelector('dialog[open]') &&
+      (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+    ) {
+      e.preventDefault()
+      reset()
+      turn(e.key === 'ArrowLeft' ? -1 : 1)
+      return
+    }
     const down = e.key === 'ArrowDown' || e.key === 'PageDown'
     if ((down || e.key === 'ArrowUp' || e.key === 'PageUp') && canMove(down)) {
       e.preventDefault()

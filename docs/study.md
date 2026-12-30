@@ -118,3 +118,52 @@ pnpm exec playwright test tests/play.spec.ts tests/study.spec.ts
 ```
 
 The suites cover English and Indonesian at 320, 390 and 1440 pixels, watchlist comparisons and sharing, real map taps, keyboard answers, weekly and daily rollover, SVG text bounds, offline file play, replay, streak gaps, shared codes, scores and passport visits. Storage checks cover opt-in, legacy saves, reset, invalid data, blocked storage and consent withdrawal across tabs.
+
+## Geopolitics levels
+
+Choose **Find my level** on the first screen, or **You → Geopolitics** at any time. Skip placement to start at Explorer. Five optional questions give a provisional starting rank of Explorer (0–1), Observer (2–3) or Analyst (4–5). Missed skills get earlier practice. You can also choose the reading difficulty without changing your earned level.
+
+There are six ranks with five levels each. Each rank has seven [original bilingual cases](../packages/atlas/src/geopolitics.ts). These are hypothetical exercises with links to related stories. They test reasoning from stated conditions. Political views are never scored. **Expert** describes progress through this curriculum, not a professional credential.
+
+- Solve five different skills in the current rank. The first four move the level indicator, and the fifth starts a two-day wait measured by UTC dates. Then solve a three-part port scenario to advance. Try again on a later UTC day if needed. The final challenge completes level 30.
+- Try a quick check or a weekly set of three available cases. Revisit a case after two or more UTC days to check recall. The report compares first attempts on new cases over two 30-day windows. Difficulty and sample size can vary.
+- Participation earns separate learning XP once per activity. Opening a story earns 5, inspecting evidence earns 10 more, a new case earns 15 or 25 from Observer onward, comparing both oil interventions earns 50, and passing a rank challenge earns 100. Daily geography game XP stays separate.
+- Progress stays in the tab unless you choose **Save progress on this device**. This separate local copy includes story IDs, skill gaps, case outcomes and dates. Stop saving to delete it. Other open tabs pause saving on a change or withdrawal. Reset also clears the current tab’s learning record. No account, uploads or online scoring are required.
+
+## Level geopolitik
+
+Pilih **Cek levelku** pada layar awal atau **Kamu → Geopolitik**. Lima pertanyaan opsional menentukan titik awal. Jika dilewati, latihan dimulai dari Penjelajah. Tingkat bacaan dapat diubah tanpa memengaruhi peringkat.
+
+Selesaikan kasus dalam lima kemampuan berbeda pada peringkat yang sama. Setelah jeda dua hari berdasarkan tanggal UTC, selesaikan tiga tahap tantangan untuk naik peringkat. XP menghargai latihan. Peringkat Pakar menandai pencapaian dalam materi ini. Latihan memakai situasi hipotetis dan tidak menilai pandangan politik.
+
+Kemajuan hanya ada di tab ini kecuali kamu memilih **Simpan kemajuan di perangkat ini**. Salinan terpisah itu mencakup ID cerita, kemampuan yang perlu dilatih, hasil dan tanggal latihan. Berhenti menyimpan untuk menghapus salinan. Pengaturan ulang juga menghapus kemajuan di tab ini.
+
+## Visual stories
+
+Start **Visual stories** from the first screen, Discover or You → Geopolitics. Readers using adaptive learning see the introductory series at the start of their For You feed. With ordinary session adaptation enabled, readers who skipped placement can encounter it after three regular stories. Pausing learning or switching off feed adaptation stops automatic lessons. You can still open the series manually while paused and practice without recording results.
+
+Swipe sideways, use the arrows or press Left and Right to read the slides. Swipe vertically or press Up and Down at the edge of a story to switch stories. Tall slides scroll first. **Next story** skips the rest of a lesson. The original standalone story links, Following and voluntary exercises remain available.
+
+- Trace the Strait of Hormuz on a map, examine the historical flows and model a delay. At Strategist or a higher reading level, compare the importer's stock release with a bypass that may require days of negotiation.
+- Explore how a transit agreement changes the route to a port and how a ferry limits grain deliveries. These scenarios are fictional.
+- On the next swipe, identify a crossing shared by two deliveries. Follow the remaining route after a mistake. A second, different capacity problem can appear on a new Home visit at least two UTC dates later. A skipped check is unscored. An unanswered dock problem can return on a later day.
+
+The first attempt at each problem earns 15 participation XP when recording is enabled. You can see your first-attempt results under **You → Geopolitics**. These introductory results are separate from the seven-skill rank challenges. With optional saving enabled, the existing device copy can include a UTC day and two first-attempt outcomes. It never stores the selected crossing, a draft number or the slide cursor. A reset removes these results as well.
+
+### Cerita visual
+
+Buka **Cerita visual** dari layar awal, Temukan, atau Kamu → Geopolitik. Geser ke samping untuk membaca tiap slide dan ke atas untuk cerita berikutnya. Jika teks panjang, gulir sampai akhir dahulu. Gunakan tombol panah atau papan ketik untuk navigasi tanpa gestur.
+
+Jelajahi Selat Hormuz, perizinan lintas batas, dan pengiriman hasil panen. Pada level Ahli strategi ke atas, bandingkan pengalihan pasokan minyak dengan penggunaan cadangan. Skenario latihan bersifat hipotetis. Latihan peta muncul sebagai cerita berikutnya. Lewati kapan saja tanpa penalti. Latihan kapasitas dermaga bisa muncul saat kembali ke Beranda setidaknya dua hari kemudian berdasarkan tanggal UTC.
+
+Saat pencatatan aktif, percobaan pertama tiap latihan memberi 15 XP. Hasilnya terpisah dari tantangan peringkat. Jika kamu mengaktifkan penyimpanan, salinan perangkat mencakup tanggal dan hasil percobaan pertama. Jawaban yang dipilih dan posisi slide tetap di tab ini.
+
+### The 30-level curriculum
+
+Every catalog story opens on its interactive map. Advance to compare the underlying observations or examine the context for a single figure. The final slide identifies another factor to investigate before drawing a conclusion. Drag on the globe to rotate it and swipe outside the globe to turn pages. The same controls work in Following and on shared story links. The separate practice game retains its original questions.
+
+Open **Discover → Geopolitics · 30 levels** for the [lesson index](../packages/atlas/src/curriculum.ts). Each level includes three illustrated steps and a separate case on the next vertical swipe. Select two claims supported by the scenario and check the reasoning, or skip without a score. Unlocked checks record the first submission of the UTC day when learning and adaptation are enabled. Future ranks are available as unscored practice. The five cases per rank exercise five different skills. Solving a quick check and a lesson for the same skill earns one promotion credit. Results remain in the tab unless saving is enabled.
+
+### Kurikulum 30 level
+
+Setiap cerita katalog dimulai dengan peta interaktif. Geser di luar globe untuk membaca data dan melihat hal lain yang perlu diperiksa sebelum menarik kesimpulan. Buka **Temukan → Geopolitik · 30 level** untuk memilih pelajaran. Geser ke atas untuk mencoba kasus baru. Pilih dua pernyataan yang didukung bukti atau lewati tanpa penalti. Saat pembelajaran dan penyesuaian aktif, jawaban pertama per hari UTC tercatat untuk level yang sudah terbuka. Latihan di peringkat lebih tinggi tidak diberi skor. Kemampuan yang sama hanya dihitung sekali untuk kenaikan peringkat.

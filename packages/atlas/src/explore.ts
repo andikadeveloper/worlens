@@ -443,7 +443,7 @@ export function createExplore<P extends ExplorePlace>(
       late.atlasApi.linkedPassages(coreApi.a).map((t) => [t.id, t.title]),
       r.id,
       'Passage',
-    )}</label><p class="story">${esc(r.fact)}</p>${flow.length ? eyebrow('Million barrels / day · all oil') + join(flow.map((t) => `<div class="routebar"><small>${esc(t.period)}</small><span class="bar"><i style="width:${peak ? (t.oil / peak) * 100 : 0}%"></i></span><b>${nf(t.oil)}</b></div>`)) : '<p>No comparable flow series.</p>'}<p>${esc(coreApi.m.definition)}</p><details><summary>Who uses it? What if it closes?</summary>${join(links.map((k) => eyebrow(k) + join(r[k].map((n, i) => placeLink(n, `passage-${r.id}-${k}-${i}`)))))}<p>${esc(r.impact)}</p><p>${esc(r.buffer)}</p>${link(coreApi.m.url, coreApi.m.source)}</details>`
+    )}</label><p class="story">${esc(r.fact)}</p>${sample && r.id === 'hormuz' ? `<a class="pill" href="#simulation">${say('Oil supply simulation', 'Simulasi pasokan minyak')} →</a>` : ''}${flow.length ? eyebrow('Million barrels / day · all oil') + join(flow.map((t) => `<div class="routebar"><small>${esc(t.period)}</small><span class="bar"><i style="width:${peak ? (t.oil / peak) * 100 : 0}%"></i></span><b>${nf(t.oil)}</b></div>`)) : '<p>No comparable flow series.</p>'}<p>${esc(coreApi.m.definition)}</p><details><summary>Who uses it? What if it closes?</summary>${join(links.map((k) => eyebrow(k) + join(r[k].map((n, i) => placeLink(n, `passage-${r.id}-${k}-${i}`)))))}<p>${esc(r.impact)}</p><p>${esc(r.buffer)}</p>${link(coreApi.m.url, coreApi.m.source)}</details>`
   }
   function contextRows(p: ExplorePlace) {
     const d = text(p),

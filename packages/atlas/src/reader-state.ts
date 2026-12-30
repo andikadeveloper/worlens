@@ -1,4 +1,5 @@
 import { configureStore, createSlice, createAction, type PayloadAction } from '@reduxjs/toolkit'
+import { fresh, type Progress } from '../../domain/src/progression.ts'
 import type { Profile } from './feed-profile.ts'
 
 export const navigation = /* @__PURE__ */ createSlice({
@@ -88,12 +89,18 @@ export const preferences = /* @__PURE__ */ createSlice({
     })
   },
 })
+export const learning = /* @__PURE__ */ createSlice({
+  name: 'learning',
+  initialState: fresh,
+  reducers: { replace: (_state, { payload }: PayloadAction<Progress>) => payload },
+})
 export function createReaderStore() {
   return configureStore({
     devTools: false,
     reducer: {
       navigation: navigation.reducer,
       globe: globe.reducer,
+      learning: learning.reducer,
       stories: stories.reducer,
       library: library.reducer,
       preferences: preferences.reducer,

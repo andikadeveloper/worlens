@@ -1,3 +1,4 @@
+import { feedChoice } from '../../domain/src/progression.ts'
 import { createReaderStore, stories } from './reader-state.ts'
 import { isFollowed, rankFeed, type Signal } from '../../domain/src/feed-rank.ts'
 import { cards, type FeedCard } from './feed-catalog.ts'
@@ -66,6 +67,11 @@ function retainEligible(pos: Position, p: Profile, following: boolean) {
 
 export function createDeck(store = createReaderStore()) {
   const signals: Signal[] = []
+  const panels = new Map<symbol | string, number>()
+  const panelKey = (hash: string) => {
+    const pos = positions.get(hash)
+    return pos?.sequence[pos.index]?.token ?? hash
+  }
   const positions = new Map<string, Position>()
   const shown = (id: string) => store.getState().stories.revealed[id] === true
   const answered = (id: string) => Object.hasOwn(store.getState().stories.selections, id)
@@ -75,6 +81,7 @@ export function createDeck(store = createReaderStore()) {
     adaptive = mode
     lastWheel = -Infinity
     signals.length = 0
+    panels.clear()
     positions.clear()
     store.dispatch(stories.actions.clear())
   }
@@ -141,7 +148,20 @@ export function createDeck(store = createReaderStore()) {
       ranked.length === cards.length &&
       ranked.every((row) => row.reason === 'discovery') &&
       !p.level
-    const next = opening ? (ranked.find((row) => row.id === 'hormuz-week') ?? ranked[0]) : ranked[0]
+    const progress = store.getState().learning
+    const next =
+      adaptive && progress.active && !following
+        ? feedChoice(
+            ranked.length > 1 && !pos.seen.length
+              ? ranked.filter((row) => row.id !== recent.at(-1))
+              : ranked,
+            cards,
+            progress,
+            pos.seen.length,
+          )
+        : opening
+          ? (ranked.find((row) => row.id === 'hormuz-week') ?? ranked[0])
+          : ranked[0]
     if (next) {
       pos.seen.push(next.id)
       pos.sequence.push({ token: Symbol(), choice: next })
@@ -218,6 +238,8 @@ export function createDeck(store = createReaderStore()) {
     const { sequence, seen, reconciled } = pos
     let attempted = false
     return {
+      lessonDue: direction > 0 && pos.index + 1 === sequence.length && pos.seen.length % 4 === 0,
+      visit: preview.sequence[preview.index].token,
       id: card.id,
       commit() {
         if (attempted) return false
@@ -265,12 +287,17 @@ export function createDeck(store = createReaderStore()) {
     for (const pos of positions.values()) prune(pos, (key) => key !== id)
   }
   return {
+    panel: (hash: string, token?: symbol) => panels.get(token ?? panelKey(hash)) ?? 0,
+    setPanel(hash: string, n: number) {
+      panels.set(panelKey(hash), n)
+      const first = panels.keys().next().value
+      if (first && panels.size > 200) panels.delete(first)
+    },
     wheelReady: (now: number) => now - lastWheel >= 550,
     markWheel(now: number) {
       lastWheel = now
     },
     current,
-    // Re-evaluate eligibility and the explanation against the new catalog.
     restoreCard(hash: string, p: Profile, id: string) {
       if (hash !== '#feed' && hash !== '#following') return
       const choice = order(p, hash === '#following').find((row) => row.id === id)
