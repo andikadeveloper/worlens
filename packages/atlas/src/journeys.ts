@@ -99,34 +99,49 @@ export function createJourneys(
       gdp: say('world GDP in current US dollars', 'PDB dunia dalam dolar AS berlaku'),
     }[coreApi.m.id]
     const share = n(part * 100, coreApi.m.id === 'nickel' ? 1 : 2) + '%'
-    const headline =
-      coreApi.m.id === 'nickel' && Math.abs(part - 2 / 3) < 0.002
+    const population = coreApi.m.id === 'population'
+    const oneIn = n(Math.round(total / value), 0)
+    const headline = population
+      ? say(
+          `About 1 in every ${oneIn} people worldwide lived in ${label}.`,
+          `Sekitar 1 dari ${oneIn} penduduk dunia tinggal di ${label}.`,
+        )
+      : coreApi.m.id === 'nickel' && Math.abs(part - 2 / 3) < 0.002
         ? say(
             `About two out of every three tonnes of nickel mined worldwide came from ${label}.`,
             `Sekitar dua dari setiap tiga ton nikel yang ditambang di dunia berasal dari ${label}.`,
           )
         : say(
-            `${label} accounted for ${share} of ${meaning}.`,
-            `${label} menyumbang ${share} dari ${meaning}.`,
+            `In ${coreApi.period}, ${label} accounted for ${share} of ${meaning}.`,
+            `Pada ${coreApi.period}, ${label} menyumbang ${share} dari ${meaning}.`,
           )
+    // A share can fall even as the local value rises. Name the quantity
+    // behind the year-on-year change explicitly.
+    const metric = esc(say(coreApi.m.title, late.languageApi.idLabel(coreApi.m.title)))
+    const previousYear = Number(coreApi.period) - 1
     const delta =
       change === null
         ? ''
-        : say(
-            change === 0
-              ? `That’s unchanged from ${Number(coreApi.period) - 1}.`
-              : `That’s ${n(Math.abs(change))}% ${change > 0 ? 'more' : 'less'} than in ${Number(coreApi.period) - 1}.`,
-            change === 0
-              ? `Tidak berubah dari ${Number(coreApi.period) - 1}.`
-              : `${change > 0 ? 'Naik' : 'Turun'} ${n(Math.abs(change))}% dari ${Number(coreApi.period) - 1}.`,
-          )
+        : change === 0
+          ? say(
+              `${metric} was unchanged from ${previousYear}.`,
+              `${metric} tidak berubah dari ${previousYear}.`,
+            )
+          : say(
+              `${metric} ${change > 0 ? 'rose' : 'fell'} ${n(Math.abs(change))}% from ${previousYear}.`,
+              `${metric} ${change > 0 ? 'naik' : 'turun'} ${n(Math.abs(change))}% dari ${previousYear}.`,
+            )
     const note =
       coreApi.a.id === 'IDN' &&
       coreApi.m.id === 'nickel' &&
       ['2024', '2025'].includes(coreApi.period)
         ? `<p>${say('USGS links the 2024 rise to demand from new and existing processing plants. This does not explain the size of the 2025 increase.', 'Menurut USGS, permintaan pabrik pengolahan baru dan lama mendorong kenaikan pada 2024. Ini tidak menjelaskan besarnya kenaikan pada 2025.')} ${link('https://pubs.usgs.gov/myb/vol3/2024/myb3-2024-indonesia.pdf', 'USGS · 2024 Minerals Yearbook · Indonesia')}</p>`
         : ''
-    return `<section id="takeaway"><h3>${headline}</h3><span>${coreApi.period} · ${n(value, 0)} ${humanUnit()}${isNickelEstimate() ? say(' (estimate)', ' (estimasi)') : ''}. ${delta}</span><div class="bar"><i style="width:${part * 100}%"></i></div><details><summary>${say('How we know', 'Cara menghitung')}</summary><p>${n(value, 3)} ÷ ${n(total, 3)} ${humanUnit()} ≈ ${share} · ${coreApi.period}</p>${change !== null ? `<p>(${n(value, 3)} ÷ ${n(inUnits(previous), 3)} − 1) × 100 ≈ ${n(change)}% · ${Number(coreApi.period) - 1} → ${coreApi.period}</p>` : ''}${link(coreApi.m.url, coreApi.m.source)}${note}${supplyPath()}</details>${products.some((id) => id === coreApi.m.id) ? `<button id="model" class="pill">${say('What if output fell?', 'Jika produksi turun?')} →</button>` : pairValues() ? `<button id="perPerson" class="pill">${say('Change the population', 'Ubah jumlah penduduk')} →</button>` : ''}${oil() && coreApi.a.id === 'IDN' ? `<button id="passages" class="plain">${say('Compare sea routes', 'Bandingkan jalur laut')} →</button>` : ''}<button id="factCard" class="plain">${say('Make a fact card', 'Buat kartu fakta')}</button>${nextStop()}</section>`
+    const caption =
+      coreApi.m.id === 'nickel'
+        ? `${coreApi.period} · ${n(value, 0)} ${humanUnit()}${isNickelEstimate() ? say(' (estimate)', ' (estimasi)') : ''}. ${delta}`
+        : delta
+    return `<section id="takeaway"><h3>${headline}</h3><span>${caption}</span><details><summary>${say('How we know', 'Cara menghitung')}</summary><p>${n(value, 3)} ÷ ${n(total, 3)} ${humanUnit()} ≈ ${share} · ${coreApi.period}</p>${change !== null ? `<p>(${n(value, 3)} ÷ ${n(inUnits(previous), 3)} − 1) × 100 ≈ ${n(change)}% · ${Number(coreApi.period) - 1} → ${coreApi.period}</p>` : ''}${link(coreApi.m.url, coreApi.m.source)}${note}${supplyPath()}</details>${products.some((id) => id === coreApi.m.id) ? `<button id="model" class="pill">${say('What if output fell?', 'Jika produksi turun?')} →</button>` : pairValues() ? `<button id="perPerson" class="pill">${say('Change the population', 'Ubah jumlah penduduk')} →</button>` : ''}${oil() && coreApi.a.id === 'IDN' ? `<button id="passages" class="plain">${say('Compare sea routes', 'Bandingkan jalur laut')} →</button>` : ''}<button id="factCard" class="plain">${say('Make a fact card', 'Buat kartu fakta')}</button>${nextStop()}</section>`
   }
   function supplyModel() {
     if (!coreApi.a) return
@@ -375,7 +390,7 @@ export function createJourneys(
             `In ${coreApi.period}, the reading was ${localNumber(Math.abs(gap), 3)} ${unit} ${verb} than in ${year}.`,
             `Pada ${coreApi.period}, angkanya ${localNumber(Math.abs(gap), 3)} ${unit} ${verb} dibandingkan ${year}.`,
           )
-    return `<p id="comparisonNote">${line} ${link(coreApi.m.url, coreApi.m.source.split(' · ')[0])}</p>`
+    return `<div id="comparisonNote">${line} ${link(coreApi.m.url, coreApi.m.source.split(' · ')[0])}</div>`
   }
 
   return {

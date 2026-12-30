@@ -277,7 +277,7 @@ export function createClassroom(
     const field = (label: string, id: string, options: Option[], value: string) => {
       const picker = select(id, options, value, label)
       const text = options.find(([key]) => key === value)?.[1] || ''
-      return `<label>${label}<span class="classPicker"><span aria-hidden="true">${esc(text)}</span>${picker}</span></label>`
+      return `<label>${label}<span class="selectField classPicker"><span aria-hidden="true">${esc(text)}</span>${picker}</span></label>`
     }
     const empty = !classPlan.length
     return `${eyebrow(say('Classroom · Teacher notebook', 'Ruang kelas · Buku guru'))}<h1>${say('Build a lesson', 'Susun pelajaran')}</h1>

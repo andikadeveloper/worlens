@@ -46,6 +46,7 @@ interface DetailDeps {
     readonly solePlace: Place | null
   }
   factsApi: {
+    trend(p: Place | null): string
     prior(p: Place): readonly string[]
     why(kind: 'value' | 'share' | 'change' | 'rank', p: Place, text: string, hint?: string): string
     fraction(value: number, total: number): string
@@ -60,6 +61,8 @@ interface DetailDeps {
 interface DetailLate {
   readonly navigationApi: {
     atlasIcon(path: string): string
+    seriesUnit(): string
+    rankingSummary(): { leaders: string; rankings: string }
     populationSummary(): { heading: string; leaders: string; rankings: string }
     addSeriesButton(before: Element): void
   }
@@ -179,7 +182,7 @@ export function createDetail(
     Environment: 'M4 20 15 9M6 18C0 7 12 7 20 3c1 10-1 20-14 15Z',
   }
 
-  // Mark the current year before the population table moves into its dialog.
+  // Mark the current year before the data table moves into its dialog.
   function labelReading() {
     const trend = reader.querySelector('div.trend')
     if (trend) labelTrend(trend)
@@ -240,10 +243,19 @@ export function createDetail(
     else topicHeading(heading, tools)
     if (coreApi.a) addSheetHandle()
     labelReading()
-    if (reader.querySelector('.worldHeading')) {
+    const overview = reader.querySelector('.worldHeading')
+    const showTable =
+      !timeApi.timeBase &&
+      !coreApi.b &&
+      (overview || reader.querySelector('.placeReading')) &&
+      reader.querySelector('div.trend details, .chartKey ~ details')
+    if (reader.querySelector('#browseRankings') || showTable) {
       const actions = document.createElement('div')
-      actions.className = 'worldActions'
-      tools.before(actions)
+      actions.className = 'worldActions readerPath split'
+      if (overview && !tools.querySelector('#compare')) {
+        tools.classList.add('withEvidence')
+        tools.prepend(actions)
+      } else tools.before(actions)
       actions.append(notes)
       late.navigationApi.addSeriesButton(notes)
     } else if (tools.querySelector('#compare')) {
@@ -303,29 +315,9 @@ export function createDetail(
     const source = $('.left .note')
     const value = stats.querySelector('[data-why=value], [data-explain=volume]')
     const coverage = stats.querySelector('[data-why=coverage], [data-explain=count]')
-    // The URL changes from #home to an explicit topic on the first year step.
-    // Keep the same reading above the topic tools and full filtered country list.
-    if (coreApi.m.id === 'population' && !timeApi.timeBase && coverage) {
-      const summary = late.navigationApi.populationSummary()
-      const chart = required(reader.querySelector('div.trend'))
-      heading.insertAdjacentHTML('beforebegin', summary.heading)
-      source.textContent = coreApi.m.source
-      source.classList.add('worldSource')
-      heading.replaceWith(source, chart)
-      chart.insertAdjacentHTML('afterend', summary.leaders)
-      const browse = document.createElement('button')
-      browse.id = 'browseRankings'
-      browse.className = 'plain'
-      browse.textContent = summary.rankings
-      browse.onclick = () => {
-        $('#list').scrollIntoView({ block: 'start' })
-        $('#filter').focus({ preventScroll: true })
-      }
-      $('#leaders').after(browse, tools)
-      stats.replaceChildren(required(coverage.parentElement))
-      $('#list').before(stats)
-      return
-    }
+    const nav = late.navigationApi
+    const ranked = !timeApi.timeBase && canPair() && coverage
+    const population = ranked && coreApi.m.id === 'population' ? nav.populationSummary() : null
     const place = exploreApi.solePlace
     if (place) {
       const reading = required(num(place))
@@ -335,22 +327,57 @@ export function createDetail(
     const label = place
       ? pretty(place)
       : oil()
-        ? say('The global picture', 'Gambaran dunia')
+        ? say('World oil production', 'Produksi minyak dunia')
         : value
           ? say('Worldwide', 'Seluruh dunia')
           : say('Coverage', 'Cakupan')
     heading.insertAdjacentHTML(
       'beforebegin',
-      `<div class="readerTitle"><h2>${label}</h2><small>${esc(readingDate(place))}</small></div>`,
+      population?.heading ??
+        `<div class="worldHeading readerTitle"><h2>${label}</h2><small>${esc(readingDate(place))}</small></div>`,
     )
-    heading.replaceWith(stats)
-    // Read amount, change, credit, then coverage in the same order as Tab.
     if (!oil()) source.textContent = coreApi.m.source
-    stats.append(source)
-    if ((place || value) && coverage) stats.append(required(coverage.parentElement))
-    const scope = reader.querySelector(':scope > .hint')
-    if (war() && scope) stats.after(scope, tools)
-    else stats.after(tools)
+    if (!population) heading.before(stats)
+    heading.replaceWith(source)
+    source.classList.add('worldSource')
+    if ((value || place) && coverage) {
+      const count = required(coverage.parentElement)
+      if (population) {
+        stats.replaceChildren(count)
+        $('#list').before(stats)
+      } else if (ranked) $('#list').before(count)
+      else stats.append(count)
+    }
+    if (!timeApi.timeBase && (oil() || place))
+      source.insertAdjacentHTML('afterend', factsApi.trend(place))
+    const chart = !timeApi.timeBase ? reader.querySelector('div.trend') : null
+    if (chart) source.after(chart)
+    const end = chart || source
+    if (!ranked) {
+      const scope = reader.querySelector(':scope > .hint')
+      if (war() && scope) end.after(scope, tools)
+      else end.after(tools)
+      return
+    }
+
+    const summary = population ?? nav.rankingSummary()
+    end.insertAdjacentHTML('afterend', summary.leaders)
+    const browse = document.createElement('button')
+    browse.id = 'browseRankings'
+    browse.className = 'plain'
+    browse.innerHTML = summary.rankings
+    browse.onclick = () => {
+      $('#list').scrollIntoView({ block: 'start' })
+      $('#filter').focus({ preventScroll: true })
+    }
+    $('#leaders').after(browse, tools)
+    if (oil())
+      reader
+        .querySelector('.story')
+        ?.insertAdjacentHTML(
+          'beforebegin',
+          `<h3>${say('The global picture', 'Gambaran dunia')}</h3>`,
+        )
   }
 
   // Keep the full topic in the accessible name of the back button. The map
@@ -360,7 +387,7 @@ export function createDetail(
     if (reference) title.textContent = say('World reference', 'Acuan dunia')
     reader.querySelector(':scope > .kicker')?.remove()
     heading.querySelector('.kicker')?.remove()
-    heading.className = 'readerTitle'
+    heading.className = reference ? 'worldHeading readerTitle' : 'readerTitle'
     const back = heading.querySelector('.back')
     if (back) back.innerHTML = `<span class="visuallyHidden">${esc(back.textContent)}</span>`
     const date = document.createElement('small')
@@ -376,7 +403,11 @@ export function createDetail(
       heading.after(source, stats, tools)
       return
     }
-    if (!oil()) source.textContent = `${coreApi.m.source} · ${coreApi.m.title}`
+    if (!oil())
+      source.textContent =
+        coreApi.m.id === 'population'
+          ? coreApi.m.source
+          : `${coreApi.m.source} · ${coreApi.m.title}`
     const lead = reader.querySelector('.lede')
     const pair = reader.querySelector('.pair')
     if (pair && has(coreApi.a) && has(coreApi.b)) {
@@ -409,8 +440,37 @@ export function createDetail(
       lead ||
       reader.querySelector(':scope > .summary, :scope > .story') ||
       heading
-    if (primary) reading.after(tools)
-    else reading.after(source, tools)
+    if (reference && !timeApi.timeBase) {
+      source.classList.add('worldSource')
+      const chart = reader.querySelector('div.trend')
+      reading.after(source, ...(chart ? [chart] : []), tools)
+    } else if (!primary) reading.after(source, tools)
+    else if (!timeApi.timeBase && !coreApi.b && !war()) {
+      // Lead with the local reading and one interpretation. Put evidence and
+      // actions after the trend, with the same order for touch and keyboard.
+      const story = reader.querySelector('#takeaway')
+      const change = reader.querySelector('#comparisonNote')
+      const chart = reader.querySelector('div.trend, .section:has(svg.trend)')
+      lead?.classList.add('placeReading')
+      if (story) {
+        primary.after(story)
+        const proof = required(story.querySelector('details'))
+        proof.before(source)
+        if (chart && oil()) story.after(chart, proof)
+        else if (chart) proof.before(chart)
+      } else {
+        if (change) {
+          primary.after(change)
+          const link = change.querySelector('a')
+          if (link) {
+            source.replaceChildren(link, ' · ', coreApi.m.title)
+            change.append(source)
+          }
+        }
+        if (chart) reading.after(chart)
+      }
+      ;(chart && !story ? chart : reading).after(tools)
+    } else reading.after(tools)
 
     // Country values and world buttons open different calculations. Keep the
     // latter together, below the local evidence, even when a country is missing.
@@ -428,15 +488,20 @@ export function createDetail(
     required(end).before(section)
   }
 
-  // Keep precise observations in the calculation. Spell out millions only
-  // when the shorter amount is exact; never round a small positive to zero.
+  // Population uses the same scale as the overview. Calculations and tables
+  // retain the full observation, including values below the display precision.
   function singleMetric(p: Place, v: number) {
     const millions = coreApi.m.unit === 'tonnes' && v >= 1e6 && v % 1000 === 0
-    const amount = millions
-      ? localNumber(v / 1e6, 3) + say(' million', ' juta')
-      : Math.abs(v) > 1e11
-        ? short(v, coreApi.m.unit)
-        : nf(v)
+    const population = coreApi.m.id === 'population' && v >= 1e6
+    const amount = population
+      ? v >= 1e9
+        ? localNumber(v / 1e9, 2) + say(' billion', ' miliar')
+        : localNumber(v / 1e6, 2) + say(' million', ' juta')
+      : millions
+        ? localNumber(v / 1e6, 3) + say(' million', ' juta')
+        : Math.abs(v) > 1e11
+          ? short(v, coreApi.m.unit)
+          : nf(v)
     const value = why(
       'value',
       p,
@@ -456,10 +521,11 @@ export function createDetail(
     let change = ''
     if (first) {
       let delta = changeOf(p)
-      const baseline = coreApi.m.unit === 'tonnes' ? num(p, first) : null
-      if (baseline != null && baseline > 0 && v >= 0) {
+      const digits = coreApi.m.id === 'population' ? 1 : coreApi.m.unit === 'tonnes' ? 2 : null
+      const baseline = num(p, first)
+      if (digits != null && baseline != null && baseline > 0 && v >= 0) {
         const rate = ((v - baseline) * 100) / baseline
-        delta = (rate > 0 ? '+' : '') + localNumber(rate, 2) + '%'
+        delta = (rate > 0 ? '+' : '') + localNumber(rate, digits) + '%'
       }
       change = why('change', p, `<b>${delta}</b> since ${esc(first)}`, 'Why?')
     }
@@ -487,6 +553,23 @@ export function createDetail(
     const label = required(trend.querySelector('.kicker'))
     if (coreApi.b) label.textContent = `${say('Trend', 'Tren')} · ${coreApi.m.unit}`
     if (selected) label.append(` · ${coreApi.period}`)
+    if (!coreApi.b) {
+      const units = late.navigationApi.seriesUnit()
+      required(trend.querySelector('svg')).setAttribute(
+        'aria-label',
+        say('Trend', 'Tren') + ' · ' + units,
+      )
+      if (!selected && !coreApi.a && !exploreApi.solePlace) {
+        label.classList.add('unavailablePeriod')
+        label.textContent =
+          say(
+            `World trend · no figure for ${coreApi.period}`,
+            `Tren dunia · data ${coreApi.period} tidak tersedia`,
+          ) +
+          ' · ' +
+          units
+      }
+    }
     if (!coreApi.a || !coreApi.b) return
     const first = dates[0].dataset.periodPoint
     const last = dates[dates.length - 1].dataset.periodPoint

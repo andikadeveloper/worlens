@@ -1,0 +1,61 @@
+/* Long selections wrap in a visible label with a native picker over it. */
+.selectField {
+  display: flex;
+  position: relative;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.selectField > select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+/* The year between the globe arrows has its own compact treatment. */
+:is(select:not(#period), .selectField) {
+  appearance: none;
+  min-height: var(--target, 44px);
+  min-width: var(--target, 44px);
+  max-width: 100%;
+  padding: 8px 30px 8px 10px;
+  border-radius: var(--radius, 9px);
+  border: 1px solid var(--control-line, #b8cdc7);
+  color: var(--ink, #122f38);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(45deg, transparent 39%, var(--green) 40% 60%, transparent 61%),
+    linear-gradient(-45deg, transparent 39%, var(--green) 40% 60%, transparent 61%);
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  background-position:
+    right 15px center,
+    right 10px center;
+  text-overflow: ellipsis;
+}
+:is(select:not(#period), .selectField):hover {
+  border-color: var(--green);
+  background-color: var(--wash, #f3f7f6);
+}
+.selectField:focus-within {
+  outline: var(--focus-width, 3px) solid var(--focus, #b6531b);
+  outline-offset: var(--focus-offset, 1px);
+}
+@media (forced-colors: active) {
+  :is(select:not(#period), .selectField) {
+    background-image: none;
+  }
+  select:not(#period) {
+    appearance: auto;
+    padding-right: 8px;
+  }
+  .selectField::after {
+    content: '▾';
+    position: absolute;
+    right: 12px;
+    pointer-events: none;
+  }
+}

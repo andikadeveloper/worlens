@@ -137,6 +137,7 @@ function assemble(trustedSnapshot, reporting, selfHosted) {
             typography,
             source('../packages/ui/tokens.css'),
             source('../packages/ui/controls.css'),
+            source('../packages/ui/select.css'),
             source('../packages/ui/navigation.css'),
             source('workspace.css'),
             source('stream.css'),

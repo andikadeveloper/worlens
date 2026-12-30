@@ -39,7 +39,7 @@ header .brand {
 html:lang(id) .choices button {
   overflow-wrap: normal;
 }
-html:lang(id) .searchline {
+.searchline {
   flex-wrap: wrap;
 }
 html:lang(id) .row strong {

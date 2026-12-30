@@ -87,7 +87,7 @@
   color: inherit;
   letter-spacing: inherit;
 }
-#reader #stats .statlink strong {
+#reader .statlink strong {
   margin-right: 0.25em;
 }
 #reader > #stats > div:first-child button {
@@ -196,7 +196,7 @@
 #reader .toolkit > .solid {
   border-color: var(--green);
 }
-#reader div.readerPath #notes {
+#reader div.readerPath:not(.worldActions) #notes {
   width: 100%;
   display: flex;
   justify-content: space-between;
@@ -208,7 +208,7 @@
   font-size: 16px;
   font-weight: 650;
 }
-#reader div.readerPath #notes::after {
+#reader div.readerPath:not(.worldActions) #notes::after {
   content: '›';
   font-size: 22px;
   color: var(--green);
@@ -570,23 +570,24 @@
   font: 700 17px/1.28 var(--serif);
   letter-spacing: -0.02em;
 }
-#reader:has(> .toolkit) :is(#measure, #filter) {
+#reader #list h2 {
   flex: none;
-  min-height: var(--target);
-  font-size: 13px;
-  border-radius: 8px;
-  border: 1px solid var(--control-line);
-  padding-inline: 8px;
-  color: var(--ink);
-  background: var(--paper);
 }
-#reader:has(> .toolkit) .searchline {
-  flex-wrap: wrap;
-  margin-block: 8px;
-}
-#reader:has(> .toolkit) .searchline > :last-child {
-  flex: 1 1 76px;
+#reader #list small {
   text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 13px;
+}
+#reader .searchline {
+  gap: 8px;
+  margin-block: 12px 8px;
+}
+#reader .searchline select {
+  flex: 1 1 auto;
+  font-size: 14px;
+  font-weight: 550;
+  background-color: var(--wash);
 }
 #reader:has(> .toolkit) #rows .row {
   grid-template-columns: 2.8ch minmax(0, 1fr) auto;

@@ -110,6 +110,10 @@ export function createFacts<T extends ReadingTopic>(
   function trend(p: Place | null, peer: Place | null = null) {
     const ys = coreApi.m.years.filter((y) => has(p, y) || (peer && has(peer, y)))
     if (records() || ys.length < 2) return ''
+    // EIA stores oil in thousands. The overview and its endpoints show barrels/day.
+    const oil = coreApi.m.id === 'oil'
+    const reading = (r: Place | null, year: string) => num(r, year) * (oil ? 1000 : 1)
+    const endpoint = (year: string) => short(reading(p, year), oil ? '' : coreApi.m.unit)
     const rows = peer ? [p, peer] : [p],
       vs = rows.flatMap((r) => ys.map((y) => num(r, y))).filter(Number.isFinite),
       min = Math.min(...vs),
@@ -146,7 +150,7 @@ export function createFacts<T extends ReadingTopic>(
           }),
         ),
       ),
-    )}${join(ys.map((y, i) => `<rect x="${px(i) - Math.min(10, 144 / (ys.length - 1))}" width="${Math.min(20, 288 / (ys.length - 1))}" height="100" fill="transparent" data-period-point="${esc(y)}"><title>${esc(y)} · ${rows.map((r) => nf(num(r, y))).join(' / ')}</title></rect>`))}</svg><div class="split"><small>${esc(ys[0])} · ${short(num(p, ys[0]), coreApi.m.unit)}</small><small>${esc(ys.at(-1))} · ${short(num(p, ys.at(-1)), coreApi.m.unit)}</small></div>${p && peer ? `<p class="hint">Green: ${pretty(p)} · Copper: ${pretty(peer)}</p>` : ''}<details><summary>Figures by period</summary><table><thead><tr><th>Period</th>${join(rows.map((r) => `<th>${r ? pretty(r) : 'Reference'}</th>`))}</tr></thead><tbody>${join(ys.map((y) => `<tr><td><button class="plain" data-period-point="${esc(y)}">${esc(y)}</button></td>${join(rows.map((r) => `<td>${nf(num(r, y), 6)}</td>`))}</tr>`))}</tbody></table></details></div>`
+    )}${join(ys.map((y, i) => `<rect x="${px(i) - Math.min(10, 144 / (ys.length - 1))}" width="${Math.min(20, 288 / (ys.length - 1))}" height="100" fill="transparent" data-period-point="${esc(y)}"><title>${esc(y)} · ${rows.map((r) => nf(reading(r, y))).join(' / ')}</title></rect>`))}</svg><div class="split"><small>${esc(ys[0])} · ${endpoint(ys[0])}</small><small>${esc(ys.at(-1))} · ${endpoint(ys[ys.length - 1])}</small></div>${p && peer ? `<p class="hint">Green: ${pretty(p)} · Copper: ${pretty(peer)}</p>` : ''}<details><summary>Figures by period</summary><table><thead><tr><th>Period</th>${join(rows.map((r) => `<th>${r ? pretty(r) : 'Reference'}</th>`))}</tr></thead><tbody>${join(ys.map((y) => `<tr><td><button class="plain" data-period-point="${esc(y)}">${esc(y)}</button></td>${join(rows.map((r) => `<td>${nf(reading(r, y), 6)}</td>`))}</tr>`))}</tbody></table></details></div>`
   }
   function missing(p: Place) {
     const prev = !records() && data(p) ? coreApi.m.years.filter((y) => has(p, y)) : []

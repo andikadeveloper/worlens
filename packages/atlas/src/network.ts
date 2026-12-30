@@ -203,7 +203,7 @@ export function createNetwork(
     selected?: string,
   ) {
     // The native menu stays keyboard and touch accessible. Its visible label can wrap.
-    return `<label>${label}<span class="netPicker"><span aria-hidden="true"></span>${select(id, options, selected, label)}</span></label>`
+    return `<label>${label}<span class="selectField netPicker"><span aria-hidden="true"></span>${select(id, options, selected, label)}</span></label>`
   }
   function sync(el: HTMLSelectElement) {
     if (el.previousElementSibling)

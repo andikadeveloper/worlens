@@ -65,9 +65,11 @@ test('nickel estimates follow the country and year in the takeaway and exported 
 test('guided trip covers five real readings and two coastal alternatives', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/')
-  await expect(page.locator('.edition')).toContainText('Community Edition · Historical data', {
-    timeout: 2100,
-  })
+  await page.click('#utilities')
+  const edition = page.getByRole('dialog').locator('.edition')
+  await expect(edition).toBeVisible()
+  await expect(edition).toContainText('Community Edition · Historical data', { timeout: 2100 })
+  await page.keyboard.press('Escape')
   await page.click('#topics')
   await page.click('#content [data-topic=nickel]')
   await page.click('#row-IDN')

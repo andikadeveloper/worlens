@@ -75,9 +75,6 @@ textarea {
   width: 100%;
   overflow-wrap: anywhere;
 }
-select {
-  padding-right: 6px;
-}
 .solid:not(:disabled):hover,
 .pill[aria-pressed='true']:hover {
   background: #075449;

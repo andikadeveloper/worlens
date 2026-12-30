@@ -64,36 +64,11 @@
   margin-top: 4px;
 }
 .netPicker {
-  position: relative;
-  display: flex;
-  align-items: center;
-  background: var(--paper);
-  min-height: var(--target);
   margin-top: 4px;
   font-weight: 500;
-  border: 1px solid var(--line);
-  padding: 5px 22px 5px 8px;
   font-size: 14px;
-  line-height: 1.2;
-  border-radius: 8px;
-  color: var(--ink);
+  line-height: 1.25;
   scroll-margin-top: 94px;
-}
-.netPicker::after {
-  content: '▾';
-  position: absolute;
-  right: 6px;
-  pointer-events: none;
-}
-.netPicker select {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  opacity: 0;
-}
-.netPicker:focus-within {
-  outline: var(--focus-width) solid var(--copper);
-  outline-offset: 1px;
 }
 #netSum {
   border-top: 1px solid var(--line);

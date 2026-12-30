@@ -1,6 +1,7 @@
 import { globe as mapState } from './reader-state.ts'
 import { parseRoute, topicRoute } from './routes.ts'
 import { say } from './locale.ts'
+import { rankingControls } from './reader.ts'
 import { ignoreAtlasKey } from './globe-engine.ts'
 
 import type {
@@ -185,19 +186,29 @@ export function createAtlas(
           : readerApi.filter === 'zero'
             ? exploreApi.listed.filter((p) => num(p) === 0)
             : exploreApi.listed
-    return `<div class="split listTop" id="list"><h2>By country</h2>${
-      shares()
-        ? select(
-            'measure',
-            [
-              ['output', 'Amount'],
-              ['share', 'World share'],
-            ],
-            coreApi.mode,
-            'Measure',
-          )
-        : ''
-    }</div><div class="searchline">${select('filter', [['positive', 'Listed · ' + exploreApi.listed.length], ['all', 'All places'], ['missing', 'Not listed'], ...(!records() && !war() ? [['zero', 'Zero'] satisfies [string, string]] : [])], readerApi.filter, 'Coverage filter')}<small>${esc(units())}</small></div><div id="rows">${join((readerApi.expanded ? rows : rows.slice(0, 8)).map((p) => atlasRow(p))) || '<p>No matching records.</p>'}</div>${rows.length > 8 ? `<button class="pill full" id="expand" aria-expanded="${readerApi.expanded}">${readerApi.expanded ? 'Show fewer' : 'Show all ' + rows.length}</button>` : ''}`
+    const measure = shares()
+      ? select(
+          'measure',
+          [
+            ['output', 'Amount'],
+            ['share', 'World share'],
+          ],
+          coreApi.mode,
+          'Measure',
+        )
+      : ''
+    const coverage = select(
+      'filter',
+      [
+        ['positive', 'Listed · ' + exploreApi.listed.length],
+        ['all', 'All places'],
+        ['missing', 'Not listed'],
+        ...(!records() && !war() ? [['zero', 'Zero'] satisfies [string, string]] : []),
+      ],
+      readerApi.filter,
+      'Coverage filter',
+    )
+    return `${rankingControls(esc(units()), coverage, measure)}<div id="rows">${join((readerApi.expanded ? rows : rows.slice(0, 8)).map((p) => atlasRow(p))) || '<p>No matching records.</p>'}</div>${rows.length > 8 ? `<button class="pill full" id="expand" aria-expanded="${readerApi.expanded}">${readerApi.expanded ? 'Show fewer' : 'Show all ' + rows.length}</button>` : ''}`
   }
   function globeStats() {
     const w = num(null),
