@@ -1,3 +1,4 @@
+import { constraints } from '../../domain/src/rank-challenge.ts'
 // Original hypothetical exercises. Related atlas stories are further reading,
 // never the source for a fictional country's numbers.
 export type Pair = readonly [string, string]
@@ -1272,4 +1273,121 @@ function buildChallenges(): Task[][] {
 
 export function trialTasks(rank: number, day: number): Task[] {
   return challenges[2 * rank + (day % 2)]
+}
+
+// A final worked decision uses the same figures and option order in both
+// languages. No answers or unfinished calculations go into shared URLs.
+export function application(rank: number, day: number) {
+  const {
+    first: a,
+    second: b,
+    total,
+    offset: k,
+    days: d,
+    quantity,
+    decision,
+  } = constraints(rank, day)
+  function problem(context: Pair, unit: Pair, options: [Pair, Pair], reason: Pair) {
+    return { context, options, unit, reason, quantity, decision }
+  }
+  switch (rank) {
+    case 0:
+      return problem(
+        [
+          `A border bus has ${total} seats. Medics need ${k} of them. The crossing allows ${b} evacuees. How many evacuees can travel on this bus, and what limits the number?`,
+          `Bus perbatasan punya ${total} kursi. Petugas medis perlu ${k} kursi. Pos mengizinkan ${b} pengungsi lewat. Berapa pengungsi yang bisa ikut bus ini dan apa pembatasnya?`,
+        ],
+        ['Evacuees', 'Jumlah pengungsi'],
+        [
+          ['Seats after the medics board', 'Sisa kursi setelah petugas medis naik'],
+          ['The crossing permit', 'Izin melintas'],
+        ],
+        [
+          `The bus has ${total} − ${k} = ${a} seats left. The permit covers ${b} people. The lower limit allows ${quantity} to travel.`,
+          `Sisa kursi bus ${total} − ${k} = ${a}. Izin mencakup ${b} orang. Batas terendah membuat ${quantity} orang bisa ikut.`,
+        ],
+      )
+    case 1:
+      return problem(
+        [
+          `A ferry can deliver ${a} crates a day. The island pier can unload ${b}. Over ${d} days, how many crate slots go unused on the faster side? Which side needs an upgrade to move more food?`,
+          `Feri bisa mengirim ${a} peti per hari. Dermaga pulau bisa membongkar ${b} peti per hari. Selama ${d} hari, berapa slot peti yang tak terpakai di sisi yang lebih cepat? Sisi mana yang perlu ditingkatkan agar lebih banyak pangan sampai?`,
+        ],
+        ['Unused capacity in crates', 'Kapasitas tersisa dalam peti'],
+        [
+          ['Ferry', 'Feri'],
+          ['Pier', 'Dermaga'],
+        ],
+        [
+          `The two rates differ by ${Math.abs(a - b)} crates a day. Over ${d} days the gap is ${quantity}. Improving the slower step raises deliveries.`,
+          `Selisih kapasitasnya ${Math.abs(a - b)} peti per hari. Selama ${d} hari selisihnya ${quantity} peti. Tingkatkan kapasitas tahap yang lebih lambat.`,
+        ],
+      )
+    case 2:
+      return problem(
+        [
+          `A mill has ${total} tonnes of flour. It must reserve ${k} for local shops. A buyer abroad can import up to ${b} tonnes. If the mill ships as much as possible, how many tonnes stay behind? Which rule must change to sell more abroad?`,
+          `Pabrik punya ${total} ton tepung. Sebanyak ${k} ton wajib disisihkan untuk toko lokal. Pembeli luar negeri bisa mengimpor hingga ${b} ton. Jika pengiriman dimaksimalkan, berapa ton yang tersisa? Aturan mana yang perlu diubah agar ekspor bisa naik?`,
+        ],
+        ['Tonnes remaining', 'Ton tersisa'],
+        [
+          ['Domestic reserve', 'Cadangan domestik'],
+          ['Import ceiling', 'Batas impor'],
+        ],
+        [
+          `Setting aside the reserve leaves ${a} tonnes available. The buyer can take up to ${b}. Shipping the smaller amount leaves ${quantity} at home.`,
+          `Setelah alokasi lokal, tersedia ${a} ton. Batas pembeli ${b} ton. Jika angka yang lebih kecil dikirim, sisa di dalam negeri ${quantity} ton.`,
+        ],
+      )
+    case 3:
+      return problem(
+        [
+          `Two states share a canal. The treaty allows ${a} tankers daily, while pilots can escort ${b}. Another route can take ${k} tankers in total. In ${d} days, how many can pass across both routes? Which change would increase that total?`,
+          `Dua negara berbagi kanal. Perjanjian mengizinkan ${a} tanker per hari, sementara pandu mampu mengawal ${b} tanker per hari. Jalur lain bisa menampung total ${k} tanker. Dalam ${d} hari, berapa tanker bisa lewat di kedua jalur? Perubahan mana yang menaikkan jumlah itu?`,
+        ],
+        ['Tankers', 'Jumlah tanker'],
+        [
+          ['Negotiate a higher treaty limit', 'Negosiasikan kenaikan batas perjanjian'],
+          ['Hire more pilots', 'Tambah tenaga pandu'],
+        ],
+        [
+          `Use the lower daily limit for ${d} days. Add the other route once. That gives ${Math.min(a, b)} × ${d} + ${k} = ${quantity} tankers.`,
+          `Pakai batas harian terkecil selama ${d} hari. Tambahkan jalur lain sekali saja. Hasilnya ${Math.min(a, b)} × ${d} + ${k} = ${quantity} tanker.`,
+        ],
+      )
+    case 4:
+      return problem(
+        [
+          `Two rail operators promise ${a - k} and ${k} wagons daily. Both use one terminal rated for ${b + k} wagons, including ${k} slots reserved for local freight. How many export wagons can pass daily? Where would an extra slot help?`,
+          `Dua operator kereta menawarkan ${a - k} dan ${k} gerbong per hari. Keduanya memakai satu terminal berkapasitas ${b + k} gerbong, termasuk ${k} jatah muatan lokal. Berapa gerbong ekspor yang bisa lewat tiap hari? Di mana tambahan satu slot akan berguna?`,
+        ],
+        ['Wagons per day', 'Gerbong per hari'],
+        [
+          ['On either rail service', 'Di salah satu layanan kereta'],
+          ['At the shared terminal', 'Di terminal bersama'],
+        ],
+        [
+          `The operators offer ${a} wagons together. Local freight leaves ${b} terminal slots. Both stages must handle every export wagon, so ${quantity} get through.`,
+          `Gabungan kedua operator menyediakan ${a} gerbong. Setelah jatah lokal, tersisa ${b} slot di terminal. Tiap gerbong melewati kedua tahap, jadi hanya ${quantity} yang lolos.`,
+        ],
+      )
+    default: {
+      const overlap = Math.min(k, b - 1)
+      return problem(
+        [
+          `Two observers log aid convoys. The port lists ${a}, customs lists ${b}, and ${overlap} appear in both logs. Each log has no internal duplicates. How many distinct convoys are documented? Which log adds more unique sightings to the other?`,
+          `Dua pengamat mencatat konvoi bantuan. Pelabuhan mencatat ${a}, bea cukai ${b}, dan ${overlap} tercatat di keduanya. Tiap daftar bebas duplikat internal. Berapa konvoi berbeda yang tercatat? Daftar mana yang menambah lebih banyak konvoi unik ke daftar lain?`,
+        ],
+        ['Distinct convoys', 'Konvoi berbeda'],
+        [
+          ['Customs', 'Bea cukai'],
+          ['Port', 'Pelabuhan'],
+        ],
+        [
+          `Count shared sightings once. ${a} + ${b} − ${overlap} = ${quantity}. The port alone records ${a - overlap} and customs alone records ${b - overlap}.`,
+          `Hitung konvoi yang sama sekali saja. ${a} + ${b} − ${overlap} = ${quantity}. Hanya pelabuhan mencatat ${a - overlap} konvoi dan hanya bea cukai mencatat ${b - overlap} konvoi.`,
+        ],
+      )
+    }
+  }
 }

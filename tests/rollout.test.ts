@@ -1,3 +1,4 @@
+import { constraints } from '../packages/domain/src/rank-challenge.ts'
 import { createDeck } from '../packages/atlas/src/feed-deck.ts'
 import { emptyProfile } from '../packages/atlas/src/feed-profile.ts'
 import { featureFor } from '../packages/atlas/src/editorial.ts'
@@ -74,7 +75,7 @@ test('30 distinct scenario lessons cover the six ranks with five different asses
     }
     assert.equal(ready(p, day), false)
     assert.equal(ready(p, day + 2), true)
-    p = graduate(p, day + 2, true)
+    p = graduate(p, day + 2, true, { rank: tier, day: day + 2, ...constraints(tier, day + 2) })
   }
   assert.equal(p.complete, true)
   assert.equal(lessonSkill.length, 30)

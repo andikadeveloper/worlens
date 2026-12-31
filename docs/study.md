@@ -121,12 +121,13 @@ The suites cover English and Indonesian at 320, 390 and 1440 pixels, watchlist c
 
 ## Geopolitics levels
 
-Choose **Find my level** on the first screen, or **You → Geopolitics** at any time. Skip placement to start at Explorer. Five optional questions give a provisional starting rank of Explorer (0–1), Observer (2–3) or Analyst (4–5). Missed skills get earlier practice. You can also choose the reading difficulty without changing your earned level.
+Choose **Find my level** on the first screen, or **You → Geopolitics** at any time. Skip placement to start at Explorer. Five optional questions give a provisional starting rank of Explorer (0–1), Observer (2–3) or Analyst (4–5). If you leave midway, you can resume in the same tab. The answer key appears on the progress screen after all five answers. Missed skills get earlier practice. You can also choose the reading difficulty without changing your earned level.
 
 There are six ranks with five levels each. Each rank has seven [original bilingual cases](../packages/atlas/src/geopolitics.ts). These are hypothetical exercises with links to related stories. They test reasoning from stated conditions. Political views are never scored. **Expert** describes progress through this curriculum, not a professional credential.
 
-- Solve five different skills in the current rank. The first four move the level indicator, and the fifth starts a two-day wait measured by UTC dates. Then solve three cases for your rank to advance. Each challenge combines a calculation with two decisions about evidence or policy. Two sets alternate by UTC date, so a retry tomorrow uses different cases. The final challenge completes level 30.
-- Try a quick check or a weekly set of three available cases. Pass a case twice at least two UTC dates apart to check recall. After a miss, a correction starts a new interval. The report compares first attempts on new cases over two 30-day windows. Difficulty and sample size can vary.
+- Demonstrate five distinct skills in the current rank, including at least one curriculum check. The first four skills raise your level. Wait two UTC dates after both the fifth skill and the lesson requirement are met. A missed follow-up keeps your earned level and sends the lesson back for review. Correct it on a later UTC date before promotion.
+- Pass three cases and then enter a number and choose a decision for a [new scenario](../packages/domain/src/rank-challenge.ts). The first three cases alternate between two sets. The last case varies the constraints by rank and UTC date. A miss means you can try again the next UTC day. Completing the sixth challenge finishes level 30.
+- Try a quick check or a weekly set of three available cases. Two correct attempts at least two UTC dates apart demonstrate recall. A correction after a miss starts a new interval. The two 30-day windows show first attempts separately from the latest scored retry per activity. Each of the two lesson variants has its own first attempt. Older saves without that detail keep their original scores. Difficulty and sample size can vary.
 - Participation earns separate learning XP once per activity. Opening a story earns 5, inspecting evidence earns 10 more, a new case earns 15 or 25 from Observer onward, comparing both oil interventions earns 50, and passing a rank challenge earns 100. Daily geography game XP stays separate.
 - Progress stays in the tab unless you choose **Save progress on this device**. This separate local copy includes story IDs, skill gaps, case outcomes, dates and which version of a lesson check you last tried. Stop saving to delete it. Other open tabs pause saving on a change or withdrawal. Reset also clears the current tab’s learning record. No account, uploads or online scoring are required.
 
@@ -134,7 +135,13 @@ There are six ranks with five levels each. Each rank has seven [original bilingu
 
 Pilih **Cek levelku** pada layar awal atau **Kamu → Geopolitik**. Lima pertanyaan opsional menentukan titik awal. Jika dilewati, latihan dimulai dari Penjelajah. Tingkat bacaan dapat diubah tanpa memengaruhi peringkat.
 
-Selesaikan kasus dalam lima kemampuan berbeda pada peringkat yang sama. Setelah jeda dua hari berdasarkan tanggal UTC, selesaikan tiga tahap tantangan untuk naik peringkat. Tiap tantangan memadukan satu hitungan dan dua keputusan. Dua paket soal bergantian setiap hari UTC. XP menghargai latihan. Peringkat Pakar menandai pencapaian dalam materi ini. Latihan memakai situasi hipotetis dan tidak menilai pandangan politik.
+Tes awal bisa dilanjutkan di tab yang sama. Kunci jawaban muncul di halaman kemajuan setelah kelima soal dijawab.
+
+Tunjukkan lima kemampuan berbeda dalam satu peringkat, termasuk setidaknya satu tes pelajaran. Setelah kedua syarat terpenuhi, tunggu dua hari berdasarkan tanggal UTC. Jika jawaban pada tes lanjutan salah, levelmu tetap. Pelajarannya muncul kembali di Beranda untuk diulangi pada hari berikutnya. Perbaiki jawaban sebelum naik peringkat.
+
+Selesaikan tiga kasus, lalu masukkan hasil hitungan dan pilih tindakan untuk skenario baru. Dua paket soal awal bergantian setiap hari UTC. Angka pada kasus terakhir berubah sesuai tanggal dan peringkat. Jika salah, coba lagi besok. XP menghargai latihan. Peringkat Pakar menandai pencapaian dalam materi ini. Latihan memakai situasi hipotetis dan tidak menilai pandangan politik.
+
+Laporan membandingkan dua periode 30 hari. Percobaan pertama pada tiap versi soal dihitung terpisah dari hasil ulang terakhir yang dinilai per latihan. Skor lama tetap tersimpan meski rincian percobaan belum tersedia.
 
 Kemajuan hanya ada di tab ini kecuali kamu memilih **Simpan kemajuan di perangkat ini**. Salinan terpisah itu mencakup ID cerita, kemampuan yang perlu dilatih, hasil, versi soal terakhir dan tanggal latihan. Berhenti menyimpan untuk menghapus salinan. Pengaturan ulang juga menghapus kemajuan di tab ini.
 

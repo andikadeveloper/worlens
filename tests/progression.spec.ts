@@ -27,14 +27,23 @@ for (const lang of ['en', 'id'])
     await page.locator('[data-answer]').last().click()
     expect(await page.evaluate(() => localStorage.getItem('worlens.learning.1'))).toBeNull()
   })
-import { cases, placement, trialTasks, type Task } from '../packages/atlas/src/geopolitics.ts'
+import {
+  cases,
+  placement,
+  application,
+  trialTasks,
+  type Task,
+} from '../packages/atlas/src/geopolitics.ts'
 import type { Page } from '@playwright/test'
 async function solve(page: Page, questions: Task[], rank?: string) {
   const prompt = await page.locator('.learnCase h2').innerText()
   const question = questions.find((item) => item.context[0] === prompt)
   expect(question, prompt).toBeDefined()
   await page.locator('[data-answer]').filter({ hasText: question!.answer[0] }).first().click()
-  await expect(page.locator('[data-feedback] strong')).toHaveText('Correct')
+  if (questions === placement) {
+    await expect(page.locator('[data-feedback]')).toHaveText('Answer saved for this set')
+    await expect(page.locator('.learnCase .correct')).toHaveCount(0)
+  } else await expect(page.locator('[data-feedback] strong')).toHaveText('Correct')
   if (rank) await expect(page.locator('.learnCounter strong')).toHaveText(rank, { timeout: 1000 })
   await page.locator('[data-next-case]').click()
 }
@@ -74,6 +83,13 @@ test('weekly practice, delayed transfer and a new rank on an offline phone', asy
   }
   await expect(page.locator('[data-level]')).toHaveText('Level 5 / 30')
   await expect(page.locator('[href="#challenge"]')).toHaveCount(0)
+  await page.locator('[href="#curriculum"]').click()
+  await page.locator('[data-chapter="1"]').click()
+  await page.locator('[data-advance-story]').click()
+  for (const i of [0, 1]) await page.locator('[data-evidence-piece="' + i + '"]').click()
+  await page.locator('[data-judge]').click()
+  await page.locator('[data-card] [href="#progress"]').click()
+  await expect(page.locator('[href="#challenge"]')).toHaveCount(0)
   const later = new Date('2026-12-05T10:00:00Z')
   await page.clock.setFixedTime(later)
   await page.locator('#stream-you').click()
@@ -81,8 +97,24 @@ test('weekly practice, delayed transfer and a new rank on an offline phone', asy
   await page.locator('[href="#challenge"]').click()
   for (let i = 0; i < 3; i++)
     await solve(page, trialTasks(0, Math.floor(+later / 86400000)), 'Explorer')
+  const q = application(0, Math.floor(+later / 86400000))
+  await expect(page.locator('.learnCounter strong')).toHaveText('Explorer')
+  await expect(page.locator('[data-submit-application]')).toBeDisabled()
+  await page.locator('[data-quantity]').fill(String(q.quantity))
+  await page.locator('[data-decision="' + q.decision + '"]').click()
+  await page.locator('[data-lang]').click()
+  await expect(page.locator('[data-quantity]')).toHaveValue(String(q.quantity))
+  await expect(page.locator('[data-decision="' + q.decision + '"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.locator('.learnCase h2')).toHaveText(q.context[1])
+  await page.locator('[data-lang]').click()
+  await page.locator('[data-submit-application]').click()
+  await expect(page.locator('[data-feedback]')).toContainText('+100 XP')
+  await page.locator('[data-next-case]').click()
   await expect(page.locator('[data-level]')).toHaveText('Level 6 / 30')
-  await expect(page.locator('[data-xp]')).toHaveText('175 XP')
+  await expect(page.locator('[data-xp]')).toHaveText('190 XP')
   await expect(page.locator('.learnHero h2')).toHaveText('Observer')
 })
 test('a simulation can be investigated on the map and earns XP once', async ({ page }) => {
@@ -150,7 +182,7 @@ test('a story can lead to a relevant optional case without leaking answers into 
   await page.goBack()
   await expect(page.locator('[data-insight]')).toBeVisible()
 })
-import { fresh, attempt } from '../packages/domain/src/progression.ts'
+import { fresh, attempt, lessonId } from '../packages/domain/src/progression.ts'
 for (const crossesMidnight of [true, false])
   test(`a missed promotion step costs only the original day (crosses midnight ${crossesMidnight})`, async ({
     page,
@@ -159,6 +191,7 @@ for (const crossesMidnight of [true, false])
     await page.clock.setFixedTime(now)
     let p = fresh()
     for (let i = 0; i < 5; i++) p = attempt(p, i, true, 1)
+    p = attempt(p, lessonId(0), true, 1)
     await page.addInitScript(
       (progress) =>
         localStorage.setItem(
@@ -202,3 +235,172 @@ test('confirmed reset also erases a saved copy modified in another tab', async (
   expect(await other.evaluate(() => localStorage.getItem('worlens.learning.1'))).toBeNull()
   await expect(page.locator('[data-save-learning]')).toHaveAttribute('aria-pressed', 'false')
 })
+
+for (const lang of ['en', 'id']) {
+  test('placement keeps the unfinished set private and resumes it ' + lang, async ({ page }) => {
+    await page.goto('/feed/?lang=' + lang + '#placement')
+    const first = await page.locator('.learnCase h2').innerText()
+    await page.locator('[data-answer]').first().click()
+    await expect(page.locator('[data-feedback]')).toHaveText(
+      lang === 'en' ? 'Answer saved for this set' : 'Jawaban dicatat untuk tes ini',
+      { timeout: 1400 },
+    )
+    await expect(page.locator('.learnCase .correct')).toHaveCount(0)
+    await page.locator('[data-next-case]').click()
+    await page.locator('.learnCase [href="#progress"]').click()
+    await page.locator('[data-placement]').click()
+    expect(await page.locator('.learnCase h2').innerText()).not.toBe(first)
+    await expect(page.locator('.learnCounter')).toContainText('2 / 5')
+    for (let i = 1; i < 5; i++) {
+      await page.locator('[data-answer]').first().click()
+      if (i < 4) await expect(page.locator('.learnCase .correct')).toHaveCount(0)
+      await page.locator('[data-next-case]').click()
+    }
+    await expect(page.locator('[data-placement-review] li')).toHaveCount(5)
+    await expect(page.locator('[data-placement]')).toHaveCount(0)
+  })
+  test(
+    'direct Hormuz case tests the supply decision and separates first tries and practice ' + lang,
+    async ({ page }) => {
+      await page.goto('/feed/?lang=' + lang + '#read=hormuz-week')
+      await page.locator('[data-reveal]').click()
+      await page.locator('[data-related-case]').click()
+      await expect(page.locator('.learnCase h2')).toContainText(/refinery|tanker|kilang/i, {
+        timeout: 1600,
+      })
+      await page.locator('[data-answer]').first().click()
+      await page.locator('[data-next-case]').click()
+      await expect(page.locator('[data-fresh-score]')).toContainText(/(of|dari) 1/)
+      await expect(page.locator('[data-repeat-score]')).toContainText('—')
+    },
+  )
+}
+
+test('a recorded miss returns to Home and prevents promotion without reducing the earned level', async ({
+  page,
+}) => {
+  const date = Date.parse('2026-12-05T10:00:00Z')
+  await page.clock.setFixedTime(new Date(date))
+  let p = fresh()
+  for (let n = 0; n < 5; n++) p = attempt(p, lessonId(n), true, 1)
+  p.series = { day: 1, bridge: true, dock: true }
+  await page.addInitScript(
+    (progress) =>
+      localStorage.setItem(
+        'worlens.learning.1',
+        JSON.stringify({ revision: crypto.randomUUID(), progress }),
+      ),
+    p,
+  )
+  await page.goto('/feed/?lang=en#curriculum')
+  await page.locator('[data-chapter="2"]').click()
+  await page.locator('[data-advance-story]').click()
+  for (const i of [0, 2]) await page.locator('[data-evidence-piece="' + i + '"]').click()
+  await page.locator('[data-judge]').click()
+  await page.locator('[data-card] [href="#curriculum"]').click()
+  await expect(page.locator('[data-chapter="2"]')).toHaveAttribute('data-result', 'review', {
+    timeout: 1500,
+  })
+  await page.locator('.feedList [href="#progress"]').first().click()
+  await expect(page.locator('[data-level]')).toHaveText('Level 5 / 30')
+  await expect(page.locator('[href="#challenge"]')).toHaveCount(0)
+  await expect(page.locator('[data-skill]').nth(4)).toContainText('Review next')
+  await page.clock.setFixedTime(new Date(date + 2 * 86400000))
+  await page.locator('.learnActions [href="#feed"]:not([data-chapter])').click()
+  for (let i = 0; i < 6 && !(await page.locator('[data-lesson-story="level-2"]').count()); i++) {
+    await page.locator('#stream').evaluate((el) => (el.scrollTop = el.scrollHeight))
+    await page.locator('[data-card] h1').press('ArrowDown')
+  }
+  await expect(page.locator('[data-lesson-story="level-2"]')).toBeVisible()
+  await page.locator('[data-advance-story]').click()
+  for (const i of [0, 1]) await page.locator('[data-evidence-piece="' + i + '"]').click()
+  await page.locator('[data-judge]').click()
+  await page.locator('[data-card] [href="#progress"]').click()
+  await expect(page.locator('[href="#challenge"]')).toBeVisible()
+  await expect(page.locator('[data-skill]').nth(4)).not.toContainText('Review next')
+})
+
+for (const expired of [false, true])
+  test('an invalid final case cannot promote or grant XP, expired ' + expired, async ({ page }) => {
+    const today = Date.parse('2026-12-06T10:00Z'),
+      day = Math.floor(today / 86400000)
+    await page.clock.setFixedTime(new Date(today))
+    let p = fresh()
+    for (let i = 0; i < 5; i++) p = attempt(p, lessonId(i), true, day - 2)
+    await page.addInitScript(
+      (progress) =>
+        localStorage.setItem(
+          'worlens.learning.1',
+          JSON.stringify({ revision: crypto.randomUUID(), progress }),
+        ),
+      p,
+    )
+    await page.goto('/feed/?lang=en#challenge')
+    for (let i = 0; i < 3; i++) await solve(page, trialTasks(0, day))
+    const q = application(0, day)
+    await page.locator('[data-decision="' + q.decision + '"]').click()
+    await page.locator('[data-quantity]').fill('1.2')
+    await expect(page.locator('[data-submit-application]')).toBeDisabled()
+    await page.locator('[data-quantity]').fill(String(q.quantity + Number(!expired)))
+    if (expired) await page.clock.setFixedTime(new Date(today + 86400000))
+    await page.locator('[data-submit-application]').click()
+    if (!expired) {
+      await expect(page.locator('[data-feedback]')).toContainText(q.reason[0])
+      await page.locator('[data-next-case]').click()
+    } else await expect(page.locator('.learnNotice')).toContainText('expired')
+    await expect(page.locator('[data-level]')).toHaveText('Level 5 / 30')
+    await expect(page.locator('[data-xp]')).toHaveText('75 XP')
+    await expect(page.locator('[href="#challenge"]')).toHaveCount(Number(expired))
+  })
+
+test('the promotion suggestion stays in the current rank even when Home has an earlier review due', async ({
+  page,
+}) => {
+  let p = { ...fresh(), rank: 1 }
+  for (let i = 7; i < 12; i++) p = attempt(p, i, true, 1)
+  p = attempt(p, lessonId(0), false, 2)
+  await page.addInitScript(
+    (progress) =>
+      localStorage.setItem(
+        'worlens.learning.1',
+        JSON.stringify({ revision: crypto.randomUUID(), progress }),
+      ),
+    p,
+  )
+  await page.goto('/feed/?lang=en#progress')
+  await expect(page.locator('.learnHero')).toContainText('lesson check in this rank')
+  await expect(page.locator('.learnHero [data-chapter]')).toHaveAttribute(
+    'data-chapter',
+    /^(6|7|8|9|10)$/,
+    { timeout: 1200 },
+  )
+  await page.locator('.learnHero [data-chapter]').click()
+  await page.locator('[data-advance-story]').click()
+  for (const i of [0, 1]) await page.locator('[data-evidence-piece="' + i + '"]').click()
+  await page.locator('[data-judge]').click()
+  await page.locator('[data-card] [href="#progress"]').click()
+  await expect(page.locator('.learnHero')).toContainText('in 2 days')
+})
+
+for (const lang of ['en', 'id'])
+  test('same-day story answers are clearly marked as practice ' + lang, async ({ page }) => {
+    await page.goto('/feed/?lang=' + lang + '#read=hormuz-week')
+    const practice = lang === 'en' ? 'Practice only' : 'Latihan tanpa skor'
+    for (const repeat of [false, true]) {
+      if (repeat) await page.evaluate(() => (location.hash = 'read=hormuz-week'))
+      await page.locator('[data-reveal]').click()
+      await page.locator('[data-related-case]').click()
+      if (repeat)
+        await expect(page.locator('.learnCase')).toContainText(practice, { timeout: 1200 })
+      await page
+        .locator('[data-answer]')
+        .filter({ hasText: repeat ? '10' : '40' })
+        .click()
+      await page.locator('[data-next-case]').click()
+      if (repeat) await expect(page.locator('.learnNotice').first()).toContainText(practice)
+      await expect(page.locator('[data-fresh-score]')).toHaveText(
+        lang === 'en' ? '0 of 1' : '0 dari 1',
+      )
+      await expect(page.locator('[data-repeat-score]')).toHaveText('—')
+    }
+  })

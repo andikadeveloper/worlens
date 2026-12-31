@@ -7,6 +7,8 @@ const allowed = new Set(
 packages/atlas/src/redux-vendor.ts
 packages/atlas/src/reader-state.ts
 packages/domain/src/progression.ts
+packages/domain/src/rank-challenge.ts
+packages/atlas/src/story-cases.ts
 packages/atlas/src/geopolitics.ts
 packages/atlas/src/learning.ts
 packages/atlas/src/learning-copy.ts

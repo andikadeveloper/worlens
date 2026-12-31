@@ -1,3 +1,4 @@
+import { constraints, type Submission } from './rank-challenge.ts'
 // UTC days are supplied by the caller. XP rewards participation, while only
 // distinct applied cases and a delayed transfer exercise advance the rank.
 export const skills = [
@@ -17,8 +18,13 @@ export const lessonSkill = [
 export function lessonId(index: number) {
   return 42 + 7 * Math.floor(index / 5) + lessonSkill[index]
 }
+// Story practice has its own stable IDs and never supplies a rank win.
+export const firstStoryCase = 1000
 function validCase(id: number) {
-  return int(id, 83) && (id < 42 || lessonSkill.some((_, n) => lessonId(n) === id))
+  return (
+    int(id, firstStoryCase + 59) &&
+    (id < 42 || id >= firstStoryCase || lessonSkill.some((_, n) => lessonId(n) === id))
+  )
 }
 type Result = {
   first: boolean
@@ -29,6 +35,10 @@ type Result = {
   retained: boolean
   lastPass?: boolean
   variant?: 0 | 1
+  // First encounter with the other lesson form. Retain only the latest
+  // repeat, so repeated practice cannot inflate the first-attempt sample.
+  alternate?: { day: number; pass: boolean }
+  repeated?: boolean
 }
 export interface Progress {
   active: boolean
@@ -112,7 +122,18 @@ export function readProgress(value: unknown): Progress | null {
       typeof row.pass !== 'boolean' ||
       typeof row.retained !== 'boolean' ||
       ('lastPass' in row && typeof row.lastPass !== 'boolean') ||
-      ('variant' in row && (+key < 42 || (row.variant !== 0 && row.variant !== 1)))
+      ('alternate' in row &&
+        (+key < 42 ||
+          +key >= firstStoryCase ||
+          !object(row.alternate) ||
+          !int(row.alternate.day) ||
+          row.alternate.day <= row.day ||
+          row.alternate.day > row.last ||
+          typeof row.alternate.pass !== 'boolean')) ||
+      ('repeated' in row &&
+        (row.repeated !== true || row.last === row.day || typeof row.lastPass !== 'boolean')) ||
+      ('variant' in row &&
+        (+key < 42 || +key >= firstStoryCase || (row.variant !== 0 && row.variant !== 1)))
     )
       return null
     cases[+key] = {
@@ -122,6 +143,10 @@ export function readProgress(value: unknown): Progress | null {
       first: row.first,
       pass: row.pass,
       retained: row.retained,
+      ...(row.repeated === true ? { repeated: true } : {}),
+      ...(object(row.alternate)
+        ? { alternate: { day: row.alternate.day as number, pass: row.alternate.pass as boolean } }
+        : {}),
       ...(typeof row.lastPass === 'boolean' ? { lastPass: row.lastPass } : {}),
       ...(row.variant === 0 || row.variant === 1 ? { variant: row.variant } : {}),
     }
@@ -179,7 +204,8 @@ export function caseVariant(p: Progress, id: number, day: number): 0 | 1 {
   return prior.variant === 1 ? 0 : 1
 }
 export function attempt(p: Progress, id: number, pass: boolean, day: number): Progress {
-  if (!validCase(id) || Math.floor((id % 42) / 7) > p.rank) return p
+  const story = id >= firstStoryCase
+  if (!validCase(id) || (!story && Math.floor((id % 42) / 7) > p.rank)) return p
   const prior = p.cases[id]
   if (prior && prior.last >= day) return p
   const row: Result = prior
@@ -195,12 +221,19 @@ export function attempt(p: Progress, id: number, pass: boolean, day: number): Pr
       }
     : { day, last: day, solved: pass ? day : null, first: pass, pass, retained: false }
   row.lastPass = pass
-  if (id >= 42) row.variant = caseVariant(p, id, day)
+  const lesson = id >= 42 && !story
+  if (lesson) row.variant = caseVariant(p, id, day)
+  if (prior) {
+    // Before the second form shipped, all attempts used the original.
+    if (lesson && (prior.last === prior.day || prior.variant === undefined))
+      row.alternate = { day, pass }
+    else row.repeated = true
+  }
   return {
     ...p,
-    gaps: pass ? p.gaps.filter((g) => g !== id % 7) : p.gaps,
+    gaps: pass && !story ? p.gaps.filter((g) => g !== id % 7) : p.gaps,
     active: !p.paused,
-    xp: p.xp + (prior ? 0 : id % 42 >= 7 ? 25 : 15),
+    xp: p.xp + (prior ? 0 : (story ? p.rank > 0 : id % 42 >= 7) ? 25 : 15),
     cases: { ...p.cases, [id]: row },
   }
 }
@@ -219,40 +252,101 @@ export function wins(p: Progress) {
 export function level(p: Progress) {
   return 5 * p.rank + 1 + Math.min(4, wins(p).length)
 }
-export function unlockDay(p: Progress) {
-  const rows = wins(p)
-    .map((row) => row.solved!)
+export function needsReview(row: Result | undefined) {
+  return row?.lastPass === false || (!!row && !row.pass)
+}
+export function rankLessons(p: Progress) {
+  return Array.from({ length: 5 }, (_, i) => 5 * p.rank + i)
+}
+export function reviewLesson(p: Progress): number | undefined {
+  return rankLessons(p)
+    .filter((n) => {
+      const row = p.cases[lessonId(n)]
+      return row?.pass && needsReview(row)
+    })
+    .sort((a, b) => p.cases[lessonId(a)].last - p.cases[lessonId(b)].last)
+    .at(0)
+}
+export function currentWins(p: Progress) {
+  return skills
+    .flatMap((_, i) => {
+      const solved = skillRows(p, p.rank, i)
+        .filter((row) => row.pass && !needsReview(row))
+        .map((row) => row.solved!)
+      return solved.length ? [Math.min(...solved)] : []
+    })
     .sort((a, b) => a - b)
-  return rows.length >= 5 ? Math.max(rows[4] + 2, (p.trial ?? -1) + 1) : null
+}
+export function unlockDay(p: Progress) {
+  // Historical wins retain the level. A failed follow-up needs a new
+  // success before the next promotion. Quick checks alone cannot qualify.
+  if (reviewLesson(p) !== undefined) return null
+  const lessons = rankLessons(p)
+    .map((n) => p.cases[lessonId(n)])
+    .filter((row) => row?.pass)
+  if (!lessons.length) return null
+  const rows = currentWins(p)
+  return rows.length >= 5
+    ? Math.max(rows[4] + 2, Math.min(...lessons.map((row) => row.solved!)) + 2, (p.trial ?? -1) + 1)
+    : null
 }
 export function ready(p: Progress, day: number) {
   const due = unlockDay(p)
   return !p.complete && due !== null && day >= due
 }
-export function graduate(p: Progress, day: number, pass: boolean): Progress {
+export function graduate(
+  p: Progress,
+  day: number,
+  pass: boolean,
+  submission?: Submission,
+): Progress {
   if (!ready(p, day)) return p
   if (!pass) return { ...p, trial: day }
+  if (!submission || submission.day !== day || submission.rank !== p.rank) return p
+  const goal = constraints(p.rank, day)
+  if (submission.quantity !== goal.quantity || submission.decision !== goal.decision)
+    return { ...p, trial: day }
   return { ...p, trial: day, rank: Math.min(p.rank + 1, 5), xp: p.xp + 100, complete: p.rank === 5 }
 }
 export function report(p: Progress, day: number) {
-  const rows = Object.values(p.cases).filter((r) => r.day > day - 30 && r.day <= day)
-  return { count: rows.length, first: rows.filter((r) => r.first).length }
+  const rows = Object.values(p.cases)
+    .flatMap((r) => [{ day: r.day, pass: r.first }, ...(r.alternate ? [r.alternate] : [])])
+    .filter((r) => r.day > day - 30 && r.day <= day)
+  return { count: rows.length, first: rows.filter((r) => r.pass).length }
+}
+export function repeats(p: Progress, day: number) {
+  const rows = Object.values(p.cases).filter(
+    (r) => r.repeated && r.last > day - 30 && r.last <= day,
+  )
+  return { count: rows.length, first: rows.filter((r) => r.lastPass).length }
 }
 export function evidence(p: Progress, skill: number) {
   const rows = Array.from({ length: 6 }, (_, tier) => skillRows(p, tier, skill)).filter(
     (group) => group.length,
   )
   return {
+    review: rows.some((group) => group.some(needsReview)),
     tested: rows.length,
     passed: rows.filter((group) => group.some((r) => r.pass)).length,
     retained: rows.filter((group) => group.some((r) => r.retained)).length,
   }
 }
-export function nextLesson(p: Progress, day: number, skipped?: ReadonlySet<number>) {
-  const levels = Array.from({ length: 5 }, (_, n) => p.rank * 5 + n)
+export function nextLesson(
+  p: Progress,
+  day: number,
+  skipped?: ReadonlySet<number>,
+  scope: 'home' | 'promotion' = 'home',
+) {
+  const levels = rankLessons(p)
   const eligible = levels.filter(
     (n) => !skipped?.has(n) && (!p.cases[lessonId(n)] || p.cases[lessonId(n)].last < day),
   )
+  const due = (n: number) =>
+    !skipped?.has(n) && needsReview(p.cases[lessonId(n)]) && p.cases[lessonId(n)].last < day
+  const missed =
+    eligible.find(due) ??
+    (scope === 'home' ? lessonSkill.findIndex((_, n) => n < 5 * p.rank && due(n)) : -1)
+  if (missed >= 0) return missed
   const unsolved = eligible.filter(
     (n) => !skillRows(p, p.rank, lessonSkill[n]).some((row) => row.pass),
   )
@@ -271,7 +365,7 @@ export function weekly(p: Progress, day: number, focus?: number) {
     if (i % 7 === focus && Math.floor(i / 7) === p.rank) return -2
     if (!row && p.gaps.includes(i % 7) && Math.floor(i / 7) === p.rank) return -1
     if (!row) return Math.floor(i / 7) === p.rank ? 1 : 4
-    if (!row.pass) return 0
+    if (needsReview(row)) return 0
     return day - row.last >= 2 && !row.retained ? 2 : 3
   }
   return available
@@ -313,7 +407,7 @@ export function feedChoice<T extends { id: string }>(
   const byId = new Map(cards.map((c) => [c.id, c]))
   const gaps = skills.map((_, i) => {
     const g = evidence(p, i)
-    return g.passed - g.tested - Number(p.gaps.includes(i))
+    return g.passed - g.tested - Number(p.gaps.includes(i)) - Number(g.review)
   })
   const weakest = Math.min(...gaps)
   const want = ['beginner', 'intermediate', 'advanced'][

@@ -114,8 +114,8 @@ export function createSeries(
     }
     return skipped
   }
-  function recommendation() {
-    return nextLesson(current(), today(), deferred())
+  function recommendation(scope: 'home' | 'promotion' = 'home') {
+    return nextLesson(current(), today(), deferred(), scope)
   }
   function suggest() {
     const p = current()
@@ -183,7 +183,7 @@ export function createSeries(
       index > last &&
       chapter &&
       chapter.judged === undefined &&
-      Math.floor(chapter.n / 5) === p.rank
+      Math.floor(chapter.n / 5) <= p.rank
     ) {
       deferred().add(chapter.n)
     }
