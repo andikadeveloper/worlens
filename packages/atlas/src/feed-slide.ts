@@ -1,4 +1,4 @@
-import { featureFor, yanbuDiagram } from './editorial.ts'
+import { featureFor, refineryExample, yanbuDiagram } from './editorial.ts'
 import { chart, panels } from './reading-panels.ts'
 import { slideNav } from './level-story.ts'
 import { subject } from '../../domain/src/progression.ts'
@@ -278,7 +278,7 @@ export function mountSlide({
     const places = hidden
       ? say('Mystery country', 'Negara misteri')
       : countries.map(label).join(' · ')
-    const depth = learning ? storyDepth(c, progress) : undefined
+    const depth = learning ? storyDepth(c, progress, frame.delayDays) : undefined
     const credit =
       (hidden ? say('Source: ', 'Sumber: ') : places + ' · ') + esc(source.split(' · ')[0])
     const play = say('Play through time', 'Putar linimasa')
@@ -339,6 +339,16 @@ export function mountSlide({
         if (feature) {
           panel.heading = say(...(closing?.ending ?? feature.heading))
           panel.body = say(...(closing?.payoff ?? feature.body))
+          // Use the selection and localized calculation already shown on the map.
+          if (selection !== undefined && (id === 'indonesia-nickel' || id === 'hormuz-week')) {
+            const choice = frame.choices[selection]
+            if (!closing) {
+              panel.heading += ' · ' + choice
+              panel.body += ' ' + frame.result
+            } else if (frame.delayDays) {
+              panel.body += ' ' + refineryExample(frame.delayDays)
+            }
+          }
         }
         // A replay can open onto a single-year comparison instead of the full timeline.
         const showsTimeline =
@@ -441,6 +451,9 @@ export function mountSlide({
     deck.choose(c.id, n, key(c.id))
     if (hidden && page.querySelector('[data-notice]')?.textContent === shareHint) notice('')
     const frame = present(c, n)
+    if (learning && frame.delayDays)
+      page.querySelector('h1')!.textContent =
+        storyDepth(c, progress, frame.delayDays).title ?? frame.prompt
     const lede = page.querySelector('[data-story-lede]')
     if (lede) lede.textContent = frame.lede
     const meta = page.querySelector('.feedMeta')

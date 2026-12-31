@@ -6,6 +6,10 @@ The [catalog](../packages/atlas/src/feed-catalog.ts) has 228 bilingual questions
 
 All 60 [stories](../packages/atlas/src/editorial.ts) use the same IDs and underlying atlas observations. Each starts with a question or scene, pairs an observation with an explanation and ends with a specific consequence or decision. The final slide links to the reporting behind the story. Use **Evidence and sources** for the original figures, qualifications and Globe link. Both slides and citations are bundled. Visiting an external publisher requires a connection.
 
+Readers who turn on learning get a different question at each of the six ranks for each story. Early questions ask readers to identify places, people or quantities. Later ones ask them to reason about decisions and identify evidence that could change a conclusion. Reading these prompts does not score an answer.
+
+On `#read=indonesia-nickel` and `#read=hormuz-week`, change the cut or duration on the map. The next slide uses the same selection. The final Hormuz example assumes a tanker is late by the selected number of days. It illustrates how inventory affects a refinery, without predicting a real shipment.
+
 For example, open `#read=us-saudi-oil`. The crude production comparison uses 2025 annual averages. The Yanbu sketch depicts the route in the second quarter of 2024. Its 18% refers to Saudi seaborne crude exports in that period. The sketch is illustrative and drawn out of scale. Worked examples use hypothetical figures or situations, including refinery stocks, factory invoices and trade balances. The dates and units on the comparison slide refer to the original atlas observations. The final slide labels its own time period or example.
 
 ## Check a card

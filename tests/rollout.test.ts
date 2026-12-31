@@ -298,3 +298,42 @@ test('each feature has a bilingual narrative, dated context and a publisher link
     }
   }
 })
+
+test('each Home story gives its own reading task at every rank in both languages', () => {
+  const stories = cards.filter((c) => !c.field)
+  for (const lang of ['en', 'id'] as const) {
+    for (let rank = 0; rank < 6; rank++) {
+      const hints = stories.map((c) => readingHint(c, rank, lang))
+      assert.equal(new Set(hints).size, 60, lang + ' rank ' + rank)
+      for (const hint of hints) assert.ok(hint.trim().length > 15 && hint.length < 165, hint)
+    }
+    for (const [id, words] of [
+      ['us-saudi-oil', /Yanbu|Suez|Red Sea|Laut Merah|pipeline|pipa|port|pelabuhan/i],
+      ['yemen-red-sea', /ship|kapal|week|minggu|pekan|Friday|Jumat|sail|layar|rute|route/i],
+      [
+        'myanmar-conflicts',
+        /displac|pengungsi|mengungsi|home|rumah|shelter|penampungan|pulang|return/i,
+      ],
+    ] as const) {
+      const c = stories.find((row) => row.id === id)!
+      for (let rank = 0; rank < 6; rank++)
+        assert.match(readingHint(c, rank, lang), words, id + ' rank ' + rank)
+    }
+  }
+})
+test('headlines respect the measure and openings match the visible map', () => {
+  const text = (id: string) => featureFor(id)!
+  for (const i of [0, 1]) {
+    assert.doesNotMatch(text('philippines-nickel').intro[i], /both maps|kedua peta/i)
+    assert.match(text('kenya-power').prompts[1][i], /cable|kabel/i)
+    const survey = text('central-asia-internet').graphic
+    assert.ok(survey !== 'yanbu')
+    assert.match(survey[0][1][i], /three months|tiga bulan/i)
+    assert.doesNotMatch(text('mexico-migration').intro[i], /minus sign|tanda minus/i)
+    assert.doesNotMatch(text('myanmar-conflicts').intro[i], /left to right|kiri ke kanan/i)
+    assert.match(text('us-saudi-oil').headline[i], /share|porsi|pangsa/i)
+    assert.match(text('philippines-medical-credit').intro[i], /adult|dewasa/i)
+    assert.match(text('india-brazil-imports').payoff[i], /India.*Bra[sz]il/)
+    assert.match(text('bangladesh-pakistan-asylum').headline[i], /split|half|bagi|separuh/i)
+  }
+})
