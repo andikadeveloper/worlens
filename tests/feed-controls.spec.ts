@@ -704,10 +704,10 @@ for (const lang of ['en', 'id']) {
           ? 'Who pumped more crude?'
           : 'Siapa yang memproduksi lebih banyak minyak mentah?'
       await search.fill(query)
-      const links = ui.locator('[data-results] a[href^="#read="]')
+      const links = ui.locator('[data-results] a[href^="#practice="]')
       const result = links.last()
       const href = await result.getAttribute('href')
-      if (!href?.startsWith('#read=')) throw Error('Missing story link')
+      if (!href?.startsWith('#practice=')) throw Error('Missing practice link')
       await page.evaluate(() => document.fonts.ready)
       await result.evaluate((el) => {
         el.scrollIntoView({ block: 'center' })
@@ -717,13 +717,13 @@ for (const lang of ['en', 'id']) {
       expect(before).toBeGreaterThan(0)
       await page.keyboard.press('Enter')
       const card = ui.locator('[data-card]')
-      await expect(card).toHaveAttribute('data-card', href.slice(6))
+      await expect(card).toHaveAttribute('data-card', href.slice('#practice='.length))
       if (translate) await ui.locator('[data-lang]').press('Enter')
       const language = translate ? (lang === 'en' ? 'id' : 'en') : lang
       let y = before
       for (const repeat of [false, true]) {
         if (repeat) await page.goForward()
-        await expect(card).toHaveAttribute('data-card', href.slice(6))
+        await expect(card).toHaveAttribute('data-card', href.slice('#practice='.length))
         await expect(ui).toHaveAttribute('lang', language)
         await page.goBack()
         await expect(search).toHaveValue(query)

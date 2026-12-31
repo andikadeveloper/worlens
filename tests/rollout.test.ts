@@ -1,3 +1,6 @@
+import { createDeck } from '../packages/atlas/src/feed-deck.ts'
+import { emptyProfile } from '../packages/atlas/src/feed-profile.ts'
+import { featureFor } from '../packages/atlas/src/editorial.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cards } from '../packages/atlas/src/feed-catalog.ts'
@@ -228,4 +231,70 @@ test('legacy saved wins survive migration without treating a missed retry as a s
   assert.equal(attempt(p, id, true, 14).cases[id].retained, false)
   const once = readProgress({ ...saved, cases: { [id]: { ...saved.cases[id], last: 10 } } })!
   assert.equal(attempt(once, id, true, 14).cases[id].retained, true)
+})
+
+test('Home rotates all sixty features, never inserts a field exercise, and still opens legacy links', () => {
+  const deck = createDeck()
+  const p = emptyProfile()
+  const ids = []
+  for (let n = 0; n < 60; n++) {
+    const row = deck.current('#feed', p)!
+    assert.ok(!row.id.startsWith('field-'), row.id)
+    ids.push(row.id)
+    assert.ok(deck.move('#feed', p, 1))
+  }
+  assert.equal(ids[0], 'hormuz-week')
+  assert.deepEqual(
+    ids.toSorted(),
+    cards
+      .filter((c) => !c.field)
+      .map((c) => c.id)
+      .sort(),
+  )
+  for (const id of ids) assert.ok(featureFor(id), id)
+  assert.equal(new Set(ids).size, 60)
+  const exercises = cards.filter((c) => c.field)
+  assert.equal(exercises.length, 168)
+  for (const c of exercises)
+    for (const prefix of ['#read=', '#practice=']) {
+      assert.equal(deck.current(prefix + c.id, p)?.id, c.id)
+    }
+  assert.equal(deck.order(p).length, 60)
+  p.following = ['population']
+  assert.ok(deck.order(p, true).every((r) => !r.id.startsWith('field-')))
+  p.hidden = ids
+  assert.equal(deck.current('#feed', p), undefined)
+})
+
+test('each feature has a bilingual narrative, dated context and a publisher link', () => {
+  const features = cards.filter((c) => featureFor(c.id))
+  assert.equal(features.length, 60)
+  for (const lang of [0, 1])
+    for (const part of ['headline', 'intro', 'body', 'payoff'] as const)
+      assert.equal(new Set(features.map((c) => featureFor(c.id)![part][lang])).size, 60, part)
+  for (const c of features) {
+    assert.ok(!c.field)
+    const f = featureFor(c.id)!
+    assert.equal(new URL(f.url).protocol, 'https:')
+    assert.ok(f.source.length)
+    for (const pair of [f.headline, f.intro, f.body, f.ending, f.payoff, f.measure, f.heading]) {
+      assert.notEqual(...pair, c.id)
+      assert.ok(pair.every((t) => t.trim()))
+    }
+    for (const lang of [0, 1]) {
+      assert.equal(
+        new Set([f.intro[lang], f.body[lang], f.payoff[lang], c.insight[lang]]).size,
+        4,
+        c.id,
+      )
+      assert.ok(f.context[lang].length)
+    }
+    if (f.graphic !== 'yanbu') {
+      assert.ok(f.graphic.length >= 2, c.id)
+      for (const [labels, values, n] of f.graphic) {
+        assert.ok(labels.every(Boolean) && values.every(Boolean))
+        if (n !== undefined) assert.ok(Number.isFinite(n))
+      }
+    }
+  }
 })

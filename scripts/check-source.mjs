@@ -41,6 +41,7 @@ docs/feed-scenes.md
 docs/feed-edition.md
 docs/feed-ranking.md
 docs/feed-today.md
+packages/atlas/src/editorial.ts
 packages/atlas/src/feed-catalog.ts
 packages/atlas/src/feed-fieldwork.ts
 packages/atlas/src/feed-deck.ts

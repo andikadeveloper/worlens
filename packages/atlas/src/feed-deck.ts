@@ -1,7 +1,7 @@
 import { feedChoice } from '../../domain/src/progression.ts'
 import { createReaderStore, stories } from './reader-state.ts'
 import { isFollowed, rankFeed, type Signal } from '../../domain/src/feed-rank.ts'
-import { cards, type FeedCard } from './feed-catalog.ts'
+import { cards, originals, type FeedCard } from './feed-catalog.ts'
 import { type Profile } from './feed-profile.ts'
 
 export const byCard = /* @__PURE__ */ new Map(/* @__PURE__ */ cards.map((c) => [c.id, c] as const))
@@ -12,7 +12,7 @@ function surveyOptions() {
   return {
     topics: [...new Set(cards.flatMap((c) => c.topics))],
     regions: [...new Set(cards.flatMap((c) => c.regions))],
-    countries: [...new Set(cards.flatMap((c) => c.countries))],
+    countries: [...new Set(originals.flatMap((c) => c.countries))],
     formats: [...new Set(cards.map((c) => c.format))],
   }
 }
@@ -48,24 +48,24 @@ function prune(pos: Position, keep: (id: string) => boolean) {
   pos.seen = pos.seen.filter(keep)
 }
 
-function eligibleIds(p: Profile, following: boolean) {
-  const follows = new Set(p.following)
-  const hidden = new Set(p.hidden)
-  return new Set(
-    cards
-      .filter((card) => !hidden.has(card.id) && (!following || isFollowed(card, follows)))
-      .map((card) => card.id),
-  )
-}
-function retainEligible(pos: Position, p: Profile, following: boolean) {
-  const eligible = eligibleIds(p, following)
-  pos.size = eligible.size
-  prune(pos, (id) => eligible.has(id))
-  if (pos.size <= 1) pos.index = 0
-  return eligible
-}
+export function createDeck(store = createReaderStore(), cards: readonly FeedCard[] = originals) {
+  function eligibleIds(p: Profile, following: boolean) {
+    const follows = new Set(p.following)
+    const hidden = new Set(p.hidden)
+    return new Set(
+      cards
+        .filter((card) => !hidden.has(card.id) && (!following || isFollowed(card, follows)))
+        .map((card) => card.id),
+    )
+  }
+  function retainEligible(pos: Position, p: Profile, following: boolean) {
+    const eligible = eligibleIds(p, following)
+    pos.size = eligible.size
+    prune(pos, (id) => eligible.has(id))
+    if (pos.size <= 1) pos.index = 0
+    return eligible
+  }
 
-export function createDeck(store = createReaderStore()) {
   const signals: Signal[] = []
   const panels = new Map<symbol | string, number>()
   const panelKey = (hash: string) => {

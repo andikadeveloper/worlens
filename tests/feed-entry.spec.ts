@@ -276,7 +276,7 @@ for (const lang of ['en', 'id']) {
     test(`Forward from empty Following replaces a visible ${selector} (${height}px, ${lang})`, async ({
       page,
     }) => {
-      const id = 'field-forest-area-brn-mys-2024'
+      const id = 'mongolia-density'
       await page.setViewportSize({ width: 1440, height: 920 })
       await page.goto(`/feed/?lang=${lang}#read=${id}`)
       const ui = page.locator('#stream')
@@ -288,7 +288,7 @@ for (const lang of ['en', 'id']) {
       await page.goBack()
       await expect(card).toHaveAttribute('data-card', id)
       await card.locator('[data-feedback]').click()
-      await ui.locator('[data-follow="BRN"]').click()
+      await ui.locator('[data-follow="MNG"]').click()
       await ui.locator('[data-dismiss]').click()
       await expect(ui.locator('dialog')).toHaveCount(0)
       await page.setViewportSize({ width: 320, height })
@@ -331,13 +331,13 @@ for (const lang of ['en', 'id']) {
   })
 
   test(`one match offers Discover without changing Following (${lang})`, async ({ page }) => {
-    await page.goto(`/feed/?lang=${lang}#read=field-forest-area-brn-mys-2024`)
+    await page.goto(`/feed/?lang=${lang}#read=mongolia-density`)
     const card = page.locator('[data-card]')
     await card.locator('[data-feedback]').click()
-    await page.locator('[data-follow="BRN"]').click()
+    await page.locator('[data-follow="MNG"]').click()
     await page.locator('[data-dismiss]').click()
     await page.locator('.feedTabs a[href="#following"]').click()
-    await expect(card).toHaveAttribute('data-card', 'field-forest-area-brn-mys-2024')
+    await expect(card).toHaveAttribute('data-card', 'mongolia-density')
     const more = card.locator('a[href="#browse"]')
     await expect(more).toBeVisible({ timeout: 1500 })
     await more.press('Enter')
@@ -345,15 +345,15 @@ for (const lang of ['en', 'id']) {
     await page.goBack()
     await expect(more).toBeFocused()
     await card.locator('[data-feedback]').click()
-    await page.locator('[data-follow="MYS"]').click()
+    await page.locator('[data-follow="KAZ"]').click()
     await page.locator('[data-dismiss]').click()
     await expect(more).toHaveCount(0)
-    await expect(card).toHaveAttribute('data-card', 'field-forest-area-brn-mys-2024')
+    await expect(card).toHaveAttribute('data-card', 'mongolia-density')
   })
 
   for (const change of ['unchanged', 'expanded', 'expanded after scrolling away']) {
     test(`Back to a single Following match: ${change} (${lang})`, async ({ page }) => {
-      const id = 'field-forest-area-brn-mys-2024'
+      const id = 'mongolia-density'
       await page.setViewportSize({ width: 320, height: 220 })
       await page.goto(`/feed/?lang=${lang}#read=${id}`)
       const ui = page.locator('#stream'),
@@ -367,7 +367,7 @@ for (const lang of ['en', 'id']) {
         await expect(ui.locator('dialog')).toHaveCount(0)
       }
       const position = () => focusPosition(ui)
-      await follow('BRN')
+      await follow('MNG')
       await ui.locator('.feedTabs a[href="#following"]').click()
       await expect(card).toHaveAttribute('data-card', id)
       await card.locator('[data-reveal]').click()
@@ -383,13 +383,13 @@ for (const lang of ['en', 'id']) {
         await expect(more).not.toBeInViewport()
       }
       await page.keyboard.press('Enter')
-      await search.fill('BRN')
+      await search.fill('MNG')
       await ui.locator(`[data-results] a[href="#read=${id}"]`).press('Enter')
       await expect(card).toHaveAttribute('data-card', id)
       const unchanged = change === 'unchanged'
-      if (!unchanged) await follow('MYS')
+      if (!unchanged) await follow('KAZ')
       await page.goBack()
-      await expect(search).toHaveValue('BRN')
+      await expect(search).toHaveValue('MNG')
       await page.goBack()
       await expect(card).toHaveAttribute('data-card', id)
       await expect(card.locator('[data-insight]')).toBeVisible()

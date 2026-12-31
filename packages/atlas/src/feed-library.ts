@@ -30,6 +30,16 @@ export function cardLinks(
     })
     .join('')
 }
+export function exerciseLinks(ids: readonly string[], esc: (s: string) => string) {
+  return ids
+    .map((id) => {
+      const c = byCard.get(id)
+      return c
+        ? `<a href="#practice=${esc(id)}"><span>${esc(say(...c.title))}</span><small>${esc(c.year)}</small></a>`
+        : ''
+    })
+    .join('')
+}
 export function mountBrowse(
   root: HTMLElement,
   core: StreamCore,
@@ -72,11 +82,13 @@ export function mountBrowse(
     const matches = (tokens: readonly string[]) => tokens.some((s) => s.toLowerCase().includes(q))
     const [key, id] = filter.value.split(':')
     const places = !key && q ? core.places.filter((p) => matches([p.id, p.n, core.name(p)])) : []
-    const ids = Array.from(byCard.values())
+    const matched = Array.from(byCard.values())
+      .filter((c) => !c.field || q || key)
       .filter((c) => !key || (key === 'topics' ? c.topics : c.regions).includes(id))
       .filter(
         (c) =>
           value === '#read=' + c.id ||
+          (c.field && value === '#practice=' + c.id) ||
           matches([
             cardTitle(c),
             say(...c.title),
@@ -84,13 +96,15 @@ export function mountBrowse(
             ...[...c.countries, ...c.regions, ...c.topics].map((k) => names.get(k) ?? k),
           ]),
       )
-      .map((c) => c.id)
+    const ids = matched.filter((c) => !c.field || value === '#read=' + c.id).map((c) => c.id)
+    const exercises = matched.filter((c) => c.field && value !== '#read=' + c.id).map((c) => c.id)
+    const extra = say('Practice', 'Latihan')
     // Keep result links next in the tab order while searching or filtering.
     if (shortcuts) {
       if (q || key) results.after(shortcuts)
       else results.before(shortcuts)
     }
-    if (!places.length && !ids.length) {
+    if (!places.length && !matched.length) {
       status.removeAttribute('class')
       status.textContent = say(
         'No matches. Try a country code or another topic.',
@@ -100,12 +114,19 @@ export function mountBrowse(
       return
     }
     status.className = 'feedResultCount'
-    status.textContent = `${say('Places', 'Wilayah')}: ${places.length} · ${say('Stories', 'Cerita')}: ${ids.length}`
+    status.textContent =
+      `${say('Places', 'Wilayah')}: ${places.length} · ${say('Stories', 'Cerita')}: ${ids.length}` +
+      (exercises.length ? ` · ${extra}: ${exercises.length}` : '')
     list.innerHTML =
       (places.length
         ? `<h2>${say('Places', 'Wilayah')}</h2><div class="feedList">${places.map((p) => `<a href="#topic=population&amp;country=${esc(p.id)}&amp;profile=1">${esc(core.name(p))} <small>${esc(p.id)}</small></a>`).join('')}</div>`
         : '') +
-      `<h2>${say('Stories', 'Cerita')} · ${ids.length}</h2><div class="feedList">${cardLinks(ids, esc)}</div>`
+      (ids.length
+        ? `<h2>${say('Stories', 'Cerita')} · ${ids.length}</h2><div class="feedList">${cardLinks(ids, esc)}</div>`
+        : '') +
+      (exercises.length
+        ? `<h2>${extra} · ${exercises.length}</h2><div class="feedList">${exerciseLinks(exercises, esc)}</div>`
+        : '')
   }
   search.value = browse.search
   update(browse.search)

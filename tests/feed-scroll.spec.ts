@@ -107,7 +107,7 @@ for (const lang of ['en', 'id']) {
         await related.locator('summary').click()
       }
       const link = discover
-        ? root.locator('[data-results] a[href="#read=field-solar-tur-2025"]')
+        ? root.locator('[data-results] a[href="#read=egypt-ukraine-grain"]')
         : related.locator('a')
       const href = await link.getAttribute('href')
       if (!href?.startsWith('#read=')) throw Error('Missing story link')
@@ -694,7 +694,7 @@ for (const lang of ['en', 'id']) {
     await expect(card).toHaveAttribute('data-card', 'indonesia-nickel')
     await page.keyboard.press('ArrowDown')
     await expect(card).toHaveAttribute('data-position', '1')
-    await expect(card).toHaveAttribute('data-card', 'field-oil-mys-idn-2025')
+    await expect(card).toHaveAttribute('data-card', 'indonesia-coal-exports')
     await page.keyboard.press('ArrowUp')
     await expect(card).toHaveAttribute('data-card', 'indonesia-nickel')
   })

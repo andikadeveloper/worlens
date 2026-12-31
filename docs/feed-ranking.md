@@ -2,6 +2,8 @@
 
 [The ranker](../packages/domain/src/feed-rank.ts) orders an existing catalog. For example, choosing trade brings a trade card to the front. Saving it favors another trade card over immediately repeating the one just read. **Following** is narrower: choosing trade in the survey does not follow it. The Globe view does not need this ranking step.
 
+The [deck](../packages/atlas/src/feed-deck.ts) ranks the 60 original cards. New readers start with Hormuz. The [stories](feed-catalog.md#visual-stories) then follow the regular ranking. The full 228-card replay below remains a stress test.
+
 ## Caller contract
 
 Call `rankFeed(cards, prefs, signals, day, followingOnly, seen, recent)` with reviewed, available cards and a UTC date (`YYYY-MM-DD`). Pass stable lowercase hyphenated IDs, ISO3 countries, and `beginner`, `intermediate` or `advanced` levels. Use empty lists and an empty preference level for a skipped survey. `saved` and `hidden` contain card IDs. `following` contains raw topic keys, ISO3 codes or `region-` followed by a region key. Supply session actions **oldest first**. The optional `seen` list excludes IDs already shown in this pass, without removing their feedback from scoring. The last two IDs in `recent` seed the diversity step. `recent` defaults to `seen` for callers ranking a single pass. The result is a complete ordered list of `{ id, reason }` pairs, not a page or a new saved state.

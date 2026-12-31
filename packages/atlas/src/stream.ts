@@ -17,7 +17,7 @@ import { scene } from './feed-scenes.ts'
 import { cards } from './feed-catalog.ts'
 import { createDeck, choices, utcDay, readId } from './feed-deck.ts'
 import { briefTitle, isReadRoute, mountSlide, type StreamCore } from './feed-slide.ts'
-import { cardLinks, loadCopy, mountBrowse, mountLibrary } from './feed-library.ts'
+import { cardLinks, exerciseLinks, loadCopy, mountBrowse, mountLibrary } from './feed-library.ts'
 const interestLists = ['topics', 'regions', 'countries', 'formats'] as const
 const icons = [
   'M3 10 12 2l9 8v11h-6v-8H9v8H3Z',
@@ -440,17 +440,21 @@ export function createStream(
       const find = say('Search countries, topics or stories', 'Cari negara, topik, atau cerita')
       sheet(
         say('Discover', 'Temukan'),
-        `<input type="search" data-search-stories aria-label="${find}" placeholder="${say('Search places and stories', 'Cari wilayah dan cerita')}"><div class="feedList"><a href="#learn">${say('Globe stories and learning paths', 'Cerita di globe dan jalur belajar')} →</a><a href="#curriculum">${say('Geopolitics · 30 levels', 'Geopolitik · 30 level')} →</a><a data-series-start href="#feed">${say('Visual stories · The routes we rely on', 'Cerita visual · Jalur yang kita andalkan')} →</a><a href="#progress">${say('Geopolitics · Check your level', 'Geopolitik · Cek levelmu')} →</a><a href="#simulation">${say('Oil supply simulation', 'Simulasi pasokan minyak')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#classroom">${say('Classroom', 'Ruang kelas')} →</a></div>`,
+        `<input type="search" data-search-stories aria-label="${find}" placeholder="${say('Search places and stories', 'Cari wilayah dan cerita')}"><div class="feedList"><a href="#learn">${say('Globe stories and learning paths', 'Cerita di globe dan jalur belajar')} →</a><a href="#curriculum">${say('Geopolitics · 30 levels', 'Geopolitik · 30 level')} →</a><a data-series-start href="#feed">${say('Visual stories · The routes we rely on', 'Cerita visual · Jalur yang kita andalkan')} →</a><a href="#progress">${say('Geopolitics · Check your level', 'Geopolitik · Cek levelmu')} →</a><a href="#simulation">${say('Oil supply simulation', 'Simulasi pasokan minyak')} →</a><a href="#practice">${say('Practice with atlas data', 'Latihan dengan data atlas')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#classroom">${say('Classroom', 'Ruang kelas')} →</a></div>`,
       )
       const results = document.createElement('section')
       results.dataset.results = ''
       root.querySelector('.feedSheet')?.append(results)
       mountBrowse(root, core, names(), browse)
     } else if (hash === '#practice') {
-      const questions = cards.filter((c) => scene(c, 0).verdict)
+      const questions = cards.filter((c) => !c.field && scene(c, 0).verdict)
+      const exercises = cards.filter((c) => c.field)
       sheet(
         say('Story quiz', 'Kuis cerita'),
-        `<div class="feedList">${questions.map((c) => `<a href="#practice=${c.id}">${core.esc(c.field ? say(...c.title) : scene(c, undefined).prompt)}<small>${c.year}</small></a>`).join('')}</div>`,
+        `<h2>${say('Atlas exercises', 'Latihan atlas')} · ${exercises.length}</h2><div class="feedList">${exerciseLinks(
+          exercises.map((c) => c.id),
+          core.esc,
+        )}</div><h2>${say('Story questions', 'Pertanyaan cerita')}</h2><div class="feedList">${questions.map((c) => `<a href="#practice=${c.id}">${core.esc(scene(c, undefined).prompt)}<small>${c.year}</small></a>`).join('')}</div>`,
       )
     } else if (brief) {
       const { day, ids } = brief

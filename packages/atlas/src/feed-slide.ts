@@ -1,3 +1,4 @@
+import { featureFor, yanbuDiagram } from './editorial.ts'
 import { chart, panels } from './reading-panels.ts'
 import { slideNav } from './level-story.ts'
 import { subject } from '../../domain/src/progression.ts'
@@ -97,12 +98,27 @@ export function mountSlide({
     return
   }
   if ((!choice || !card) && index === undefined) {
+    const practiceOnly =
+      following &&
+      profile.following.some(
+        (key) =>
+          /^[A-Z]{3}$/.test(key) &&
+          !choices.countries.includes(key) &&
+          Array.from(byCard.values()).some((c) => c.countries.includes(key)),
+      )
     const start = following && !profile.following.length
-    box.innerHTML = `<div class="feedFinish"><h1 tabindex="-1">${start ? say('Follow a topic to start', 'Ikuti topik untuk mulai') : say('You’re caught up', 'Semua sudah dibaca')}</h1><a href="#browse">${say('Find stories', 'Cari cerita')} →</a><a href="#you">${say('Your interests', 'Minatmu')}</a></div>`
-    if (start) {
+    box.innerHTML = `<div class="feedFinish"><h1 tabindex="-1">${practiceOnly ? say('No matching stories', 'Belum ada cerita yang cocok') : start ? say('Follow a topic to start', 'Ikuti topik untuk mulai') : say('You’re caught up', 'Semua sudah dibaca')}</h1><a href="#browse">${say('Find stories', 'Cari cerita')} →</a><a href="#you">${say('Your interests', 'Minatmu')}</a></div>`
+    if (practiceOnly)
+      box
+        .querySelector('h1')
+        ?.insertAdjacentHTML(
+          'afterend',
+          `<a href="#practice">${say('Find these countries in Practice', 'Cari negara ini di Latihan')} →</a>`,
+        )
+    if (start || practiceOnly) {
       const available = new Set(
         Array.from(byCard.values())
-          .filter((c) => !profile.hidden.includes(c.id))
+          .filter((c) => !c.field && !profile.hidden.includes(c.id))
           .flatMap((c) => c.topics),
       )
       const options = document.createElement('div')
@@ -116,7 +132,7 @@ export function mountSlide({
         button.onclick = () => {
           if (
             !button.isConnected ||
-            profile.following.length ||
+            profile.following.includes(topic) ||
             !toggleItem(profile, 'following', topic, button)
           )
             return
@@ -223,6 +239,7 @@ export function mountSlide({
     }
     const { id, topics, countries, insight, source, url, story } = c
     const quiz = practice && !preview
+    const feature = quiz ? undefined : featureFor(id)
     const answerKey = key(id, quiz)
     const details = deck.shown(answerKey)
     const selection =
@@ -304,15 +321,48 @@ export function mountSlide({
         )[n - 1]
         page.classList.add('visualStory')
         visual.classList.add('lessonArt')
-        visual.innerHTML = chart(panel.rows, esc)
-        page.querySelector('.feedMeta')!.textContent =
-          cardPeriod(c) + ' · ' + countries.map((k) => names.get(k) ?? k).join(' · ')
+        const closing = n === 2 ? feature : undefined
+        const graphic = closing?.graphic
+        visual.innerHTML =
+          graphic === 'yanbu'
+            ? yanbuDiagram()
+            : chart(
+                graphic
+                  ? graphic.map(([label, text, value]) => ({
+                      label: say(...label),
+                      text: say(...text),
+                      value,
+                    }))
+                  : panel.rows,
+                esc,
+              )
+        if (feature) {
+          panel.heading = say(...(closing?.ending ?? feature.heading))
+          panel.body = say(...(closing?.payoff ?? feature.body))
+        }
+        // A replay can open onto a single-year comparison instead of the full timeline.
+        const showsTimeline =
+          frame.play &&
+          panel.rows[0]?.label === frame.choices[0] &&
+          panel.rows.at(-1)?.label === frame.choices.at(-1)
+        page.querySelector('.feedMeta')!.textContent = closing
+          ? say(...closing.context)
+          : feature
+            ? say(...feature.measure) +
+              ' · ' +
+              (showsTimeline ? period(c, frame, undefined) : cardPeriod(c))
+            : cardPeriod(c) + ' · ' + countries.map((k) => names.get(k) ?? k).join(' · ')
         page.querySelector('h1')!.textContent = panel.heading
         const body = page.querySelector('[data-story-lede]')!
         body.textContent = panel.body
         for (const el of page.querySelectorAll('.learnHint,.feedPicks,[data-gap],[data-outcome]'))
           el.remove()
         body.insertAdjacentHTML('afterend', slideNav(n))
+        if (closing)
+          body.insertAdjacentHTML(
+            'afterend',
+            `<a data-context-source target="_blank" rel="noopener noreferrer" href="${esc(closing.url)}">${say('Source', 'Sumber')} · ${esc(closing.source)} ↗</a>`,
+          )
       }
       if (!preview) {
         page.querySelector('[data-next-slide]')?.addEventListener('click', () => turn(1))
@@ -630,7 +680,13 @@ export function mountSlide({
       !deck.shown(key(id))
     const options = mystery
       ? topics
-      : [...topics, ...countries, ...card.regions.map((r) => 'region-' + r)]
+      : [
+          ...topics,
+          ...countries.filter(
+            (k) => choices.countries.includes(k) || profile.following.includes(k),
+          ),
+          ...card.regions.map((r) => 'region-' + r),
+        ]
     modal.setAttribute('aria-label', feedbackLabel)
     const actions = [
       ['useful', say('I learned something', 'Saya belajar hal baru')],
@@ -640,7 +696,7 @@ export function mountSlide({
       ['less', say('Show less like this', 'Kurangi yang serupa')],
       ['hide', say('Not interested · hide', 'Tidak tertarik · sembunyikan')],
     ] as const
-    modal.innerHTML = `<div class="feedLine"><strong>${feedbackLabel}</strong><button data-dismiss aria-label="${say('Close', 'Tutup')}">×</button></div><p>${explanation(choice.reason)}</p><h2>${say('Follow', 'Ikuti')}</h2><div data-options>${options.map((key) => `<button data-follow="${esc(key)}" aria-pressed="${profile.following.includes(key)}">${label(key)}</button>`).join('')}</div><h2>${say('Worth your time?', 'Bermanfaat?')}</h2><div class="feedList"></div>`
+    modal.innerHTML = `<div class="feedLine"><strong>${feedbackLabel}</strong><button data-dismiss aria-label="${say('Close', 'Tutup')}">×</button></div><p>${explanation(choice.reason)}</p><h2>${say('Follow', 'Ikuti')}</h2><div data-options>${options.map((key) => `<button data-follow="${esc(key)}" aria-pressed="${profile.following.includes(key)}">${label(key)}</button>`).join('')}</div>${card.field ? '' : `<h2>${say('Worth your time?', 'Bermanfaat?')}</h2><div class="feedList"></div>`}`
     box.append(modal)
     const matchesFollowing = () => deck.order(profile, true).some((c) => c.id === id)
     const navigation = document.createElement('div')
@@ -700,7 +756,7 @@ export function mountSlide({
               : explanation(choice.reason)
         b.setAttribute('aria-pressed', String(profile.following.includes(key)))
       }
-    for (const [action, title] of actions) {
+    for (const [action, title] of card.field ? [] : actions) {
       const b = document.createElement('button')
       if (!deck.adaptive() && action !== 'hide') continue
       b.dataset.response = action

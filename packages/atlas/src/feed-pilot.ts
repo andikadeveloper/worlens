@@ -1,5 +1,5 @@
 import { rankFeed } from '../../domain/src/feed-rank.ts'
-import { cards } from './feed-catalog.ts'
+import { originals as cards } from './feed-catalog.ts'
 import { byCard, utcDay } from './feed-deck.ts'
 import { emptyProfile, type Profile } from './feed-profile.ts'
 import { scene } from './feed-scenes.ts'
