@@ -1,6 +1,12 @@
 # Discovery cards · Community Edition
 
-The [catalog](../packages/atlas/src/feed-catalog.ts) contains 228 bilingual questions covering 105 countries. The original 60 stories are joined by 168 historical exercises, not news reports. It uses the same public inputs as the globe. It does not fetch, rank, save or track anything. An external source link needs a connection; the map and story links do not.
+The [catalog](../packages/atlas/src/feed-catalog.ts) has 228 bilingual questions covering 105 countries. They include 60 stories and 168 historical exercises in English and Indonesian. Home, Following and the daily reading list draw on the 60 stories. **Discover → Practice with atlas data** lists all 168 exercises, including the 42 timelines. Search results group exercises separately. Old reading links, practice links and bookmarks still resolve against the full catalog.
+
+## Visual stories
+
+All 60 [stories](../packages/atlas/src/editorial.ts) use the same IDs and underlying atlas observations. Each starts with a question or scene, pairs an observation with an explanation and ends with a specific consequence or decision. The final slide links to the reporting behind the story. Use **Evidence and sources** for the original figures, qualifications and Globe link. Both slides and citations are bundled. Visiting an external publisher requires a connection.
+
+For example, open `#read=us-saudi-oil`. The crude production comparison uses 2025 annual averages. The Yanbu sketch depicts the route in the second quarter of 2024. Its 18% refers to Saudi seaborne crude exports in that period. The sketch is illustrative and drawn out of scale. Worked examples use hypothetical figures or situations, including refinery stocks, factory invoices and trade balances. The dates and units on the comparison slide refer to the original atlas observations. The final slide labels its own time period or example.
 
 ## Check a card
 

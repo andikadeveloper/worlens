@@ -22,7 +22,7 @@ Explore what happens when a trade route closes, follow changes over time and che
 
 ## Explore at your own pace
 
-The [personalized feed](docs/README.md#try-the-personalized-feed) has **228 bilingual questions covering 105 countries**. Choose interests or skip to start. Swipe up for another story. To stop the globe mid-turn, drag sideways or focus the map and press ← or →. With reduced motion, you see the same result immediately.
+The [personalized feed](docs/README.md#try-the-personalized-feed) offers **60 stories**, each with three slides in English and Indonesian. Discover also has 168 atlas exercises. The full catalog contains 228 bilingual questions covering 105 countries. Choose interests or skip to start. Swipe up for another story. To stop the globe mid-turn, drag sideways or focus the map and press ← or →. With reduced motion, you see the same result immediately.
 
 Choose a first topic in **Following**, or follow a topic, place or region from a story’s menu. **Today** offers a short historical lesson. A self-hosted reader can add [GDELT news](docs/feed-operations.md#gdelt-headlines).
 

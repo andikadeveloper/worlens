@@ -173,3 +173,11 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Historical story context
+
+The [story collection](packages/atlas/src/editorial.ts) links each account to its source. EIA country analyses and transit data inform the oil routes, Guyana and Venezuela. The IEA covers Indonesian nickel policy, Ivanhoe Mines reports its Lobito trial and USDA Cairo documents the Egyptian wheat purchase. Other references include the World Bank on Singapore’s exports and Vietnam’s grid, the African Development Bank on Kenya’s Last Mile project, Japan’s Ministry of Education on school reuse and UNHCR on eastern Chad.
+
+Energy and industry stories also draw on Singapore’s Economic Development Board, AEMO, New Zealand’s MBIE, RTE, the Natural Resources Institute Finland, Brazil’s INPE, USGS, BHP, Rio Tinto, the London Bullion Market Association, the Bank of Ghana and Malaysia’s MITI. The other stories reference the UN Black Sea Grain Initiative, WFP, UNCTAD, UNICEF, UN DESA, UNHCR, UCDP, the World Bank, the ILO, the US Government Accountability Office, the US Bureau of Economic Analysis and the USMCA rules of origin published by USTR.
+
+Worlens uses factual observations, original bilingual summaries, illustrative examples and an original route sketch. No publisher articles, photographs or maps are bundled. External publications remain subject to their publishers’ terms. The original atlas data credits and qualifications still apply.

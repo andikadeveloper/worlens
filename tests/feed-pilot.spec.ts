@@ -4,14 +4,14 @@ import { emptyProfile } from '../packages/atlas/src/feed-profile.ts'
 import { rankFeed } from '../packages/domain/src/feed-rank.ts'
 
 for (const lang of ['en', 'id']) {
-  test(`Same-prompt population picks name both country pairs (${lang})`, async ({ page }) => {
+  test(`Population picks name both country pairs and omit practice (${lang})`, async ({ page }) => {
     const day = '2026-12-27'
-    const ids = ['field-population-eth-jpn-2025', 'field-population-pak-bra-2025']
+    const ids = ['india-china-population', 'japan-nigeria-growth']
     const global = {
       ...emptyProfile(),
       hidden: cards.filter((c) => !ids.includes(c.id)).map((c) => c.id),
     }
-    const personal = { ...global, countries: ['PAK'] }
+    const personal = { ...global, countries: ['NGA'] }
     expect(rankFeed(cards, global, [], day).map((c) => c.id)).toEqual(ids)
     expect(rankFeed(cards, personal, [], day).map((c) => c.id)).toEqual([ids[1], ids[0]])
     await page.setViewportSize({ width: 320, height: 568 })
@@ -26,10 +26,10 @@ for (const lang of ['en', 'id']) {
     await start.press('Enter')
     await expect(panel.locator('button')).toHaveCount(3, { timeout: 1500 })
     const preferred = panel.getByRole('button', {
-      name: lang === 'en' ? /Pakistan and Brazil/ : /Pakistan dan Brasil/,
+      name: lang === 'en' ? /Japan or Nigeria/ : /Jepang atau Nigeria/,
     })
     const baseline = panel.getByRole('button', {
-      name: lang === 'en' ? /Ethiopia and Japan/ : /Etiopia dan Jepang/,
+      name: lang === 'en' ? /India or China/ : /India atau Tiongkok/,
     })
     await expect(preferred).toBeVisible()
     await expect(baseline).toBeVisible()
@@ -43,6 +43,13 @@ for (const lang of ['en', 'id']) {
     await page.locator('#stream-feed').press('Enter')
     await expect(page.locator('[data-card]')).toHaveAttribute('data-card', ids[1])
     await expect(page.locator('[data-card]')).toHaveAttribute('data-position', '0')
+    await page.goto(`/feed/?lang=${lang}#practice`)
+    await expect(page.locator('[href="#practice=field-population-eth-jpn-2025"]')).toContainText(
+      lang === 'en' ? /Ethiopia or Japan/ : /Etiopia atau Jepang/,
+    )
+    await expect(page.locator('[href="#practice=field-population-pak-bra-2025"]')).toContainText(
+      lang === 'en' ? /Pakistan or Brazil/ : /Pakistan atau Brasil/,
+    )
   })
 }
 

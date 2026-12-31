@@ -1,3 +1,4 @@
+import { featureFor } from './editorial.ts'
 import type { FeedCard } from './feed-catalog.ts'
 import { say } from './locale.ts'
 
@@ -699,18 +700,8 @@ export function scene(card: FeedCard, selection: number | undefined): FeedScene 
 
 // Reading starts with the evidence. Only Play uses the original scored prompts.
 export function storyTitle(card: FeedCard) {
-  if (card.id === 'indonesia-nickel')
-    return say(
-      'What if Indonesia mined less nickel?',
-      'Bagaimana jika produksi nikel Indonesia turun?',
-    )
-  if (card.id === 'hormuz-week')
-    return say('What if the Strait of Hormuz closed?', 'Bagaimana jika Selat Hormuz ditutup?')
-  if (card.id === 'indonesia-coal-exports')
-    return say(
-      'Can coal exports tell us who earned more?',
-      'Siapa yang meraup lebih banyak dari ekspor batu bara?',
-    )
+  const feature = featureFor(card.id)
+  if (feature) return say(...feature.headline)
   if (card.field) {
     const metric = say(...card.insight).split(' · ')[0]
     const places = card.field.places.map((p) => say(...p)).join(say(' and ', ' dan '))
@@ -731,6 +722,8 @@ export function storyScene(
   card: FeedCard,
   selection: number | undefined,
 ): FeedScene & { lede: string } {
+  const feature = featureFor(card.id)
+  const intro = feature && say(...feature.intro)
   const prompt = storyTitle(card)
   const label = say('Scenario', 'Skenario')
   if (card.id === 'indonesia-nickel') {
@@ -742,10 +735,7 @@ export function storyScene(
     return {
       prompt,
       label,
-      lede: say(
-        'Indonesia mined about two thirds of the world’s nickel in 2025. Try a cut in its output.',
-        'Sekitar dua pertiga nikel dunia ditambang di Indonesia pada 2025. Coba kurangi produksinya.',
-      ),
+      lede: intro ?? say(...card.insight),
       choices: cuts.map((n) => '−' + n + '%'),
       result: say(
         `${output} less nickel, or ${share} of estimated world output, if other mines held steady.`,
@@ -758,16 +748,15 @@ export function storyScene(
     return {
       ...scene(card, selection ?? 2),
       prompt,
-      lede: say(
-        'Oil tankers would have to wait or find another route. How much oil would be affected?',
-        'Kapal tanker harus menunggu atau mencari rute lain. Berapa banyak minyak yang terdampak?',
-      ),
+      lede: intro ?? say(...card.insight),
     }
   const frame = scene(card, selection)
   const insight = say(...card.insight).replace(yesNo, '')
-  if (frame.play) return { ...frame, prompt, lede: selection === undefined ? insight : '' }
+  if (frame.play)
+    return { ...frame, prompt, lede: intro ?? (selection === undefined ? insight : '') }
   const first = scene(card, 0)
-  if (!first.verdict) return { ...frame, prompt, lede: selection === undefined ? insight : '' }
+  if (!first.verdict)
+    return { ...frame, prompt, lede: intro ?? (selection === undefined ? insight : '') }
   const compare = card.countries.length === 2 && first.focus
   if (card.field && !compare) {
     const readings = first.readings
@@ -791,15 +780,7 @@ export function storyScene(
       prompt,
       choices,
       readings,
-      lede:
-        card.id === 'indonesia-coal-exports'
-          ? say(
-              'Indonesia shipped more coal, but earnings also depend on the price per tonne.',
-              'Ekspor Indonesia lebih besar, tetapi pendapatan juga bergantung pada harga per ton.',
-            )
-          : card.field
-            ? say(...card.field.note)
-            : insight,
+      lede: intro ?? (card.field ? say(...card.field.note) : insight),
       result:
         readings && selection !== undefined
           ? readings.map((r, i) => choices[i] + ' ' + r.text).join(' · ')
@@ -813,7 +794,7 @@ export function storyScene(
     prompt,
     choices: [],
     result: '',
-    lede: insight,
+    lede: intro ?? insight,
     readings: first.readings,
   }
 }

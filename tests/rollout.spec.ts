@@ -177,3 +177,149 @@ test('delayed check uses a new case and preserves the draft on translation', asy
   await page.locator('[data-judge]').click()
   await expect(page.locator('[data-judgment]')).toContainText('Tercatat')
 })
+
+for (const lang of ['en', 'id']) {
+  test('practice lists every historical exercise and Home omits them ' + lang, async ({ page }) => {
+    await page.goto('/feed/?lang=' + lang + '#practice')
+    await expect(page.locator('[href^="#practice=field-"]')).toHaveCount(168, { timeout: 1800 })
+    await page.locator('[href="#practice=field-population-ner-2025"]').click()
+    await expect(page.locator('[data-card]')).toHaveAttribute(
+      'data-card',
+      'field-population-ner-2025',
+    )
+    await page.locator('[data-pick="1"]').click()
+    await expect(page.locator('[data-outcome]')).toContainText(/27[.,]9/)
+    await page.goto('/feed/?lang=' + lang + '#browse')
+    await expect(page.locator('[data-results] a[href^="#read=field-"]')).toHaveCount(0)
+    await expect(page.locator('[data-results] a[href^="#read="]')).toHaveCount(60)
+  })
+  test(
+    'the Yanbu story explains the route and shows its reporting source offline ' + lang,
+    async ({ page, context }) => {
+      await page.goto('/feed/?lang=' + lang + '#read=us-saudi-oil')
+      const card = page.locator('[data-card]')
+      await expect(card.locator('h1')).toContainText(/Red Sea|Laut Merah/, { timeout: 1600 })
+      await context.setOffline(true)
+      await card.locator('[data-next-slide]').click()
+      await expect(card.locator('[data-story-lede]')).toContainText('Yanbu')
+      await expect(card.locator('[data-chart]')).toContainText(/9[.,]55/)
+      await card.locator('[data-next-slide]').click()
+      await expect(card.locator('[data-story-lede]')).toContainText('18%')
+      await expect(card.locator('[data-context-source]')).toHaveAttribute('href', /eia.gov.*SAU/)
+      await page.locator('[data-lang]').click()
+      await expect(card.locator('[data-slide-count]')).toHaveText('3 / 3')
+      await expect(card.locator('[data-story-lede]')).toContainText('18%')
+      await card.locator('[data-reveal]').click()
+      await expect(card.locator('[data-insight]')).toContainText(/13[.,]66/)
+    },
+  )
+}
+
+test('search opens a scored exercise and the original reading code remains usable', async ({
+  page,
+}) => {
+  await page.goto('/feed/?lang=en#browse')
+  const search = page.locator('[data-search-stories]')
+  await search.fill('BRN')
+  const result = page.locator('[data-results] [href="#practice=field-forest-area-brn-mys-2024"]')
+  await expect(result).toBeVisible({ timeout: 1200 })
+  await result.click()
+  await page.locator('[data-pick="0"]').click()
+  await expect(page.locator('[data-outcome]')).toContainText(/Right|Not quite/)
+  await page.goBack()
+  await expect(result).toBeFocused()
+  await search.fill('#read=field-forest-area-brn-mys-2024')
+  await page.locator('[data-results] [href="#read=field-forest-area-brn-mys-2024"]').click()
+  await expect(page.locator('[data-story-lede]')).toBeVisible()
+})
+test('a featured story keeps learning guidance and distinguishes the observation period from the event', async ({
+  page,
+}) => {
+  await page.goto('/feed/?lang=en#placement')
+  for (let i = 0; i < 5; i++) {
+    await page.locator('[data-answer]').first().click()
+    await page.locator('[data-next-case]').click()
+  }
+  await page.evaluate(() => (location.hash = '#read=us-saudi-oil'))
+  const first = page.locator('.learnHint')
+  await expect(first).toBeVisible({ timeout: 1200 })
+  const text = await first.innerText()
+  await page.locator('.learnRank').click()
+  await page.locator('[data-depth]').selectOption('5')
+  await page.evaluate(() => (location.hash = '#read=us-saudi-oil'))
+  await expect(first).toBeVisible()
+  await expect(first).not.toHaveText(text)
+  await page.locator('[data-next-slide]').click()
+  await expect(page.locator('.feedMeta')).toContainText(/condensate.*2025/)
+  await page.locator('[data-next-slide]').click()
+  await expect(page.locator('.feedMeta')).toContainText('2024')
+})
+test('exercise-only countries are searchable without offering an empty story subscription', async ({
+  page,
+}) => {
+  await page.goto('/feed/?lang=en#read=field-forest-area-brn-mys-2024')
+  await page.locator('[data-feedback]').click()
+  await expect(page.locator('[data-follow="BRN"]')).toHaveCount(0, { timeout: 700 })
+  await expect(page.locator('[data-follow="MYS"]')).toBeVisible()
+  await expect(page.locator('[data-response="more"]')).toHaveCount(0)
+  await page.goto('/feed/?lang=en#interests')
+  await page.locator('[data-search-place]').fill('BRN')
+  await expect(page.locator('[data-choice="BRN"]')).toHaveCount(0)
+  await page.addInitScript((p) => localStorage.setItem('worlens.feed.copy.1', JSON.stringify(p)), {
+    ...emptyProfile(),
+    following: ['BRN'],
+  })
+  await page.goto('/feed/?lang=id#following')
+  await expect(page.locator('.feedFinish [href="#practice"]')).toBeVisible()
+  await expect(page.locator('.feedFinish [data-choice]').first()).toBeVisible()
+})
+
+test('the Hormuz opening leaves the full swipe area on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  for (const lang of ['en', 'id']) {
+    await page.goto('/feed/?lang=' + lang + '#read=hormuz-week')
+    await expect(page.locator('[data-card]')).toHaveAttribute('data-card', 'hormuz-week')
+    await page.evaluate(() => document.fonts.ready)
+    expect
+      .soft(await page.locator('#stream').evaluate((el) => el.scrollHeight - el.clientHeight), lang)
+      .toBe(0)
+  }
+})
+for (const lang of ['en', 'id']) {
+  test(
+    'Singapore’s refinery story separates extraction and refining offline ' + lang,
+    async ({ page, context }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await page.goto('/feed/?lang=' + lang + '#read=singapore-norway-crude')
+      const card = page.locator('[data-card]')
+      await expect(card.locator('h1')).toContainText(/refin|kilang/i, { timeout: 1200 })
+      await context.setOffline(true)
+      await card.locator('h1').press('ArrowRight')
+      await expect(card.locator('[data-chart] dd').first()).toHaveText(/^0 /)
+      await expect(card.locator('[data-chart] dd').last()).toContainText(/1[.,]86/)
+      await card.locator('h1').press('ArrowRight')
+      await expect(card.locator('[data-story-lede]')).toContainText('Jurong')
+      await expect(card.locator('[data-context-source]')).toHaveAttribute(
+        'href',
+        /^https:\/\/www\.edb\.gov\.sg\//,
+      )
+      await card.locator('[data-reveal]').click()
+      await expect(card.locator('[data-insight]')).toContainText('2025')
+    },
+  )
+}
+
+test('population snapshot uses its observation year while output trends keep both dates', async ({
+  page,
+}) => {
+  for (const lang of ['en', 'id']) {
+    await page.goto('/feed/?lang=' + lang + '#read=india-china-population')
+    const card = page.locator('[data-card]')
+    await expect(card.locator('.feedMeta')).toContainText('2016–2021')
+    await card.locator('[data-next-slide]').click()
+    expect(await card.locator('.feedMeta').innerText()).toMatch(/ · 2021$/)
+    await page.goto('/feed/?lang=' + lang + '#read=china-gdp')
+    await card.locator('[data-next-slide]').click()
+    await expect(card.locator('.feedMeta')).toContainText('2016–2025')
+  }
+})

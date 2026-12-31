@@ -18,7 +18,7 @@ export interface FeedCard {
   field?: Field
 }
 
-const originals: readonly FeedCard[] = [
+export const originals: readonly FeedCard[] = [
   {
     id: 'indonesia-nickel',
     topics: ['resources', 'economy'],

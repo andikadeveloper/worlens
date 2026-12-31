@@ -349,7 +349,7 @@ function limited(...ids: string[]): Preferences {
 
 for (const hash of ['#feed', '#following']) {
   test(`${hash} continuously re-ranks full passes and keeps bounded, reversible history`, () => {
-    const deck = createDeck()
+    const deck = createDeck(undefined, catalog)
     deck.reset(false)
     const p = { ...prefs, following: ['trade'], countries: ['IDN'], topics: ['energy'] }
     const following = hash === '#following'
@@ -649,7 +649,7 @@ for (const gain of [false, true]) {
 
 test('removing an evicted visit invalidates a hold even after eligibility is restored', () => {
   const hash = '#feed'
-  const deck = createDeck()
+  const deck = createDeck(undefined, catalog)
   const p = limited(...catalog.slice(0, 81).map((card) => card.id))
   const first = deck.current(hash, p)
   assert.ok(first)

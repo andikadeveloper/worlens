@@ -1837,3 +1837,11 @@ body.community #streamPaths [data-collapse] {
   color: var(--green);
   font-weight: 600;
 }
+
+#stream .feedEvidence [data-context-source] {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--seafoam);
+}
