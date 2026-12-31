@@ -430,7 +430,7 @@ export function createStream(
             `<a data-series-start href="#feed">${say('Visual stories · The routes we rely on', 'Cerita visual · Jalur yang kita andalkan')} →</a><a data-placement href="#placement">${say('Find my level · 5 questions', 'Cek levelku · 5 pertanyaan')} →</a>`,
           )
     } else if (learningRoute(hash)) {
-      course.display(hash, sheet)
+      course.display(hash, sheet, deck.adaptive())
       if (location.hash !== hash) return true
       root.querySelector('.learnActions a[href="#feed"]')?.addEventListener('click', () => {
         started = true

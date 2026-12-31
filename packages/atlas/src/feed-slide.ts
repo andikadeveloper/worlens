@@ -299,7 +299,7 @@ export function mountSlide({
         ? `<div class="feedNotes">${evidence}
       <a class="feedSource" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(source)} ↗</a>
       <a data-globe-link href="${esc(c.hash)}">${openLabel} →</a>
-      ${!quiz && single ? `<a data-related-case href="#check">${say('Try a related case', 'Coba kasus terkait')} →</a>` : ''}
+      ${!quiz && single ? `<a data-related-case href="#check">${feature ? say('Try a related case', 'Coba kasus terkait') : say('General practice', 'Latihan umum')} →</a>` : ''}
       ${story ? `<a data-story-link href="${esc(story)}">${say('Try the story', 'Coba cerita')} →</a>` : ''}</div>`
         : ''
     }</div>`
@@ -594,7 +594,7 @@ export function mountSlide({
   })
   if (card)
     for (const link of page.querySelectorAll('[data-related-case]'))
-      link.addEventListener('click', () => course.focusSkill(subject(card)))
+      link.addEventListener('click', () => course.focusSkill(subject(card), card.id))
   for (const link of box.querySelectorAll('[data-globe-link],[data-story-link]'))
     link.addEventListener('click', () => deck.record(id, 'open'))
   box.querySelector('[data-share]')?.addEventListener('click', () => {

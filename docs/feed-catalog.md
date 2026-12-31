@@ -8,6 +8,10 @@ All 60 [stories](../packages/atlas/src/editorial.ts) use the same IDs and underl
 
 Readers who turn on learning get a different question at each of the six ranks for each story. Early questions ask readers to identify places, people or quantities. Later ones ask them to reason about decisions and identify evidence that could change a conclusion. Reading these prompts does not score an answer.
 
+Open a story link and choose **Try a related case** after revealing the evidence. Each of the 60 stories has a [bilingual practice case](../packages/atlas/src/story-cases.ts) about its specific decision. These hypothetical cases earn participation XP and count in the practice report. They give no promotion credit. Keep the practice IDs stable when editing or reordering the catalog. Shared links contain no answers.
+
+Buka tautan cerita lalu pilih **Coba kasus terkait** setelah melihat bukti. Tiap cerita punya latihan hipotetis tentang keputusan dalam cerita itu. Hasilnya masuk laporan dan memberi XP. Untuk naik peringkat, selesaikan tes pelajaran dan tantangan peringkat.
+
 On `#read=indonesia-nickel` and `#read=hormuz-week`, change the cut or duration on the map. The next slide uses the same selection. The final Hormuz example assumes a tanker is late by the selected number of days. It illustrates how inventory affects a refinery, without predicting a real shipment.
 
 For example, open `#read=us-saudi-oil`. The crude production comparison uses 2025 annual averages. The Yanbu sketch depicts the route in the second quarter of 2024. Its 18% refers to Saudi seaborne crude exports in that period. The sketch is illustrative and drawn out of scale. Worked examples use hypothetical figures or situations, including refinery stocks, factory invoices and trade balances. The dates and units on the comparison slide refer to the original atlas observations. The final slide labels its own time period or example.

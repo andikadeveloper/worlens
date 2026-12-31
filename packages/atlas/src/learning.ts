@@ -1,3 +1,4 @@
+import { relatedCase } from './story-cases.ts'
 import { curriculumList } from './level-story.ts'
 import { createSeries } from './visual-series.ts'
 import {
@@ -13,7 +14,11 @@ import {
   unlockDay,
   graduate,
   report,
-  wins,
+  currentWins,
+  repeats,
+  rankLessons,
+  lessonId,
+  reviewLesson,
   type Progress,
 } from '../../domain/src/progression.ts'
 import { type createReaderStore, learning } from './reader-state.ts'
@@ -23,6 +28,7 @@ import {
   ranks,
   placement,
   trialTasks,
+  application,
   exposure,
   type Task,
   type Pair,
@@ -50,6 +56,11 @@ type Round = {
   index: number
   day: number
   flip: boolean[]
+  unscored?: boolean
+  field?: number
+  quantity?: string
+  decision?: number
+  outcome?: boolean
 }
 type Sheet = (title: string, html: string) => void
 const t = say
@@ -65,7 +76,9 @@ export function createLearning(
   let dirty = false,
     conflict = false,
     writing = 0
-  let focus: number | undefined
+  let focus: { skill: number; story: string } | undefined
+  let unfinished: Round | undefined
+  let placementReview: boolean[] | undefined
   let round: Round | undefined
   let result: Pair | undefined
   let saving = false
@@ -201,12 +214,24 @@ export function createLearning(
     history.replaceState(null, '', hash)
     redraw()
   }
-  function progress(sheet: Sheet) {
+  function progress(sheet: Sheet, adaptive: boolean) {
     const p = current(),
       day = today(),
-      count = wins(p).length
+      count = currentWins(p).length
     const available = weekly(p, day)
     const canPlace = p.placement === null && !Object.keys(p.cases).length
+    const needsLesson = !rankLessons(p).some((n) => p.cases[lessonId(n)]?.pass)
+    const review = reviewLesson(p)
+    const waitForReview = review !== undefined && p.cases[lessonId(review)].last >= day
+    const suggested =
+      review !== undefined
+        ? waitForReview
+          ? undefined
+          : review
+        : series.recommendation('promotion')
+    const wantsLesson = !p.complete && (needsLesson || review !== undefined)
+    const scoring = adaptive && !p.paused
+    const offerLesson = wantsLesson && scoring && !canPlace && suggested !== undefined
     const due = unlockDay(p)
     const challenge = ready(p, day)
     const next = p.complete
@@ -214,20 +239,40 @@ export function createLearning(
           'All six ranks complete. Revisit a skill to check retention.',
           'Enam peringkat tuntas. Ulangi latihan untuk mengecek daya ingat.',
         )
-      : challenge
+      : wantsLesson && !scoring
         ? t(
-            'Your rank challenge is ready. Apply your skills to a new situation.',
-            'Tantangan peringkat siap. Terapkan kemampuanmu dalam situasi baru.',
+            'Resume learning and enable story adaptation in Interests to record lesson checks.',
+            'Lanjutkan pembelajaran dan aktifkan penyesuaian cerita di Minat agar tes pelajaran tercatat.',
           )
-        : due !== null
+        : waitForReview
           ? t(
-              `Try a new situation in ${due - day} day${due - day === 1 ? '' : 's'} to confirm your progress.`,
-              `Coba situasi baru dalam ${due - day} hari untuk memastikan kemajuanmu.`,
+              `Try level ${review + 1} again tomorrow (UTC). You keep your level.`,
+              `Ulangi level ${review + 1} besok (UTC). Levelmu tetap.`,
             )
-          : t(
-              `Solve cases in ${5 - count} more skill${count === 4 ? '' : 's'} to unlock a rank challenge.`,
-              `Selesaikan kasus dalam ${5 - count} kemampuan lagi untuk membuka tantangan peringkat.`,
-            )
+          : review !== undefined
+            ? t(
+                `Level ${review + 1} needs another try. Your earlier pass still counts toward your level.`,
+                `Ulangi level ${review + 1}. Hasil sebelumnya tetap dihitung untuk levelmu.`,
+              )
+            : needsLesson && count >= 5
+              ? t(
+                  'Pass a lesson check in this rank to start the two-day wait.',
+                  'Lulus satu tes pelajaran di peringkat ini untuk memulai jeda dua hari.',
+                )
+              : challenge
+                ? t(
+                    'Your challenge is ready. Solve three cases, then make a decision with new figures.',
+                    'Tantangan siap. Selesaikan tiga kasus, lalu ambil keputusan berdasarkan angka baru.',
+                  )
+                : due !== null
+                  ? t(
+                      `Try a new situation in ${due - day} day${due - day === 1 ? '' : 's'} to confirm your progress.`,
+                      `Coba situasi baru dalam ${due - day} hari untuk memastikan kemajuanmu.`,
+                    )
+                  : t(
+                      `Show ${5 - count} more skill${count === 4 ? '' : 's'}${needsLesson ? ' and pass a lesson check' : ' to unlock a rank challenge'}.`,
+                      `Selesaikan kasus dalam ${5 - count} kemampuan lagi${needsLesson ? ', termasuk satu tes pelajaran' : ' untuk membuka tantangan peringkat'}.`,
+                    )
     const weekReady = p.week === null || day - p.week >= 7
     const recent = report(p, day),
       previous = report(p, day - 30)
@@ -243,13 +288,15 @@ export function createLearning(
  <div><small data-level>${t('Level', 'Level')} ${level(p)} / 30</small><h2>${rank}</h2></div><strong data-xp>${p.xp} XP</strong>
  <div class="learnSteps" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<i class="${i < count ? 'done' : ''}"></i>`).join('')}</div>
  <p>${next}</p>
+ ${offerLesson ? `<a data-chapter="${suggested + 1}" href="#feed">${review !== undefined ? t('Review level', 'Ulangi level') : t('Try level', 'Coba level')} ${suggested + 1} →</a>` : ''}
  </div>
  ${result ? `<p class="learnNotice" role="status">${t(...result)}</p>` : ''}
  <div class="learnActions">
- ${canPlace ? `<a data-placement href="#placement" class="solid">${t('Find my level · 5 questions', 'Cek levelku · 5 pertanyaan')}</a>` : ''}
+ ${canPlace ? `<a data-placement href="#placement" class="solid">${unfinished ? t('Resume placement', 'Lanjutkan tes awal') : t('Find my level · 5 questions', 'Cek levelku · 5 pertanyaan')}</a>` : ''}
  ${challenge ? `<a href="#challenge" class="solid">${t('Take the rank challenge', 'Ikuti tantangan peringkat')}</a>` : ''}
- ${available.length ? `<a data-check href="#check" class="${challenge || canPlace ? 'pill' : 'solid'}">${t('Quick check', 'Latihan singkat')}</a>` : `<p>${t('All caught up. More practice tomorrow.', 'Latihan selesai. Kembali besok.')}</p>`}
+ ${available.length ? `<a data-check href="#check" class="${challenge || canPlace || offerLesson ? 'pill' : 'solid'}">${t('Quick check', 'Latihan singkat')}</a>` : `<p>${t('All caught up. More practice tomorrow.', 'Latihan selesai. Kembali besok.')}</p>`}
  <a href="#feed" class="pill">${t('Read stories', 'Baca cerita')}</a></div>
+ ${placementReview ? `<details data-placement-review><summary>${t('Review your placement answers', 'Tinjau hasil tes awal')}</summary><ol>${placement.map((q, i) => `<li><strong>${placementReview![i] ? t('Correct', 'Benar') : t('Review', 'Tinjau')} · ${t(...q.context)}</strong><p>${t(...q.answer)}. ${t(...q.reason)}</p></li>`).join('')}</ol></details>` : ''}
  ${p.active && !copy ? `<button data-open-saving class="plain">${t('This tab only · Manage saving', 'Hanya di tab ini · Kelola penyimpanan')} →</button>` : ''}
  ${scores.length ? `<p class="learnNotice" data-series-progress>${t(`Visual stories · ${right} of ${scores.length} correct on the first try`, `Cerita visual · ${right} dari ${scores.length} benar pada percobaan pertama`)}</p>` : ''}
  <section><h2>${t('Your skills', 'Kemampuanmu')}</h2>
@@ -257,15 +304,16 @@ export function createLearning(
  ${fields
    .map((field, i) => {
      const s = evidence(p, i)
-     const label = p.gaps.includes(i)
-       ? t('Review next', 'Perlu ditinjau')
-       : s.retained
-         ? t('Recalled later', 'Diingat kembali')
-         : s.passed >= 3
-           ? t('Practiced', 'Terlatih')
-           : s.tested
-             ? t('Early evidence', 'Bukti awal')
-             : t('Untested', 'Belum diuji')
+     const label =
+       p.gaps.includes(i) || s.review
+         ? t('Review next', 'Perlu ditinjau')
+         : s.retained
+           ? t('Recalled later', 'Diingat kembali')
+           : s.passed >= 3
+             ? t('Practiced', 'Terlatih')
+             : s.tested
+               ? t('Early evidence', 'Bukti awal')
+               : t('Untested', 'Belum diuji')
      return `<div class="learnSkill" data-skill><b>${t(...field)}</b><small>${label}</small><progress aria-label="${t(...field)}" max="6" value="${s.passed}"></progress><span>${s.passed}/6</span></div>`
    })
    .join('')}
@@ -275,9 +323,13 @@ export function createLearning(
  <a data-series-start href="#feed">${t('Visual stories · The routes we rely on', 'Cerita visual · Jalur yang kita andalkan')} →</a>
  ${weekReady && available.length === 3 ? `<a href="#weekly">${t('Weekly challenge · 3 cases', 'Tantangan mingguan · 3 kasus')} →</a>` : `<p>${weekReady ? t('More cases tomorrow.', 'Kasus baru besok.') : t(`Weekly challenge returns in ${7 - day + p.week!} days.`, `Tantangan mingguan kembali dalam ${7 - day + p.week!} hari.`)}</p>`}
  <a href="#simulation">${t('Simulation · An oil supply shock', 'Simulasi · Gangguan pasokan minyak')} →</a></div>
- <h2>${t('First attempts', 'Percobaan pertama')}</h2>
+ </section><section><h2>${t('First attempts', 'Percobaan pertama')}</h2>
  <p>${t('Correct answers on new cases. Difficulty changes with rank.', 'Jawaban benar pada kasus baru. Kesulitan berubah sesuai peringkat.')}</p>
- <div class="learnReport"><div>${t('Last 30 days', '30 hari terakhir')}<strong>${fmt(recent)}</strong></div><div>${t('Previous 30 days', '30 hari sebelumnya')}<strong>${fmt(previous)}</strong></div></div>
+ <div class="learnReport"><div>${t('Last 30 days', '30 hari terakhir')}<strong data-fresh-score>${fmt(recent)}</strong></div><div>${t('Previous 30 days', '30 hari sebelumnya')}<strong>${fmt(previous)}</strong></div></div>
+ </section>
+ <section><h2>${t('Repeat practice', 'Latihan ulang')}</h2>
+ <p>${t('Latest scored retry per case. A different lesson case counts as a first attempt.', 'Hasil ulang terakhir yang dinilai per kasus. Kasus pelajaran yang berbeda dihitung sebagai percobaan pertama.')}</p>
+ <div class="learnReport"><div>${t('Last 30 days', '30 hari terakhir')}<strong data-repeat-score>${fmt(repeats(p, day))}</strong></div><div>${t('Previous 30 days', '30 hari sebelumnya')}<strong>${fmt(repeats(p, day - 30))}</strong></div></div>
  </section>
  <section><h2>${t('Story difficulty', 'Kesulitan cerita')}</h2>
  <label>${t('Reading level', 'Tingkat bacaan')}<select data-depth><option value="">${t('Automatic', 'Otomatis')} · ${rank}</option>${ranks.map((r, i) => `<option value="${i}" ${p.depth === i ? 'selected' : ''}>${t(...r)}</option>`).join('')}</select></label>
@@ -326,6 +378,8 @@ export function createLearning(
       await write('reset')
       if (copy) return
       series.reset()
+      unfinished = placementReview = undefined
+      focus = undefined
       tested.clear()
       duration = 7
       policy = 0
@@ -339,15 +393,20 @@ export function createLearning(
   function makeRound(hash: string): Round | undefined {
     const p = current(),
       day = today()
-    const ids = weekly(p, day, hash === '#check' ? focus : undefined).slice(
-      0,
-      hash === '#weekly' ? 3 : 1,
-    )
+    const practice = hash === '#check' && focus ? relatedCase(focus.story) : undefined
+    const ids = practice
+      ? [practice.id]
+      : weekly(p, day, hash === '#check' ? focus?.skill : undefined).slice(
+          0,
+          hash === '#weekly' ? 3 : 1,
+        )
     if (hash === '#challenge' && !ready(p, day)) return
     if (hash === '#placement' && (p.placement !== null || Object.keys(p.cases).length)) return
+    if (hash === '#placement' && unfinished) return unfinished
     if (hash === '#weekly' && (ids.length < 3 || (p.week !== null && day - p.week < 7))) return
-    const questions =
-      hash === '#placement'
+    const questions = practice
+      ? [practice]
+      : hash === '#placement'
         ? placement
         : hash === '#challenge'
           ? trialTasks(p.rank, day)
@@ -357,6 +416,8 @@ export function createLearning(
       hash,
       ids,
       questions,
+      field: practice ? focus?.skill : undefined,
+      unscored: practice && p.cases[practice.id]?.last >= day,
       rank: p.rank,
       day,
       index: 0,
@@ -364,8 +425,84 @@ export function createLearning(
       flip: questions.map(() => Math.random() < 0.5),
     }
   }
+  function applyCase(sheet: Sheet, r: Round) {
+    const problem = application(r.rank, r.day)
+    const done = r.outcome !== undefined
+    const title = t('Rank challenge', 'Tantangan peringkat')
+    const feedback: Pair = r.outcome
+      ? ['Challenge passed · +100 XP', 'Tantangan tuntas · +100 XP']
+      : ['Try a new case tomorrow', 'Coba kasus baru besok']
+    sheet(
+      title,
+      `<section class="learnCase">
+ <div class="learnCounter"><strong>${t(...ranks[r.rank])}</strong> <span>4 / 4</span></div>
+ <p>${t('Hypothetical case · Enter a whole number and choose one answer', 'Kasus hipotetis · Masukkan bilangan bulat dan pilih satu jawaban')}</p>
+ <h2 tabindex="-1">${t(...problem.context)}</h2>
+ <label>${t(...problem.unit)}<input data-quantity inputmode="numeric" maxlength="4" autocomplete="off" ${done ? 'disabled' : ''}></label>
+ ${problem.options.map((option, i) => `<button data-decision="${i}" aria-pressed="${r.decision === i}" ${done ? 'disabled' : ''}>${t(...option)}</button>`).join('')}
+ ${
+   done
+     ? `<div tabindex="-1" data-feedback><strong>${t(...feedback)}</strong><p>${t(...problem.options[problem.decision])}. ${t(...problem.reason)}</p></div>
+ <button data-next-case class="solid">${t('See progress', 'Lihat kemajuan')}</button>`
+     : `<button data-submit-application class="solid" disabled>${t('Check my answer', 'Periksa jawaban')}</button>
+ <a class="plain" href="#progress">${t('Leave exercise', 'Keluar dari latihan')}</a>`
+ }
+ </section>`,
+    )
+    const input = root.querySelector<HTMLInputElement>('[data-quantity]')!
+    input.value = r.quantity ?? ''
+    if (done) {
+      root.querySelector<HTMLButtonElement>('[data-next-case]')!.onclick = () => {
+        result = feedback
+        round = undefined
+        go('#progress')
+      }
+      return
+    }
+    const submit = root.querySelector<HTMLButtonElement>('[data-submit-application]')!
+    const choices = root.querySelectorAll<HTMLButtonElement>('[data-decision]')
+    const update = () => {
+      r.quantity = input.value.trim()
+      submit.disabled = !/^\d{1,4}$/.test(r.quantity) || r.decision === undefined
+      choices.forEach((button, i) => button.setAttribute('aria-pressed', String(r.decision === i)))
+    }
+    input.oninput = update
+    choices.forEach((button, i) => {
+      button.onclick = () => {
+        r.decision = i
+        update()
+      }
+    })
+    update()
+    submit.onclick = () => {
+      if (r !== round || r.outcome !== undefined || submit.disabled || r.decision === undefined)
+        return
+      const p = current(),
+        day = today()
+      if (r.day !== day || r.rank !== p.rank || !ready(p, day)) {
+        round = undefined
+        result = [
+          'This case expired. Start a new challenge.',
+          'Kasus ini kedaluwarsa. Mulai tantangan baru.',
+        ]
+        go('#progress')
+        return
+      }
+      const after = graduate(p, day, true, {
+        day,
+        rank: r.rank,
+        quantity: Number(r.quantity),
+        decision: r.decision,
+      })
+      r.outcome = after.rank !== p.rank || after.complete
+      change(after)
+      redraw()
+      root.querySelector<HTMLElement>('[data-feedback]')?.focus()
+    }
+  }
   function play(sheet: Sheet, r: Round) {
     const { hash, ids, index, questions, answers, flip } = r
+    if (index === questions.length && hash === '#challenge') return applyCase(sheet, r)
     const item = questions[index]
     const placing = hash === '#placement',
       challenge = hash === '#challenge'
@@ -382,18 +519,22 @@ export function createLearning(
       ? t('Starting estimate', 'Perkiraan awal')
       : challenge
         ? t(...ranks[r.rank])
-        : t(...fields[ids[index] % 7])
+        : t(...fields[r.field ?? ids[index] % 7])
     sheet(
       t(...title),
-      `<section class="learnCase"><div class="learnCounter"><strong>${label}</strong> <span>${index + 1} / ${questions.length}</span></div>
- <p>${t('Hypothetical case', 'Kasus hipotetis')}${challenge ? t(' · Solve all three steps to advance', ' · Selesaikan tiga tahap untuk naik peringkat') : ''}</p>
- <h2>${t(...item.context)}</h2>
- ${options.map((option, i) => `<button data-answer="${i}" ${answered ? 'disabled' : ''} class="${answered && option === item.answer ? 'correct' : ''}"><span>${i ? 'B' : 'A'}</span>${t(...option)}</button>`).join('')}
+      `<section class="learnCase"><div class="learnCounter"><strong>${label}</strong> <span>${index + 1} / ${questions.length + Number(challenge)}</span></div>
+ <p>${t('Hypothetical case', 'Kasus hipotetis')}${challenge ? t(' · Three cases and a final decision', ' · Tiga kasus dan satu keputusan akhir') : placing ? t(' · Results after all five answers', ' · Hasil setelah lima jawaban') : r.unscored ? t(' · Practice only', ' · Latihan tanpa skor') : r.field !== undefined ? t(' · Story practice', ' · Latihan cerita') : ''}</p>
+ <h2 tabindex="-1">${t(...item.context)}</h2>
+ ${options.map((option, i) => `<button data-answer="${i}" ${answered ? 'disabled' : ''} class="${answered && !placing && option === item.answer ? 'correct' : ''}"><span>${i ? 'B' : 'A'}</span>${t(...option)}</button>`).join('')}
  ${
    answered
-     ? `<div tabindex="-1" data-feedback><strong>${answers[index] ? t('Correct', 'Benar') : t('Take another look', 'Coba tinjau kembali')}</strong>
- <p>${t(...item.reason)}</p><a href="#read=${item.story}">${t('Related story', 'Cerita terkait')} →</a></div>
- <button data-next-case class="solid">${index + 1 === questions.length ? t('See progress', 'Lihat kemajuan') : t('Continue', 'Lanjutkan')}</button>`
+     ? `<div tabindex="-1" data-feedback>${
+         placing
+           ? t('Answer saved for this set', 'Jawaban dicatat untuk tes ini')
+           : `<strong>${answers[index] ? t('Correct', 'Benar') : t('Take another look', 'Coba tinjau kembali')}</strong>
+ <p>${t(...item.reason)}</p><a href="#read=${item.story}">${t('Related story', 'Cerita terkait')} →</a>`
+       }</div>
+ <button data-next-case class="solid">${index + 1 === questions.length && !(challenge && answers.every(Boolean)) ? t('See progress', 'Lihat kemajuan') : t('Continue', 'Lanjutkan')}</button>`
      : ''
  }
  <a class="plain" href="#progress">${t('Leave exercise', 'Keluar dari latihan')}</a></section>`,
@@ -404,13 +545,17 @@ export function createLearning(
         const pass = options[Number(button.dataset.answer)] === item.answer
         answers.push(pass)
         if (challenge && !pass && answers.indexOf(false) === index)
-          change(graduate(current(), today(), false))
-        if (!placing && !challenge) change(attempt(current(), ids[index], pass, today()))
+          change(graduate(current(), r.day, false))
+        if (!placing && !challenge && !r.unscored)
+          change(attempt(current(), ids[index], pass, today()))
         if (answers.length === questions.length) {
           const score = answers.filter(Boolean).length
           const p = current()
-          if (placing) change(place(p, score, answers))
-          if (challenge && score === 3) change(graduate(p, today(), true))
+          if (placing) {
+            change(place(p, score, answers))
+            unfinished = undefined
+            placementReview = answers
+          }
           if (hash === '#weekly') change({ ...p, week: today() })
         }
         redraw()
@@ -419,22 +564,27 @@ export function createLearning(
     const next = root.querySelector<HTMLButtonElement>('[data-next-case]')
     if (next)
       next.onclick = () => {
-        if (++r.index < questions.length) {
+        if (round !== r || r.index !== index) return
+        if (++r.index < questions.length || (challenge && answers.every(Boolean))) {
           redraw()
+          root.querySelector<HTMLElement>('.learnCase h2')?.focus()
           return
         }
         const score = answers.filter(Boolean).length
-        result = challenge
-          ? score === 3
-            ? ['Challenge passed · +100 XP', 'Tantangan berhasil · +100 XP']
-            : [
+        result = r.unscored
+          ? [
+              'Practice only · Your first answer today still counts.',
+              'Latihan tanpa skor · Jawaban pertamamu hari ini tetap dihitung.',
+            ]
+          : challenge
+            ? [
                 'Review the case and try a fresh challenge tomorrow.',
                 'Tinjau kembali kasus dan coba tantangan baru besok.',
               ]
-          : [
-              `${score} of ${questions.length} correct · ${title[0]}`,
-              `${score} dari ${questions.length} benar · ${title[1]}`,
-            ]
+            : [
+                `${score} of ${questions.length} correct · ${title[0]}`,
+                `${score} dari ${questions.length} benar · ${title[1]}`,
+              ]
         round = undefined
         go('#progress')
       }
@@ -489,14 +639,14 @@ export function createLearning(
         show()
       }
   }
-  function display(hash: string, sheet: Sheet) {
+  function display(hash: string, sheet: Sheet, adaptive: boolean) {
     if (hash === '#curriculum')
       return sheet(
         t('Geopolitics · 30 levels', 'Geopolitik · 30 level'),
         curriculumList(current(), series.recommendation()),
       )
     if (hash === '#progress') {
-      progress(sheet)
+      progress(sheet, adaptive)
       return
     }
     if (hash === '#simulation') {
@@ -516,20 +666,31 @@ export function createLearning(
     summary,
     visit,
     current,
-    focusSkill(skill: number) {
-      focus = skill
+    focusSkill(skill: number, story: string) {
+      if (round?.hash === '#check') round = undefined
+      focus = { skill, story }
     },
     get busy() {
       return (
         !!root.querySelector('[data-lesson-story]') ||
         !!writing ||
         dirty ||
+        !!unfinished?.answers.length ||
         !!round ||
         location.hash === '#simulation'
       )
     },
     leave(hash: string) {
       if (hash !== '#check') focus = undefined
+
+      if (current().placement !== null || Object.keys(current().cases).length)
+        unfinished = undefined
+      else if (
+        hash !== '#placement' &&
+        round?.hash === '#placement' &&
+        round.answers.length < placement.length
+      )
+        unfinished = round
       if (hash !== '#progress') result = undefined
       if (round && hash !== round.hash && !hash.startsWith('#read=')) round = undefined
     },

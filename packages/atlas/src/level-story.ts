@@ -1,5 +1,5 @@
 import { chapterDiagram } from './visual-scenes.ts'
-import { caseVariant, lessonId, type Progress } from '../../domain/src/progression.ts'
+import { caseVariant, lessonId, needsReview, type Progress } from '../../domain/src/progression.ts'
 import { lessons } from './curriculum.ts'
 import { ranks } from './geopolitics.ts'
 import { say as t } from './locale.ts'
@@ -15,14 +15,15 @@ export function curriculumList(p: Progress, suggestion?: number) {
          .map((l, j) => {
            const n = r * 5 + j,
              row = p.cases[lessonId(n)]
-           const state = row?.pass ? 'passed' : row ? 'review' : 'new'
-           const status = row?.pass
-             ? t('Passed', 'Lulus')
-             : row
-               ? t('Review', 'Ulangi')
-               : r > p.rank
-                 ? t('Practice', 'Latihan')
-                 : ''
+           const state = needsReview(row) ? 'review' : row?.pass ? 'passed' : 'new'
+           const status =
+             state === 'passed'
+               ? t('Passed', 'Lulus')
+               : row
+                 ? t('Review', 'Ulangi')
+                 : r > p.rank
+                   ? t('Practice', 'Latihan')
+                   : ''
            return `<a data-chapter="${n + 1}" data-result="${state}" href="#feed"><span>${n + 1}. ${t(...l.title)}<small>${[n === suggestion ? t('Up next', 'Berikutnya') : '', status].filter(Boolean).join(' · ')}</small></span> →</a>`
          })
          .join('')}`,
