@@ -323,3 +323,74 @@ test('population snapshot uses its observation year while output trends keep bot
     await expect(card.locator('.feedMeta')).toContainText('2016–2025')
   }
 })
+
+for (const lang of ['en', 'id']) {
+  test(
+    'scenario slides keep the chosen amount and duration offline ' + lang,
+    async ({ page, context }) => {
+      await page.goto('/feed/?lang=' + lang + '#read=indonesia-nickel')
+      const card = page.locator('[data-card]')
+      await expect(card.locator('[data-pick]')).toHaveCount(3)
+      await context.setOffline(true)
+      for (const [id, values] of [
+        ['indonesia-nickel', ['260,000', '650,000', '1,300,000']],
+        ['hormuz-week', ['20.9', '62.7', '146.3']],
+      ] as const) {
+        await page.evaluate((key) => (location.hash = 'read=' + key), id)
+        await expect(card).toHaveAttribute('data-card', id)
+        for (const [n, value] of values.entries()) {
+          const amount =
+            lang === 'en' ? value : value.replace(/[.,]/g, (ch) => (ch === ',' ? '.' : ','))
+          const pick = card.locator('[data-pick]').nth(n)
+          await pick.click()
+          await expect(card.locator('[data-outcome]')).toContainText(amount)
+          await card.locator('[data-next-slide]').click()
+          const body = card.locator('[data-story-lede]')
+          expect(await body.innerText()).toContain(amount)
+          await card.locator('[data-next-slide]').click()
+          if (id === 'hormuz-week')
+            expect(await body.innerText()).toContain(
+              [1, 3, 7][n] + (lang === 'id' ? ' hari' : ' day'),
+            )
+          await card.locator('[data-prev-slide]').click()
+          await card.locator('[data-prev-slide]').click()
+          await expect(pick).toHaveAttribute('aria-pressed', 'true')
+        }
+      }
+    },
+  )
+}
+test('Indonesian charts use the same localized country names as the story', async ({ page }) => {
+  for (const [id, en, idName] of [
+    ['singapore-norway-crude', 'Norway', 'Norwegia'],
+    ['france-poland-power', 'France', 'Prancis'],
+  ]) {
+    await page.goto('/feed/?lang=id#read=' + id)
+    await page.locator('[data-next-slide]').click()
+    const chart = page.locator('[data-card] [data-chart]')
+    expect(await chart.innerText()).toContain(idName)
+    await page.locator('[data-lang]').click()
+    await expect(chart).toContainText(en)
+  }
+})
+
+test('shorter Hormuz choices also update the learning title and survive translation', async ({
+  page,
+}) => {
+  await page.goto('/feed/?lang=en#placement')
+  for (let i = 0; i < 5; i++) {
+    await page.locator('[data-answer]').first().click()
+    await page.locator('[data-next-case]').click()
+  }
+  await page.locator('[data-depth]').selectOption('2')
+  await page.evaluate(() => (location.hash = 'read=hormuz-week'))
+  const card = page.locator('[data-card]')
+  await expect(card.locator('h1')).toContainText('week without Hormuz')
+  await card.locator('[data-pick="1"]').click()
+  expect(await card.locator('h1').innerText()).not.toContain('week')
+  await card.locator('[data-next-slide]').click()
+  await page.locator('[data-lang]').click()
+  await expect(card.locator('[data-story-lede]')).toContainText('62,7')
+  await card.locator('[data-next-slide]').click()
+  await expect(card.locator('[data-story-lede]')).toContainText('3 hari')
+})

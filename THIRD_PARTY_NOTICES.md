@@ -180,4 +180,6 @@ The [story collection](packages/atlas/src/editorial.ts) links each account to it
 
 Energy and industry stories also draw on Singapore’s Economic Development Board, AEMO, New Zealand’s MBIE, RTE, the Natural Resources Institute Finland, Brazil’s INPE, USGS, BHP, Rio Tinto, the London Bullion Market Association, the Bank of Ghana and Malaysia’s MITI. The other stories reference the UN Black Sea Grain Initiative, WFP, UNCTAD, UNICEF, UN DESA, UNHCR, UCDP, the World Bank, the ILO, the US Government Accountability Office, the US Bureau of Economic Analysis and the USMCA rules of origin published by USTR.
 
+Additional context on [Viv Ansanm](https://main.un.org/securitycouncil/en/content/viv-ansanm) and [Azawad in northern Mali](https://digitallibrary.un.org/record/3925661) comes from United Nations Security Council materials.
+
 Worlens uses factual observations, original bilingual summaries, illustrative examples and an original route sketch. No publisher articles, photographs or maps are bundled. External publications remain subject to their publishers’ terms. The original atlas data credits and qualifications still apply.

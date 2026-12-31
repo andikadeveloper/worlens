@@ -2,6 +2,8 @@ import type { Pair } from './geopolitics.ts'
 import { say } from './locale.ts'
 
 interface Feature {
+  // One question per rank, from locating an observation to testing an inference.
+  prompts: readonly [Pair, Pair, Pair, Pair, Pair, Pair]
   headline: Pair
   intro: Pair
   measure: Pair
@@ -19,16 +21,36 @@ interface Feature {
 // The map, observations and practice question stay with the original catalog ID.
 const features: Record<string, Feature> = {
   'hormuz-week': {
+    prompts: [
+      ['Where is the tanker waiting?', 'Di mana tanker menunggu?'],
+      ['Which buyers are waiting on the far side?', 'Pembeli mana yang menanti kiriman?'],
+      [
+        'How many barrels would need another route or more time?',
+        'Berapa barel yang perlu dialihkan atau ditunda?',
+      ],
+      [
+        'When would three days of oil leave the refinery short?',
+        'Kapan stok minyak tiga hari tak cukup untuk kilang?',
+      ],
+      [
+        'How much stock would cover a delay beyond reopening day?',
+        'Berapa stok yang diperlukan jika antrean berlanjut setelah selat dibuka?',
+      ],
+      [
+        'Whose sales would stall if an exporter blocked its own route?',
+        'Penjualan siapa yang ikut macet jika eksportir menutup jalurnya sendiri?',
+      ],
+    ],
     headline: ['What if the Strait of Hormuz closed?', 'Bagaimana jika Selat Hormuz ditutup?'],
     measure: ['Oil to delay or divert', 'Minyak yang tertunda atau dialihkan'],
     intro: [
       'A tanker waits off Oman. Will the refinery in Japan run dry before it arrives?',
       'Tanker tertahan di lepas pantai Oman. Cukupkah stok kilang di Jepang sampai kapal tiba?',
     ],
-    heading: ['Seven days of ships waiting', 'Tujuh hari antre di selat'],
+    heading: ['Oil waiting for a way through', 'Minyak yang menunggu jalan keluar'],
     body: [
-      'In the first half of 2025, 20.9 million barrels of oil passed through each day. Even if the strait reopened on day eight, the last ship in line would still have to wait its turn.',
-      'Pada paruh pertama 2025, rata-rata 20,9 juta barel minyak melewati selat ini setiap hari. Jika selat dibuka lagi pada hari kedelapan, kapal paling belakang masih harus menunggu giliran.',
+      'The tanker queue grows each day. When the strait reopens, the last ship still has to wait its turn.',
+      'Antrean tanker makin panjang setiap hari. Saat selat dibuka kembali, kapal paling belakang masih harus menunggu giliran.',
     ],
     context: [
       'Crude oil and condensate · Jan–Jun 2025',
@@ -36,8 +58,8 @@ const features: Record<string, Feature> = {
     ],
     ending: ['The other end of the queue', 'Ujung antrean di Asia'],
     payoff: [
-      'Asian buyers took 89% of the crude and condensate that passed through Hormuz. A refinery with ten days of supply could ride out a week’s delay. One with three days would need another cargo or have to slow down.',
-      'Sebanyak 89% minyak mentah dan kondensat yang lewat Hormuz menuju Asia. Kilang dengan stok sepuluh hari bisa menunggu seminggu. Jika stoknya hanya cukup tiga hari, kilang perlu pasokan pengganti atau harus mengurangi produksi.',
+      'Asian buyers took 89% of this crude and condensate. A closure could delay the exporter’s sales too.',
+      'Sebanyak 89% minyak mentah dan kondensat ini menuju Asia. Penutupan selat juga bisa menunda penjualan eksportir.',
     ],
     graphic: [
       [['Share of Hormuz flows to Asia', 'Porsi arus Hormuz menuju Asia'], ['89%', '89%'], 89],
@@ -54,9 +76,32 @@ const features: Record<string, Feature> = {
     url: 'https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints',
   },
   'us-saudi-oil': {
+    prompts: [
+      ['Which sea is Yanbu on?', 'Di laut mana letak Yanbu?'],
+      [
+        'Where does the pipeline take oil before it boards a ship?',
+        'Ke mana pipa membawa minyak sebelum dimuat ke kapal?',
+      ],
+      [
+        'Which crossing can a tanker from Yanbu avoid?',
+        'Selat mana yang bisa dihindari tanker dari Yanbu?',
+      ],
+      [
+        'Why would a buyer near Suez prefer this port?',
+        'Mengapa pembeli dekat Suez memilih pelabuhan ini?',
+      ],
+      [
+        'Could Yanbu gain share while shipping fewer barrels?',
+        'Bisakah pangsa Yanbu naik saat jumlah barelnya turun?',
+      ],
+      [
+        'What would you need to measure spare pipeline capacity?',
+        'Data apa yang diperlukan untuk mengukur sisa kapasitas pipa?',
+      ],
+    ],
     headline: [
-      'Why did Saudi Arabia ship more oil from the Red Sea?',
-      'Mengapa Arab Saudi justru mengirim lebih banyak minyak dari Laut Merah?',
+      'Why did a Red Sea port gain a bigger share of Saudi oil exports?',
+      'Mengapa porsi ekspor minyak Saudi lewat pelabuhan di Laut Merah naik?',
     ],
     measure: ['Crude production including condensate', 'Produksi minyak mentah termasuk kondensat'],
     intro: [
@@ -65,8 +110,8 @@ const features: Record<string, Feature> = {
     ],
     heading: ['One oil field, two coasts', 'Satu ladang, dua pesisir'],
     body: [
-      'Aramco usually loaded a crude called Arab Heavy on the Gulf coast. In early 2024 it began shipping some from Yanbu instead. A pipeline across the desert gave the same oil a choice of two seas.',
-      'Biasanya Aramco memuat minyak jenis Arab Heavy di pesisir Teluk. Pada awal 2024, sebagian mulai dikapalkan dari Yanbu. Berkat pipa yang melintasi gurun, minyak yang sama bisa dikirim lewat dua laut.',
+      'The chart counts barrels at the well. A pipeline can change their destination without changing that count. In early 2024 Aramco began loading some Arab Heavy at Yanbu instead of its usual Gulf coast ports.',
+      'Grafik ini menghitung minyak di sumur. Jalur pipa bisa mengubah tujuan minyak tanpa mengubah angka produksi. Pada awal 2024, Aramco mulai memuat sebagian minyak Arab Heavy di Yanbu, meski biasanya lewat pesisir Teluk.',
     ],
     context: ['Red Sea · April–June 2024', 'Laut Merah · April–Juni 2024'],
     ending: ['Look where the tanker starts', 'Letak pelabuhan menentukan rute'],
@@ -79,25 +124,51 @@ const features: Record<string, Feature> = {
     url: 'https://www.eia.gov/international/analysis/country/SAU',
   },
   'indonesia-nickel': {
+    prompts: [
+      [
+        'What share of world nickel comes from Indonesia?',
+        'Berapa bagian nikel dunia yang berasal dari Indonesia?',
+      ],
+      [
+        'Which step must happen before the nickel can leave?',
+        'Tahap apa yang harus dilalui sebelum nikel boleh diekspor?',
+      ],
+      [
+        'What happens to global output if other mines hold steady?',
+        'Bagaimana produksi dunia jika tambang lain tetap berproduksi seperti biasa?',
+      ],
+      [
+        'Would building a local smelter shield a buyer from a mine cut?',
+        'Apakah pabrik peleburan lokal melindungi pembeli dari penurunan produksi tambang?',
+      ],
+      [
+        'How much extra nickel would other mines need to supply?',
+        'Berapa tambahan nikel yang harus dipasok tambang lain?',
+      ],
+      [
+        'Which stock figures could rule out an immediate shortage?',
+        'Data stok apa yang bisa membantah dugaan kelangkaan dalam waktu dekat?',
+      ],
+    ],
     headline: [
       'What if Indonesia mined less nickel?',
       'Bagaimana jika produksi nikel Indonesia turun?',
     ],
     measure: ['Estimated nickel content', 'Estimasi kandungan nikel'],
     intro: [
-      'Suppose an overseas smelter needs more ore. The world’s largest nickel miner is close by. There’s a catch. Indonesia bans exports of the raw ore.',
-      'Sebuah pabrik peleburan di luar negeri butuh bijih nikel. Produsen terbesar di dunia ada di dekatnya. Masalahnya, Indonesia melarang ekspor bijih nikel mentah.',
+      'A buyer abroad depends on a smelter in Indonesia. What happens to that order if the mines feeding the smelter slow down?',
+      'Seorang pembeli di luar negeri mengandalkan pabrik peleburan di Indonesia. Bagaimana nasib pesanannya jika tambang pemasok mengurangi produksi?',
     ],
-    heading: ['A quarter here, a sixth worldwide', 'Seperempat di Indonesia, seperenam di dunia'],
+    heading: ['A cut at the mine', 'Produksi tambang turun'],
     body: [
-      'Indonesia mined about two thirds of the world’s nickel in 2025, measured by estimated metal content. If its mines cut output by a quarter and others held steady, the world would be short 650,000 tonnes.',
-      'Sekitar dua pertiga nikel dunia pada 2025 ditambang di Indonesia, berdasarkan estimasi kandungan logam. Jika produksi Indonesia turun seperempat dan negara lain tetap, pasokan dunia berkurang 650.000 ton.',
+      'Indonesia mined about two thirds of the world’s nickel in 2025.',
+      'Pada 2025, Indonesia menghasilkan sekitar dua pertiga nikel dunia.',
     ],
     context: ['Indonesia · 2020', 'Indonesia · 2020'],
-    ending: ['What if the smelter moves instead?', 'Bagaimana kalau pabriknya yang pindah?'],
+    ending: ['Can the buyer go straight to the mine?', 'Bisakah pembeli langsung ke tambang?'],
     payoff: [
-      'In 2020 Indonesia closed the last exception for low-grade ore. To keep buying Indonesian nickel, a foreign firm could buy processed metal or invest in a local smelter. Either way, the processing work stays in Indonesia.',
-      'Pada 2020, Indonesia menutup pengecualian untuk ekspor bijih berkadar rendah. Perusahaan asing bisa membeli nikel olahan atau membangun pabrik di Indonesia. Dengan kedua pilihan itu, pekerjaan mengolah bijih tetap ada di dalam negeri.',
+      'In 2020 Indonesia ended the last export exception for low-grade ore. A buyer can buy processed nickel or invest in a local smelter. Both depend on ore. Stocks could protect the next order even if mining slows.',
+      'Pada 2020 Indonesia mengakhiri pengecualian ekspor bijih kadar rendah. Pembeli bisa memesan nikel olahan atau berinvestasi di pabrik peleburan setempat. Keduanya butuh bijih. Stok bisa menjaga pengiriman berikutnya saat produksi tambang turun.',
     ],
     graphic: [
       [
@@ -113,6 +184,29 @@ const features: Record<string, Feature> = {
     url: 'https://www.iea.org/policies/16084prohibition-of-the-export-of-nickel-ore',
   },
   'congo-peru-copper': {
+    prompts: [
+      ['Which ocean does the train reach?', 'Kereta itu menuju samudra mana?'],
+      [
+        'In which country did the first train reach port?',
+        'Di negara mana kereta pertama itu tiba di pelabuhan?',
+      ],
+      [
+        'How could a rail quote change a trucking negotiation?',
+        'Bagaimana tarif kereta memengaruhi negosiasi ongkos truk?',
+      ],
+      [
+        'Who gains bargaining power when a mine can use a second port?',
+        'Siapa yang makin kuat dalam tawar-menawar saat tambang punya dua pilihan pelabuhan?',
+      ],
+      [
+        'Could an eight-day journey still miss a monthly shipment?',
+        'Bisakah perjalanan delapan hari tetap membuat pengiriman bulanan terlambat?',
+      ],
+      [
+        'What would prove the trial can handle regular exports?',
+        'Apa yang membuktikan jalur uji coba mampu melayani ekspor rutin?',
+      ],
+    ],
     headline: ['A copper train heads for a different ocean', 'Kereta tembaga berbelok ke Atlantik'],
     measure: ['Estimated copper mined', 'Estimasi produksi tambang tembaga'],
     intro: [
@@ -142,6 +236,29 @@ const features: Record<string, Feature> = {
     url: 'https://www.ivanhoemines.com/wp-content/uploads/20240102-shipments-commence-along-Lobito-Corridor-VF-1.pdf#page=1',
   },
   'singapore-exports': {
+    prompts: [
+      [
+        'What crosses the border inside the finished device?',
+        'Apa yang ikut melintasi perbatasan di dalam perangkat jadi?',
+      ],
+      ['Where did the factory get its chip?', 'Dari mana pabrik memperoleh cipnya?'],
+      [
+        'How much of the export price was added in Singapore?',
+        'Berapa bagian harga ekspor yang tercipta di Singapura?',
+      ],
+      [
+        'Which missing part could stop the whole order?',
+        'Komponen apa yang bisa menghentikan seluruh pesanan?',
+      ],
+      [
+        'How would a more expensive imported chip change local value added at a fixed sale price?',
+        'Jika harga jual tetap, apa dampak kenaikan harga cip impor pada nilai tambah lokal?',
+      ],
+      [
+        'Could exports grow while the factory adds less value per device?',
+        'Bisakah ekspor tumbuh saat nilai tambah per perangkat turun?',
+      ],
+    ],
     headline: [
       'How can Singapore export more than it makes?',
       'Kok bisa ekspor Singapura melebihi PDB?',
@@ -170,6 +287,29 @@ const features: Record<string, Feature> = {
     url: 'https://api.worldbank.org/v2/sources/2/series/NE.EXP.GNFS.ZS/metadata?format=json',
   },
   'guyana-crude': {
+    prompts: [
+      ['Where does Guyana store oil at sea?', 'Di mana Guyana menyimpan minyak di laut?'],
+      [
+        'Which ship takes the oil away from the field?',
+        'Kapal mana yang membawa minyak keluar dari ladang?',
+      ],
+      [
+        'Why does a late tanker matter to a working well?',
+        'Mengapa keterlambatan tanker memengaruhi sumur yang masih berproduksi?',
+      ],
+      [
+        'Who needs warning before the storage tanks fill?',
+        'Siapa yang perlu diberi tahu sebelum tangki penuh?',
+      ],
+      [
+        'How would half-full tanks change the time available to wait?',
+        'Bagaimana tangki yang sudah terisi separuh mengubah waktu tunggu?',
+      ],
+      [
+        'Why would national output give a misleading estimate of this vessel’s filling time?',
+        'Mengapa produksi nasional bisa menyesatkan saat menghitung waktu pengisian kapal ini?',
+      ],
+    ],
     headline: ['Guyana’s first oil factory floats', 'Pabrik minyak terapung Guyana'],
     measure: ['Crude production including condensate', 'Produksi minyak mentah termasuk kondensat'],
     intro: [
@@ -201,6 +341,32 @@ const features: Record<string, Feature> = {
     url: 'https://www.eia.gov/international/analysis/country/GUY',
   },
   'vietnam-solar': {
+    prompts: [
+      [
+        'What carries solar power away from the farm?',
+        'Apa yang menyalurkan listrik dari pembangkit surya?',
+      ],
+      [
+        'Where can electricity get stuck on a sunny day?',
+        'Di mana aliran listrik bisa tersendat saat cuaca cerah?',
+      ],
+      [
+        'How could the less sunny site deliver more power?',
+        'Bagaimana lokasi yang kurang cerah bisa menyalurkan lebih banyak listrik?',
+      ],
+      [
+        'Why might a government invite bids near a substation?',
+        'Mengapa pemerintah mengundang penawaran di dekat gardu?',
+      ],
+      [
+        'Which site would gain most from a new transmission line?',
+        'Lokasi mana yang paling diuntungkan oleh saluran transmisi baru?',
+      ],
+      [
+        'What hourly data would separate weak sunlight from a congested line?',
+        'Data per jam apa yang membedakan kurangnya sinar matahari dari jaringan yang penuh?',
+      ],
+    ],
     headline: [
       'Too sunny for Vietnam’s power lines',
       'Saat listrik surya tak muat di jaringan Vietnam',
@@ -238,6 +404,26 @@ const features: Record<string, Feature> = {
     url: 'https://documents.worldbank.org/curated/en/949491579274083006/pdf/Vietnam-Solar-Competitive-Bidding-Strategy-and-Framework.pdf#page=11',
   },
   'kenya-power': {
+    prompts: [
+      ['What is the starting point for the 600 metres?', 'Dari mana jarak 600 meter diukur?'],
+      ['Which house needs less cable?', 'Rumah mana yang butuh kabel lebih pendek?'],
+      [
+        'How can neighbours fall on opposite sides of an eligibility rule?',
+        'Mengapa dua rumah bertetangga bisa berbeda status kelayakan?',
+      ],
+      [
+        'Who is left out when connections start near existing equipment?',
+        'Siapa yang tertinggal jika pemasangan dimulai dekat peralatan yang sudah ada?',
+      ],
+      [
+        'What would moving the distance limit cost a rural utility?',
+        'Apa dampak perubahan batas jarak pada biaya penyedia listrik desa?',
+      ],
+      [
+        'What evidence would show whether eligible homes actually received power?',
+        'Bukti apa yang menunjukkan rumah yang memenuhi syarat benar-benar mendapat listrik?',
+      ],
+    ],
     headline: ['The 600 metres that mattered in Kenya', 'Batas 600 meter di Kenya'],
     measure: ['People with access to electricity', 'Penduduk dengan akses listrik'],
     intro: [
@@ -267,6 +453,29 @@ const features: Record<string, Feature> = {
     url: 'https://idev.afdb.org/sites/default/files/documents/files/IE%20of%20the%20AfDB-supported%20Kenya%20Last%20Mile%20Connectivity%20Project%20Phase%20I%20-%20Report.pdf#page=28',
   },
   'japan-nigeria-growth': {
+    prompts: [
+      ['Which country’s population shrank?', 'Negara mana yang penduduknya berkurang?'],
+      [
+        'Which children will need a classroom next year?',
+        'Anak mana yang perlu ruang kelas tahun depan?',
+      ],
+      [
+        'How could a school empty in a growing country?',
+        'Bagaimana sekolah bisa kosong saat penduduk negara bertambah?',
+      ],
+      [
+        'Why list a village school in a national directory?',
+        'Mengapa sekolah desa masuk daftar nasional?',
+      ],
+      [
+        'When might a town keep an empty gym rather than rent it out?',
+        'Kapan kota sebaiknya mempertahankan gedung olahraga kosong tanpa menyewakannya?',
+      ],
+      [
+        'Which local records would test a forecast of falling enrolment?',
+        'Catatan setempat apa yang bisa menguji ramalan penurunan murid?',
+      ],
+    ],
     headline: [
       'Japan has a directory of empty schools',
       'Jepang punya daftar sekolah yang sudah tutup',
@@ -278,14 +487,14 @@ const features: Record<string, Feature> = {
     ],
     heading: ['When does a town need another classroom?', 'Kapan sebuah kota butuh kelas baru?'],
     body: [
-      'Japan’s population shrank in 2025 while Nigeria’s grew. A mayor budgeting for first grade needs a more local figure. How many children born six years ago still live within walking distance?',
-      'Penduduk Jepang berkurang pada 2025, sementara penduduk Nigeria bertambah. Untuk menyusun anggaran kelas satu, wali kota perlu tahu berapa anak yang lahir enam tahun lalu dan masih tinggal di sekitar sekolah.',
+      'Japan’s population shrank in 2025 and Nigeria’s grew. Could a town in either country have an empty school? Families can move away even as a country grows. A mayor needs next year’s local enrolment figures.',
+      'Penduduk Jepang berkurang pada 2025, sedangkan penduduk Nigeria bertambah. Bisakah sekolah di kedua negara sama-sama kosong? Keluarga bisa pindah meski penduduk negara bertambah. Wali kota perlu tahu berapa anak setempat yang akan masuk sekolah tahun depan.',
     ],
     context: ['Japan · Ministry of Education', 'Jepang · Kementerian Pendidikan'],
     ending: ['A second tenant for the school', 'Mencari penghuni baru untuk sekolah'],
     payoff: [
-      'Japan’s education ministry lists closed schools for towns seeking new uses for them. A national directory lets a small town reach people who might never have heard of it, let alone its empty gym.',
-      'Kementerian Pendidikan Jepang menghimpun daftar sekolah yang sudah tutup dan bisa dimanfaatkan kembali. Lewat daftar nasional ini, tawaran memakai sebuah aula bisa sampai ke orang yang bahkan belum pernah mendengar nama kotanya.',
+      'Japan’s education ministry lists closed schools so towns can find new tenants. Imagine a sports club looking for a gym. A national directory could put a village it has never heard of on its shortlist.',
+      'Kementerian pendidikan Jepang mendata sekolah yang tutup agar pemerintah daerah bisa mencari pengguna baru. Bayangkan klub olahraga yang butuh gedung latihan. Lewat daftar nasional itu, klub bisa menemukan desa yang sebelumnya tak pernah mereka dengar.',
     ],
     graphic: [
       [
@@ -301,6 +510,32 @@ const features: Record<string, Feature> = {
     url: 'https://www.mext.go.jp/a_menu/shotou/zyosei/1296809.htm',
   },
   'chad-ethiopia-asylum': {
+    prompts: [
+      [
+        'Where do families go after crossing into Chad?',
+        'Ke mana keluarga pergi setelah masuk Chad?',
+      ],
+      [
+        'Which well can families reach before the convoy leaves?',
+        'Sumur mana yang bisa dijangkau sebelum konvoi berangkat?',
+      ],
+      [
+        'Why can’t a national total tell you where to drill?',
+        'Mengapa jumlah nasional tak cukup untuk menentukan lokasi sumur?',
+      ],
+      [
+        'Who loses access to water if every crew goes to the camp?',
+        'Siapa yang kesulitan mendapat air bila semua tim dikirim ke kamp?',
+      ],
+      [
+        'How would a slower convoy change the need for water at the border?',
+        'Apa dampak konvoi yang lebih lambat pada kebutuhan air di perbatasan?',
+      ],
+      [
+        'Which daily counts could justify moving a drilling crew?',
+        'Catatan harian apa yang bisa menjadi alasan memindahkan tim pengeboran?',
+      ],
+    ],
     headline: [
       'Where do you drill a well when families flee Sudan?',
       'Di mana harus mengebor sumur saat warga Sudan mengungsi?',
@@ -335,6 +570,32 @@ const features: Record<string, Feature> = {
     url: 'https://www.unhcr.org/africa/news/press-releases/unhcr-urges-urgent-support-chad-refugee-arrivals-exceed-100-000',
   },
   'egypt-ukraine-grain': {
+    prompts: [
+      [
+        'Which country harvests more cereal per hectare?',
+        'Negara mana yang memanen lebih banyak serealia per hektare?',
+      ],
+      [
+        'What else grows in the fields counted here besides wheat?',
+        'Selain gandum, apa lagi yang terhitung dalam hasil panen ini?',
+      ],
+      [
+        'Why could a lower-yield country still sell wheat to Egypt?',
+        'Mengapa negara dengan hasil per hektare lebih rendah bisa menjual gandum ke Mesir?',
+      ],
+      [
+        'Why might a mill buy from several countries at once?',
+        'Mengapa penggilingan membeli dari beberapa negara sekaligus?',
+      ],
+      [
+        'How would a large domestic order affect wheat available for export?',
+        'Bagaimana pesanan besar dalam negeri memengaruhi gandum yang bisa diekspor?',
+      ],
+      [
+        'What evidence would tell you Ukraine’s share of the purchase?',
+        'Bukti apa yang menunjukkan porsi Ukraina dalam pembelian itu?',
+      ],
+    ],
     headline: [
       'Why buy Ukrainian wheat when Egypt gets more grain per hectare?',
       'Hasil per hektare lebih tinggi, mengapa Mesir membeli gandum Ukraina?',
@@ -369,6 +630,29 @@ const features: Record<string, Feature> = {
     url: 'https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Grain+and+Feed+Annual_Cairo_Egypt_EG2025-0009.pdf#page=8',
   },
   'venezuela-liquids': {
+    prompts: [
+      ['Which liquid arrives from Iran?', 'Cairan apa yang datang dari Iran?'],
+      [
+        'Why mix another liquid into crude oil?',
+        'Mengapa minyak mentah perlu dicampur cairan lain?',
+      ],
+      [
+        'Where could a shipment stall if the thinner runs out?',
+        'Di mana pengiriman bisa tersendat jika pengencer habis?',
+      ],
+      [
+        'What leverage does a supplier of diluent have?',
+        'Apa sumber daya tawar pemasok pengencer?',
+      ],
+      [
+        'Would drilling another well help if the pipe cannot carry more crude?',
+        'Apakah sumur baru membantu jika pipa tak sanggup mengalirkan lebih banyak minyak?',
+      ],
+      [
+        'What would distinguish a shortage of diluent from a decline in well output?',
+        'Apa yang membedakan kekurangan pengencer dari turunnya produksi sumur?',
+      ],
+    ],
     headline: [
       'Why did an oil exporter need deliveries from Iran?',
       'Mengapa negara pengekspor minyak perlu kiriman dari Iran?',
@@ -409,9 +693,35 @@ const features: Record<string, Feature> = {
     url: 'https://www.eia.gov/international/analysis/country/VEN',
   },
   'singapore-norway-crude': {
+    prompts: [
+      [
+        'What arrives at the refinery and what leaves?',
+        'Apa yang masuk ke kilang dan apa yang keluar?',
+      ],
+      [
+        'Which country gets credit for the barrel in this example?',
+        'Negara mana yang mencatat produksi barel dalam contoh ini?',
+      ],
+      [
+        'How could both tankers sail while extraction stays at zero?',
+        'Bagaimana kedua tanker bisa berlayar saat produksi sumur tetap nol?',
+      ],
+      [
+        'Why put several oil companies on one island?',
+        'Mengapa beberapa perusahaan minyak ditempatkan di satu pulau?',
+      ],
+      [
+        'Which part of the refining business would suffer first if imports stopped?',
+        'Bagian usaha kilang mana yang terdampak lebih dulu jika impor berhenti?',
+      ],
+      [
+        'Which records would reveal dependence on a single crude supplier?',
+        'Catatan apa yang menunjukkan ketergantungan pada satu pemasok minyak mentah?',
+      ],
+    ],
     headline: [
-      'How did Singapore become a refining hub without pumping oil?',
-      'Bagaimana Singapura jadi pusat kilang tanpa memompa minyak?',
+      'How can Singapore run refineries without pumping crude?',
+      'Bagaimana kilang Singapura beroperasi tanpa sumur minyak?',
     ],
     intro: [
       'A tanker arrives in Singapore full of crude. Another leaves with fuel. Neither trip adds a barrel to Singapore’s oil production tally.',
@@ -420,8 +730,8 @@ const features: Record<string, Feature> = {
     measure: ['Crude oil including lease condensate', 'Minyak mentah termasuk kondensat lapangan'],
     heading: ['The barrel belongs to the well', 'Asal minyak mengikuti lokasi sumur'],
     body: [
-      'If Norway pumps a barrel and a Singapore refinery buys it, Norway gets the production credit. Singapore’s zero tells us where the oil came from. It leaves the refinery out of the picture.',
-      'Jika sebuah kilang Singapura membeli satu barel minyak dari sumur di Norwegia, produksinya tercatat di Norwegia. Angka nol Singapura hanya berlaku untuk pengambilan minyak dari bumi.',
+      'Suppose a Singapore refinery buys a barrel pumped in Norway. Norway records the production. Singapore’s zero tells us how much crude it extracted at home. To find out who supplied the refinery, we’d need its purchase records.',
+      'Misalnya, kilang Singapura membeli satu barel minyak dari sumur di Norwegia. Produksinya tercatat di Norwegia. Angka nol Singapura hanya menunjukkan hasil sumur dalam negeri. Untuk tahu siapa pemasok kilang, kita perlu melihat catatan pembeliannya.',
     ],
     context: ['Singapore · Industrial history', 'Singapura · Sejarah industri'],
     ending: ['Seven islands became one', 'Tujuh pulau menjadi satu'],
@@ -443,6 +753,26 @@ const features: Record<string, Feature> = {
     url: 'https://www.edb.gov.sg/en/business-insights/insights/made-in-singapore-60-years-of-manufacturing.html',
   },
   'us-crude-price': {
+    prompts: [
+      ['What did the trader need room for?', 'Ruang untuk apa yang dibutuhkan pedagang itu?'],
+      ['Why would a buyer need an empty tank?', 'Mengapa pembeli memerlukan tangki kosong?'],
+      [
+        'How can one day’s price be negative when the annual average is positive?',
+        'Bagaimana harga sehari bisa negatif saat rata-rata tahunan positif?',
+      ],
+      [
+        'Who can negotiate hardest when storage fills up?',
+        'Siapa yang paling kuat menawar saat tangki hampir penuh?',
+      ],
+      [
+        'When could paying to exit a contract cost less than taking delivery?',
+        'Kapan membayar untuk melepas kontrak lebih murah daripada menerima kiriman?',
+      ],
+      [
+        'What would prove the negative price applied beyond that contract?',
+        'Bukti apa yang menunjukkan harga negatif juga berlaku di luar kontrak itu?',
+      ],
+    ],
     headline: [
       'The day sellers paid to give oil away',
       'Hari ketika penjual membayar pembeli minyak',
@@ -480,6 +810,26 @@ const features: Record<string, Feature> = {
     url: 'https://www.eia.gov/todayinenergy/detail.php?id=43495',
   },
   'australia-spain-solar': {
+    prompts: [
+      ['Where did the surplus power come from?', 'Dari mana kelebihan listrik itu berasal?'],
+      ['Which way did electricity flow at the meter?', 'Ke arah mana listrik mengalir di meteran?'],
+      [
+        'Why can’t a yearly solar total predict a midday surplus?',
+        'Mengapa total listrik surya setahun tak bisa meramalkan surplus tengah hari?',
+      ],
+      [
+        'Who has to find a use for the excess power?',
+        'Siapa yang harus mencari cara memanfaatkan kelebihan listrik?',
+      ],
+      [
+        'What changes if the neighbouring grid is full too?',
+        'Apa yang berubah jika jaringan tetangga juga penuh?',
+      ],
+      [
+        'Which readings would tell you how large a battery to build?',
+        'Data apa yang diperlukan untuk menentukan kapasitas baterai?',
+      ],
+    ],
     headline: [
       'When South Australia needed less than zero from the grid',
       'Saat kebutuhan listrik dari jaringan Australia Selatan jadi negatif',
@@ -494,14 +844,14 @@ const features: Record<string, Feature> = {
     ],
     heading: ['A year of sunshine hides the hour', 'Angka setahun menyamarkan kejadian siang itu'],
     body: [
-      'Spain generated more solar electricity than Australia across 2025. The strange reading came from one Australian state in a single interval. A rooftop panel can serve a home before the grid sees any demand.',
-      'Sepanjang 2025, listrik surya Spanyol lebih banyak daripada Australia. Angka negatif tadi hanya terjadi di satu negara bagian pada satu waktu. Panel atap bisa memenuhi kebutuhan rumah sebelum rumah menarik listrik dari jaringan.',
+      'Spain generated more solar energy over 2025. That annual total, in terawatt-hours, tells us little about a single afternoon. The Australian reading measured power flowing through the grid at one moment, in megawatts.',
+      'Sepanjang 2025, Spanyol menghasilkan lebih banyak listrik surya. Total tahunan dalam terawatt-jam tak banyak menjelaskan kondisi pada suatu siang. Angka di Australia mengukur aliran daya sesaat dalam megawatt.',
     ],
     context: ['South Australia · 31 December 2023', 'Australia Selatan · 31 Desember 2023'],
     ending: ['The houses were sending power out', 'Rumah ikut memasok listrik'],
     payoff: [
-      'Mild weather kept air conditioners quiet. Rooftops supplied so much electricity that local customers together sent more into the network than they drew. The minus sign tells you which way power flowed.',
-      'Cuaca sejuk membuat kebutuhan pendingin udara rendah. Panel atap menghasilkan begitu banyak listrik sehingga pelanggan secara keseluruhan memasok lebih banyak ke jaringan daripada yang mereka ambil. Tanda minus menunjukkan arah alirannya.',
+      'In mild weather, rooftops supplied more than local customers drew from the network. The surplus flowed back into the grid. Operators still had to find somewhere for it to go, perhaps a battery or a neighbouring region.',
+      'Saat cuaca sejuk, listrik dari atap yang masuk ke jaringan melebihi listrik yang diambil pelanggan setempat. Operator tetap harus menyalurkan kelebihan itu, misalnya ke baterai atau wilayah tetangga.',
     ],
     graphic: [
       [
@@ -517,6 +867,32 @@ const features: Record<string, Feature> = {
     url: 'https://www.aemo.com.au/-/media/files/electricity/nem/planning_and_forecasting/sa_advisory/2024/2024-south-australian-electricity-report---combined.pdf#page=3',
   },
   'new-zealand-renewables': {
+    prompts: [
+      [
+        'Which renewable source depends on water in lakes?',
+        'Sumber energi terbarukan mana yang bergantung pada air danau?',
+      ],
+      [
+        'Why might a dam operator save water for next week?',
+        'Mengapa pengelola bendungan menyimpan air untuk pekan depan?',
+      ],
+      [
+        'What filled the gap when hydro output fell?',
+        'Apa yang menutup kekurangan saat listrik tenaga air berkurang?',
+      ],
+      [
+        'Which fuel suppliers could benefit from a dry winter?',
+        'Pemasok bahan bakar mana yang bisa diuntungkan oleh musim dingin yang kering?',
+      ],
+      [
+        'Could a country add renewables and burn more coal at the same time?',
+        'Bisakah energi terbarukan bertambah sementara pemakaian batu bara naik?',
+      ],
+      [
+        'Which monthly records would separate drought from rising electricity demand?',
+        'Data bulanan apa yang membedakan dampak kekeringan dari lonjakan permintaan listrik?',
+      ],
+    ],
     headline: [
       'A dry winter in a country full of water',
       'Musim dingin yang kering di negeri kaya air',
@@ -554,25 +930,48 @@ const features: Record<string, Feature> = {
     url: 'https://www.mbie.govt.nz/assets/energy_in_new_zealand_2025.pdf#page=12',
   },
   'indonesia-coal-exports': {
+    prompts: [
+      ['Who needs the cargo inside Indonesia?', 'Siapa yang membutuhkan muatan itu di Indonesia?'],
+      [
+        'Who can stop an export even after the mine is paid?',
+        'Siapa yang bisa menghentikan ekspor meski tambang sudah dibayar?',
+      ],
+      [
+        'Why can coal pile up while a foreign buyer waits?',
+        'Mengapa batu bara bisa menumpuk sementara pembeli asing menunggu?',
+      ],
+      [
+        'Whose lights does an export restriction protect first?',
+        'Pasokan listrik siapa yang lebih dulu dilindungi pembatasan ekspor?',
+      ],
+      [
+        'How would a larger domestic stockpile change the case for a ban?',
+        'Bagaimana stok dalam negeri yang lebih besar memengaruhi alasan pelarangan ekspor?',
+      ],
+      [
+        'Which figures would distinguish a mining shortfall from an export restriction?',
+        'Data apa yang membedakan kekurangan produksi tambang dari pembatasan ekspor?',
+      ],
+    ],
     headline: [
       'Why did Indonesia hold back coal ships?',
       'Mengapa Indonesia menahan ekspor batu bara?',
     ],
     intro: [
-      'In January 2022, Indonesia announced a coal export ban. Power stations at home needed fuel.',
-      'Pada Januari 2022, Indonesia mengumumkan larangan ekspor batu bara. Pembangkit di dalam negeri butuh pasokan.',
+      'Imagine you’ve booked a ship to collect Indonesian coal. The mine has enough to fill it. A power station in Indonesia is running low. Whose order comes first?',
+      'Bayangkan kamu sudah menyewa kapal untuk mengangkut batu bara dari Indonesia. Stok tambang cukup untuk memenuhi kapal. Namun, persediaan sebuah pembangkit di Indonesia menipis. Pesanan siapa yang didahulukan?',
     ],
     measure: ['Estimated coal exports by weight', 'Estimasi berat ekspor batu bara'],
     heading: ['Two customers for one cargo', 'Dua pembeli untuk satu muatan'],
     body: [
-      'Indonesia shipped more tonnes overseas than Australia in 2025. Yet even a huge annual trade leaves a question for the operator of a power station. How long until the next ship reaches this particular dock?',
-      'Pada 2025 Indonesia mengekspor lebih banyak batu bara daripada Australia. Bagi pengelola pembangkit, ada satu pertanyaan yang tak terjawab oleh angka tahunan. Kapan kapal berikutnya merapat di dermaga ini?',
+      'Indonesia exported more coal than Australia in 2025. That shows how much can leave in a year. For a buyer with a ship at the dock, a government decision can change what leaves tomorrow.',
+      'Ekspor batu bara Indonesia pada 2025 melampaui Australia. Itu jumlah yang bisa dikirim dalam setahun. Bagi pembeli yang kapalnya sudah bersandar, keputusan pemerintah bisa mengubah apa yang boleh dikirim besok.',
     ],
     context: ['Indonesia · January 2022', 'Indonesia · Januari 2022'],
     ending: ['A deadline at the power station', 'Berpacu dengan stok pembangkit'],
     payoff: [
-      'The government intervened to put domestic supply first. For an overseas buyer, the risk came from a decision in Jakarta. A mine could keep producing while a customer abroad waited for permission to ship.',
-      'Pemerintah turun tangan untuk mendahulukan pasokan dalam negeri. Bagi pembeli di luar negeri, risikonya datang dari keputusan di Jakarta. Tambang bisa terus berproduksi sementara pembeli menunggu izin pengiriman.',
+      'On 1 January 2022 Indonesia announced an export ban to prioritise domestic power stations. A mine could keep producing while overseas customers waited. A buyer needs to check export permission as well as mine output.',
+      'Pada 1 Januari 2022, Indonesia mengumumkan larangan ekspor demi mengutamakan pasokan pembangkit dalam negeri. Tambang bisa terus berproduksi sementara pembeli luar negeri menunggu. Pembeli juga perlu memeriksa izin ekspor.',
     ],
     graphic: [
       [
@@ -588,6 +987,32 @@ const features: Record<string, Feature> = {
     url: 'https://www.iea.org/policies/18701-prohibition-of-coal-exports',
   },
   'japan-korea-coal': {
+    prompts: [
+      [
+        'Which fuel can replace expensive gas here?',
+        'Bahan bakar apa yang bisa menggantikan gas mahal di sini?',
+      ],
+      [
+        'Which country imported more coal in this comparison?',
+        'Negara mana yang mengimpor lebih banyak batu bara dalam perbandingan ini?',
+      ],
+      [
+        'How can a gas shortage create a new bidder for coal?',
+        'Bagaimana kelangkaan gas mendatangkan penawar baru untuk batu bara?',
+      ],
+      [
+        'Why might an Australian seller choose the more distant buyer?',
+        'Mengapa penjual Australia bisa memilih pembeli yang lebih jauh?',
+      ],
+      [
+        'What if neither power plant can switch fuels?',
+        'Bagaimana jika kedua pembangkit tak bisa berganti bahan bakar?',
+      ],
+      [
+        'What would link a higher Japanese coal bid to gas prices abroad?',
+        'Apa bukti bahwa kenaikan tawaran batu bara di Jepang terkait harga gas di luar negeri?',
+      ],
+    ],
     headline: [
       'When gas gets expensive, who bids for coal?',
       'Saat gas mahal, siapa ikut menawar batu bara?',
@@ -603,7 +1028,7 @@ const features: Record<string, Feature> = {
       'Pada 2025 impor batu bara Jepang sekitar 59 juta ton di atas Korea Selatan. Keduanya menghadapi persaingan. Bayangkan pemasok di pelabuhan Australia memilih antara pembeli dekat dan tawaran lebih tinggi dari tempat jauh.',
     ],
     context: ['Thermal coal · 2022 energy crisis', 'Batu bara termal · Krisis energi 2022'],
-    ending: ['A second fuel sets the price', 'Harga gas ikut menentukan'],
+    ending: ['How gas prices can lift coal bids', 'Saat harga gas mendorong tawaran batu bara'],
     payoff: [
       'During the 2022 energy crisis, soaring gas prices helped push thermal coal prices to records. Wherever power producers could switch fuels, the high price of gas made a more expensive coal shipment worth considering.',
       'Saat krisis energi 2022, lonjakan harga gas ikut mendorong harga batu bara termal ke rekor tertinggi. Bagi produsen listrik yang bisa beralih bahan bakar, batu bara yang lebih mahal pun mulai menarik.',
@@ -622,13 +1047,39 @@ const features: Record<string, Feature> = {
     url: 'https://www.iea.org/reports/coal-mid-year-update-july-2024/prices',
   },
   'france-poland-power': {
+    prompts: [
+      [
+        'Which country generates the factory’s electricity?',
+        'Negara mana yang menghasilkan listrik untuk pabrik itu?',
+      ],
+      [
+        'Which side of the border uses the electricity?',
+        'Di sisi perbatasan mana listrik itu dipakai?',
+      ],
+      [
+        'Why do the emissions stay on the producer’s map?',
+        'Mengapa emisi tetap tercatat di negara penghasil?',
+      ],
+      [
+        'Whose footprint changes when you count electricity used instead of generated?',
+        'Jejak emisi siapa yang berubah jika kita menghitung listrik yang dipakai?',
+      ],
+      [
+        'What changes when a factory imports cleaner electricity?',
+        'Apa yang berubah bila pabrik mengimpor listrik yang lebih bersih?',
+      ],
+      [
+        'Which power flows would you check before comparing two factories?',
+        'Aliran listrik mana yang perlu diperiksa sebelum membandingkan dua pabrik?',
+      ],
+    ],
     headline: [
       'Which country gets the emissions from an exported kilowatt-hour?',
       'Emisi listrik ekspor masuk hitungan negara mana?',
     ],
     intro: [
-      'A power station in France sends electricity across the border. The factory using it stands abroad. Where should the carbon show up on a map?',
-      'Pembangkit di Prancis menyalurkan listrik ke pabrik di negeri tetangga. Di peta, ke negara mana emisinya dicatat?',
+      'A French power station sends electricity across the border to a factory abroad. Which country gets the emissions on this map?',
+      'Pembangkit di Prancis menyalurkan listrik ke pabrik di negeri tetangga. Di peta ini, emisi itu dicatat di negara mana?',
     ],
     measure: [
       'Lifecycle emissions per kWh generated',
@@ -659,40 +1110,89 @@ const features: Record<string, Feature> = {
     url: 'https://analysesetdonnees.rte-france.com/en/annual-review-2024/keyfindings',
   },
   'indonesia-power': {
+    prompts: [
+      ['Who has promised to buy power?', 'Siapa yang telah berjanji membeli listrik?'],
+      [
+        'Which payment is due even if the coal plant slows down?',
+        'Pembayaran mana yang tetap wajib saat pembangkit batu bara mengurangi produksi?',
+      ],
+      [
+        'How can the cheaper offer increase the bill?',
+        'Bagaimana tawaran yang lebih murah bisa menambah tagihan?',
+      ],
+      [
+        'Why might PLN negotiate a smaller guaranteed purchase?',
+        'Mengapa PLN ingin merundingkan pembelian minimum yang lebih kecil?',
+      ],
+      [
+        'How much must the old bill fall to offset the solar purchase?',
+        'Berapa penurunan tagihan lama yang bisa menutup biaya pembelian listrik surya?',
+      ],
+      [
+        'Which contract terms and meter readings would show both savings and emissions cuts?',
+        'Ketentuan kontrak dan data meteran apa yang membuktikan penghematan sekaligus penurunan emisi?',
+      ],
+    ],
     headline: [
-      'Can a contract keep a power plant running?',
-      'Bisakah kontrak membuat pembangkit terus menyala?',
+      'Why might cheap solar power cost PLN more?',
+      'Mengapa listrik surya murah bisa menambah biaya PLN?',
     ],
     intro: [
-      'At noon a solar farm offers cheap power. The utility already owes another generator money, even if it turns down the electricity. Which offer costs less now?',
-      'Siang hari, pembangkit surya menawarkan listrik murah. Perusahaan listrik sudah terikat kontrak dengan pemasok lain dan tetap harus membayar meski listriknya tak diambil. Mana yang lebih murah?',
+      'At noon a solar farm offers Indonesia’s electricity company a lower price than a coal plant. Suppose PLN has already promised to pay for the coal power. Would you switch?',
+      'Siang ini, pembangkit surya menawarkan listrik lebih murah kepada PLN daripada pembangkit batu bara. Misalkan PLN sudah berjanji membayar listrik dari batu bara. Apakah kamu akan beralih?',
     ],
     measure: ['Estimated lifecycle emissions per kWh', 'Estimasi emisi daur hidup per kWh'],
-    heading: ['The average hides the decision', 'Keputusan di balik angka rata-rata'],
+    heading: ['One switch, two calculations', 'Satu keputusan, dua hitungan'],
     body: [
-      'Indonesia averaged 705 grams of CO₂ equivalent per kilowatt-hour generated in 2025. To work out what a new solar farm saves, find the generator that would actually turn down when the sun comes out.',
-      'Setiap kWh listrik yang dihasilkan di Indonesia pada 2025 rata-rata terkait dengan 705 gram setara CO₂. Untuk menaksir penghematan emisi dari listrik surya, cari pembangkit yang mengurangi produksi saat matahari bersinar.',
+      'The national average of 705 grams of CO₂ equivalent per kWh cannot tell us how much coal the switch would save. Ask which plant can reduce generation. Then ask which payments PLN can avoid.',
+      'Rata-rata nasional 705 gram setara CO₂ per kWh belum menjawab berapa banyak batu bara yang bisa dihemat. Pembangkit mana yang bisa mengurangi produksi? Lalu, pembayaran mana yang bisa dikurangi PLN?',
     ],
-    context: ['Indonesia · PLN contracts', 'Indonesia · Kontrak PLN'],
+    context: ['PLN contracts · Illustrative costs', 'Kontrak PLN · Contoh biaya'],
     ending: ['Paying for unused electricity', 'Membayar listrik yang tak dipakai'],
     payoff: [
-      'The IEA found that some PLN contracts guarantee purchases from independent producers. Below that minimum, buying cheaper electricity elsewhere may mean paying two suppliers for the same hour.',
-      'Menurut IEA, sebagian kontrak PLN menjamin pembelian dari produsen listrik swasta. Jika pemakaian di bawah batas minimum, mengambil listrik murah dari tempat lain bisa berarti membayar dua pemasok pada jam yang sama.',
+      'The IEA describes minimum purchase guarantees in some PLN contracts. Suppose PLN owes 100 even if the coal plant cuts output. Buying solar for 40 brings the bill to 140. Burning less coal can still mean paying more.',
+      'Menurut IEA, beberapa kontrak PLN menjamin pembelian minimum. Misalkan PLN tetap wajib membayar 100 meski pembangkit batu bara mengurangi produksi. Membeli listrik surya seharga 40 membuat tagihan jadi 140. Batu bara lebih hemat, tagihan malah naik.',
     ],
     graphic: [
       [
-        ['Supplier with a guarantee', 'Pemasok dengan jaminan'],
-        ['Minimum payment due', 'Pembayaran minimum'],
+        ['Coal only', 'Batu bara saja'],
+        ['100 due', 'Wajib bayar 100'],
       ],
       [
-        ['New solar supplier', 'Pemasok surya baru'],
-        ['A second bill', 'Tagihan tambahan'],
+        ['Switch to solar', 'Beralih ke surya'],
+        ['100 + 40 = 140', '100 + 40 = 140'],
       ],
     ],
     source: 'IEA · Indonesia',
     url: 'https://www.iea.org/reports/enhancing-indonesias-power-system/executive-summary',
   },
   'finland-sweden-forest': {
+    prompts: [
+      [
+        'Which neighbour supplied timber to Finland?',
+        'Tetangga mana yang memasok kayu ke Finlandia?',
+      ],
+      [
+        'What can’t forest cover tell you about timber supply?',
+        'Apa yang tak terlihat dari angka tutupan hutan tentang pasokan kayu?',
+      ],
+      [
+        'Why could a mill need imports in a heavily forested country?',
+        'Mengapa pabrik di negara berhutan luas tetap membutuhkan impor kayu?',
+      ],
+      [
+        'Who gains bargaining power when Russian deliveries almost stop?',
+        'Siapa yang makin kuat menawar saat kiriman dari Rusia hampir terhenti?',
+      ],
+      [
+        'How quickly could another supplier replace timber from across the border?',
+        'Seberapa cepat pemasok lain bisa menggantikan kayu dari seberang perbatasan?',
+      ],
+      [
+        'Which trade records reveal whether mills found replacement suppliers?',
+        'Catatan dagang apa yang menunjukkan apakah pabrik menemukan pemasok pengganti?',
+      ],
+    ],
     headline: ['Why would Finland need to import wood?', 'Mengapa Finlandia masih mengimpor kayu?'],
     intro: [
       'Nearly three quarters of Finland’s land is forest. In July 2022 a familiar source of timber across its eastern border all but disappeared.',
@@ -705,7 +1205,7 @@ const features: Record<string, Feature> = {
       'Pada 2024 persentase hutan Finlandia lebih tinggi daripada Swedia. Pabrik kayu perlu peta lain. Pohon mana yang siap ditebang, boleh dipanen, dan cukup dekat untuk diangkut dengan truk?',
     ],
     context: ['Finland · 2022', 'Finlandia · 2022'],
-    ending: ['The missing deliveries from Russia', 'Kiriman dari Rusia terhenti'],
+    ending: ['When Russian deliveries almost stopped', 'Kiriman dari Rusia nyaris terhenti'],
     payoff: [
       'Finland’s natural resources institute says sanctions brought wood imports from Russia almost to a halt in July. Total wood imports from all countries fell by more than half that year. A border can close faster than a forest grows.',
       'Menurut lembaga sumber daya alam Finlandia, sanksi membuat impor kayu dari Rusia nyaris terhenti pada Juli. Total impor kayu dari semua negara turun lebih dari separuh tahun itu. Hutan pengganti butuh waktu untuk tumbuh.',
@@ -724,6 +1224,32 @@ const features: Record<string, Feature> = {
     url: 'https://www.luke.fi/en/statistics/foreign-trade-in-roundwood-and-forest-industry-products-statistics-discontinued/foreign-trade-in-roundwood-and-forest-industry-products-by-country-2022',
   },
   'brazil-forest': {
+    prompts: [
+      [
+        'Which part of Brazil does Prodes track here?',
+        'Wilayah Brasil mana yang dipantau Prodes dalam contoh ini?',
+      ],
+      [
+        'What counts as forest in the national total?',
+        'Apa yang terhitung sebagai hutan dalam angka nasional?',
+      ],
+      [
+        'How does planting elsewhere change the net loss?',
+        'Bagaimana penanaman di tempat lain mengubah luas hutan yang hilang secara neto?',
+      ],
+      [
+        'Why might an inspector ask for satellite images of one site?',
+        'Mengapa pemeriksa meminta citra satelit satu lokasi?',
+      ],
+      [
+        'Could forest share stay level as old forest disappears?',
+        'Bisakah persentase hutan tetap sama saat hutan tua menghilang?',
+      ],
+      [
+        'What would you compare to verify a claim that a particular clearing recovered?',
+        'Apa yang perlu dibandingkan untuk menguji klaim pemulihan lahan yang dibuka?',
+      ],
+    ],
     headline: [
       'Can a new plantation hide a disappearing forest?',
       'Bisakah hutan tanaman menyamarkan hilangnya hutan alam?',
@@ -758,6 +1284,32 @@ const features: Record<string, Feature> = {
     url: 'https://data.inpe.br/biomasbr/prodes-monitoramento-anual-da-supressao-de-vegetacao-nativa/',
   },
   'mongolia-density': {
+    prompts: [
+      [
+        'What can the family take to the next pasture?',
+        'Apa yang bisa dibawa keluarga ke padang rumput berikutnya?',
+      ],
+      [
+        'Which part of a grid connection stays behind?',
+        'Bagian sambungan listrik mana yang tertinggal saat pindah?',
+      ],
+      [
+        'Why can the same national density hide different wiring costs?',
+        'Mengapa kepadatan nasional yang sama bisa menyembunyikan perbedaan biaya jaringan?',
+      ],
+      [
+        'Whose needs could a fixed village grid miss?',
+        'Kebutuhan siapa yang bisa terlewat oleh jaringan listrik desa?',
+      ],
+      [
+        'When would a permanent line become a better investment than a portable system?',
+        'Kapan jaringan tetap lebih layak dibangun daripada membeli perangkat portabel?',
+      ],
+      [
+        'Which seasonal travel patterns would change your electrification plan?',
+        'Pola perjalanan musiman apa yang akan mengubah rencana penyediaan listrik?',
+      ],
+    ],
     headline: [
       'How do you wire a home that moves?',
       'Bagaimana memasang listrik di rumah yang berpindah?',
@@ -792,13 +1344,39 @@ const features: Record<string, Feature> = {
     url: 'https://documents.worldbank.org/curated/en/718091468323710464/pdf/726830REVISED00olar0Paper0v2-3FINAL.pdf#page=3',
   },
   'kazakhstan-land': {
+    prompts: [
+      [
+        'Which livestock land counts as farmland?',
+        'Lahan ternak mana yang termasuk lahan pertanian?',
+      ],
+      [
+        'Why can a green field yield no wheat?',
+        'Mengapa lahan hijau bisa sama sekali tak menghasilkan gandum?',
+      ],
+      [
+        'Which two figures give you the size of the wheat harvest?',
+        'Dua angka apa yang diperlukan untuk menghitung panen gandum?',
+      ],
+      [
+        'Why would a grain buyer check local sales before booking wagons?',
+        'Mengapa pembeli gandum memeriksa penjualan lokal sebelum memesan gerbong?',
+      ],
+      [
+        'What if yields rise but farmers sell less to exporters?',
+        'Bagaimana jika hasil per hektare naik tetapi penjualan ke eksportir turun?',
+      ],
+      [
+        'Which records would let you challenge a forecast based on farmland alone?',
+        'Catatan apa yang bisa menguji ramalan yang hanya berdasar luas lahan pertanian?',
+      ],
+    ],
     headline: [
       'Do crops cover nearly four fifths of Kazakhstan’s land area?',
       'Apakah tanaman pertanian menutupi hampir empat perlima luas daratan Kazakhstan?',
     ],
     intro: [
-      'Fly over a patch of open grass in Kazakhstan. There may be no wheat in sight. The entire stretch can still appear as agricultural land in a trade briefing.',
-      'Dari udara, padang rumput Kazakhstan tampak kosong tanpa sebatang gandum pun. Seluruh hamparan itu tetap bisa masuk hitungan lahan pertanian dalam laporan perdagangan.',
+      'A buyer booking grain wagons sees that nearly four fifths of Kazakhstan is agricultural land. Fly over the steppe and you may see only grass. How many wagons should the buyer reserve?',
+      'Pembeli gandum hendak memesan gerbong. Hampir empat perlima wilayah Kazakhstan adalah lahan pertanian. Namun, dari udara, yang terlihat bisa saja hanya padang rumput. Berapa gerbong yang perlu dipesan?',
     ],
     measure: ['Agricultural share of land', 'Porsi lahan pertanian'],
     heading: ['The livestock are the clue', 'Petunjuknya ada pada ternak'],
@@ -809,8 +1387,8 @@ const features: Record<string, Feature> = {
     context: ['Kazakhstan · A wheat order', 'Kazakhstan · Pesanan gandum'],
     ending: ['Before booking a grain train', 'Sebelum memesan kereta gandum'],
     payoff: [
-      'A buyer estimating how many wagons to book needs the area actually harvested for wheat and the yield on those fields. Start with all farmland and the calculation turns grazing land into imaginary grain.',
-      'Untuk memperkirakan jumlah gerbong, pembeli perlu luas panen gandum dan hasil per hektare. Kalau seluruh lahan pertanian dipakai sebagai dasar, padang penggembalaan pun seolah menghasilkan gandum.',
+      'First multiply the area harvested for wheat by its yield. Then ask how much of the harvest farmers will sell to this buyer. Only those tonnes need space on the train. Starting with all farmland would turn pasture into imaginary grain.',
+      'Kalikan luas panen gandum dengan hasil per hektare. Lalu cari tahu berapa ton yang akan dijual petani kepada pembeli ini. Hanya sebanyak itulah muatan kereta. Memakai seluruh lahan pertanian berarti ikut menghitung padang rumput sebagai ladang gandum.',
     ],
     graphic: [
       [
@@ -826,10 +1404,33 @@ const features: Record<string, Feature> = {
     url: 'https://api.worldbank.org/v2/sources/2/series/AG.LND.AGRI.ZS/metadata?format=json',
   },
   'philippines-nickel': {
-    headline: ['The nickel buyer’s two maps', 'Dua peta untuk pembeli nikel'],
+    prompts: [
+      ['Which country mined more nickel?', 'Negara mana yang menambang lebih banyak nikel?'],
+      ['Where are the larger nickel reserves?', 'Di mana cadangan nikel lebih besar?'],
+      [
+        'Why does the leader change between slides?',
+        'Mengapa negara yang unggul berganti pada slide berikutnya?',
+      ],
+      [
+        'Which measure would matter more to a battery factory opening next year?',
+        'Ukuran mana yang lebih penting bagi pabrik baterai yang buka tahun depan?',
+      ],
+      [
+        'What happens if the mine expands before the processing plant does?',
+        'Apa yang terjadi jika tambang diperluas lebih dulu daripada pabrik pengolahan?',
+      ],
+      [
+        'What evidence would justify signing a ten-year nickel contract?',
+        'Bukti apa yang cukup untuk menandatangani kontrak nikel sepuluh tahun?',
+      ],
+    ],
+    headline: [
+      'Who leads in nickel, the Philippines or Australia?',
+      'Siapa yang unggul dalam nikel, Filipina atau Australia?',
+    ],
     intro: [
-      'A battery maker needs nickel next year and wants a supplier for the next decade. Put the Philippines beside Australia. The preferred country changes when you switch maps.',
-      'Produsen baterai perlu nikel tahun depan sekaligus pemasok untuk sepuluh tahun ke depan. Bandingkan Filipina dan Australia. Begitu petanya berganti, negara yang unggul pun berganti.',
+      'A battery maker wants nickel next year and a supplier for the next decade. Which country mined more in 2025? Which had larger reserves?',
+      'Pabrik baterai butuh nikel tahun depan dan pemasok untuk sepuluh tahun mendatang. Negara mana yang menambang lebih banyak pada 2025? Mana yang cadangannya lebih besar?',
     ],
     measure: [
       'Estimated nickel mined · Metal content',
@@ -840,11 +1441,11 @@ const features: Record<string, Feature> = {
       'In 2025 Philippine mines produced six times as much nickel as Australian mines. Those tonnes tell a buyer where production was running, although some may already have been promised to other customers.',
       'Pada 2025 tambang Filipina menghasilkan enam kali lipat nikel Australia. Angka itu menunjukkan di mana produksi berjalan, meski sebagian hasilnya mungkin sudah dipesan pelanggan lain.',
     ],
-    context: ['USGS · Reserve estimates', 'USGS · Estimasi cadangan'],
+    context: ['USGS · 2025 reserve estimates', 'USGS · Estimasi cadangan 2025'],
     ending: ['The lead changes hands underground', 'Di bawah tanah, Australia unggul'],
     payoff: [
-      'Australia held the larger reported reserves. To turn those reserves into an order for next year, someone still has to run a mine and book processing capacity. A purchasing team would ask for a delivery date before signing.',
-      'Cadangan Australia yang dilaporkan jauh lebih besar. Agar nikel itu bisa dipesan tahun depan, tambang perlu beroperasi dan tempat pengolahan harus tersedia. Sebelum meneken kontrak, pembeli perlu kepastian waktu pengiriman.',
+      'Australia led on reserves, the Philippines on output. Before promising ten years of deliveries, either supplier needs a mining schedule and space at a processing plant. Ask to see both before signing.',
+      'Australia unggul dalam cadangan, Filipina dalam produksi. Untuk menjamin pengiriman selama sepuluh tahun, pemasok di kedua negara perlu jadwal penambangan dan kapasitas pengolahan. Periksa keduanya sebelum meneken kontrak.',
     ],
     graphic: [
       [['Australia · Reserves', 'Australia · Cadangan'], ['25 million t', '25 juta ton'], 25],
@@ -854,9 +1455,32 @@ const features: Record<string, Feature> = {
     url: 'https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nickel.pdf',
   },
   'australia-nickel-stock': {
+    prompts: [
+      ['Where did BHP pause production?', 'Di mana BHP menghentikan produksi sementara?'],
+      [
+        'What kept costing money during the pause?',
+        'Apa yang masih memerlukan biaya saat produksi berhenti?',
+      ],
+      [
+        'How can large reserves coexist with an idle mine?',
+        'Mengapa tambang dengan cadangan besar bisa menganggur?',
+      ],
+      [
+        'Who benefits from keeping idle equipment ready?',
+        'Siapa yang diuntungkan jika peralatan yang menganggur tetap siap pakai?',
+      ],
+      [
+        'How would a longer slump affect the case for maintenance?',
+        'Bagaimana kemerosotan harga yang lebih lama memengaruhi keputusan merawat alat?',
+      ],
+      [
+        'Which costs would you compare before dismantling the plant?',
+        'Biaya apa yang perlu dibandingkan sebelum membongkar pabrik?',
+      ],
+    ],
     headline: [
-      'Why close a mine that still has nickel?',
-      'Mengapa tambang yang masih berisi nikel berhenti beroperasi?',
+      'Why pause production at a mine that still has nickel?',
+      'Mengapa tambang yang masih menyimpan nikel berhenti berproduksi?',
     ],
     intro: [
       'In 2024 BHP announced a pause at its Western Australian nickel business. The company also planned to spend money keeping the idle facilities in working order.',
@@ -891,7 +1515,33 @@ const features: Record<string, Feature> = {
     url: 'https://www.bhp.com/about/our-businesses/western-australia-nickel',
   },
   'zimbabwe-lithium': {
-    headline: ['Where should a rock become a chemical?', 'Di mana batuan sebaiknya diolah?'],
+    prompts: [
+      ['What is in the truck at the border?', 'Apa isi truk di perbatasan?'],
+      [
+        'Which stage does Zimbabwe want to keep at home?',
+        'Tahap mana yang ingin dipertahankan Zimbabwe di dalam negeri?',
+      ],
+      [
+        'How could an export rule change where a plant is built?',
+        'Bagaimana aturan ekspor mengubah lokasi pembangunan pabrik?',
+      ],
+      [
+        'Who bears the cost while the processing plant is built?',
+        'Siapa yang menanggung biaya selama pabrik pengolahan dibangun?',
+      ],
+      [
+        'What if a buyer can source processed lithium elsewhere?',
+        'Bagaimana jika pembeli bisa memperoleh litium olahan dari tempat lain?',
+      ],
+      [
+        'What evidence would separate more local processing from fewer ore sales?',
+        'Bukti apa yang membedakan kenaikan pengolahan lokal dari penurunan penjualan bijih?',
+      ],
+    ],
+    headline: [
+      'Where should Zimbabwe’s lithium ore be processed?',
+      'Di mana bijih litium Zimbabwe sebaiknya diolah?',
+    ],
     intro: [
       'A truck carrying lithium ore reaches a border. To the mine, the load is a sale. To Zimbabwe’s government, it could be work for a processing plant down the road.',
       'Truk bermuatan bijih litium tiba di perbatasan. Bagi tambang, muatan itu siap dijual. Bagi pemerintah Zimbabwe, bijih itu bisa menjadi bahan baku pabrik di dalam negeri.',
@@ -925,6 +1575,32 @@ const features: Record<string, Feature> = {
     url: 'https://www.iea.org/policies/28974-export-control-on-lithium-ore-in-zimbabwe',
   },
   'andes-lithium-stock': {
+    prompts: [
+      [
+        'What does it cost to recover a tonne in the example?',
+        'Berapa biaya memperoleh satu ton dalam contoh ini?',
+      ],
+      [
+        'Which price leaves room to cover that cost?',
+        'Harga mana yang cukup untuk menutup biaya itu?',
+      ],
+      [
+        'Why can reserves shrink while the deposit stays intact?',
+        'Mengapa cadangan bisa menyusut meski endapannya tetap utuh?',
+      ],
+      [
+        'Who needs a new estimate before financing the mine?',
+        'Siapa yang memerlukan estimasi baru sebelum membiayai tambang?',
+      ],
+      [
+        'How far must costs fall to break even at the lower price?',
+        'Berapa penurunan biaya yang diperlukan agar impas pada harga rendah?',
+      ],
+      [
+        'What would distinguish a price revision from physical depletion?',
+        'Apa yang membedakan revisi akibat harga dari berkurangnya mineral secara fisik?',
+      ],
+    ],
     headline: [
       'Can lithium reserves shrink without a single truck leaving?',
       'Bisakah cadangan litium menyusut tanpa ada yang ditambang?',
@@ -953,22 +1629,45 @@ const features: Record<string, Feature> = {
     url: 'https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-lithium.pdf',
   },
   'argentina-lithium': {
+    prompts: [
+      ['Where is the lithium before processing?', 'Di mana litium berada sebelum diolah?'],
+      [
+        'Which part of the cargo is the buyer paying for?',
+        'Bagian muatan mana yang dibayar pembeli?',
+      ],
+      [
+        'Why can a heavier shipment contain less lithium?',
+        'Mengapa muatan lebih berat bisa mengandung lebih sedikit litium?',
+      ],
+      [
+        'What should Argentina’s customer ask both suppliers to quote?',
+        'Angka apa yang perlu diminta pembeli dari kedua pemasok litium?',
+      ],
+      [
+        'How would you compare a brine project with a hard-rock mine?',
+        'Bagaimana membandingkan proyek air garam dengan tambang batuan keras?',
+      ],
+      [
+        'Which test would settle a dispute over the value of a shipment?',
+        'Uji apa yang bisa menyelesaikan sengketa nilai muatan?',
+      ],
+    ],
     headline: ['How do you mine a liquid?', 'Bagaimana cara menambang cairan?'],
     intro: [
       'At Argentina’s Fénix operation, lithium arrives at the plant dissolved in salty water. A buyer wants to know how much metal is in the shipment. Weighing the liquid won’t settle the bill.',
       'Di fasilitas Fénix di Argentina, litium tiba dalam bentuk larutan air garam. Pembeli ingin tahu berapa banyak litium dalam kiriman. Menimbang cairannya saja tak cukup.',
     ],
-    measure: ['Lithium content · 2025 estimate', 'Kandungan litium · Estimasi 2025'],
+    measure: ['Lithium mined · Metal content', 'Hasil tambang · Kandungan litium'],
     heading: ['What the scales leave out', 'Yang luput dari timbangan'],
     body: [
       'Argentina’s estimated mine output rose by 9,200 tonnes in a year. The unit lets buyers compare lithium recovered from brine with lithium mined from rock, even though the raw materials look nothing alike.',
       'Estimasi hasil tambang Argentina naik 9.200 ton dalam setahun. Satuan kandungan litium memungkinkan pembeli membandingkan hasil dari air garam dengan batuan meski bahan asalnya sangat berbeda.',
     ],
     context: ['Fénix · Argentina', 'Fénix · Argentina'],
-    ending: ['The plant picks out one ingredient', 'Memisahkan satu unsur'],
+    ending: ['Two offers, one unit', 'Dua penawaran, satu satuan'],
     payoff: [
-      'At Fénix a material captures lithium from the brine on its surface. Further processing turns the concentrate into a saleable product. Counting the other elements in a lithium compound would inflate the apparent supply of lithium.',
-      'Di Fénix, permukaan bahan penyerap menangkap litium dari air garam. Hasil pekatnya diolah lagi menjadi produk siap jual. Jika unsur lain dalam senyawa ikut ditimbang, pasokan litium akan tampak lebih besar.',
+      'At Fénix the plant separates lithium from brine. A rival might offer a heavier shipment of a different compound. Ask both suppliers how many tonnes of lithium each cargo contains before comparing prices.',
+      'Pabrik Fénix memisahkan litium dari air garam. Pemasok lain mungkin menawarkan muatan yang lebih berat dalam bentuk senyawa berbeda. Sebelum membandingkan harga, tanyakan berapa ton litium dalam setiap muatan.',
     ],
     graphic: [
       [
@@ -984,13 +1683,39 @@ const features: Record<string, Feature> = {
     url: 'https://www.riotinto.com/en/operations/south-america/fenix',
   },
   'central-asia-gold': {
+    prompts: [
+      [
+        'Which two countries report the same gold output?',
+        'Dua negara mana yang melaporkan produksi emas yang sama?',
+      ],
+      [
+        'How much pure gold can one qualifying bar contain?',
+        'Berapa kandungan emas murni dalam satu batang yang memenuhi standar?',
+      ],
+      [
+        'What difference might disappear when tonnes are rounded?',
+        'Selisih apa yang bisa hilang ketika angka ton dibulatkan?',
+      ],
+      [
+        'Why would a dealer weigh each bar before paying?',
+        'Mengapa pedagang menimbang tiap batang sebelum membayar?',
+      ],
+      [
+        'How wide is the range of possible gold weights for 100 bars?',
+        'Seberapa besar rentang berat emas murni untuk 100 batang?',
+      ],
+      [
+        'Could a shipment settle which country mined more gold that year?',
+        'Bisakah satu pengiriman membuktikan negara mana yang menambang lebih banyak emas tahun itu?',
+      ],
+    ],
     headline: [
       'Two countries, 130 tonnes each. An exact tie?',
       'Dua negara sama-sama 130 ton. Benarkah seri?',
     ],
     intro: [
-      'A gold dealer would weigh a bar before paying. An atlas can put two countries level without knowing which produced the last kilogram.',
-      'Pedagang menimbang emas sebelum membayar. Di atlas, dua negara bisa terlihat seri tanpa kita tahu negara mana yang menghasilkan satu kilogram lebih banyak.',
+      'A buyer has offers from Uzbekistan and Kazakhstan. Each country reports the same estimated mine output. If both suppliers offer 100 gold bars, are the offers equal?',
+      'Seorang pembeli mendapat tawaran dari Uzbekistan dan Kazakhstan. Estimasi produksi emas kedua negara sama. Jika masing-masing pemasok menawarkan 100 batang emas, apakah nilainya sama?',
     ],
     measure: ['Estimated mine production', 'Estimasi hasil tambang'],
     heading: ['A tie at the scale of a country', 'Seri dalam angka nasional'],
@@ -1001,8 +1726,8 @@ const features: Record<string, Feature> = {
     context: ['London · Gold delivery rules', 'London · Standar penyerahan emas'],
     ending: ['Even the bars vary', 'Batangan pun berbeda berat'],
     payoff: [
-      'Under London’s Good Delivery rules a bar can contain between 350 and 430 fine troy ounces of gold. Even if both countries shipped the same number of qualifying bars, a buyer would still need the fine weight of each.',
-      'Menurut standar Good Delivery London, sebatang emas bisa berisi 350 sampai 430 ons troy emas murni. Meski kedua negara mengirim jumlah batang yang sama, pembeli tetap perlu berat emas murni tiap batang.',
+      'A London Good Delivery bar can contain 350 to 430 fine troy ounces. A hundred bars could therefore contain 35,000 to 43,000 ounces of pure gold. The buyer needs the actual fine weight before comparing bids.',
+      'Satu batang emas standar London Good Delivery bisa mengandung 350 hingga 430 ons troy emas murni. Seratus batang bisa berisi 35.000 hingga 43.000 ons troy. Pembeli perlu tahu berat emas murni yang sebenarnya sebelum membandingkan harga.',
     ],
     graphic: [
       [['Minimum gold content', 'Kandungan minimum'], ['350 troy oz', '350 ons troy'], 350],
@@ -1012,6 +1737,29 @@ const features: Record<string, Feature> = {
     url: 'https://www.lbma.org.uk/publications/good-delivery-rules/technical-specifications',
   },
   'west-africa-gold': {
+    prompts: [
+      ['Who buys gold for Ghana’s reserves?', 'Siapa yang membeli emas untuk cadangan Ghana?'],
+      [
+        'Where might a bar go after it leaves a mine?',
+        'Ke mana emas batangan bisa dikirim setelah keluar dari tambang?',
+      ],
+      [
+        'Why can national holdings stay flat as mining grows?',
+        'Mengapa simpanan emas negara bisa tetap saat produksi naik?',
+      ],
+      [
+        'Who competes with foreign buyers for Ghanaian gold?',
+        'Siapa yang bersaing dengan pembeli asing untuk memperoleh emas Ghana?',
+      ],
+      [
+        'What changes if the central bank buys a larger share of output?',
+        'Apa yang berubah jika bank sentral membeli porsi yang lebih besar dari hasil tambang?',
+      ],
+      [
+        'Which records would prove that locally mined gold entered official reserves?',
+        'Catatan apa yang membuktikan emas lokal masuk cadangan resmi?',
+      ],
+    ],
     headline: [
       'Who gets the gold after it leaves a Ghanaian mine?',
       'Ke mana emas Ghana pergi setelah keluar dari tambang?',
@@ -1046,13 +1794,36 @@ const features: Record<string, Feature> = {
     url: 'https://www.bog.gov.gh/wp-content/uploads/2022/06/AnnRep-2021.pdf#page=30',
   },
   'cambodia-border': {
+    prompts: [
+      ['Who is sleeping in the classrooms?', 'Siapa yang tidur di ruang kelas?'],
+      [
+        'Why does the same dispute appear under both countries?',
+        'Mengapa sengketa yang sama tercatat di kedua negara?',
+      ],
+      [
+        'How can one conflict interrupt classes in many villages?',
+        'Bagaimana satu konflik mengganggu sekolah di banyak desa?',
+      ],
+      [
+        'Who needs a new place to stay before pupils return?',
+        'Siapa yang memerlukan tempat tinggal baru sebelum murid kembali?',
+      ],
+      [
+        'Would a ceasefire alone let the school reopen tomorrow?',
+        'Apakah gencatan senjata saja cukup agar sekolah buka besok?',
+      ],
+      [
+        'Which local reports would justify reopening one school ahead of another?',
+        'Laporan setempat apa yang mendukung pembukaan satu sekolah lebih dulu?',
+      ],
+    ],
     headline: [
       'When a classroom becomes a shelter',
       'Ketika ruang kelas menjadi tempat pengungsian',
     ],
     intro: [
-      'In August 2025 UNICEF reported families sheltering in schools and pagodas near the Cambodia–Thailand border. Opening a school again meant finding somewhere else for people to sleep.',
-      'Pada Agustus 2025 UNICEF melaporkan keluarga mengungsi di sekolah dan pagoda dekat perbatasan Kamboja dan Thailand. Untuk membuka sekolah kembali, perlu tempat lain bagi mereka untuk bermalam.',
+      'A head teacher wants to reopen a school near the Cambodia–Thailand border. In August 2025 UNICEF reported that displaced families were sheltering in schools and pagodas. Where will they sleep when classes resume?',
+      'Seorang kepala sekolah ingin membuka kembali sekolah di perbatasan Kamboja dan Thailand. Pada Agustus 2025, UNICEF melaporkan bahwa warga mengungsi di sekolah dan pagoda. Di mana mereka akan tidur saat pelajaran dimulai lagi?',
     ],
     measure: [
       'Armed conflicts involving Cambodia’s government',
@@ -1060,8 +1831,8 @@ const features: Record<string, Feature> = {
     ],
     heading: ['Two governments, one dispute', 'Dua pemerintah, satu sengketa'],
     body: [
-      'Thailand’s record includes the same border dispute. UCDP counts the dispute once in the world total. Counting the flags instead would double this conflict.',
-      'Sengketa perbatasan yang sama juga tercatat di Thailand. Dalam total dunia, UCDP menghitung sengketa itu sekali. Menjumlahkan kedua catatan negara akan menggandakannya.',
+      'The same border conflict appears under both governments in the Uppsala conflict data. It counts once worldwide. Yet fighting along one border can send families from several villages into several different schools.',
+      'Dalam data konflik Uppsala, sengketa perbatasan yang sama tercatat untuk kedua pemerintah dan dihitung sekali dalam total dunia. Namun, pertempuran di satu perbatasan bisa membuat warga dari banyak desa mengungsi ke beberapa sekolah.',
     ],
     context: ['Cambodia · August 2025', 'Kamboja · Agustus 2025'],
     ending: ['What a ceasefire leaves to do', 'Pekerjaan setelah gencatan senjata'],
@@ -1083,6 +1854,29 @@ const features: Record<string, Feature> = {
     url: 'https://www.unicef.org/cambodia/km/media/10086/file/UNICEF%20Cambodia%20SITREP%2020250808.pdf.pdf#page=1',
   },
   'ukraine-war': {
+    prompts: [
+      ['Which sea did the grain ships cross?', 'Laut mana yang dilalui kapal pengangkut gandum?'],
+      [
+        'Which parties shared the Istanbul centre?',
+        'Pihak mana saja yang bekerja di pusat koordinasi Istanbul?',
+      ],
+      [
+        'How could a ship leave port while the war continued?',
+        'Bagaimana kapal bisa keluar dari pelabuhan saat perang berlanjut?',
+      ],
+      [
+        'Why would a captain want all parties to recognise the corridor?',
+        'Mengapa nakhoda perlu kepastian bahwa semua pihak mengakui koridor?',
+      ],
+      [
+        'What if one party stopped recognising the agreed route?',
+        'Bagaimana jika satu pihak tak lagi mengakui rute yang disepakati?',
+      ],
+      [
+        'What would prove a passage agreement still applied on a later sailing date?',
+        'Bukti apa yang menunjukkan kesepakatan pelayaran masih berlaku pada tanggal keberangkatan berikutnya?',
+      ],
+    ],
     headline: [
       'How did grain ships sail during a war?',
       'Bagaimana kapal gandum bisa berlayar saat perang?',
@@ -1117,9 +1911,32 @@ const features: Record<string, Feature> = {
     url: 'https://www.un.org/black-sea-grain-initiative',
   },
   'pakistan-border': {
+    prompts: [
+      ['Where does the food shipment reach land?', 'Di mana muatan pangan tiba di darat?'],
+      [
+        'Which two crossings did the aid agency use as routes?',
+        'Dua perlintasan mana yang menjadi jalur bantuan?',
+      ],
+      [
+        'Why doesn’t delivery to Karachi complete the journey?',
+        'Mengapa tiba di Karachi belum berarti pengiriman selesai?',
+      ],
+      [
+        'Who must clear a truck before it can cross the border?',
+        'Siapa yang perlu mengizinkan truk melintasi perbatasan?',
+      ],
+      [
+        'Would switching to Torkham help if the permit names Chaman?',
+        'Apakah beralih ke Torkham membantu jika izin hanya berlaku di Chaman?',
+      ],
+      [
+        'What local evidence could overturn a claim that all aid routes are blocked?',
+        'Bukti setempat apa yang bisa membantah klaim bahwa semua jalur bantuan tertutup?',
+      ],
+    ],
     headline: [
-      'Afghanistan’s food route starts at a Pakistani port',
-      'Jalur pangan Afghanistan berawal di pelabuhan Pakistan',
+      'One route for food aid to Afghanistan',
+      'Salah satu jalur bantuan pangan ke Afghanistan',
     ],
     intro: [
       'A ship unloads food in Karachi for people in Afghanistan. The cargo has reached land. Now it needs permission to leave Pakistan.',
@@ -1134,11 +1951,11 @@ const features: Record<string, Feature> = {
       'UCDP lists five conflicts in 2025. Kashmir involved India and the Durand Line involved Afghanistan. A truck bound for Afghanistan depends on the conditions at its own crossing. The count says nothing about today’s queue.',
       'UCDP mencatat lima konflik pada 2025. Kashmir melibatkan India dan Garis Durand melibatkan Afghanistan. Truk tujuan Afghanistan bergantung pada kondisi di pos yang dilaluinya. Jumlah konflik tak menunjukkan antrean hari ini.',
     ],
-    context: ['WFP · Afghan aid corridor', 'WFP · Jalur bantuan Afghanistan'],
+    context: ['World Food Programme · November 2021', 'Program Pangan Dunia · November 2021'],
     ending: ['A second customs desk', 'Pemeriksaan berikutnya'],
     payoff: [
-      'The World Food Programme identified two crossings for supplies moving inland from Karachi. If paperwork holds up a truck at one, switching to the other means changing the land journey even though the ocean voyage is over.',
-      'Program Pangan Dunia menyebut dua pintu perbatasan untuk pasokan dari Karachi. Kalau dokumen menghambat truk di satu pos, beralih ke pos lain berarti mengubah rute darat meski pelayaran sudah selesai.',
+      'In 2021 the World Food Programme described routes from Karachi via Chaman and Torkham. If a truck bound for Chaman had to switch to Torkham, its driver would need a new route and permission to cross there. A second road helps only if it can be used.',
+      'Pada 2021, Program Pangan Dunia mencatat jalur dari Karachi lewat Chaman dan Torkham. Jika truk tujuan Chaman harus beralih ke Torkham, sopir perlu jalur baru dan izin melintas di sana. Jalan kedua hanya berguna jika boleh dilalui.',
     ],
     graphic: [
       [
@@ -1154,6 +1971,29 @@ const features: Record<string, Feature> = {
     url: 'https://www.wfp.org/news/pakistan-supporting-wfp-it-ramps-humanitarian-operations-afghanistan',
   },
   'yemen-red-sea': {
+    prompts: [
+      ['How often does a ship have to leave?', 'Seberapa sering kapal harus berangkat?'],
+      [
+        'When does the first ship return on the shorter route?',
+        'Kapan kapal pertama kembali lewat rute pendek?',
+      ],
+      [
+        'Why does the detour cost an extra ship?',
+        'Mengapa memutar membuat perusahaan butuh kapal tambahan?',
+      ],
+      [
+        'Who waits longer if the line can’t charter a ninth ship?',
+        'Siapa yang menunggu lebih lama jika kapal kesembilan tak bisa disewa?',
+      ],
+      [
+        'Could eight ships keep a weekly schedule on a 60-day circuit?',
+        'Bisakah delapan kapal menjaga jadwal mingguan untuk perjalanan 60 hari?',
+      ],
+      [
+        'Which extra delays could undo a nine-ship plan?',
+        'Penundaan apa lagi yang bisa menggagalkan rencana sembilan kapal?',
+      ],
+    ],
     headline: [
       'Why would a shipping line need a ninth ship?',
       'Mengapa perusahaan pelayaran perlu kapal kesembilan?',
@@ -1185,19 +2025,42 @@ const features: Record<string, Feature> = {
     url: 'https://unctad.org/system/files/official-document/osginf2024d2_en.pdf#page=10',
   },
   'haiti-threshold': {
+    prompts: [
+      [
+        'Who fought Haiti’s government in this record?',
+        'Siapa yang berhadapan dengan pemerintah Haiti dalam catatan ini?',
+      ],
+      ['What does the war threshold count?', 'Apa yang dihitung untuk menentukan ambang perang?'],
+      [
+        'Why can a conflict qualify without crossing a border?',
+        'Mengapa konflik bisa tergolong perang tanpa melintasi perbatasan?',
+      ],
+      [
+        'What risk does a school principal face even away from the fighting?',
+        'Risiko apa yang dihadapi kepala sekolah jauh dari pertempuran?',
+      ],
+      [
+        'Would falling below the war threshold make the journey to school safe?',
+        'Apakah angka di bawah ambang perang menjamin perjalanan ke sekolah aman?',
+      ],
+      [
+        'Why would comparing school closures and deaths require matching dates and locations?',
+        'Mengapa perbandingan penutupan sekolah dan kematian perlu waktu dan lokasi yang sepadan?',
+      ],
+    ],
     headline: [
       'How can a war involve just one government?',
       'Mengapa perang bisa melibatkan satu pemerintah saja?',
     ],
     intro: [
-      'Haiti’s 2025 record pairs its government with Viv Ansanm. Searching for a second country on the map would miss the other party entirely.',
-      'Catatan Haiti tahun 2025 memasangkan pemerintah dengan Viv Ansanm. Mencari negara kedua di peta justru membuat kita melewatkan pihak lawannya.',
+      'The other party in Haiti’s 2025 war record is Viv Ansanm, a coalition of gangs. Looking for a second country on the globe would miss the conflict entirely.',
+      'Dalam catatan perang Haiti pada 2025, pihak yang berhadapan dengan pemerintah adalah Viv Ansanm, gabungan sejumlah geng. Mencari negara kedua di peta tak akan menjelaskan konflik ini.',
     ],
     measure: ['Wars involving Haiti’s government', 'Perang yang melibatkan pemerintah Haiti'],
     heading: ['Where the threshold lies', 'Di mana batasnya?'],
     body: [
-      'UCDP classifies a state-based conflict as a war at 1,000 battle-related deaths in one year. An organised group fighting over control of government can be the opposing party. No international border has to be crossed.',
-      'UCDP menggolongkan konflik bersenjata yang melibatkan negara sebagai perang jika kematian terkait pertempuran mencapai 1.000 dalam setahun. Lawannya bisa kelompok terorganisasi yang memperebutkan kekuasaan di dalam negeri.',
+      'The Uppsala Conflict Data Program (UCDP) classifies a state-based conflict as a war at 1,000 battle-related deaths in a year. An organised group can fight a government inside one country. What does that threshold tell a school principal?',
+      'Program Data Konflik Uppsala (UCDP) menggolongkan konflik yang melibatkan negara sebagai perang jika kematian akibat pertempuran mencapai 1.000 dalam setahun. Lawannya bisa kelompok terorganisasi di dalam negeri. Apa arti ambang itu bagi kepala sekolah?',
     ],
     context: ['Haiti · 2024–25 school year', 'Haiti · Tahun ajaran 2024–25'],
     ending: ['A school year interrupted', 'Tahun ajaran yang terputus'],
@@ -1219,10 +2082,36 @@ const features: Record<string, Feature> = {
     url: 'https://www.unicef.org/media/178391/file/Haiti-Humanitarian-Situation-Report-No.8%2C-31-December-2025.pdf#page=3',
   },
   'myanmar-conflicts': {
-    headline: ['Fewer conflicts, more people displaced', 'Konflik berkurang, pengungsi bertambah'],
+    prompts: [
+      ['Where are the displaced families staying?', 'Di mana keluarga yang mengungsi tinggal?'],
+      [
+        'Which count includes people who cannot return home yet?',
+        'Angka mana yang mencakup orang yang belum bisa pulang?',
+      ],
+      [
+        'How can displacement rise while the number of conflicts falls?',
+        'Mengapa jumlah pengungsi bisa naik ketika jumlah konflik turun?',
+      ],
+      [
+        'Who needs beds after fighting near their homes stops?',
+        'Siapa yang masih butuh ranjang setelah pertempuran dekat rumah berhenti?',
+      ],
+      [
+        'What happens if fewer people flee but even fewer return?',
+        'Bagaimana jika lebih sedikit orang mengungsi tetapi yang pulang lebih sedikit lagi?',
+      ],
+      [
+        'What evidence would support closing a shelter despite a rising national total?',
+        'Bukti apa yang mendukung penutupan satu penampungan meski jumlah pengungsi nasional naik?',
+      ],
+    ],
+    headline: [
+      'Fewer conflicts, more people displaced inside Myanmar',
+      'Konflik berkurang, pengungsi dalam negeri di Myanmar bertambah',
+    ],
     intro: [
-      'Read Myanmar’s conflict count from left to right. It falls. Now follow the number of people forced from their homes who stayed inside the country. It rises.',
-      'Jumlah konflik di Myanmar turun. Namun, jumlah warga yang terpaksa meninggalkan rumah dan masih berada di dalam negeri justru naik.',
+      'Imagine running a shelter in Myanmar. You hear that the number of conflicts fell. Can you send spare beds elsewhere if the families who arrived last year still can’t go home?',
+      'Bayangkan kamu mengelola tempat pengungsian di Myanmar. Jumlah konflik turun. Bisakah kamu mengirim ranjang ke tempat lain jika keluarga yang datang tahun lalu masih belum bisa pulang?',
     ],
     measure: [
       'Conflicts with Myanmar’s government as a primary party',
@@ -1230,8 +2119,8 @@ const features: Record<string, Feature> = {
     ],
     heading: ['What disappeared from the tally?', 'Apa yang berkurang?'],
     body: [
-      'UCDP counted one fewer qualifying dispute in 2025. A dispute can affect many towns and last for years. A family that fled last year may still be unable to return even if the fighting near home subsides.',
-      'Pada 2025 jumlah sengketa yang memenuhi kriteria UCDP berkurang satu. Satu sengketa bisa melanda banyak kota selama bertahun-tahun. Keluarga yang mengungsi tahun lalu belum tentu bisa pulang meski pertempuran mereda.',
+      'The Uppsala Conflict Data Program counted six armed conflicts involving Myanmar’s government in 2024 and five in 2025. One conflict can still force families out of many towns.',
+      'Program Data Konflik Uppsala mencatat enam konflik bersenjata yang melibatkan pemerintah Myanmar pada 2024 dan lima pada 2025. Satu konflik saja bisa memaksa keluarga dari banyak kota mengungsi.',
     ],
     context: [
       'Myanmar · Estimated internal displacement',
@@ -1239,8 +2128,8 @@ const features: Record<string, Feature> = {
     ],
     ending: ['Who still needs a place to stay?', 'Siapa yang masih butuh tempat tinggal?'],
     payoff: [
-      'UNHCR put internal displacement at about 3.6 million people by the end of 2025. A shelter coordinator must make room for families who arrived earlier as well as people who left home this week.',
-      'Menurut UNHCR, sekitar 3,6 juta orang masih mengungsi di dalam negeri pada akhir 2025. Pengelola tempat pengungsian perlu menyediakan ruang bagi keluarga yang sudah lama di sana maupun warga yang baru tiba.',
+      'UNHCR estimated that 3.6 million people were displaced inside Myanmar by the end of 2025. If more people flee than find a lasting home, the number still displaced can rise even as the conflict count falls.',
+      'Menurut estimasi UNHCR, 3,6 juta orang masih mengungsi di dalam Myanmar pada akhir 2025. Jika jumlah orang yang baru mengungsi melebihi jumlah yang bisa menetap kembali, pengungsi bisa bertambah meski konflik berkurang.',
     ],
     graphic: [
       [['2024', '2024'], ['3.5 million people', '3,5 juta orang'], 3.5],
@@ -1250,10 +2139,33 @@ const features: Record<string, Feature> = {
     url: 'https://www.unhcr.org/br/sites/default/files/2026-06/unhcr-annual-results-report-2025-myanmar.pdf#page=4',
   },
   'mali-government': {
-    headline: ['One dispute in Mali needs two labels', 'Satu sengketa di Mali punya dua label'],
+    prompts: [
+      ['Which part of Mali is under discussion?', 'Bagian Mali mana yang sedang dibahas?'],
+      ['What do the two labels on Azawad describe?', 'Apa arti kedua label pada sengketa Azawad?'],
+      [
+        'Why would adding both labels count a dispute twice?',
+        'Mengapa menjumlahkan kedua label membuat satu sengketa terhitung dua kali?',
+      ],
+      [
+        'Who decides where a local official has authority?',
+        'Siapa yang menentukan wilayah kewenangan pejabat setempat?',
+      ],
+      [
+        'What remains unsettled after agreement on appointments?',
+        'Apa yang belum selesai setelah ada kesepakatan tentang penunjukan pejabat?',
+      ],
+      [
+        'Which clauses would you check before saying the territorial dispute was settled?',
+        'Pasal mana yang perlu diperiksa sebelum menyatakan sengketa wilayah sudah selesai?',
+      ],
+    ],
+    headline: [
+      'Does naming an official settle a boundary in Mali?',
+      'Apakah penunjukan pejabat menentukan batas wilayah di Mali?',
+    ],
     intro: [
-      'A negotiator setting an agenda for talks on Azawad has two questions. Who should exercise power? Over which territory? Putting them on separate pages can make one dispute look like two.',
-      'Penyusun agenda perundingan soal Azawad menghadapi dua pertanyaan. Siapa yang berkuasa? Di wilayah mana? Jika dipisah ke dua halaman, satu sengketa bisa terlihat seperti dua.',
+      'Imagine talks about Azawad in northern Mali. The parties agree on who appoints a local official. Have they also agreed on which towns that official can govern?',
+      'Bayangkan perundingan tentang Azawad di Mali utara. Para pihak sepakat soal siapa yang menunjuk pejabat setempat. Apakah mereka juga sudah sepakat kota mana saja yang boleh diatur pejabat itu?',
     ],
     measure: [
       'Conflicts with Mali’s government as a primary party',
@@ -1261,14 +2173,14 @@ const features: Record<string, Feature> = {
     ],
     heading: ['Three disputes in the register', 'Tiga sengketa dalam catatan'],
     body: [
-      'In 2025 UCDP counted three armed conflicts involving Mali’s government as a primary party. The Azawad entry carries both the government and territory labels. It keeps the same identity under either heading.',
-      'Pada 2025 UCDP mencatat tiga konflik bersenjata dengan pemerintah Mali sebagai pihak utama. Entri Azawad memiliki label pemerintahan sekaligus wilayah. Keduanya merujuk pada sengketa yang sama.',
+      'The Uppsala conflict data list three armed conflicts with Mali’s government as a primary party in 2025. The dispute over Azawad concerns both government and territory. Counting each label separately would add a fourth conflict by mistake.',
+      'Data konflik Uppsala mencatat tiga konflik bersenjata dengan pemerintah Mali sebagai pihak utama pada 2025. Sengketa Azawad menyangkut pemerintahan sekaligus wilayah. Menghitung kedua hal ini secara terpisah akan membuat jumlahnya keliru menjadi empat.',
     ],
     context: ['Mali · Reading the 2025 record', 'Mali · Membaca catatan 2025'],
     ending: ['What would an agreement cover?', 'Apa yang perlu disepakati?'],
     payoff: [
-      'Imagine negotiators agree on who appoints local officials. They could still disagree over the area those officials administer. The two labels help explain why a deal on one point might leave another unresolved.',
-      'Bayangkan para perunding sepakat siapa yang mengangkat pejabat lokal. Mereka masih bisa berbeda pendapat soal batas wilayah kerja pejabat itu. Dua label tadi membantu menjelaskan mengapa satu kesepakatan belum menyelesaikan semua persoalan.',
+      'An appointment settles who holds office. A boundary decides where that authority applies. In our example the negotiators still need a map both sides accept before two towns know whose orders to follow.',
+      'Penunjukan menentukan siapa yang menjabat. Batas wilayah menentukan di mana ia berwenang. Dalam contoh ini, perunding masih perlu menyepakati peta agar warga tahu perintah siapa yang berlaku di kota mereka.',
     ],
     graphic: [
       [
@@ -1284,6 +2196,26 @@ const features: Record<string, Feature> = {
     url: 'https://ucdp.uu.se/downloads/#armedconflict',
   },
   'india-china-population': {
+    prompts: [
+      ['Which country leads in the 2021 figures?', 'Negara mana yang unggul dalam angka 2021?'],
+      ['Which date came from the UN projection?', 'Tanggal mana yang berasal dari proyeksi PBB?'],
+      [
+        'Why can a later estimate put the crossover earlier?',
+        'Mengapa estimasi yang lebih baru bisa menempatkan pergantian posisi lebih awal?',
+      ],
+      [
+        'Which estimate was available to a reporter in 2023?',
+        'Perkiraan mana yang tersedia bagi wartawan pada 2023?',
+      ],
+      [
+        'How could a small revision change the year of the crossover?',
+        'Bagaimana revisi kecil bisa mengubah tahun pergantian posisi?',
+      ],
+      [
+        'What would you check before calling the original headline wrong?',
+        'Apa yang perlu diperiksa sebelum menyebut judul berita lama keliru?',
+      ],
+    ],
     headline: [
       'Did India pass China in 2021 or 2023?',
       'India menyalip Tiongkok pada 2021 atau 2023?',
@@ -1301,8 +2233,8 @@ const features: Record<string, Feature> = {
     context: ['Two estimates of the crossover', 'Dua perkiraan waktu pergantian'],
     ending: ['A headline freezes an estimate', 'Perkiraan bisa berubah setelah berita terbit'],
     payoff: [
-      'The UN warned that its date could change as estimates were revised. The headline preserves what analysts projected then. The atlas uses a later series. Neither observed the moment when one population passed the other.',
-      'PBB mengingatkan bahwa revisi estimasi bisa mengubah tanggalnya. Berita merekam proyeksi saat itu. Atlas memakai seri yang terbit belakangan. Tak satu pun menyaksikan saat persis jumlah penduduk keduanya berbalik.',
+      'The UN warned that revisions could change its projection. The 2023 headline captured what analysts expected then. The atlas uses a later series. Neither tells us the exact day India passed China.',
+      'PBB mengingatkan bahwa proyeksinya bisa berubah. Berita pada 2023 memuat perkiraan saat itu. Atlas memakai seri yang terbit belakangan. Keduanya tak bisa memastikan kapan persis jumlah penduduk India melampaui Tiongkok.',
     ],
     graphic: [
       [
@@ -1318,6 +2250,32 @@ const features: Record<string, Feature> = {
     url: 'https://www.un.org/en/desa/india-overtake-china-world-most-populous-country-april-2023-united-nations-projects',
   },
   'nigeria-brazil': {
+    prompts: [
+      [
+        'Which country has more residents in this estimate?',
+        'Negara mana yang penduduknya lebih banyak menurut estimasi ini?',
+      ],
+      [
+        'Which record identifies a particular child?',
+        'Dokumen mana yang menunjukkan identitas seorang anak?',
+      ],
+      [
+        'How could a survey count an unregistered baby?',
+        'Bagaimana survei bisa menghitung bayi yang kelahirannya belum terdaftar?',
+      ],
+      [
+        'Why offer registration at a clinic?',
+        'Mengapa layanan pencatatan kelahiran disediakan di klinik?',
+      ],
+      [
+        'Would more certificates prove that more babies were born?',
+        'Apakah bertambahnya akta membuktikan lebih banyak bayi lahir?',
+      ],
+      [
+        'What data would reveal which children a clinic-based programme still misses?',
+        'Data apa yang menunjukkan anak mana yang belum terjangkau program di klinik?',
+      ],
+    ],
     headline: [
       'Can a child be counted before getting a birth certificate?',
       'Bisakah anak terhitung sebelum punya akta lahir?',
@@ -1327,10 +2285,10 @@ const features: Record<string, Feature> = {
       'Estimasi penduduk bisa mencakup bayi yang kelahirannya belum didaftarkan. Bertahun-tahun kemudian, keluarganya mungkin masih perlu dokumen yang mencantumkan nama anak itu.',
     ],
     measure: ['Estimated midyear residents', 'Estimasi penduduk pertengahan tahun'],
-    heading: ['The difference is 24.7 million people', 'Selisihnya 24,7 juta jiwa'],
+    heading: ['How many doses should a clinic order?', 'Berapa dosis yang perlu dipesan klinik?'],
     body: [
-      'Nigeria had more residents than Brazil in 2025. A government can use estimates like these to plan vaccine supplies. It can’t use a national total to establish an individual child’s date of birth.',
-      'Penduduk Nigeria lebih banyak daripada Brasil pada 2025. Pemerintah bisa memakai estimasi ini untuk merencanakan pasokan vaksin. Untuk membuktikan tanggal lahir seorang anak, keluarga perlu catatan perorangan.',
+      'Nigeria has more residents than Brazil. Neither national figure tells a clinic how many babies live nearby. A household survey can count a child whose parents report that the birth was never registered.',
+      'Penduduk Nigeria lebih banyak daripada Brasil. Kedua angka nasional itu belum menunjukkan berapa bayi yang tinggal di dekat klinik. Dalam survei rumah tangga, bayi tetap bisa terhitung meski orang tuanya mengatakan kelahirannya belum didaftarkan.',
     ],
     context: [
       'Nigeria · Electronic birth registration',
@@ -1338,8 +2296,8 @@ const features: Record<string, Feature> = {
     ],
     ending: ['One visit can do two jobs', 'Dua urusan dalam satu kunjungan'],
     payoff: [
-      'Nigeria has linked electronic birth registration with health services. Reaching families through a clinic gives officials a chance to record a birth without asking parents to make a separate trip to a registry office.',
-      'Nigeria menghubungkan pencatatan kelahiran elektronik dengan layanan kesehatan. Lewat klinik, petugas bisa menjangkau keluarga dan mencatat kelahiran tanpa meminta orang tua datang lagi ke kantor pencatatan sipil.',
+      'Nigeria has linked birth registration to health services. A clinic can use local population estimates to order vaccines, then help a family register a child during a visit. Only the second step creates an individual birth record.',
+      'Nigeria menghubungkan pendaftaran kelahiran dengan layanan kesehatan. Klinik bisa memesan vaksin berdasarkan estimasi penduduk setempat, lalu membantu orang tua mendaftarkan anak saat berkunjung. Baru pada tahap kedua kelahiran anak itu tercatat.',
     ],
     graphic: [
       [
@@ -1355,22 +2313,48 @@ const features: Record<string, Feature> = {
     url: 'https://data.unicef.org/wp-content/uploads/2026/06/A-Statistical-Profile-of-Birth-Registration-in-Nigeria_final-June-2026.pdf#page=13',
   },
   'mexico-migration': {
-    headline: ['How many people moved into Mexico?', 'Berapa orang yang pindah ke Meksiko?'],
+    prompts: [
+      [
+        'Were there more arrivals or departures in Mexico?',
+        'Di Meksiko, mana yang lebih banyak, orang yang datang atau pergi?',
+      ],
+      ['What does a negative migration balance tell you?', 'Apa arti migrasi neto negatif?'],
+      [
+        'How many people would have to leave if a million arrived?',
+        'Berapa orang yang harus pergi jika sejuta orang datang?',
+      ],
+      [
+        'Which arrivals matter to a local school director?',
+        'Pendatang mana yang perlu diperhitungkan kepala sekolah setempat?',
+      ],
+      [
+        'What if arrivals and departures both doubled instead of rising by equal numbers?',
+        'Bagaimana jika jumlah yang datang dan pergi sama-sama menjadi dua kali lipat?',
+      ],
+      [
+        'What would disprove a claim that nobody moved into Mexico that year?',
+        'Apa yang membantah klaim bahwa tak ada orang yang pindah ke Meksiko tahun itu?',
+      ],
+    ],
+    headline: [
+      'Could a million people have moved to Mexico?',
+      'Mungkinkah sejuta orang pindah ke Meksiko?',
+    ],
     intro: [
-      'The map shows a minus sign beside Mexico. Could a million people still have moved there that year? Try balancing the arrivals and departures.',
-      'Angka Meksiko bertanda minus. Mungkinkah satu juta orang tetap pindah ke sana tahun itu? Coba cocokkan jumlah pendatang dan orang yang pergi.',
+      'Mexico’s estimated net loss to migration was 108,037 people in 2025. A school director might still need more classrooms for newcomers. How could both be true?',
+      'Pada 2025, jumlah orang yang meninggalkan Meksiko diperkirakan melebihi jumlah pendatang sebanyak 108.037 orang. Mengapa sekolah masih mungkin perlu menambah kelas untuk murid pendatang?',
     ],
     measure: ['Net migration · People', 'Migrasi neto · Orang'],
     heading: ['A negative number with two sides', 'Dua sisi angka negatif'],
     body: [
-      'Mexico recorded 108,037 more departures than arrivals in 2025. Add any number of people to both sides and the balance stays the same. Even the direction of the busiest route is still a mystery.',
-      'Pada 2025 jumlah orang yang pergi dari Meksiko melebihi pendatang sebanyak 108.037 orang. Tambahkan jumlah yang sama pada kedua sisi dan selisihnya tetap. Kita bahkan belum tahu rute mana yang paling ramai.',
+      'Subtract departures from arrivals to get the balance. Add a hundred people to each side and the balance stays exactly the same. The school has to plan for arrivals in its own district.',
+      'Migrasi neto adalah jumlah pendatang dikurangi jumlah yang pergi. Tambahkan seratus orang pada masing-masing angka, selisihnya tetap sama. Sekolah perlu tahu jumlah pendatang di wilayahnya sendiri.',
     ],
     context: ['Illustration · Same migration balance', 'Ilustrasi · Selisih migrasi yang sama'],
     ending: ['Two very different years on paper', 'Dua gambaran yang jauh berbeda'],
     payoff: [
-      'A million arrivals would fit the figure if 1,108,037 people left. So would a tenth as many arrivals with 208,037 departures. A city planning language classes needs to know who arrived and where they settled.',
-      'Satu juta pendatang sesuai dengan angka tadi jika 1.108.037 orang pergi. Seratus ribu pendatang juga cocok jika 208.037 orang pergi. Untuk menyiapkan kelas bahasa, kota perlu tahu siapa yang datang dan di mana mereka menetap.',
+      'Yes. A million arrivals and 1,108,037 departures would fit. So would 100,000 arrivals and 208,037 departures. To plan classrooms, ask how many school-age children settled nearby.',
+      'Bisa. Sejuta pendatang dan 1.108.037 orang yang pergi cocok dengan angka itu. Begitu pula 100.000 pendatang dan 208.037 orang yang pergi. Untuk merencanakan kelas, cari tahu berapa anak usia sekolah yang menetap di sekitar sekolah.',
     ],
     graphic: [
       [
@@ -1388,19 +2372,45 @@ const features: Record<string, Feature> = {
     url: 'https://data.worldbank.org/indicator/SM.POP.NETM',
   },
   'uganda-asylum': {
-    headline: ['Who gets the next plot of land?', 'Siapa mendapat petak lahan berikutnya?'],
+    prompts: [
+      ['What does the family need a plot for?', 'Untuk apa keluarga memerlukan lahan?'],
+      [
+        'Who can arrange land outside the settlement scheme?',
+        'Siapa yang bisa membantu memperoleh lahan di luar skema permukiman?',
+      ],
+      [
+        'Why would one plot per person overstate demand?',
+        'Mengapa satu bidang tanah per orang bisa melebihkan kebutuhan?',
+      ],
+      [
+        'Which local agreement could help a newly arrived family?',
+        'Kesepakatan setempat apa yang bisa membantu keluarga pendatang baru?',
+      ],
+      [
+        'What changes if more families arrive but plot sizes shrink?',
+        'Apa yang berubah jika lebih banyak keluarga datang tetapi ukuran lahan mengecil?',
+      ],
+      [
+        'What would show that available land can legally be allocated?',
+        'Bukti apa yang menunjukkan lahan yang tersedia boleh dibagikan?',
+      ],
+    ],
+    headline: [
+      'Who can offer a refugee family land in Uganda?',
+      'Siapa yang bisa menyediakan tanah bagi keluarga pengungsi di Uganda?',
+    ],
     intro: [
-      'In a Ugandan refugee settlement, a plot may have to hold both a home and a garden. Another family arrives. How much land is still free?',
-      'Di permukiman pengungsi di Uganda, sebidang tanah bisa dipakai untuk rumah sekaligus kebun. Ketika keluarga berikutnya tiba, berapa lahan yang masih tersedia?',
+      'A new family arrives in a Ugandan settlement. They need space for a home and a garden. Would the national refugee count tell you how many plots to set aside?',
+      'Keluarga baru tiba di permukiman pengungsi di Uganda. Mereka perlu tanah untuk rumah dan kebun. Bisakah jumlah pengungsi nasional menentukan berapa bidang tanah yang harus disiapkan?',
     ],
     measure: ['People under UNHCR’s refugee mandate', 'Orang di bawah mandat pengungsi UNHCR'],
     heading: ['Almost two million people hosted', 'Hampir dua juta orang ditampung'],
     body: [
-      'Uganda’s 2025 count includes people in refugee-like situations and people who arrived in earlier years. Multiplying the total by the size of a new plot would allocate land all over again to families already settled.',
-      'Hitungan Uganda pada 2025 mencakup orang dalam situasi serupa pengungsi serta mereka yang datang pada tahun sebelumnya. Mengalikan total itu dengan luas petak baru berarti menjatah lahan lagi bagi keluarga yang sudah menetap.',
+      'Uganda’s 2025 total includes earlier arrivals and people in refugee-like situations. Some families already have land. A planner needs to count households still waiting for a plot, then find out which land is available.',
+      'Angka Uganda pada 2025 mencakup pendatang lama dan orang dalam situasi serupa pengungsi. Sebagian keluarga sudah punya lahan. Perencana perlu menghitung keluarga yang masih menunggu dan memeriksa lahan yang tersedia.',
     ],
     context: ['Uganda · 2024 settlement report', 'Uganda · Laporan permukiman 2024'],
-    ending: ['Who can offer a plot?', 'Siapa yang bisa menyediakan tanah?'],
+    ending: ['Two ways to find a plot', 'Dua cara memperoleh lahan'],
     payoff: [
       'Uganda’s Office of the Prime Minister oversees land allocation in designated settlements. Some families also arrange access with local communities. Those arrangements matter when a national promise of protection meets the limits of a village’s land.',
       'Kantor Perdana Menteri Uganda mengatur pembagian lahan di permukiman resmi. Sebagian keluarga juga mendapat akses lewat kesepakatan dengan warga setempat. Di tingkat desa, luas lahan yang tersedia ikut menentukan cara menerima pengungsi.',
@@ -1419,6 +2429,29 @@ const features: Record<string, Feature> = {
     url: 'https://www.unhcr.org/uk/sites/uk/files/2025-06/Uganda%20ARR%202024_15.pdf#page=26',
   },
   'syria-origin': {
+    prompts: [
+      ['Which country did these families leave?', 'Negara mana yang ditinggalkan keluarga ini?'],
+      [
+        'Which map shows where people found protection?',
+        'Peta mana yang menunjukkan tempat orang memperoleh perlindungan?',
+      ],
+      [
+        'Why can a family know the way home and still struggle to return?',
+        'Mengapa keluarga yang tahu jalan pulang tetap bisa kesulitan kembali?',
+      ],
+      [
+        'Who might hold another copy of a property record?',
+        'Siapa yang mungkin menyimpan salinan dokumen kepemilikan?',
+      ],
+      [
+        'What if a safe road reopens before the land registry does?',
+        'Bagaimana jika jalan sudah aman tetapi kantor pertanahan belum buka?',
+      ],
+      [
+        'Which evidence helps establish ownership beyond a family’s country of origin?',
+        'Bukti apa yang membantu menunjukkan kepemilikan selain asal negara keluarga?',
+      ],
+    ],
     headline: ['What if the deed to your home is gone?', 'Bagaimana kalau surat rumah hilang?'],
     intro: [
       'A Syrian family can remember every turn on the road home and still struggle to prove the house is theirs. The document that settled the question may have been lost during the journey.',
@@ -1453,6 +2486,32 @@ const features: Record<string, Feature> = {
     url: 'https://help.unhcr.org/syria/where-to-find-help/legal-assistance/legal-idp-returnee/',
   },
   'bangladesh-density': {
+    prompts: [
+      [
+        'Which existing site could shelter neighbours?',
+        'Lokasi mana yang sudah ada dan bisa menjadi tempat pengungsian?',
+      ],
+      [
+        'How would the building be used on an ordinary day?',
+        'Untuk apa bangunan itu dipakai pada hari biasa?',
+      ],
+      [
+        'Why does a second use for a school save land?',
+        'Mengapa fungsi tambahan sekolah bisa menghemat lahan?',
+      ],
+      [
+        'Who might have to move if the village chose a new site?',
+        'Siapa yang mungkin perlu pindah jika desa memilih lokasi baru?',
+      ],
+      [
+        'What happens to classes if floods last several weeks?',
+        'Bagaimana nasib pelajaran jika banjir berlangsung beberapa pekan?',
+      ],
+      [
+        'What local evidence would show that families can safely reach the proposed shelter?',
+        'Bukti setempat apa yang menunjukkan keluarga bisa mencapai calon tempat pengungsian dengan aman?',
+      ],
+    ],
     headline: [
       'Where do you put a flood shelter when every plot is in use?',
       'Di mana membangun tempat evakuasi jika lahan sudah penuh?',
@@ -1487,13 +2546,36 @@ const features: Record<string, Feature> = {
     url: 'https://documents1.worldbank.org/curated/en/099405001282225580/pdf/Project0Information0Document010Resilient0Infrastructure0for0Adaptation0and0Vulnerability0Reduction010P173312.pdf#page=9',
   },
   'bangladesh-pakistan-asylum': {
+    prompts: [
+      ['What fuel is the agency dividing?', 'Bahan bakar apa yang dibagikan lembaga bantuan?'],
+      [
+        'Which total counts people rather than kitchens?',
+        'Angka mana yang menghitung orang dan bukan dapur?',
+      ],
+      [
+        'How does sharing a stove change the order?',
+        'Bagaimana pemakaian satu kompor bersama mengubah pesanan?',
+      ],
+      [
+        'Who could run out of gas under an equal split?',
+        'Siapa yang bisa kehabisan gas jika pasokan dibagi rata?',
+      ],
+      [
+        'Would twice as many kitchens always need twice as many cylinders?',
+        'Apakah dua kali jumlah dapur selalu membutuhkan dua kali jumlah tabung?',
+      ],
+      [
+        'Which refill records would justify changing next year’s allocation?',
+        'Catatan isi ulang mana yang mendukung perubahan jatah tahun depan?',
+      ],
+    ],
     headline: [
-      'How many gas cylinders does a refugee camp need?',
-      'Berapa tabung gas yang dibutuhkan satu kamp pengungsi?',
+      'Should two refugee programmes split a fuel order in half?',
+      'Haruskah jatah gas dibagi rata antara dua negara?',
     ],
     intro: [
-      'A relief agency is planning a year of cooking fuel. Bangladesh and Pakistan host almost the same number of refugees in this dataset. Should each country get half the order?',
-      'Sebuah lembaga bantuan menyiapkan bahan bakar memasak untuk setahun. Jumlah pengungsi di Bangladesh dan Pakistan dalam data ini hampir sama. Perlukah pesanannya dibagi rata?',
+      'Bangladesh and Pakistan host nearly equal numbers of refugees in this dataset. An aid agency has a year’s supply of cooking gas to divide between them. What should it count first?',
+      'Dalam data ini, jumlah pengungsi yang ditampung Bangladesh dan Pakistan hampir sama. Sebuah badan bantuan hendak membagi pasokan gas untuk memasak selama setahun. Apa yang perlu dihitung dulu?',
     ],
     measure: [
       'People hosted under UNHCR’s refugee mandate',
@@ -1505,10 +2587,10 @@ const features: Record<string, Feature> = {
       'Kedua angka 2025 mencakup orang dalam situasi serupa pengungsi. Gas dikirim ke dapur. Lima orang yang memakai satu kompor bersama perlu jadwal pengiriman berbeda dari lima orang di rumah masing-masing.',
     ],
     context: ['Bangladesh · Rohingya response', 'Bangladesh · Bantuan bagi pengungsi Rohingya'],
-    ending: ['A year of cooking without firewood', 'Setahun memasak tanpa kayu bakar'],
+    ending: ['Count kitchens and refills', 'Hitung dapur dan isi ulang'],
     payoff: [
-      'A UNHCR agreement in Bangladesh planned twelve months of cooking gas for more than 35,000 refugees. Replacing firewood can ease pressure on nearby forests. The order depends on how often families need a refill.',
-      'Kesepakatan bantuan UNHCR di Bangladesh menyiapkan gas untuk lebih dari 35.000 pengungsi selama setahun. Pemakaian gas mengurangi kebutuhan kayu dari hutan sekitar. Jumlah pesanan bergantung pada seberapa sering keluarga perlu isi ulang.',
+      'A UNHCR agreement in Bangladesh planned a year of cooking gas for over 35,000 refugees. To split an order fairly, multiply the number of kitchens by the refills each needs. Equal populations alone can’t justify equal shares.',
+      'Kesepakatan UNHCR di Bangladesh mencakup rencana pasokan gas setahun untuk lebih dari 35.000 pengungsi. Agar adil, hitung jumlah dapur dan kebutuhan isi ulang tiap dapur. Jumlah pengungsi yang sama belum tentu berarti jatah yang sama.',
     ],
     graphic: [
       [
@@ -1524,6 +2606,29 @@ const features: Record<string, Feature> = {
     url: 'https://www.unhcr.org/kw/en/news/unhcr-and-kfaed-sign-us-2-million-agreement-support-rohingya-refugees-bangladesh',
   },
   'sudan-displacement': {
+    prompts: [
+      ['Which country is the transit centre in?', 'Di negara mana pusat transit berada?'],
+      [
+        'Who is still at the centre when the next bus arrives?',
+        'Siapa yang masih berada di pusat transit ketika bus berikutnya tiba?',
+      ],
+      [
+        'Why can a bus delay double the need for beds?',
+        'Mengapa keterlambatan bus bisa menggandakan kebutuhan ranjang?',
+      ],
+      [
+        'When might an extra bus help more than extra beds?',
+        'Kapan bus tambahan lebih bermanfaat daripada ranjang tambahan?',
+      ],
+      [
+        'How many beds would cover three nights at the same arrival rate?',
+        'Berapa ranjang untuk tiga malam jika jumlah pendatang per hari tetap?',
+      ],
+      [
+        'Which logs would separate an arrival surge from a transport delay?',
+        'Catatan mana yang membedakan lonjakan pendatang dari keterlambatan angkutan?',
+      ],
+    ],
     headline: [
       'How many beds does a border town need tonight?',
       'Berapa tempat tidur yang dibutuhkan di perbatasan malam ini?',
@@ -1555,6 +2660,26 @@ const features: Record<string, Feature> = {
     url: 'https://www.unhcr.org/africa/news/stories/sudan-s-conflict-enters-second-year-hundreds-flee-south-daily',
   },
   'kenya-phones': {
+    prompts: [
+      ['Where does the father collect his cash?', 'Di mana sang ayah mengambil uang tunai?'],
+      [
+        'What changed on his phone before he went to the shop?',
+        'Apa yang berubah di ponselnya sebelum ia pergi ke warung?',
+      ],
+      [
+        'Why might a successful transfer still leave him unable to shop?',
+        'Mengapa ia bisa gagal berbelanja meski transfer berhasil?',
+      ],
+      ['When would the agent need more cash?', 'Kapan agen perlu tambahan uang tunai?'],
+      [
+        'Would a second SIM help if the agent ran out of cash?',
+        'Apakah kartu SIM kedua membantu jika agen kehabisan uang tunai?',
+      ],
+      [
+        'Which records would show whether the problem was the network or the cash supply?',
+        'Catatan apa yang membedakan gangguan jaringan dari kekurangan uang tunai?',
+      ],
+    ],
     headline: [
       'The shopkeeper who makes a transfer possible',
       'Pemilik warung di balik kiriman uang',
@@ -1564,7 +2689,7 @@ const features: Record<string, Feature> = {
       'Seorang anak mengirim uang lewat ponsel. Saldo di layar ayahnya langsung bertambah. Untuk belanja di pasar, sang ayah masih perlu uang tunai.',
     ],
     measure: ['Phone ownership · Ages 15 and up', 'Kepemilikan ponsel · Usia 15 tahun ke atas'],
-    heading: ['Almost everyone has the first ingredient', 'Hampir semua punya alatnya'],
+    heading: ['Who can receive the transfer?', 'Siapa yang bisa menerima kiriman uang?'],
     body: [
       'In Kenya, 92.7% of those surveyed in 2024 owned a phone for personal calls. A second SIM doesn’t add another owner. And a phone alone can’t guarantee there’s cash within walking distance.',
       'Di Kenya, 92,7% responden pada 2024 memiliki ponsel untuk panggilan pribadi. Dua kartu SIM tetap dihitung satu pemilik. Punya ponsel juga belum menjamin uang tunai bisa diambil di dekat rumah.',
@@ -1582,13 +2707,39 @@ const features: Record<string, Feature> = {
       ],
       [
         ['At the shop', 'Di warung'],
-        ['Cash withdrawn', 'Uang tunai diambil'],
+        ['Agent needs cash', 'Agen perlu uang tunai'],
       ],
     ],
     source: 'World Bank · M-PESA',
     url: 'https://documents1.worldbank.org/curated/en/638851468048259219/pdf/543380WP0M1PES1BOX0349405B01PUBLIC1.pdf#page=1',
   },
   'central-asia-internet': {
+    prompts: [
+      [
+        'Which country recorded more internet users per hundred respondents?',
+        'Negara mana yang memiliki lebih banyak pengguna internet per seratus responden?',
+      ],
+      [
+        'How recently must someone have connected to count?',
+        'Seberapa baru seseorang harus mengakses internet agar terhitung?',
+      ],
+      [
+        'Why might a village clinic still struggle with video calls?',
+        'Mengapa klinik desa mungkin tetap kesulitan melakukan panggilan video?',
+      ],
+      [
+        'Who could benefit from better broadband without becoming a new user?',
+        'Siapa yang merasakan manfaat jaringan lebih baik tanpa menjadi pengguna baru?',
+      ],
+      [
+        'Would a year of reliable calls change the answer of an occasional user?',
+        'Apakah setahun panggilan yang lancar mengubah jawaban pengguna sesekali?',
+      ],
+      [
+        'Which clinic records would show an improvement missed by the survey?',
+        'Catatan klinik apa yang bisa menunjukkan perbaikan yang luput dari survei?',
+      ],
+    ],
     headline: [
       'Who lives in the gap on a broadband map?',
       'Siapa yang luput dari peta internet cepat?',
@@ -1609,13 +2760,16 @@ const features: Record<string, Feature> = {
     context: ['Kazakhstan · 2024 broadband project', 'Kazakhstan · Proyek internet cepat 2024'],
     ending: ['How would a village judge success?', 'Bagaimana desa menilai hasilnya?'],
     payoff: [
-      'The project targeted underserved areas. A village might already have plenty of internet users. If its clinic could finally hold a full video consultation, that improvement could be invisible in a survey asking only whether people went online.',
-      'Proyek ini menyasar wilayah yang belum terlayani dengan baik. Sebuah desa mungkin sudah punya banyak pengguna internet. Jika klinik akhirnya bisa menuntaskan konsultasi video, perbaikan itu bisa luput dari survei yang hanya menanyakan pernah tidaknya warga memakai internet.',
+      'The project targeted underserved areas. A village might already have plenty of internet users. If its clinic could finally hold a full video consultation, that improvement could be invisible in a survey asking only whether people went online in the past three months.',
+      'Proyek ini menyasar wilayah yang belum terlayani dengan baik. Sebuah desa mungkin sudah punya banyak pengguna internet. Jika klinik akhirnya bisa menuntaskan konsultasi video, perbaikan itu bisa luput dari survei yang hanya menanyakan apakah warga memakai internet dalam tiga bulan terakhir.',
     ],
     graphic: [
       [
         ['Survey question', 'Pertanyaan survei'],
-        ['Did you go online?', 'Pernah memakai internet?'],
+        [
+          'Did you go online in the past three months?',
+          'Pakai internet dalam tiga bulan terakhir?',
+        ],
       ],
       [
         ['Clinic’s test', 'Uji coba di klinik'],
@@ -1626,6 +2780,32 @@ const features: Record<string, Feature> = {
     url: 'https://www.worldbank.org/en/news/press-release/2024/02/22/world-bank-to-help-expand-digital-infrastructure-for-underserved-areas-in-kazakhstan',
   },
   'indonesia-internet': {
+    prompts: [
+      [
+        'What connects the islands over long distances?',
+        'Apa yang menghubungkan pulau-pulau yang berjauhan?',
+      ],
+      [
+        'Which link takes the signal into the village?',
+        'Sambungan apa yang membawa sinyal ke desa?',
+      ],
+      [
+        'How can the cable pass a home with no service?',
+        'Mengapa kabel bisa melewati rumah yang belum mendapat layanan?',
+      ],
+      [
+        'Where should the next tower go to help the family?',
+        'Di mana menara berikutnya perlu dibangun untuk membantu keluarga itu?',
+      ],
+      [
+        'Would a longer undersea cable fix a weak local signal?',
+        'Apakah kabel bawah laut yang lebih panjang memperbaiki sinyal setempat?',
+      ],
+      [
+        'Which measurements would locate a fault between the backbone and the house?',
+        'Pengukuran apa yang bisa menemukan gangguan antara jaringan utama dan rumah?',
+      ],
+    ],
     headline: [
       'A cable reaches the island. Who gets online?',
       'Kabel tiba di pulau. Siapa yang bisa terhubung?',
@@ -1638,16 +2818,16 @@ const features: Record<string, Feature> = {
       'Internet use in past three months · Ages 15+',
       'Penggunaan internet tiga bulan terakhir · Usia 15+',
     ],
-    heading: ['What 70.5% means in Indonesia', 'Arti angka 70,5% di Indonesia'],
+    heading: ['One connection is enough to count', 'Sekali terhubung sudah terhitung'],
     body: [
-      'In 2024 seven in ten respondents reported using the internet. A single visit to a Wi-Fi hotspot and a home connection used every evening both count. The survey can’t draw the path of a cable.',
-      'Pada 2024 tujuh dari sepuluh responden mengaku memakai internet. Sekali terhubung ke Wi-Fi umum dan rutin memakai internet di rumah setiap malam sama-sama dihitung. Jalur kabel tak terlihat dari survei ini.',
+      'Seven in ten Indonesians surveyed had used the internet in the past three months. That includes a parent who only gets a signal at the market. Where should the next stretch of network go?',
+      'Tujuh dari sepuluh responden di Indonesia memakai internet dalam tiga bulan terakhir. Orang tua yang hanya dapat sinyal di pasar pun ikut terhitung. Ke mana jaringan perlu diperluas?',
     ],
     context: ['Indonesia · Palapa Ring', 'Indonesia · Palapa Ring'],
     ending: ['The missing stretch to the front door', 'Sambungan terakhir ke rumah'],
     payoff: [
-      'The eastern section of the Palapa Ring spans 8,450 kilometres of fibre. It carries traffic over long distances. Reaching a household still takes a local connection, a device and a plan the family can afford.',
-      'Palapa Ring Timur membentang sepanjang 8.450 kilometer dengan serat optik. Jaringan itu membawa data jarak jauh. Untuk sampai ke rumah, masih perlu sambungan lokal, perangkat, dan paket yang terjangkau.',
+      'The eastern Palapa Ring carries traffic over 8,450 km of fibre. Imagine a tower linked to that cable but too far from the village. Extending the undersea cable alone won’t bring a signal to the family’s house.',
+      'Palapa Ring bagian timur membentang sepanjang 8.450 km. Bayangkan menara yang terhubung dengan kabel serat optik itu terlalu jauh dari desa. Menambah panjang kabel bawah laut saja tak akan membuat sinyal sampai ke rumah keluarga tadi.',
     ],
     graphic: [
       [
@@ -1663,6 +2843,32 @@ const features: Record<string, Feature> = {
     url: 'https://documents1.worldbank.org/curated/en/170951593183541508/pdf/Disclosable-Restructuring-Paper-Indonesias-Infrastructure-Finance-Development-IIFD-RE-P157490.pdf#page=3',
   },
   'south-asia-phones': {
+    prompts: [
+      [
+        'Which country had the lower phone ownership rate?',
+        'Negara mana yang tingkat kepemilikan ponselnya lebih rendah?',
+      ],
+      [
+        'Can every phone in the survey run an app?',
+        'Bisakah semua ponsel dalam survei menjalankan aplikasi?',
+      ],
+      [
+        'Why might a text reach more people than an app?',
+        'Mengapa SMS bisa menjangkau lebih banyak orang daripada aplikasi?',
+      ],
+      [
+        'Who could be turned away by an app-only subsidy?',
+        'Siapa yang bisa tersisih jika subsidi hanya bisa diakses lewat aplikasi?',
+      ],
+      [
+        'How would shared handsets change demand for a help desk?',
+        'Bagaimana ponsel bersama memengaruhi kebutuhan layanan di loket?',
+      ],
+      [
+        'What trial would reveal who can complete registration without help?',
+        'Uji coba apa yang menunjukkan siapa yang bisa mendaftar tanpa bantuan?',
+      ],
+    ],
     headline: [
       'What if a public benefit requires an app?',
       'Bagaimana jika bantuan hanya bisa diakses lewat aplikasi?',
@@ -1675,13 +2881,13 @@ const features: Record<string, Feature> = {
     heading: ['The basic handset in the count', 'Ponsel sederhana ikut dihitung'],
     body: [
       'The survey asked about owning a phone for personal calls. Bangladesh led by 19.5 percentage points. In either country a keypad phone can put someone on the ownership map without letting them install an app.',
-      'Survei menanyakan kepemilikan ponsel untuk panggilan pribadi. Bangladesh unggul 19,5 poin persentase. Di kedua negara, pemilik ponsel berkancing bisa masuk hitungan meski tak bisa memasang aplikasi.',
+      'Survei menanyakan kepemilikan ponsel untuk panggilan pribadi. Bangladesh unggul 19,5 poin persentase. Di kedua negara, pemilik ponsel dengan tombol fisik bisa masuk hitungan meski tak bisa memasang aplikasi.',
     ],
     context: ['Illustration · Benefit registration', 'Ilustrasi · Pendaftaran bantuan'],
-    ending: ['A paper form still has a job', 'Formulir kertas masih berguna'],
+    ending: ['Who needs help at the counter?', 'Siapa yang perlu bantuan di loket?'],
     payoff: [
-      'In a group of 100 people with Pakistan’s survey rate, roughly 37 would lack a personal phone. A help desk could serve them and people with incompatible handsets. Counting smartphone users would help size the desk.',
-      'Dalam kelompok 100 orang dengan tingkat kepemilikan seperti di Pakistan, sekitar 37 orang tak punya ponsel pribadi. Loket bisa melayani mereka serta pemilik ponsel yang tak mendukung aplikasi. Jumlah pengguna ponsel pintar membantu menentukan kapasitas loket.',
+      'At Pakistan’s survey rate, about 37 in 100 lack a personal phone. Some could borrow one. Others own a phone that can’t run the app. Before staffing a help desk, test who can complete the application unaided.',
+      'Dengan tingkat kepemilikan seperti di Pakistan, sekitar 37 dari 100 orang tak punya ponsel pribadi. Sebagian bisa meminjam. Ada juga pemilik ponsel yang tak bisa memasang aplikasi itu. Sebelum menambah petugas loket, uji siapa yang bisa mendaftar sendiri.',
     ],
     graphic: [
       [
@@ -1699,13 +2905,33 @@ const features: Record<string, Feature> = {
     url: 'https://api.worldbank.org/v2/sources/28/series/con1/metadata?format=json',
   },
   'philippines-medical-credit': {
+    prompts: [
+      ['Which patient borrowed money?', 'Pasien mana yang meminjam uang?'],
+      [
+        'How far back does the borrowing question reach?',
+        'Berapa lama periode yang dicakup pertanyaan tentang pinjaman?',
+      ],
+      ['Why does a repaid loan still count?', 'Mengapa pinjaman yang sudah lunas masih terhitung?'],
+      [
+        'Who needs cash before reimbursement arrives?',
+        'Siapa yang butuh uang sebelum penggantian biaya cair?',
+      ],
+      [
+        'Would a direct hospital payment change borrowing without changing the budget?',
+        'Bisakah pembayaran langsung ke rumah sakit mengubah kebutuhan pinjaman dengan anggaran yang sama?',
+      ],
+      [
+        'How could you distinguish fewer medical debts from more people going without care?',
+        'Bagaimana membedakan berkurangnya utang berobat dari bertambahnya orang yang tak jadi berobat?',
+      ],
+    ],
     headline: [
       'The hospital bill that comes before payday',
       'Tagihan rumah sakit datang sebelum gajian',
     ],
     intro: [
-      'Imagine two families in the Philippines with identical medical bills. One has savings. The other borrows for a week and pays the loan off on Friday. Only one appears in this measure.',
-      'Bayangkan dua keluarga di Filipina mendapat tagihan berobat yang sama. Keluarga pertama punya tabungan. Keluarga kedua meminjam selama seminggu lalu melunasi utang pada Jumat. Hanya satu yang masuk hitungan.',
+      'Two adults in the Philippines get the same hospital bill. One pays from savings. The other takes a loan and repays it on Friday. Both answer the survey. Who reports borrowing?',
+      'Dua orang dewasa di Filipina mendapat tagihan rumah sakit yang sama. Yang satu memakai tabungan. Yang lain meminjam uang dan melunasinya pada Jumat. Keduanya ikut survei. Siapa yang menjawab pernah meminjam?',
     ],
     measure: [
       'Borrowing for medical needs in the past year · Ages 15+',
@@ -1719,13 +2945,13 @@ const features: Record<string, Feature> = {
     context: ['Philippines · Policy illustration', 'Filipina · Ilustrasi kebijakan'],
     ending: ['When would help arrive?', 'Kapan bantuan cair?'],
     payoff: [
-      'Compare two ways of covering the same bill. Reimbursement next month leaves the second family looking for a lender today. A payment straight to the hospital could remove that need even if the public cost were identical.',
-      'Bandingkan dua cara membayar tagihan tadi. Jika biaya diganti bulan depan, keluarga kedua tetap perlu mencari pinjaman hari ini. Pembayaran langsung ke rumah sakit bisa menghindarkan mereka dari utang meski biaya bagi pemerintah sama.',
+      'Only the second adult reports a loan. If the government reimburses the bill next month, that patient still has to find cash today. Paying the hospital directly could spare the patient a loan even at the same public cost.',
+      'Hanya pasien kedua yang menjawab pernah meminjam. Jika pemerintah mengganti biaya bulan depan, pasien itu tetap perlu mencari uang hari ini. Dengan anggaran yang sama, pembayaran langsung ke rumah sakit bisa membuatnya tak perlu berutang.',
     ],
     graphic: [
       [
         ['Reimbursement', 'Penggantian biaya'],
-        ['Family pays first', 'Keluarga menalangi dulu'],
+        ['Patient pays first', 'Pasien menalangi dulu'],
       ],
       [
         ['Direct payment', 'Pembayaran langsung'],
@@ -1736,6 +2962,32 @@ const features: Record<string, Feature> = {
     url: 'https://api.worldbank.org/v2/sources/28/series/fin22d/metadata?format=json',
   },
   'malaysia-imports': {
+    prompts: [
+      [
+        'What is unfinished when it arrives in Malaysia?',
+        'Barang apa yang tiba di Malaysia dalam keadaan setengah jadi?',
+      ],
+      [
+        'Which steps happen between the two border crossings?',
+        'Tahap apa yang berlangsung di antara dua kali melintasi perbatasan?',
+      ],
+      [
+        'Why might fewer imports delay an export order?',
+        'Mengapa berkurangnya impor bisa menunda pesanan ekspor?',
+      ],
+      [
+        'Which jobs could advanced packaging bring to a local plant?',
+        'Pekerjaan apa yang bisa dilakukan pabrik lokal dengan teknologi pengemasan canggih?',
+      ],
+      [
+        'Could local earnings rise without a third border crossing?',
+        'Bisakah pendapatan lokal naik tanpa perlu melintasi perbatasan untuk ketiga kalinya?',
+      ],
+      [
+        'Which factory accounts would show whether more value stayed in Malaysia?',
+        'Catatan pabrik apa yang menunjukkan apakah nilai tambah di Malaysia meningkat?',
+      ],
+    ],
     headline: [
       'A chip can cross Malaysia’s border twice',
       'Sebuah cip bisa dua kali melintasi perbatasan Malaysia',
@@ -1773,9 +3025,35 @@ const features: Record<string, Feature> = {
     url: 'https://www.miti.gov.my/miti/resources/NSS_141024.pdf#page=16',
   },
   'vietnam-exports': {
+    prompts: [
+      [
+        'Where is the supplier trying to sell a component?',
+        'Ke mana pemasok ingin menjual komponennya?',
+      ],
+      [
+        'Whose participation fell between 2009 and 2023?',
+        'Kelompok mana yang partisipasinya turun antara 2009 dan 2023?',
+      ],
+      [
+        'How can exports grow while local suppliers lose ground?',
+        'Bagaimana ekspor bisa meningkat saat pemasok lokal makin tersisih?',
+      ],
+      [
+        'Who pays for materials before the factory pays its invoice?',
+        'Siapa yang membiayai bahan sebelum pabrik membayar tagihan?',
+      ],
+      [
+        'How might an advance payment change which supplier wins?',
+        'Bagaimana uang muka memengaruhi pemasok mana yang menang?',
+      ],
+      [
+        'Which rejected bids would help test whether finance was the real barrier?',
+        'Penawaran yang ditolak seperti apa yang bisa menguji apakah kendalanya benar-benar modal?',
+      ],
+    ],
     headline: [
-      'Who gets the next factory order in Vietnam?',
-      'Siapa mendapat pesanan pabrik berikutnya di Vietnam?',
+      'Why can an export boom pass a local supplier by?',
+      'Mengapa ekspor yang melonjak belum tentu menguntungkan pemasok lokal?',
     ],
     intro: [
       'A Vietnamese supplier can see finished goods leaving a factory down the road and still struggle to sell it a single component. The factory may already buy from a supplier abroad.',
@@ -1791,10 +3069,10 @@ const features: Record<string, Feature> = {
       'Pada 2025 nilai ekspor barang dan jasa Vietnam setara dengan 98,2% PDB. Nilai ekspor mencakup biaya komponen impor yang digunakan. PDB menghitung nilai yang tercipta di Vietnam, termasuk pekerjaan perakitan lokal.',
     ],
     context: ['Viet Nam 2045 · World Bank study', 'Viet Nam 2045 · Kajian Bank Dunia'],
-    ending: ['The order that stayed out of reach', 'Pesanan yang belum terjangkau'],
+    ending: ['An order takes money up front', 'Pesanan butuh modal di muka'],
     payoff: [
-      'The World Bank reports that foreign firms accounted for 73% of exports. Meanwhile, the share of local firms participating in global supply chains fell. Winning a new export customer and winning a place on that customer’s supplier list are separate achievements.',
-      'Bank Dunia melaporkan perusahaan asing menyumbang 73% ekspor. Sementara itu, porsi perusahaan lokal yang ikut dalam rantai pasok global menyusut. Mendatangkan pembeli luar negeri belum menjamin perusahaan lokal masuk daftar pemasoknya.',
+      'Local firms’ participation fell from 35% to 18% between 2009 and 2023. The World Bank recommends better supply chain finance. Imagine a factory that pays after delivery. A supplier unable to finance materials today could lose the order despite offering a lower price.',
+      'Keterlibatan perusahaan lokal turun dari 35% ke 18% pada 2009–2023. Bank Dunia menyarankan perbaikan pembiayaan rantai pasok. Misalkan pabrik membayar setelah barang tiba. Pemasok yang tak punya modal untuk membeli bahan bisa kalah meski harganya lebih murah.',
     ],
     graphic: [
       [
@@ -1812,25 +3090,48 @@ const features: Record<string, Feature> = {
     url: 'https://www.worldbank.org/en/country/vietnam/publication/viet-nam-2045-trading-up-in-a-changing-world',
   },
   'china-gdp': {
+    prompts: [
+      [
+        'What did the frame maker pay for the steel?',
+        'Berapa harga baja yang dibayar pembuat rangka?',
+      ],
+      ['Which price already includes the steel?', 'Harga mana yang sudah mencakup baja?'],
+      [
+        'How much value does the frame maker add?',
+        'Berapa nilai tambah yang dihasilkan pembuat rangka?',
+      ],
+      [
+        'Why might two frame suppliers share the same risk?',
+        'Mengapa dua pemasok rangka bisa menghadapi risiko yang sama?',
+      ],
+      [
+        'If steel costs 70 yuan and the frame price stays fixed, what changes?',
+        'Jika baja seharga 70 yuan dan harga rangka tetap, apa yang berubah?',
+      ],
+      [
+        'Which purchase records would prove the backup factory uses a different mill?',
+        'Catatan pembelian apa yang membuktikan pabrik cadangan memakai pemasok baja berbeda?',
+      ],
+    ],
     headline: [
-      'How much of a factory sale belongs to China’s GDP?',
-      'Berapa bagian penjualan pabrik yang masuk PDB Tiongkok?',
+      'Who made the steel in a Chinese bicycle?',
+      'Siapa yang membuat baja untuk sepeda dari Tiongkok?',
     ],
     intro: [
-      'A factory buys steel for 60 yuan and turns it into a bicycle frame worth 100. A second factory buys the frame. How many times should the steel count?',
-      'Sebuah pabrik membeli baja seharga 60 yuan lalu membuat rangka sepeda senilai 100 yuan. Pabrik lain membeli rangka itu. Berapa kali nilai bajanya perlu dihitung?',
+      'A bicycle company wants a second source of steel. Its Chinese supplier buys steel for 60 yuan and sells a finished frame for 100. Can the buyer trace the steel from the frame maker’s invoice?',
+      'Produsen sepeda mencari pemasok baja cadangan. Pabrik di Tiongkok membeli baja seharga 60 yuan lalu menjual rangka seharga 100 yuan. Bisakah pembeli melacak asal baja dari faktur rangka itu?',
     ],
     measure: ['GDP in current US dollars', 'PDB dalam dolar AS harga berlaku'],
-    heading: ['Why adding sales goes wrong', 'Mengapa menjumlahkan penjualan bisa keliru?'],
+    heading: ['What China’s GDP can tell us', 'Apa yang bisa kita baca dari PDB Tiongkok?'],
     body: [
-      'China’s GDP reached US$19.5 trillion in 2025. Adding up every factory invoice would count the steel again in the frame and again in the bicycle. GDP instead tracks what each producer adds.',
-      'PDB Tiongkok mencapai 19,5 triliun dolar AS pada 2025. Menjumlahkan semua faktur pabrik akan menghitung baja lagi dalam rangka, lalu sekali lagi dalam sepeda. PDB menghitung nilai tambah tiap produsen.',
+      'China’s GDP reached US$19.5 trillion in 2025. It counts the value each producer adds. The price of the frame already includes the steel, even if the frame maker imported it.',
+      'PDB Tiongkok mencapai 19,5 triliun dolar AS pada 2025. PDB menghitung nilai tambah setiap produsen. Harga rangka sudah mencakup baja, sekalipun pabrik rangka mengimpornya.',
     ],
     context: ['Factory example · Yuan', 'Contoh pabrik · Yuan'],
     ending: ['The frame maker adds 40 yuan', 'Pembuat rangka menambah 40 yuan'],
     payoff: [
-      'If steel is the only intermediate input, the frame maker adds 40 yuan. If the steel came from abroad, that 40 still counts in China. A buyer trying to move the whole supply chain needs to find the steel mill too.',
-      'Jika baja satu-satunya bahan antara, pembuat rangka menambah 40 yuan. Meski bajanya diimpor, 40 yuan itu tetap masuk PDB Tiongkok. Pembeli yang ingin memindahkan seluruh rantai pasok perlu mencari tahu juga lokasi pabrik bajanya.',
+      'If steel is the only intermediate input, the factory adds 40 yuan in China. Two frame factories could still depend on the same mill. Ask each to name its steel supplier before treating one as a backup.',
+      'Jika baja satu-satunya input antara, pabrik menambah nilai 40 yuan di Tiongkok. Dua pabrik rangka bisa saja bergantung pada pabrik baja yang sama. Tanyakan asal baja masing-masing sebelum memilih pemasok cadangan.',
     ],
     graphic: [
       [['Steel purchased', 'Baja yang dibeli'], ['60 yuan', '60 yuan'], 60],
@@ -1844,6 +3145,26 @@ const features: Record<string, Feature> = {
     url: 'https://databank.worldbank.org/metadataglossary/world-development-indicators/series/NV.IND.MANF.CN',
   },
   'us-defense': {
+    prompts: [
+      ['Which two fiscal years are compared?', 'Dua tahun anggaran mana yang dibandingkan?'],
+      ['When does the audit start its clock?', 'Kapan penghitungan waktu dalam audit dimulai?'],
+      [
+        'How can spending rise before equipment enters service?',
+        'Bagaimana belanja bisa naik sebelum peralatan siap digunakan?',
+      ],
+      [
+        'Why would an ally ask for its own delivery schedule?',
+        'Mengapa sekutu meminta jadwal pengiriman tersendiri?',
+      ],
+      [
+        'What if most new spending goes to operations already under way?',
+        'Bagaimana jika sebagian besar tambahan belanja membiayai operasi yang sudah berjalan?',
+      ],
+      [
+        'Why can’t an average for 17 programmes predict one ally’s delivery date?',
+        'Mengapa rata-rata 17 program tak bisa meramalkan tanggal pengiriman ke satu sekutu?',
+      ],
+    ],
     headline: [
       'When does a defence dollar reach the field?',
       'Kapan belanja pertahanan terasa di lapangan?',
@@ -1862,35 +3183,61 @@ const features: Record<string, Feature> = {
       'Belanja militer departemen itu naik 303 miliar dolar AS antara tahun fiskal 2016 dan 2025 dalam harga berlaku. Sebagian untuk operasi yang berjalan. Pembayaran proyek baru juga bisa mendahului penyerahan barang bertahun-tahun.',
     ],
     context: [
-      'US audit · 17 programmes still in development',
-      'Audit AS · 17 program dalam pengembangan',
+      'US audit · 2026 estimates for 17 programmes',
+      'Audit AS · Estimasi 2026 untuk 17 program',
     ],
     ending: ['A wait measured in years', 'Menunggu lebih dari satu dasawarsa'],
     payoff: [
-      'US auditors estimated an average of 149 months from programme start to initial operational capability for 17 programmes still awaiting that milestone. For a partner planning next year’s commitments, the delivery schedule matters as much as the budget.',
-      'Auditor AS memperkirakan rata-rata 149 bulan dari awal program sampai siap digunakan untuk pertama kali pada 17 program yang belum mencapai tahap itu. Bagi mitra yang menyusun rencana tahun depan, jadwal penyerahan sama pentingnya dengan anggaran.',
+      'For 17 programmes still awaiting initial operational capability, US auditors estimated an average wait of 149 months from the start. That’s over 12 years just to reach initial use. An ally would still need a delivery date of its own.',
+      'Untuk 17 program yang belum mencapai kesiapan operasional awal, auditor AS memperkirakan waktu rata-rata 149 bulan sejak program dimulai. Lebih dari 12 tahun hanya untuk siap digunakan pertama kali. Sekutu masih perlu memastikan jadwal pengirimannya sendiri.',
     ],
     graphic: [
       [
-        ['Estimated average cycle', 'Estimasi waktu rata-rata'],
-        ['149 months', '149 bulan'],
+        ['Clock starts', 'Awal perhitungan'],
+        ['Programme begins', 'Program dimulai'],
       ],
       [
-        ['In calendar years', 'Dalam hitungan tahun'],
-        ['12 years and 5 months', '12 tahun 5 bulan'],
+        ['Initial operational capability', 'Kesiapan operasional awal'],
+        ['149 months on average', 'Rata-rata 149 bulan'],
       ],
     ],
     source: 'GAO · 2026 assessment',
     url: 'https://www.gao.gov/assets/gao-26-108457.pdf#page=30',
   },
   'qatar-income': {
+    prompts: [
+      [
+        'Who is counted alongside workers in Qatar?',
+        'Siapa yang ikut dihitung selain pekerja di Qatar?',
+      ],
+      [
+        'Which amount describes a monthly wage floor?',
+        'Angka mana yang menunjukkan upah minimum bulanan?',
+      ],
+      [
+        'Why can’t GDP per resident predict one worker’s pay?',
+        'Mengapa PDB per penduduk tak bisa meramalkan gaji seorang pekerja?',
+      ],
+      [
+        'When would the employer owe a housing allowance?',
+        'Kapan pemberi kerja wajib memberi tunjangan tempat tinggal?',
+      ],
+      [
+        'How would free meals change the cash allowance in the example?',
+        'Bagaimana makan gratis mengubah tunjangan tunai dalam contoh ini?',
+      ],
+      [
+        'What contract details would let you compare the full value of both offers?',
+        'Rincian kontrak apa yang diperlukan untuk membandingkan nilai keseluruhan kedua tawaran?',
+      ],
+    ],
     headline: [
       'What would a payslip in Qatar actually say?',
       'Apa yang tertera di slip gaji pekerja Qatar?',
     ],
     intro: [
-      'A job seeker sees a figure above US$75,000 beside Qatar’s name. Before using it to compare two job offers, it helps to know who gets counted in the division.',
-      'Seorang pencari kerja melihat angka di atas 75.000 dolar AS di samping nama Qatar. Sebelum membandingkan dua tawaran kerja, ia perlu tahu siapa saja yang masuk dalam pembaginya.',
+      'A job seeker spots a figure above US$75,000 beside Qatar’s name. Before comparing two job offers, she checks the calculation. Who gets counted?',
+      'Seorang pencari kerja melihat angka di atas 75.000 dolar AS di samping nama Qatar. Sebelum membandingkan dua tawaran kerja, ia memeriksa cara menghitungnya. Siapa saja yang ikut dihitung?',
     ],
     measure: ['GDP per resident · Current US dollars', 'PDB per penduduk · Dolar AS harga berlaku'],
     heading: ['Children count too', 'Anak-anak ikut dihitung'],
@@ -1921,6 +3268,26 @@ const features: Record<string, Feature> = {
     url: 'https://www.ilo.org/resource/news/qatars-new-minimum-wage-enters-force',
   },
   'argentina-growth': {
+    prompts: [
+      ['Which year saw output shrink?', 'Pada tahun berapa produksi menyusut?'],
+      ['What value does the index start from?', 'Berapa nilai awal indeks?'],
+      [
+        'Why apply the rebound to a smaller base?',
+        'Mengapa pertumbuhan saat pulih dihitung dari angka dasar yang lebih kecil?',
+      ],
+      [
+        'Which producers might prefer a year before the drought as their benchmark?',
+        'Produsen mana yang mungkin memilih tahun sebelum kekeringan sebagai patokan?',
+      ],
+      [
+        'Would growth of 1.4% exactly undo a fall of 1.4%?',
+        'Apakah pertumbuhan 1,4% tepat menutup penurunan 1,4%?',
+      ],
+      [
+        'What would show whether farms recovered as quickly as the whole economy?',
+        'Apa yang menunjukkan apakah pertanian pulih secepat ekonomi nasional?',
+      ],
+    ],
     headline: [
       'Did Argentina recover the ground it lost?',
       'Apakah ekonomi Argentina sudah kembali ke titik awal?',
@@ -1936,7 +3303,7 @@ const features: Record<string, Feature> = {
       'Kontraksi pada 2024 menurunkan indeks menjadi 98,6. Pertumbuhan 2025 dihitung dari titik itu sehingga hasilnya sekitar 103. Secara nasional penurunan tadi sudah terpulihkan. Sebagian keluarga mungkin masih tertinggal.',
     ],
     context: ['Output index · 2023 = 100', 'Indeks produksi · 2023 = 100'],
-    ending: ['What happened before 100?', 'Apa yang terjadi sebelum angka 100?'],
+    ending: ['Why start in 2023?', 'Mengapa mulai dari 2023?'],
     payoff: [
       'Our starting year had its own history. The World Bank reports that Argentina’s 2023 drought coincided with a drop of more than 30% in agricultural output. A farmer comparing with the year before the drought would start from a different place.',
       'Tahun awal tadi pun punya cerita. Menurut Bank Dunia, produksi pertanian Argentina merosot lebih dari 30% saat kekeringan 2023. Petani yang membandingkan dengan tahun sebelum kekeringan memakai titik awal berbeda.',
@@ -1949,13 +3316,36 @@ const features: Record<string, Feature> = {
     url: 'https://documents1.worldbank.org/curated/en/099040324174519077/pdf/P179104-88cfab4d-2be5-418f-a9b5-25f5b15df9cc.pdf#page=9',
   },
   'mexico-germany-exports': {
+    prompts: [
+      ['Where is the car assembled?', 'Di mana mobil dirakit?'],
+      [
+        'Which three countries count toward regional content?',
+        'Tiga negara mana yang termasuk kawasan dalam aturan kandungan regional?',
+      ],
+      [
+        'Why can’t the badge settle the tariff question?',
+        'Mengapa logo mobil tak menentukan tarif bea masuk?',
+      ],
+      [
+        'Which suppliers could gain if the assembler needs more regional parts?',
+        'Pemasok mana yang diuntungkan jika perakit perlu lebih banyak komponen dari kawasan itu?',
+      ],
+      [
+        'What if the factory stays in Mexico but changes its source of parts?',
+        'Bagaimana jika pabrik tetap di Meksiko tetapi mengganti asal komponennya?',
+      ],
+      [
+        'What other evidence would customs need beyond the 75% calculation?',
+        'Bukti apa lagi yang diperlukan petugas bea cukai selain hasil hitungan 75%?',
+      ],
+    ],
     headline: [
       'When does a car count as North American?',
       'Kapan mobil dianggap buatan Amerika Utara?',
     ],
     intro: [
-      'A German company assembles a car in Mexico for a customer in the United States. At the border, the badge on the bonnet tells the customs officer very little.',
-      'Perusahaan Jerman merakit mobil di Meksiko untuk pembeli di Amerika Serikat. Saat mobil tiba di perbatasan, logo di kap mesin tak banyak membantu petugas bea cukai.',
+      'Imagine a German company assembling a car in Mexico for a US customer. At the border, the badge on the bonnet tells a customs officer very little about whether the car qualifies for a lower tariff.',
+      'Bayangkan perusahaan Jerman merakit mobil di Meksiko untuk pembeli di AS. Saat mobil tiba di perbatasan, logo di kap mesin tak cukup untuk menentukan apakah tarif bea masuknya bisa lebih rendah.',
     ],
     measure: [
       'Exports of goods and services relative to GDP',
@@ -1989,7 +3379,30 @@ const features: Record<string, Feature> = {
     url: 'https://ustr.gov/sites/default/files/files/agreements/FTA/USMCA/Text/04%20Rules%20of%20Origin.pdf#page=242',
   },
   'turkiye-prices': {
-    headline: ['A Turkish towel takes two journeys', 'Dua perjalanan handuk Turki'],
+    prompts: [
+      ['Which towel was woven in Türkiye?', 'Handuk mana yang ditenun di Turki?'],
+      [
+        'Which towel could appear in an Ankara household’s shopping basket?',
+        'Handuk mana yang bisa masuk keranjang belanja keluarga di Ankara?',
+      ],
+      [
+        'Why does the exported towel affect domestic output prices?',
+        'Mengapa handuk ekspor memengaruhi harga produksi dalam negeri?',
+      ],
+      [
+        'Which price measure matters to a family buying an imported towel?',
+        'Ukuran harga mana yang relevan bagi keluarga yang membeli handuk impor?',
+      ],
+      [
+        'What changes if only the local shop’s fee rises?',
+        'Apa yang berubah jika hanya biaya jasa toko setempat yang naik?',
+      ],
+      [
+        'Which prices would explain a gap between the GDP deflator and household inflation?',
+        'Harga apa saja yang bisa menjelaskan selisih deflator PDB dan inflasi rumah tangga?',
+      ],
+    ],
+    headline: ['Two towels cross Türkiye’s border', 'Dua handuk melintasi perbatasan Turki'],
     intro: [
       'One towel made in Türkiye goes to a hotel overseas. Another, woven abroad, lands on a shelf in Ankara. Which price belongs in a measure of Turkish production?',
       'Handuk buatan Turki dikirim ke hotel di luar negeri. Handuk lain, tenunan luar negeri, dijual di Ankara. Harga mana yang ikut mengukur produksi Turki?',
@@ -2020,9 +3433,35 @@ const features: Record<string, Feature> = {
     url: 'https://www.bea.gov/help/glossary/gross-domestic-product-gdp-price-index',
   },
   'india-brazil-imports': {
+    prompts: [
+      [
+        'Which country imported more relative to GDP?',
+        'Negara mana yang nilai impornya lebih besar terhadap PDB?',
+      ],
+      [
+        'Where could an importer’s country earn dollars?',
+        'Dari mana negara pengimpor bisa memperoleh dolar?',
+      ],
+      [
+        'Why does the larger fictional importer have a surplus?',
+        'Mengapa pengimpor yang lebih besar dalam contoh justru surplus?',
+      ],
+      [
+        'Who needs to finance a gap between exports and imports?',
+        'Siapa yang perlu membiayai selisih ekspor dan impor?',
+      ],
+      [
+        'What happens to the surplus if export earnings fall by six units?',
+        'Apa yang terjadi pada surplus jika pendapatan ekspor turun enam unit?',
+      ],
+      [
+        'Which reserve and debt figures would you compare before ranking currency risk?',
+        'Data cadangan dan utang mana yang perlu dibandingkan sebelum mengurutkan risiko kekurangan devisa?',
+      ],
+    ],
     headline: [
-      'Who would run out of foreign currency first?',
-      'Negara mana yang lebih dulu kehabisan devisa?',
+      'Does importing more mean a bigger dollar gap?',
+      'Apakah impor lebih besar berarti kekurangan dolar lebih besar?',
     ],
     intro: [
       'Suppose an importer in India and another in Brazil each need dollars to pay a supplier. A glance at their countries’ import bills might make India look more exposed.',
@@ -2040,12 +3479,12 @@ const features: Record<string, Feature> = {
     context: ['Illustration · Two fictional economies', 'Ilustrasi · Dua ekonomi rekaan'],
     ending: ['The bigger importer has a surplus', 'Importir yang lebih besar justru surplus'],
     payoff: [
-      'Imagine one country imports 25 units and exports 30. Another imports 18 and exports 15. Only the second has a trade deficit. How long it can keep paying also depends on reserves and access to financing.',
-      'Negara pertama mengimpor 25 unit dan mengekspor 30. Negara kedua mengimpor 18 unit dan mengekspor 15. Hanya negara kedua yang defisit perdagangan. Berapa lama negara itu mampu membayar juga bergantung pada cadangan devisa dan akses pembiayaan.',
+      'The bigger importer in this example earns more from exports than it spends on imports. The smaller one runs a deficit. We can’t tell whether India or Brazil would run short of dollars first without knowing their reserves, debts and access to credit.',
+      'Dalam contoh ini, negara yang impornya lebih besar justru surplus. Negara satunya defisit. Untuk menilai apakah India atau Brasil lebih dulu kehabisan dolar, kita juga perlu tahu cadangan devisa, utang, dan akses pinjaman masing-masing.',
     ],
     graphic: [
-      [['30 out, 25 in', 'Ekspor 30, impor 25'], ['+5 units', '+5 unit'], 5],
-      [['15 out, 18 in', 'Ekspor 15, impor 18'], ['−3 units', '−3 unit'], -3],
+      [['Exports 30, imports 25', 'Ekspor 30, impor 25'], ['+5 units', '+5 unit'], 5],
+      [['Exports 15, imports 18', 'Ekspor 15, impor 18'], ['−3 units', '−3 unit'], -3],
     ],
     source: 'World Bank · Exports',
     url: 'https://data.worldbank.org/indicator/NE.EXP.GNFS.ZS',
@@ -2054,6 +3493,27 @@ const features: Record<string, Feature> = {
 
 export function featureFor(id: string): Feature | undefined {
   return Object.hasOwn(features, id) ? features[id] : undefined
+}
+
+// Hypothetical inventory, separate from the observed oil flows.
+export function refineryExample(days: 1 | 3 | 7) {
+  switch (days) {
+    case 1:
+      return say(
+        'With a delay of 1 day, a refinery holding three days of oil has two days left.',
+        'Jika kapal terlambat 1 hari, kilang dengan stok tiga hari masih punya cadangan untuk dua hari.',
+      )
+    case 3:
+      return say(
+        'A delay of 3 days uses up a refinery’s three-day stock. Another late tanker could force a slowdown.',
+        'Jika kapal terlambat 3 hari, stok untuk tiga hari habis. Bila tanker berikutnya juga terlambat, kilang mungkin perlu mengurangi produksi.',
+      )
+    case 7:
+      return say(
+        'If the tanker is 7 days late, a refinery with three days of stock needs four more days of oil. One holding ten days can wait.',
+        'Jika kapal terlambat 7 hari, kilang dengan stok tiga hari perlu tambahan untuk empat hari. Kilang dengan stok sepuluh hari bisa menunggu.',
+      )
+  }
 }
 
 export function yanbuDiagram() {

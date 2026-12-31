@@ -3,6 +3,7 @@ import type { FeedCard } from './feed-catalog.ts'
 import { say } from './locale.ts'
 
 export interface FeedScene {
+  delayDays?: 1 | 3 | 7
   choices: readonly string[]
   prompt: string
   result: string
@@ -186,7 +187,7 @@ export function scene(card: FeedCard, selection: number | undefined): FeedScene 
         say('Who exported more coal?', 'Siapa yang lebih banyak mengekspor batu bara?'),
       )
     case 'hormuz-week': {
-      const days = [1, 3, 7]
+      const days = [1, 3, 7] as const
       const barrels = (i: number) =>
         measured(days[i] * 20.9, 1, say('million barrels', 'juta barel'))
       const frame = show(
@@ -202,7 +203,11 @@ export function scene(card: FeedCard, selection: number | undefined): FeedScene 
         },
       )
       if (!frame.result || selection === undefined) return frame
-      return { ...frame, readings: [{ text: barrels(selection), share: days[selection] / 7 }] }
+      return {
+        ...frame,
+        delayDays: days[selection],
+        readings: [{ text: barrels(selection), share: days[selection] / 7 }],
+      }
     }
     case 'brazil-forest':
       return levels(
@@ -738,8 +743,8 @@ export function storyScene(
       lede: intro ?? say(...card.insight),
       choices: cuts.map((n) => '−' + n + '%'),
       result: say(
-        `${output} less nickel, or ${share} of estimated world output, if other mines held steady.`,
-        `Berkurang ${output}, setara ${share} estimasi produksi dunia jika produksi tambang lain tetap.`,
+        `If other mines held steady, the world would mine ${output} less nickel, a drop of ${share}.`,
+        `Jika produksi tambang lain tetap, produksi nikel dunia berkurang ${output} atau ${share}.`,
       ),
       readings: [{ text: output, share: cut / 100 }],
     }

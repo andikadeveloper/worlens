@@ -1293,6 +1293,8 @@ export function createLanguage(
           attributeFilter: attributes,
         })
     }
+    // These two Natural Earth features have no ISO alpha-2 code in the bundled map.
+    const missingNames: Record<string, string> = { FRA: 'Prancis', NOR: 'Norwegia' }
     const englishNames = { ...names }
     const regions =
       typeof Intl.DisplayNames === 'function'
@@ -1308,7 +1310,9 @@ export function createLanguage(
       localPlaceNames.clear()
       for (const place of places) {
         const localized =
-          isIndonesian() && place.two && /^[A-Z]{2}$/.test(place.two) && regions?.of(place.two)
+          isIndonesian() &&
+          (missingNames[place.id] ??
+            (place.two && /^[A-Z]{2}$/.test(place.two) && regions?.of(place.two)))
         if (localized) names[place.id] = localized
         else if (Object.hasOwn(englishNames, place.id)) names[place.id] = englishNames[place.id]
         else delete names[place.id]

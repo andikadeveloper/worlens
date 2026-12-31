@@ -1,5 +1,6 @@
 import type { Progress } from '../../domain/src/progression.ts'
 import type { FeedCard } from './feed-catalog.ts'
+import { featureFor } from './editorial.ts'
 import { readingLens } from './reading-panels.ts'
 import { say, type Language } from './locale.ts'
 import type { Pair } from './geopolitics.ts'
@@ -14,43 +15,11 @@ const hormuz: Pair[] = [
     'What would a week without Hormuz mean for oil supply?',
     'Apa dampak penutupan Hormuz sepekan bagi pasokan minyak?',
   ],
-  [
-    'What leverage does control of Hormuz give an exporter?',
-    'Daya tawar apa yang diperoleh eksportir dari kendali atas Hormuz?',
-  ],
-  [
-    'Could alternative routes absorb the disruption?',
-    'Mampukah rute alternatif menampung arus yang terganggu?',
-  ],
+  ['When would Japan need a replacement tanker?', 'Kapan Jepang perlu tanker pengganti?'],
+  ['How long would a refinery’s oil last?', 'Berapa lama stok minyak kilang bisa bertahan?'],
   [
     'When could closing Hormuz backfire?',
     'Kapan penutupan Hormuz bisa merugikan pihak yang menutupnya?',
-  ],
-]
-const passage: Pair[] = [
-  [
-    'Find Oman. A large volume of oil passes through a small space here.',
-    'Temukan Oman. Banyak minyak melewati jalur sempit ini.',
-  ],
-  [
-    'Follow the tankers. A delay at sea can affect buyers far inland.',
-    'Ikuti jalur kapal tanker. Keterlambatan di laut bisa berdampak jauh ke daratan.',
-  ],
-  [
-    'Change the duration. Separate shipments at risk from production lost.',
-    'Ubah durasinya. Bedakan pengiriman yang berisiko dan produksi yang hilang.',
-  ],
-  [
-    'An exporter could disrupt rivals while delaying its own sales. Compare who has alternatives.',
-    'Eksportir bisa menghambat pesaing sekaligus menunda penjualannya sendiri. Bandingkan pilihan keduanya.',
-  ],
-  [
-    'Compare exposed traffic with spare pipeline capacity. Existing commitments reduce the room to reroute.',
-    'Bandingkan arus terdampak dengan kapasitas pipa yang tersisa setelah memenuhi kontrak.',
-  ],
-  [
-    'Weigh lost revenue against bargaining power. Which buyers can switch first? The flow figure alone cannot settle that.',
-    'Bandingkan pendapatan yang hilang dengan daya tawar. Siapa yang bisa beralih lebih dulu? Data arus saja belum cukup.',
   ],
 ]
 const nickel: Pair[] = [
@@ -64,8 +33,8 @@ const nickel: Pair[] = [
     'Sejauh apa dampak pemangkasan produksi nikel Indonesia?',
   ],
   [
-    'Could a nickel cut give Indonesia bargaining power?',
-    'Bisakah pemangkasan nikel memperkuat daya tawar Indonesia?',
+    'Can a smelter in Indonesia secure a buyer’s supply?',
+    'Bisakah pabrik peleburan di Indonesia menjamin pasokan pembeli?',
   ],
   [
     'How much spare output would other mines need?',
@@ -79,10 +48,11 @@ const nickel: Pair[] = [
 
 export function readingHint(card: FeedCard, rank: number, lang: Language) {
   const i = lang === 'id' ? 1 : 0
-  if (card.id === 'hormuz-week') return passage[rank][i]
   const lens = readingLens(card)
   const measured = lens.measured[i],
     missing = lens.missing[i]
+  const question = featureFor(card.id)?.prompts[rank]
+  if (question) return measured + ' · ' + question[i]
   const names = card.field?.places.map((p) => p[i])
   const frame =
     names?.length === 2
@@ -118,11 +88,20 @@ export function readingHint(card: FeedCard, rank: number, lang: Language) {
         : `${focus}. Give two explanations. What evidence on “${missing}” could distinguish them?`
   }
 }
-export function storyDepth(card: FeedCard, p: Progress) {
+export function storyDepth(card: FeedCard, p: Progress, delayDays?: number) {
   const i = p.depth ?? p.rank
-  if (card.id === 'hormuz-week') return { title: say(...hormuz[i]), hint: say(...passage[i]) }
+  const titles =
+    card.id === 'hormuz-week' ? hormuz : card.id === 'indonesia-nickel' ? nickel : undefined
   return {
-    title: card.id === 'indonesia-nickel' ? say(...nickel[i]) : undefined,
+    title:
+      card.id === 'hormuz-week' && i === 2 && delayDays && delayDays !== 7
+        ? say(
+            'What would a shorter closure mean for oil supply?',
+            'Apa dampak penutupan singkat bagi pasokan minyak?',
+          )
+        : titles
+          ? say(...titles[i])
+          : undefined,
     hint: readingHint(card, i, say<Language>('en', 'id')),
   }
 }
