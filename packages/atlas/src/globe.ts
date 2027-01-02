@@ -1,6 +1,7 @@
 import { say, isIndonesian } from './locale.ts'
 import { createMotionRenderer, GlobeDrag, ignoreAtlasKey, planFlight } from './globe-engine.ts'
 
+import type { WorldOverlay } from './strategic-data.ts'
 import type { GeoContext } from 'd3-geo'
 import type { AtlasPlace } from './atlas-types.ts'
 
@@ -91,7 +92,8 @@ export function createGlobe(
   if (!context || !container) throw Error('Missing globe canvas or frame')
   const ctx = context,
     frameElement = container
-  let pendingTap: GlobePlace | null = null,
+  let overlay: WorldOverlay | null = null,
+    pendingTap: GlobePlace | (() => void) | null = null,
     drag: GlobeDrag | null = null,
     zoom = 1,
     lon = 55,
@@ -361,7 +363,7 @@ export function createGlobe(
       sample && !coreApi.profile && (late.exploreApi.records() || late.exploreApi.war())
     for (const [p, path] of paths) {
       const level = bucket(p)
-      ctx.fillStyle = tone[level]
+      ctx.fillStyle = overlay ? '#387684' : tone[level]
       ctx.fill(path)
       const listedPlace = recordsLayer && level === 4
       ctx.lineWidth = listedPlace ? 1.65 : w >= 400 ? 0.75 : 0.52
@@ -433,6 +435,7 @@ export function createGlobe(
         }
       }
     }
+    overlay?.draw(ctx, proj, w, [lon, lat])
     ctx.restore()
     if (sample) {
       const rim = ctx.createLinearGradient(w * 0.17, 0, w * 0.7, w)
@@ -565,6 +568,8 @@ export function createGlobe(
       y = e.clientY - rect.top,
       w = rect.width
     if (Math.hypot(x - w / 2, y - w / 2) > w * 0.487) return null
+    const marker = overlay?.hit(x, y)
+    if (marker) return marker
     return (
       paths.find(([, path]) =>
         ctx.isPointInPath(path, (x * globe.width) / w, (y * globe.width) / w),
@@ -595,10 +600,12 @@ export function createGlobe(
     }
     if (!e.isPrimary || e.pointerType === 'touch' || globeFlight) return
     const p = hit(e)
+    if (typeof p === 'function') return clearTip()
     if (p === hover) return
     hover = p
     tip.hidden = !p
-    if (p)
+    if (p && overlay) tip.textContent = name(p)
+    else if (p)
       tip.textContent =
         name(p) +
         ' · ' +
@@ -625,7 +632,8 @@ export function createGlobe(
   globe.onclick = () => {
     const p = pendingTap
     pendingTap = null
-    if (p) choose(p, 'globe')
+    if (typeof p === 'function') p()
+    else if (p) choose(p, 'globe')
   }
   function scaleBy(f: number) {
     moveGlobe(lon, lat, clamp(globePosition().zoom * f, 1, 6))
@@ -663,6 +671,12 @@ export function createGlobe(
   return {
     ctx,
     proj,
+    get overlay() {
+      return overlay
+    },
+    set overlay(next) {
+      overlay = next
+    },
     get drag() {
       return drag
     },

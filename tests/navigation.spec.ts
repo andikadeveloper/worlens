@@ -47,15 +47,25 @@ test('country stays in Explore across sections, history and language changes', a
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/#topic=nickel&year=2024&country=IDN')
   await expect(page.locator('#watch')).toBeVisible()
-  await expect(page.locator('#streamPaths a')).toHaveText(['Home', 'Discover', 'Globe', 'You'], {
-    timeout: 1200,
-  })
+  await expect(page.locator('#streamPaths a')).toHaveText(
+    ['Home', 'News', 'Learn', 'World', 'Practice', ''],
+    {
+      timeout: 1200,
+    },
+  )
   const nickel = page.url()
   await openSection(page, 'learn', true)
   await expect(page.locator('#hub h1')).toBeFocused()
   await expect(page.locator('dialog[open]')).toHaveCount(0)
   await page.click('#language')
-  await expect(page.locator('#streamPaths a')).toHaveText(['Beranda', 'Temukan', 'Globe', 'Kamu'])
+  await expect(page.locator('#streamPaths a')).toHaveText([
+    'Beranda',
+    'Berita',
+    'Belajar',
+    'Dunia',
+    'Latihan',
+    '',
+  ])
   await openSection(page, 'my-world')
   await expect(page.locator('#hub h1')).toHaveText('Duniaku')
   await page.goBack()
@@ -231,7 +241,7 @@ test('a single daily prompt opens from Play, with tools in their own destination
   await page.goBack()
   await expect(page.locator('#stream-you')).toHaveAttribute('aria-current', 'page')
 })
-test('phone search icon and four persistent targets remain usable on every page', async ({
+test('phone search icon and five destinations and profile remain usable on every page', async ({
   page,
 }) => {
   for (const width of [320, 390, 960, 1440]) {
@@ -271,8 +281,8 @@ for (const lang of ['en', 'id']) {
       await expect(page.locator('#paths')).toHaveCount(0)
       await expect(menu.locator('a')).toHaveText(
         lang === 'en'
-          ? ['Home', 'Discover', 'Globe', 'You']
-          : ['Beranda', 'Temukan', 'Globe', 'Kamu'],
+          ? ['Home', 'News', 'Learn', 'World', 'Practice', '']
+          : ['Beranda', 'Berita', 'Belajar', 'Dunia', 'Latihan', ''],
       )
       await expect(menu.locator('[aria-current]')).toHaveId(`stream-${active}`)
     }

@@ -144,9 +144,9 @@ Give the current question or page title the largest type. Start at 40px on deskt
 
 ## Layout
 
-**Above 940px.** Keep the same collapsible left rail across Home, Discover, Globe and You. Preserve its width and link positions when switching sections. At 1440px, give the map roughly 62% of the space beside the rail and the reader the rest. The reader stays wide enough for a pair of values and a complete date. Align all page titles with the first content column.
+**Above 940px.** Keep the same collapsible left rail across Home, News, Learn, World, Practice and the profile. Preserve its width and link positions when switching sections. At 1440px, give the map roughly 62% of the space beside the rail and the reader the rest. The reader stays wide enough for a pair of values and a complete date. Align all page titles with the first content column.
 
-**At 940px and below.** Keep the four destinations in a single bottom bar. Reserve its height and the device safe area. Use 16px side margins where space allows. Put Topics above the globe on the left and the intact period with arrows on the right. Let the title grow vertically. Keep the map, legend and question together. On short phones let secondary details scroll. Preserve the draggable country sheet.
+**At 940px and below.** Keep the five destinations and profile icon in a single bottom bar. Reserve its height and the device safe area. Use 16px side margins where space allows. Put Topics above the globe on the left and the intact period with arrows on the right. Let the title grow vertically. Keep the map, legend and question together. On short phones let secondary details scroll. Preserve the draggable country sheet.
 
 **Long lists and forms.** Center an open reading column around 680–760px, without a contrasting outer card. On wider screens, Learn, Play and Classroom can use two aligned columns up to about 1064px total. Stack in reading order on phones. A divider starts a new group. A button starts an action. Do not give them the same shape.
 
@@ -178,7 +178,7 @@ Use concrete verbs and the name of the thing the reader can act on. Drop promoti
 
 ### Navigation and search
 
-Keep Home, Discover, Globe and You in that order. The brand opens `#home`, Home opens the feed, and Globe resumes the last map in this tab. Keep Learn and Play in Discover and My World in You. Indicate the current destination with type weight plus an underline or edge marker and `aria-current`. Keep the visible keyboard ring distinct from selection.
+Keep Home, News, Learn, World and Practice in that order, then the profile icon with an accessible name. The brand opens `#home`, Home opens the dashboard at `#start`, and World resumes the last map in this tab. Keep Visual stories at `#feed`, courses and Play under Learn and My World in the profile. Indicate the current destination with type weight plus an underline or edge marker and `aria-current`. Keep the visible keyboard ring distinct from selection.
 
 Keep button targets at least 44 × 44 CSS pixels. Keep labels for unfamiliar icons. Keep the country finder top-anchored on desktop and full-screen on phones. Only results scroll. Keep the input, Clear and Close still. Show place name, code and useful context. Keep ranks and bars in rankings. Preserve Back, Escape, focus and scroll restoration.
 
@@ -186,11 +186,12 @@ Keep button targets at least 44 × 44 CSS pixels. Keep labels for unfamiliar ico
 
 | Surface                    | First thing readers should see                            | Supporting content                                                                                                                              |
 | -------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| First visit and interests  | One optional topic question with a visible Skip or Cancel | Group topics separately from place search. Keep advanced preferences folded and session behavior clear.                                         |
+| Home                       | Start Foundations or resume a lesson                      | Offer the course catalog, visual stories, daily quiz and dated historical reading.                                                              |
+| First story and interests  | One optional topic question with a visible Skip or Cancel | Group topics separately from place search. Keep advanced preferences folded and session behavior clear.                                         |
 | For You and shared stories | One question immediately followed by all choices          | Anchor the map to the same question. After a guess show the answer, both values and the gap. Keep Evidence, Save and Share in stable positions. |
-| Following                  | One useful starting action when empty                     | Offer choices in a bounded list. Keep the link to Discover. Never follow automatically.                                                         |
+| Following                  | One useful starting action when empty                     | Offer choices in a bounded list. Keep the link to Learn. Never follow automatically.                                                            |
 | Today                      | The dated reading list                                    | Present each title once. Keep practice and calendar actions below the list. Preserve the historical-data qualification.                         |
-| Discover                   | Search, filter and matching results                       | Use plain rows for stories. Keep Learn, Play and Classroom visible without pushing active search feedback off-screen.                           |
+| Learn                      | Search, filter and matching results                       | Use plain rows for stories. Keep courses, Play and Classroom visible without pushing active search feedback off-screen.                         |
 | You and My World           | Saved work, follows and progress                          | Group settings by effect. Separate temporary activity from browser storage. Place destructive actions apart from Save. Keep progress opt-in.    |
 
 ### Atlas and learning

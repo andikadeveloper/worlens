@@ -150,7 +150,7 @@ export const base = siteRoot('')
 const api = /^api\/(?:[A-Za-z0-9][\w-]*\/){0,6}[A-Za-z0-9][\w-]*\.json$/
 const embed = /^embed\/[a-z0-9][a-z0-9-]*\/index\.html$/
 const seo =
-  /^(?:read\/(?:nickel|hormuz|china|income|population|api)\/index|api\/v1\/index|(?:country|topic)\/(?:[A-Za-z0-9][\w-]*\/)?[A-Za-z0-9][\w-]*)\.html$/
+  /^(?:courses\/[a-z][a-z0-9-]*\/index|read\/(?:nickel|hormuz|china|income|population|api)\/index|api\/v1\/index|(?:country|topic)\/(?:[A-Za-z0-9][\w-]*\/)?[A-Za-z0-9][\w-]*)\.html$/
 function allowed(name) {
   return (
     !/(?:^|[\/_-])(?:private|secret|snapshot|session|preview|leaders|history)(?:[\/._-]|$)/i.test(
@@ -223,7 +223,7 @@ export function extras(root, site = false) {
         if (
           !/^(?:api|country|topic)(?:\/[A-Za-z0-9][\w-]*){0,6}$/.test(name) &&
           !/^read(?:\/(?:nickel|hormuz|china|income|population|api))?$/.test(name) &&
-          !/^embed(?:\/[a-z0-9][a-z0-9-]*)?$/.test(name)
+          !/^(?:courses|embed)(?:\/[a-z0-9][a-z0-9-]*)?$/.test(name)
         )
           throw Error('Unexpected directory path')
         visit(name + '/')
@@ -245,7 +245,7 @@ const credits = {
   'THIRD_PARTY_NOTICES.md': '/andikadeveloper/worlens/blob/',
 }
 // Bind one sample of each generated family to the root.
-const families = ['api/', 'country/', 'topic/', 'embed/', 'read/', 'sitemap.xml']
+const families = ['api/', 'country/', 'courses/', 'topic/', 'embed/', 'read/', 'sitemap.xml']
 export function probeTags(files) {
   const names = Object.keys(files).sort()
   const sample = families

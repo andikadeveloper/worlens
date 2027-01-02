@@ -321,7 +321,7 @@ test('opening feedback interrupts an animated keyboard step and keeps modal focu
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.clock.install({ time: new Date('2026-12-27T06:00:00Z') })
   await page.clock.pauseAt(new Date('2026-12-27T06:00:02Z'))
-  await page.goto('/feed/?lang=en')
+  await page.goto('/feed/?lang=en#feed')
   await page.locator('[data-skip]').click()
   const card = page.locator('[data-card]')
   const trigger = card.locator('[data-feedback]')
@@ -580,7 +580,7 @@ for (const [deltaMode, deltaY] of [
   [2, 1],
 ])
   test(`non-pixel wheel input advances at edge: ${deltaMode}`, async ({ page }) => {
-    await page.goto('/feed/?lang=en')
+    await page.goto('/feed/?lang=en#feed')
     await page.locator('[data-skip]').click()
     const card = page.locator('[data-card]')
     await expect(card).toHaveAttribute('data-position', '0')
@@ -626,7 +626,7 @@ for (const [width, height] of [
     })
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.goto('/feed/?lang=en')
+    await page.goto('/feed/?lang=en#feed')
     await page.locator('[data-skip]').tap()
     const card = page.locator('[data-card]'),
       nav = page.locator('#streamPaths'),
@@ -671,7 +671,7 @@ for (const [width, height] of [
     await expect(
       page.locator('.feedSteps,[data-next],[data-previous],[role=progressbar]'),
     ).toHaveCount(0)
-    await expect(nav.locator('a')).toHaveText(['Home', 'Discover', 'Globe', 'You'])
+    await expect(nav.locator('a')).toHaveText(['Home', 'News', 'Learn', 'World', 'Practice', ''])
     await page.keyboard.press('ArrowUp')
     await expect(card).toHaveAttribute('data-card', first ?? '')
     await page.close()
@@ -1755,7 +1755,7 @@ test('vertical mouse drag releases over the adjoining scene and respects a reduc
 }) => {
   await page.setViewportSize({ width: 1440, height: 920 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/feed/?lang=en')
+  await page.goto('/feed/?lang=en#feed')
   await page.locator('[data-skip]').click()
   const card = page.locator('[data-card]'),
     next = page.locator('[data-preview]')
@@ -1909,7 +1909,7 @@ test('a wheel scroll during rotation keeps its momentum inside tall evidence', a
   await page.setViewportSize({ width: 320, height: 568 })
   await page.clock.install({ time: new Date('2026-01-01T11:59:58Z') })
   await page.clock.pauseAt(new Date('2026-01-01T12:00:00Z'))
-  await page.goto('/feed/?lang=id')
+  await page.goto('/feed/?lang=id#feed')
   await page.locator('[data-skip]').click()
   await page.locator('[data-reveal]').click()
   const root = page.locator('#stream')
@@ -1935,7 +1935,7 @@ test('native wheel scrolls evidence first, ignores momentum and advances on a ne
   await page.setViewportSize({ width: 320, height: 568 })
   await page.clock.install({ time: new Date('2026-01-01T11:59:58Z') })
   await page.clock.pauseAt(new Date('2026-01-01T12:00:00Z'))
-  await page.goto('/feed/?lang=en')
+  await page.goto('/feed/?lang=en#feed')
   await page.locator('[data-skip]').click()
   await page.locator('[data-reveal]').click()
   const root = page.locator('#stream'),

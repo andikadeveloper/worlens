@@ -53,7 +53,7 @@ async function serve(
 }
 
 async function openGlobe(page: Page) {
-  const globe = page.getByRole('link', { name: 'Globe', exact: true })
+  const globe = page.getByRole('link', { name: /^(World|Dunia)$/, exact: true })
   await expect(globe).toHaveAttribute('href', '#home')
   await globe.click()
   await expect(page.locator('#leaders')).toBeVisible()
@@ -61,6 +61,7 @@ async function openGlobe(page: Page) {
 }
 
 async function openOfflinePanel(page: Page) {
+  await page.locator('[data-open-stories]').click()
   await page.locator('#stream [data-skip]').click()
   await expect(page.locator('#stream [data-card]')).toBeVisible()
   await openGlobe(page)
@@ -98,12 +99,14 @@ test('the Pages introduction works without JavaScript and survives missing code'
 })
 
 for (const lang of ['en', 'id']) {
-  test(`Pages opens the skippable feed but keeps explicit #home on the globe (${lang})`, async ({
+  test(`Pages opens the learning dashboard with a skippable story survey but keeps explicit #home on the globe (${lang})`, async ({
     page,
   }) => {
     await serve(async (root) => {
       const url = root + '?lang=' + lang
       await page.goto(url)
+      await expect(page).toHaveURL(url + '#start')
+      await page.locator('[data-open-stories]').click()
       await expect(page.locator('#stream h1')).toHaveText(
         lang === 'en' ? 'What draws you in?' : 'Apa yang menarik bagimu?',
       )
@@ -144,7 +147,7 @@ test('installable Pages reader restores a shared comparison offline, not arbitra
       if (/Content Security Policy/i.test(message.text())) errors.push(message.text())
     })
     await page.goto(root)
-    await expect(page.locator('#stream [data-skip]')).toBeVisible()
+    await expect(page.locator('[data-open-stories]')).toBeVisible()
     await openOfflinePanel(page)
     const panel = page.locator('#offline')
     await expect(panel.getByRole('status')).toHaveText('Ready offline')
@@ -163,6 +166,7 @@ test('installable Pages reader restores a shared comparison offline, not arbitra
     await expect(page.locator('#leaders')).toBeVisible()
     await page.setViewportSize({ width: 320, height: 568 })
     expect((await page.goto(root))?.fromServiceWorker()).toBe(true)
+    await page.locator('[data-open-stories]').click()
     await page.locator('#stream [data-skip]').click()
     await expect(page.locator('#stream [data-card]')).toBeVisible()
     const view = root + '?lang=id#topic=oil&country=IDN&vs=MYS&year=2024'
@@ -363,7 +367,7 @@ test('stages complete updates only and removes stale caches for this scope only'
     await expect(page.locator('#offline [role=status]')).toHaveText('Ready offline')
     expect(await (await page.goto(root + 'NOTICE'))?.text()).toBe(notice.toString())
     await page.goto(root)
-    await expect(page.locator('#stream [data-skip]')).toBeVisible()
+    await expect(page.locator('[data-open-stories]')).toBeVisible()
   })
 })
 
@@ -469,6 +473,7 @@ test('a periodic check keeps the current story and tab-only saves through one re
     await page.goto(root)
     const status = page.locator('#offline [role=status]')
     await expect(status).toHaveText('Ready offline')
+    await page.locator('[data-open-stories]').click()
     await page.locator('#stream [data-skip]').click()
     const card = page.locator('#stream [data-card]')
     await expect(card).toHaveAttribute('data-card', 'hormuz-week')
@@ -564,7 +569,8 @@ test('updates wait for evidence reading and restore the parked globe from Discov
     const status = page.locator('#offline [role=status]')
     await expect(status).toHaveText('Ready offline')
     const url = page.url()
-    await page.locator('#streamPaths a[href="#feed"]').click()
+    await page.locator('#stream-start').click()
+    await page.locator('[data-open-stories]').click()
     await page.locator('[data-skip]').click()
     await page.locator('[data-reveal]').click()
     await expect(page.locator('.feedNotes')).toBeVisible()

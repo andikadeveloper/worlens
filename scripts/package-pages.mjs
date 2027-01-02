@@ -16,12 +16,13 @@ import {
 } from './check-pages.mjs'
 
 const description =
-  'Compare countries on an interactive globe. Explore historical data on energy, trade and population with sources in Worlens Community Edition.'
+  'Learn geopolitics for free in English and Indonesian. Explore interactive maps, sourced lessons and practice quizzes offline with Worlens Community Edition.'
 const welcome = `<section id="welcome">
       <strong>Worlens</strong>
       <div lang="en">
-        <p>Where does Indonesia’s nickel go? Compare countries on the globe and trace historical data on energy, trade and population to its sources.</p>
+        <p>Learn geopolitics for free, without an account. Where does Indonesia’s nickel go? Compare countries on the globe and trace historical data on energy, trade and population to its sources.</p>
         <nav class="guideLinks" aria-label="Explore online">
+          <a href="./courses/foundations/">Geopolitics Foundations</a>
           <a href="./read/nickel/">Nickel guide</a>
           <a href="./country/IDN/">Indonesia</a>
           <a href="./topic/oil/">Oil production</a>
@@ -29,8 +30,9 @@ const welcome = `<section id="welcome">
         </nav>
       </div>
       <div lang="id">
-        <p>Ke mana nikel Indonesia dijual? Bandingkan negara di globe dan telusuri sumber data historis tentang energi, perdagangan, dan penduduk.</p>
+        <p>Belajar geopolitik gratis tanpa akun. Ke mana nikel Indonesia dijual? Bandingkan negara di globe dan telusuri sumber data historis tentang energi, perdagangan, dan penduduk.</p>
         <nav class="guideLinks" aria-label="Jelajahi secara daring">
+          <a href="./courses/foundations/">Dasar Geopolitik</a>
           <a href="./read/nickel/">Panduan nikel</a>
           <a href="./country/IDN/">Indonesia</a>
           <a href="./topic/oil/">Produksi minyak</a>

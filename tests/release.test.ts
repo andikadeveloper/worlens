@@ -17,7 +17,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { buildAtlas } from '../scripts/build-atlas.mjs'
+import { buildAtlas, feedFirst } from '../scripts/build-atlas.mjs'
 
 const digest = (data: Buffer) => createHash('sha256').update(data).digest('hex')
 const read = (file: string) => readFileSync(file, 'utf8')
@@ -126,7 +126,11 @@ test('offline ZIP is reproducible and binds only the portable reader and its cre
     commit,
     sha256: hashes,
   })
-  assert.equal(hashes['index.html'], digest(Buffer.from(buildAtlas())))
+  assert.ok(
+    read(join(folder, 'index.html')).includes('<body data-start="feed">'),
+    'open on the learning dashboard',
+  )
+  assert.equal(hashes['index.html'], digest(Buffer.from(feedFirst(buildAtlas()))))
   for (const n of names.filter((n) => !['index.html', 'THIRD_PARTY_NOTICES.md'].includes(n)))
     assert.equal(hashes[n], digest(readFileSync(n)))
   const notices = read(join(folder, 'THIRD_PARTY_NOTICES.md'))

@@ -141,6 +141,9 @@ function assemble(trustedSnapshot, reporting, selfHosted) {
             source('../packages/ui/navigation.css'),
             source('workspace.css'),
             source('stream.css'),
+            source('academy.css'),
+            source('review.css'),
+            source('briefing.css'),
             ...(selfHosted ? [source('updates.css')] : []),
           ]
         : []),

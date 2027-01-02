@@ -2,7 +2,20 @@
 
 [Learn](https://andikadeveloper.github.io/worlens/?lang=en#learn) · [Play](https://andikadeveloper.github.io/worlens/?lang=en#play) · [My World](https://andikadeveloper.github.io/worlens/?lang=en#my-world) · [Bahasa Indonesia](#belajar-dan-bermain)
 
-Open **Discover** for guided comparisons in **Learn** and games in **Play**. Choose **You → Passport, watchlist and progress** for **My World**. It shows your passport, achievements and saving preferences. Switch languages in the header. Everything works in the reader, even from a downloaded file. Opening a publisher link takes you online.
+## Courses and review
+
+[Foundations](https://andikadeveloper.github.io/worlens/?lang=en#course=foundations) · [Dasar Geopolitik](https://andikadeveloper.github.io/worlens/?lang=id#course=foundations) · [Catalog](https://andikadeveloper.github.io/worlens/#courses)
+
+Choose **Learn → All courses** to search in either language. Foundations has four modules of three lessons. Its time estimates include the activity and knowledge check. The other courses are short introductions. You can open any lesson immediately.
+
+- **Read.** Try the activity link, then use Back to continue. Source links open online. Audio needs a local voice for the reader language; no text goes to an external narration service. Listening position is for this tab.
+- **Check.** Answer every question for a score, then review the reasoning. Returning to a lesson does not count as another completion. Try again to improve your best result.
+- **Review.** Open **Practice** for the daily question and spaced flashcards. The 30 practice levels use story decisions, not course scores.
+- **Save.** Bookmark a lesson and open the profile icon to find it. Course history stays in the current tab unless you opt into a device copy. This is separate from atlas progress and story preferences.
+
+**Bahasa Indonesia.** Pilih **Belajar → Semua kursus**. Buka pelajaran, coba aktivitasnya, lalu kembali untuk menjawab kuis. Di **Latihan**, ulangi materi dengan kartu belajar. Buka ikon profil untuk melihat pelajaran tersimpan. Riwayat kursus hanya berlaku di tab ini kecuali kamu memilih untuk menyimpannya di perangkat.
+
+Open **Learn** for guided comparisons and **Practice** for games. Choose **You → Passport, watchlist and progress** for **My World**. It shows your passport, achievements and saving preferences. Switch languages in the header. Everything works in the reader, even from a downloaded file. Opening a publisher link takes you online.
 
 ## What the learner can do
 
@@ -62,7 +75,7 @@ In **My World → Exploration passport**, revisit countries you answered correct
 
 ## Belajar dan bermain
 
-Pilih **Temukan** untuk membuka jalur belajar dan permainan. Buka **Kamu → Paspor, pantauan, dan kemajuan** untuk melihat Duniaku.
+Pilih **Belajar** untuk membuka jalur belajar dan permainan. Buka **Kamu → Paspor, pantauan, dan kemajuan** untuk melihat Duniaku.
 
 **Temuan hari ini** berganti pukul 00.00 UTC meski halaman Belajar tetap terbuka. Jika tab yang baru aktif masih menampilkan kartu kemarin, tekan sekali untuk memperbaruinya. Baca kartu baru, lalu tekan lagi. Pada peramban lama yang tidak mengenali asal klik, gunakan tetikus atau layar sentuh secara bergantian saat kartu berubah.
 
@@ -147,7 +160,7 @@ Kemajuan hanya ada di tab ini kecuali kamu memilih **Simpan kemajuan di perangka
 
 ## Visual stories
 
-Start **Visual stories** from the first screen, Discover or You → Geopolitics. Readers using adaptive learning see the introductory series at the start of their For You feed. With ordinary session adaptation enabled, readers who skipped placement can encounter it after three regular stories. Pausing learning or switching off feed adaptation stops automatic lessons. You can still open the series manually while paused and practice without recording results.
+Start **Visual stories** from Home, Learn or You → Geopolitics. Readers using adaptive learning see the introductory series at the start of their For You feed. With ordinary session adaptation enabled, readers who skipped placement can encounter it after three regular stories. Pausing learning or switching off feed adaptation stops automatic lessons. You can still open the series manually while paused and practice without recording results.
 
 Swipe sideways, use the arrows or press Left and Right to read the slides. Swipe vertically or press Up and Down at the edge of a story to switch stories. Tall slides scroll first. **Next story** skips the rest of a lesson. The original standalone story links, Following and voluntary exercises remain available.
 
@@ -159,7 +172,7 @@ The first attempt at each problem earns 15 participation XP when recording is en
 
 ### Cerita visual
 
-Buka **Cerita visual** dari layar awal, Temukan, atau Kamu → Geopolitik. Geser ke samping untuk membaca tiap slide dan ke atas untuk cerita berikutnya. Jika teks panjang, gulir sampai akhir dahulu. Gunakan tombol panah atau papan ketik untuk navigasi tanpa gestur.
+Buka **Cerita visual** dari layar awal, Belajar, atau Kamu → Geopolitik. Geser ke samping untuk membaca tiap slide dan ke atas untuk cerita berikutnya. Jika teks panjang, gulir sampai akhir dahulu. Gunakan tombol panah atau papan ketik untuk navigasi tanpa gestur.
 
 Jelajahi Selat Hormuz, perizinan lintas batas, dan pengiriman hasil panen. Pada level Ahli strategi ke atas, bandingkan pengalihan pasokan minyak dengan penggunaan cadangan. Skenario latihan bersifat hipotetis. Latihan peta muncul sebagai cerita berikutnya. Lewati kapan saja tanpa penalti. Latihan kapasitas dermaga bisa muncul saat kembali ke Beranda setidaknya dua hari kemudian berdasarkan tanggal UTC.
 
@@ -169,8 +182,8 @@ Saat pencatatan aktif, percobaan pertama tiap latihan memberi 15 XP. Hasilnya te
 
 Every catalog story opens on its interactive map. Advance to compare the underlying observations or examine the context for a single figure. All [60 stories](feed-catalog.md#visual-stories) end with a reported outcome, a decision or a worked example and a link to its source. Drag on the globe to rotate it and swipe outside the globe to turn pages. The same controls work in Following and on shared story links. The separate practice game retains its original questions.
 
-Open **Discover → Geopolitics · 30 levels** for the [lesson index](../packages/atlas/src/curriculum.ts). Each level includes three illustrated steps and a separate case on the next vertical swipe. Select two claims supported by the scenario and check the reasoning, or skip without a score. Unlocked checks record the first submission of the UTC day when learning and adaptation are enabled. Skipping a check defers its automatic suggestion for the rest of the UTC day in this tab. You can still choose the lesson from the index. After a scored attempt, revisit the lesson on a later UTC date for a different case that uses the same skill. The two cases alternate. Choices shuffle on each new visit and stay in place during translation. Future ranks are available as unscored practice. The five cases per rank exercise five different skills. Solving a quick check and a lesson for the same skill earns one promotion credit. Results remain in the tab unless saving is enabled.
+Open **Learn → Geopolitics · 30 levels** for the [lesson index](../packages/atlas/src/curriculum.ts). Each level includes three illustrated steps and a separate case on the next vertical swipe. Select two claims supported by the scenario and check the reasoning, or skip without a score. Unlocked checks record the first submission of the UTC day when learning and adaptation are enabled. Skipping a check defers its automatic suggestion for the rest of the UTC day in this tab. You can still choose the lesson from the index. After a scored attempt, revisit the lesson on a later UTC date for a different case that uses the same skill. The two cases alternate. Choices shuffle on each new visit and stay in place during translation. Future ranks are available as unscored practice. The five cases per rank exercise five different skills. Solving a quick check and a lesson for the same skill earns one promotion credit. Results remain in the tab unless saving is enabled.
 
 ### Kurikulum 30 level
 
-Setiap cerita katalog dimulai dengan peta interaktif. Geser di luar globe untuk membaca data dan melihat hal lain yang perlu diperiksa sebelum menarik kesimpulan. Buka **Temukan → Geopolitik · 30 level** untuk memilih pelajaran. Geser ke atas untuk mencoba kasus baru. Pilih dua pernyataan yang didukung bukti atau lewati tanpa penalti. Saat pembelajaran dan penyesuaian aktif, jawaban pertama per hari UTC tercatat untuk level yang sudah terbuka. Jika dilewati, latihan tidak otomatis muncul lagi di tab ini sampai hari UTC berikutnya. Kamu tetap bisa memilihnya dari daftar. Setelah jawaban tercatat, kunjungi lagi pada hari UTC lain untuk mencoba kasus kedua dengan kemampuan yang sama. Kedua kasus bergantian. Urutan pilihan diacak tiap kunjungan baru dan tetap saat berganti bahasa. Latihan di peringkat lebih tinggi tidak diberi skor. Kemampuan yang sama hanya dihitung sekali untuk kenaikan peringkat.
+Setiap cerita katalog dimulai dengan peta interaktif. Geser di luar globe untuk membaca data dan melihat hal lain yang perlu diperiksa sebelum menarik kesimpulan. Buka **Belajar → Geopolitik · 30 level** untuk memilih pelajaran. Geser ke atas untuk mencoba kasus baru. Pilih dua pernyataan yang didukung bukti atau lewati tanpa penalti. Saat pembelajaran dan penyesuaian aktif, jawaban pertama per hari UTC tercatat untuk level yang sudah terbuka. Jika dilewati, latihan tidak otomatis muncul lagi di tab ini sampai hari UTC berikutnya. Kamu tetap bisa memilihnya dari daftar. Setelah jawaban tercatat, kunjungi lagi pada hari UTC lain untuk mencoba kasus kedua dengan kemampuan yang sama. Kedua kasus bergantian. Urutan pilihan diacak tiap kunjungan baru dan tetap saat berganti bahasa. Latihan di peringkat lebih tinggi tidak diberi skor. Kemampuan yang sama hanya dihitung sekali untuk kenaikan peringkat.

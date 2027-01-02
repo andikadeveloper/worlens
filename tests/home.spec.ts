@@ -128,20 +128,25 @@ test('seven opening questions align with the dated globe and open the advertised
       for (const [key, value] of Object.entries(expected)) expect(view.getAll(key)).toEqual([value])
     }
 })
-test('Globe opens Home, Discover and You and surprise returns to the same button', async ({
-  page,
-}) => {
+test('World opens each destination and surprise returns to the same button', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/?lang=id')
-  await expect(page.locator('#streamPaths')).toHaveText(/Beranda.*Temukan.*Globe.*Kamu/, {
-    timeout: 1600,
-  })
-  for (const id of ['home', 'feed', 'browse', 'you']) {
+  await expect(page.locator('#streamPaths')).toHaveText(
+    /Beranda.*Berita.*Belajar.*Dunia.*Latihan/,
+    {
+      timeout: 1600,
+    },
+  )
+  for (const id of ['home', 'start', 'news', 'browse', 'practice', 'you']) {
     const button = page.locator('#stream-' + id)
     await expect(button).toBeInViewport({ ratio: 1 })
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     await button.click()
-    if (id === 'feed') await page.click('[data-skip]')
+    if (id === 'start') {
+      await page.click('[data-open-stories]')
+      await page.click('[data-skip]')
+      await expect(page.locator('[data-card]')).toBeVisible()
+    }
     await expect(button).toHaveAttribute('aria-current', 'page')
   }
   await page.click('#stream-home')
@@ -213,13 +218,17 @@ test('activity counters are off until enabled, only aggregate this tab and can b
   })
   await page.click('#countActivity')
   await page.click('#brand')
+  await page.click('#stream-start')
+  await expect(page.locator('[data-dashboard]')).toBeVisible()
+  await page.click('#stream-home')
   await openSection(page, 'learn')
   await page.keyboard.press('Escape')
   await openSection(page, 'my-world')
-  await expect(page.locator('#usage')).toContainText('Discover: 1')
+  await expect(page.locator('#usage')).toContainText('Home: 1')
+  await expect(page.locator('#usage')).toContainText('Learn: 1')
   await expect(page.locator('#usage')).not.toContainText('noise')
   await page.click('#countActivity')
-  await expect(page.locator('#usage')).not.toContainText('Discover: 1')
+  await expect(page.locator('#usage')).not.toContainText('Learn: 1')
   await page.reload()
   await openSection(page, 'my-world')
   await expect(page.locator('#countActivity')).toHaveAttribute('aria-pressed', 'false')

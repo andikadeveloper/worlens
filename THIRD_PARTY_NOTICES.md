@@ -1,5 +1,11 @@
 # Data and dependency notices
 
+## Learning platform
+
+The courses, questions, flashcards, bilingual regional briefings and World layer notes are original educational writing. Lessons link to their references; regional cases identify their underlying story and source. These links are citations, not a transfer of publisher rights. External publishers retain their own terms. No course text, cover art or audio from another learning platform is distributed here.
+
+Course covers are decorative SVG illustrations drawn in code, not maps. The [World layer entries](packages/atlas/src/strategic-data.ts) cite the references for each case. The markers and simplified paths are illustrative, not navigational coordinates, real-time locations or exact pipeline or shipping traces. The embedded strait exercise uses the same historical flow and sources as the Hormuz story. On-device narration uses available local browser voices; no recorded voice or voice model is bundled.
+
 ## Earthquake demo
 
 Credit: **U.S. Geological Survey**. The [event pack](apps/web/src/lib/demo.json) contains selected numerical facts and event links from the [USGS Earthquake Catalog](https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2023-01-01&endtime=2025-01-01&minmagnitude=6.8&orderby=magnitude), retrieved 25 December 2026. All selected events had network code `us` and review status `reviewed` in that response. This refers to USGS catalog status, not a review of this app. Magnitudes may be revised. Worlens selected events, reduced origin timestamps to UTC dates, wrote short place labels and associated places for navigation, including nearby offshore events. No photographs, publisher prose or agency logos are bundled.

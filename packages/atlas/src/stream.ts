@@ -1,3 +1,4 @@
+import { academyRoute, createAcademy } from './academy.ts'
 import { createLearning, learningRoute } from './learning.ts'
 import { mountNews } from './news.ts'
 import {
@@ -21,8 +22,10 @@ import { cardLinks, exerciseLinks, loadCopy, mountBrowse, mountLibrary } from '.
 const interestLists = ['topics', 'regions', 'countries', 'formats'] as const
 const icons = [
   'M3 10 12 2l9 8v11h-6v-8H9v8H3Z',
-  'M18 10A8 8 0 1 1 2 10a8 8 0 1 1 16 0M16 16l6 6',
+  'M4 3h16v18H4zM8 7h8M8 11h3v5H8zM15 11h1M15 15h1',
+  'M12 6C8 3 6 3 2 4v15c4-1 6-1 10 2 4-3 6-3 10-2V4c-4-1-6-1-10 2v15',
   'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20ZM3 12h18M12 2Q3 12 12 22Q21 12 12 2Z',
+  'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12l3 3 7-7',
   'M17 7A5 5 0 1 1 7 7a5 5 0 1 1 10 0M3 22q0-9 9-9t9 9',
 ]
 export function createStream(
@@ -42,6 +45,7 @@ export function createStream(
   let started = false,
     profileLoaded = false
   const deck = createDeck(store)
+  const academy = createAcademy(core, d3)
   const course = createLearning(store, root, open)
   const browse = { search: '', filter: '' }
   // An automatic reload replaces this document, but it's still the same tab.
@@ -67,7 +71,14 @@ export function createStream(
     }
   }
   function prepareUpdate() {
-    if (course.busy || root.querySelector('[data-card][data-panel]:not([data-panel="0"])'))
+    if (
+      academy.busy() ||
+      course.busy ||
+      root.querySelector(
+        '[data-update-hold], [data-course-search]:not(:placeholder-shown), [data-briefing] details[open]',
+      ) ||
+      root.querySelector('[data-card][data-panel]:not([data-panel="0"])')
+    )
       return false
     if (!profileLoaded) return
     const card = root.querySelector<HTMLElement>('[data-card]')?.dataset.card
@@ -119,6 +130,12 @@ export function createStream(
   }
   type Survey = ReturnType<typeof interestDraft>
   const bookmark = '[data-bookmarks] a'
+  const savedLesson = '[data-saved-lessons] a'
+  const lessonHeading = '[data-saved-lessons] h2'
+  const newsCase = () =>
+    root.querySelector('.briefing [data-case][aria-pressed=true]')?.getAttribute('data-case')
+  const newsQuestions = () =>
+    Array.from(root.querySelectorAll<HTMLDetailsElement>('.briefing article details'))
   const unfollowButton = (key: string) => `[data-unfollow="${window.CSS.escape(key)}"]`
   function readingPosition(target: HTMLElement) {
     const readingBlock = target.matches('[data-insight], .feedStage h1')
@@ -155,6 +172,8 @@ export function createStream(
     // A pending step can mount an inert neighbour with its own disclosure.
     const content = root.querySelector('[data-card]') ?? root
     const details = content.querySelector<HTMLDetailsElement>('details')
+    const story = newsCase()
+    const questions = story ? newsQuestions() : undefined
     const controls = [
       'summary',
       '[data-insight]',
@@ -179,8 +198,13 @@ export function createStream(
       '[data-calendar]',
       '[data-browse-filter]',
       '[data-search-stories]',
+      '[data-course-search]',
+      '[data-mark-lesson]',
+      '[data-activity]',
+      '[data-course-lead]',
       '[data-adapt]',
       '[data-saved-heading]',
+      lessonHeading,
       '[data-following-heading]',
       '[data-remove-unavailable="saved"]',
       ...interestLists.map((key) => `[data-remove-unavailable="${key}"]`),
@@ -206,16 +230,22 @@ export function createStream(
     // Restore local routes, never copy a temporary report URL into a return point.
     const href = focus?.matches('a[href^="#"]') ? focus.getAttribute('href') : undefined
     const pick = focus?.getAttribute('data-pick')
+    const savedLink = focus?.matches(savedLesson) ? savedLesson : bookmark
     return {
       survey,
+      search: root.querySelector<HTMLInputElement>('[data-course-search]')?.value,
       panel: root.querySelector<HTMLElement>('[data-card]')?.dataset.panel,
       chapter: focus?.getAttribute('data-chapter'),
       browse: root.querySelector('[data-search-stories]') ? { ...browse } : undefined,
       href,
+      inSyllabus: !!focus?.closest('[data-syllabus]'),
       browseResult: focus?.matches('[data-results] a'),
       inFinish: !!focus?.closest('.feedFinish'),
-      savedIndex: focus?.matches(bookmark)
-        ? Array.from(root.querySelectorAll(bookmark)).indexOf(focus)
+      saved: focus?.matches(savedLink)
+        ? {
+            selector: savedLink,
+            index: Array.from(root.querySelectorAll(savedLink)).indexOf(focus),
+          }
         : undefined,
       // One dialog can remove several follows. Prefer surviving neighbours in visit order.
       followFallback:
@@ -236,6 +266,13 @@ export function createStream(
       control,
       pick,
       related: content.querySelector('[data-related] a')?.getAttribute('href'),
+      faq: questions
+        ? {
+            story,
+            expanded: questions.map((item) => item.open),
+            summary: questions.findIndex((item) => item.querySelector('summary') === focus),
+          }
+        : undefined,
       expanded: details?.open,
       y: root.scrollTop,
       navY: nav.scrollTop,
@@ -283,9 +320,11 @@ export function createStream(
     }
   }
   const tabs = () => [
-    ['#feed', say('Home', 'Beranda')],
-    ['#browse', say('Discover', 'Temukan')],
-    ['#home', 'Globe'],
+    ['#start', say('Home', 'Beranda')],
+    ['#news', say('News', 'Berita')],
+    ['#browse', say('Learn', 'Belajar')],
+    ['#home', say('World', 'Dunia')],
+    ['#practice', say('Practice', 'Latihan')],
     ['#you', say('You', 'Kamu')],
   ]
   let menuKey = ''
@@ -306,7 +345,7 @@ export function createStream(
       tabs()
         .map(
           ([href, text], i) =>
-            `<a id="stream-${href.slice(1)}" href="${href}" aria-label="${text}" ${current === href ? 'aria-current="page"' : ''}>${icon(icons[i])}<span>${text}</span></a>`,
+            `<a id="stream-${href.slice(1)}" href="${href}" aria-label="${text}" ${current === href ? 'aria-current="page"' : ''}>${icon(icons[i])}${href === '#you' ? '' : `<span>${text}</span>`}</a>`,
         )
         .join('')
     nav.querySelector('button')?.addEventListener('click', () => {
@@ -321,7 +360,8 @@ export function createStream(
     // A direct reading can precede onboarding. Only changing adaptation clears it.
     if ((apply || location.hash !== '#interests') && survey.adaptive !== deck.adaptive()) {
       deck.reset(survey.adaptive)
-      returns.clear()
+      // Pausing story personalization forgets answers, not the dashboard's return link.
+      for (const [k, v] of returns) if (v.hash !== '#start') returns.delete(k)
     } else if (apply) deck.restart('#feed')
     returns.delete(entry())
     started = true
@@ -329,11 +369,12 @@ export function createStream(
     open()
   }
   function sheet(title: string, html: string) {
-    root.innerHTML = `<div class="feedSheet"><div class="feedLine"><a class="feedBrand" href="#home" aria-label="Worlens"><span>Worlens</span></a><button data-lang>${say('ID', 'EN')}</button></div><h1 tabindex="-1">${title}</h1>${html}</div>`
+    root.innerHTML = `<div class="feedSheet"><div class="feedLine"><a class="feedBrand" href="#home" aria-label="Worlens"><span>Worlens</span></a><button data-lang>${say('ID', 'EN')}</button></div>${title ? `<h1 tabindex="-1">${title}</h1>` : ''}${html}</div>`
   }
   let cleanup: (() => void) | undefined
   function isStream(hash: string) {
     return (
+      academyRoute(hash) ||
       learningRoute(hash) ||
       ['#feed', '#following', '#interests', '#browse', '#you', '#brief', '#practice'].includes(
         hash,
@@ -348,7 +389,7 @@ export function createStream(
     cleanup?.()
     cleanup = undefined
     if (!location.hash && document.body.dataset.start === 'feed')
-      history.replaceState(null, '', '#feed')
+      history.replaceState(null, '', '#start')
     const hash = location.hash
     const navigating = lastHash !== hash
     const newHome = hash === '#feed' && navigating
@@ -371,13 +412,15 @@ export function createStream(
     const surveying = hash === '#interests' || (hash === '#feed' && !started)
     if (!active) return false
     menu(
-      hash === '#interests' || hash === '#progress'
+      hash === '#interests' || hash === '#progress' || hash === '#you'
         ? '#you'
-        : learningRoute(hash) || hash.startsWith('#practice')
-          ? '#browse'
-          : hash === '#browse' || hash === '#you'
-            ? hash
-            : '#feed',
+        : hash.startsWith('#practice') || hash === '#curriculum'
+          ? '#practice'
+          : hash === '#news' || hash === '#brief'
+            ? '#news'
+            : learningRoute(hash) || hash === '#browse' || (academyRoute(hash) && hash !== '#start')
+              ? '#browse'
+              : '#start',
     )
     root.lang = document.documentElement.lang
     const saved = returns.get(entry())
@@ -429,6 +472,11 @@ export function createStream(
             'afterend',
             `<a data-series-start href="#feed">${say('Visual stories · The routes we rely on', 'Cerita visual · Jalur yang kita andalkan')} →</a><a data-placement href="#placement">${say('Find my level · 5 questions', 'Cek levelku · 5 pertanyaan')} →</a>`,
           )
+    } else if (academyRoute(hash)) {
+      sheet('', '<div data-academy></div>')
+      const panel = root.querySelector<HTMLElement>('[data-academy]')!
+      panel.parentElement!.classList.add('academy')
+      cleanup = academy.mount(panel, hash, profile, memory?.search)
     } else if (learningRoute(hash)) {
       course.display(hash, sheet, deck.adaptive())
       if (location.hash !== hash) return true
@@ -439,23 +487,27 @@ export function createStream(
       if (memory?.browse) Object.assign(browse, memory.browse)
       const find = say('Search countries, topics or stories', 'Cari negara, topik, atau cerita')
       sheet(
-        say('Discover', 'Temukan'),
-        `<input type="search" data-search-stories aria-label="${find}" placeholder="${say('Search places and stories', 'Cari wilayah dan cerita')}"><div class="feedList"><a href="#learn">${say('Globe stories and learning paths', 'Cerita di globe dan jalur belajar')} →</a><a href="#curriculum">${say('Geopolitics · 30 levels', 'Geopolitik · 30 level')} →</a><a data-series-start href="#feed">${say('Visual stories · The routes we rely on', 'Cerita visual · Jalur yang kita andalkan')} →</a><a href="#progress">${say('Geopolitics · Check your level', 'Geopolitik · Cek levelmu')} →</a><a href="#simulation">${say('Oil supply simulation', 'Simulasi pasokan minyak')} →</a><a href="#practice">${say('Practice with atlas data', 'Latihan dengan data atlas')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#classroom">${say('Classroom', 'Ruang kelas')} →</a></div>`,
+        say('Learn', 'Belajar'),
+        `<input type="search" data-search-stories aria-label="${find}" placeholder="${say('Search places and stories', 'Cari wilayah dan cerita')}"><div class="feedList"><a class="courseCatalogLink" href="#courses"><span><b>${say('All courses', 'Semua kursus')}</b><small>${say('Free · From the basics to regional studies', 'Gratis · Dari dasar hingga kajian kawasan')}</small></span> →</a><a href="#course=foundations">${say('Geopolitics Foundations', 'Dasar Geopolitik')} →</a><a href="#learn">${say('Globe stories and learning paths', 'Cerita di globe dan jalur belajar')} →</a><a href="#curriculum">${say('Geopolitics · 30 levels', 'Geopolitik · 30 level')} →</a><a data-series-start href="#feed">${say('Visual stories · The routes we rely on', 'Cerita visual · Jalur yang kita andalkan')} →</a><a href="#progress">${say('Geopolitics · Check your level', 'Geopolitik · Cek levelmu')} →</a><a href="#simulation">${say('Oil supply simulation', 'Simulasi pasokan minyak')} →</a><a href="#practice">${say('Practice with atlas data', 'Latihan dengan data atlas')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#classroom">${say('Classroom', 'Ruang kelas')} →</a></div>`,
       )
       const results = document.createElement('section')
       results.dataset.results = ''
+      root.querySelector('.feedSheet')?.classList.add('academy', 'learningShelf')
       root.querySelector('.feedSheet')?.append(results)
       mountBrowse(root, core, names(), browse)
     } else if (hash === '#practice') {
       const questions = cards.filter((c) => !c.field && scene(c, 0).verdict)
       const exercises = cards.filter((c) => c.field)
       sheet(
-        say('Story quiz', 'Kuis cerita'),
-        `<h2>${say('Atlas exercises', 'Latihan atlas')} · ${exercises.length}</h2><div class="feedList">${exerciseLinks(
+        say('Practice', 'Latihan'),
+        `<div data-course-review></div><div class="feedList"><a href="#curriculum">${say('Geopolitics · 30 levels', 'Geopolitik · 30 level')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a></div><h2>${say('Atlas exercises', 'Latihan atlas')} · ${exercises.length}</h2><div class="feedList">${exerciseLinks(
           exercises.map((c) => c.id),
           core.esc,
         )}</div><h2>${say('Story questions', 'Pertanyaan cerita')}</h2><div class="feedList">${questions.map((c) => `<a href="#practice=${c.id}">${core.esc(scene(c, undefined).prompt)}<small>${c.year}</small></a>`).join('')}</div>`,
       )
+      const review = root.querySelector<HTMLElement>('[data-course-review]')!
+      review.parentElement!.classList.add('academy')
+      cleanup = academy.review(review)
     } else if (brief) {
       const { day, ids } = brief
       sheet(
@@ -523,6 +575,12 @@ export function createStream(
       sheetBody.querySelector('.feedLibrary')?.insertAdjacentHTML('beforebegin', course.summary())
       SELF_HOSTED: if (location.protocol !== 'file:')
         cleanup = mountAccount(sheetBody, profile, restore)
+      const stopAccount = cleanup
+      const stopSettings = academy.settings(sheetBody)
+      cleanup = () => {
+        stopSettings()
+        stopAccount?.()
+      }
     } else {
       cleanup = mountSlide({
         course,
@@ -584,12 +642,16 @@ export function createStream(
     offset = 0
     if (memory) {
       const scope = memory.nav ? nav : root
-      if (memory.chapter)
+      if (memory.control === '[data-course-lead]' || memory.control === '[data-activity]')
+        target = root.querySelector<HTMLElement>(memory.control)
+      else if (memory.chapter)
         target = root.querySelector<HTMLElement>(`[data-chapter="${memory.chapter}"]`)
       else if (memory.href)
         target = Array.from(scope.querySelectorAll('a')).find(
           (a) =>
             a.getAttribute('href') === memory.href &&
+            // Continue can start pointing at the row just opened.
+            !!a.closest('[data-syllabus]') === memory.inSyllabus &&
             !!a.closest('details') === memory.inDetails &&
             // Find stories and Only one match both point to Discover.
             !!a.closest('.feedFinish') === memory.inFinish,
@@ -621,11 +683,12 @@ export function createStream(
           next ? unfollowButton(next) : '[data-following-heading]',
         )
       }
-      // Unsaving on the story leaves the next bookmark in its slot, or the previous at the end.
-      if (!target && memory.savedIndex !== undefined) {
-        const links = Array.from(root.querySelectorAll<HTMLAnchorElement>(bookmark))
-        target =
-          links[memory.savedIndex] ?? links.at(-1) ?? root.querySelector('[data-saved-heading]')
+      // Unsaving leaves the next bookmark in its slot, or the previous at the end.
+      if (!target && memory.saved) {
+        const { selector, index } = memory.saved
+        const links = Array.from(root.querySelectorAll<HTMLAnchorElement>(selector))
+        const heading = selector === savedLesson ? lessonHeading : '[data-saved-heading]'
+        target = links[index] ?? links.at(-1) ?? root.querySelector(heading)
         revealTarget = true
       }
       // Hiding a story can remove a ranked link or the entire paired lesson.
@@ -643,11 +706,25 @@ export function createStream(
       // Losing focus on resize doesn't invalidate the reading. Replacing a hidden
       // Related story does: never transfer its open state or offset to another link.
       const details = root.querySelector<HTMLDetailsElement>('details')
-      if (!memory.related || details?.querySelector('a')?.getAttribute('href') === memory.related) {
+      if (memory.faq) {
+        // The daily pick can change or the reader can hide a case while away.
+        const { story, expanded, summary } = memory.faq
+        if (newsCase() === story) {
+          newsQuestions().forEach((item, i) => {
+            if (expanded[i] !== undefined) item.open = expanded[i]
+            if (i === summary) target = item.querySelector('summary')
+          })
+          scroll = memory.y
+        } else if (target?.closest('.briefing article')) target = null
+      } else if (
+        !memory.related ||
+        details?.querySelector('a')?.getAttribute('href') === memory.related
+      ) {
         if (details && memory.expanded !== undefined) details.open = memory.expanded
         scroll = memory.y
       }
     }
+    if (target?.matches(lessonHeading)) target.tabIndex = -1
     ;(target ?? root.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true })
     root.scrollTop = scroll
     if (memory && !nav.hidden) nav.scrollTop = memory.navY

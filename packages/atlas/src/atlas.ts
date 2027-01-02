@@ -1,6 +1,7 @@
 import { globe as mapState } from './reader-state.ts'
 import { parseRoute, topicRoute } from './routes.ts'
 import { say } from './locale.ts'
+import { createStrategic } from './strategic.ts'
 import { rankingControls } from './reader.ts'
 import { ignoreAtlasKey } from './globe-engine.ts'
 
@@ -153,6 +154,19 @@ export function createAtlas(
     if (!(node instanceof window.HTMLElement)) throw Error('Missing reader control: ' + selector)
     return node
   }
+  let strategic: ReturnType<typeof createStrategic> | undefined
+  COMMUNITY: if (navigationApi)
+    strategic = createStrategic({
+      d3,
+      routes,
+      reader,
+      globeApi,
+      required,
+      esc,
+      icon: navigationApi.atlasIcon,
+      render,
+      save: (id) => write(false, state(id)),
+    })
   function latestPeriod() {
     const latest = coreApi.m.years.at(-1)
     if (!latest) throw Error('Missing observation period')
@@ -287,6 +301,7 @@ export function createAtlas(
   function render() {
     // The feed handles its own language changes; a hidden reader would record a visit.
     if (community?.streamApi.active) return
+    strategic?.prepare(onMap() && discoverApi.landing)
     if (!modal.open) content.replaceChildren()
     $('#studyRound')?.remove()
     resetReports()
@@ -317,7 +332,11 @@ export function createAtlas(
       ?.insertAdjacentHTML('beforebegin', scaleStory() || recentReading())
     renderTime()
     navigationApi?.mapScale()
-    if (discoverApi.landing) return navigationApi?.openingReader()
+    if (discoverApi.landing) {
+      navigationApi?.openingReader()
+      if (!discoverApi.daily) strategic?.mount()
+      return
+    }
     tradeEntry()
     tools()
     const extra = lessonContext()
@@ -442,6 +461,7 @@ export function createAtlas(
       id,
       landing: discoverApi.landing,
       daily: discoverApi.daily,
+      ...(strategic?.view && onMap() ? { strategic: strategic.view } : {}),
       ...(discoverApi.landing ? { questionDay: discoverApi.openingQuestion?.day } : {}),
       ...(activeStory ? { storyChoice: activeStory.choice } : {}),
       ...(classMode && community ? community.classroomApi.classPosition() : {}),
@@ -466,6 +486,7 @@ export function createAtlas(
     })
   }
   function locate() {
+    if (strategic?.view) return strategic.center()
     if (activeStory && community) return community.storiesApi.locateStory()
     if (onRoutes() && coreApi.passage && !coreApi.profile) {
       moveGlobe(coreApi.passage.lng, coreApi.passage.lat, 1.35)
@@ -483,6 +504,7 @@ export function createAtlas(
     } else locate()
   }
   function load(s: RestoreState) {
+    strategic?.restore(s?.strategic)
     if (navigationApi) {
       navigationApi.section =
         location.hash === '#my-world'
@@ -557,6 +579,7 @@ export function createAtlas(
     activeStory = null
     classMode = ''
     fn(before)
+    strategic?.restore(ret?.strategic)
     render()
     restoreCamera(ret)
     restore(ret || { id: 'reader', y: 0 })
@@ -980,7 +1003,7 @@ export function createAtlas(
     countActivity: () => {
       discoverApi.usage = discoverApi.usage
         ? null
-        : { 'stream-feed': 0, 'stream-browse': 0, 'stream-you': 0, surprise: 0 }
+        : { 'stream-start': 0, 'stream-browse': 0, 'stream-you': 0, surprise: 0 }
       required('#usage').outerHTML = activityPanel()
       required('#countActivity').focus()
     },
@@ -1079,6 +1102,7 @@ export function createAtlas(
   })
   required('#years').onclick = null
   required('#brand').onclick = () => {
+    if (strategic?.view && discoverApi.landing) return strategic.close()
     if (sample && (!discoverApi.landing || discoverApi.daily)) return visit('#home', 'brand')
     if (coreApi.a) toWorld()
     else {

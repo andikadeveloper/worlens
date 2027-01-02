@@ -1,6 +1,6 @@
 # Connected trade scenarios
 
-From the feed, choose **Globe** or [open the globe](https://andikadeveloper.github.io/worlens/#home). Expand **Trade & supply chains**. Choose **Explore trade** for one buyer or **What if supply falls?** for the effects of two sellers cutting sales to many buyers.
+From the feed, choose **World** or [open the globe](https://andikadeveloper.github.io/worlens/#home). Expand **Trade & supply chains**. Choose **Explore trade** for one buyer or **What if supply falls?** for the effects of two sellers cutting sales to many buyers.
 
 Both tools use provisional 2024 CEPII BACI HS22 V202601 estimates in `atlas/flows.json`. Values are in current US dollars, free on board (FOB). Check **Product, scope and source** for the exact definition and credit. These are [trade values](flows.md), not quantities, shipping routes or measures of physical dependence.
 

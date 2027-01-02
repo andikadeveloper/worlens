@@ -712,15 +712,18 @@ for (const lang of ['en', 'id']) {
       const ui = page.locator('#stream'),
         pick = ui.locator('[data-pick="1"]'),
         insight = ui.locator('[data-insight]'),
-        home = page.locator('#streamPaths [href="#feed"]')
+        home = page.locator('#stream-start')
       await pick.click()
       await ui.locator('[data-reveal]').click()
       await expect(insight).toBeVisible()
       await home.click()
+      await page.locator('[data-open-stories]').click()
       await ui.locator('[data-choice="trade"]').click()
       if (action === 'pause') await ui.locator('[data-session-choice]').uncheck()
       await ui.locator(action === 'apply' ? '[data-apply]' : '[data-skip]').click()
       await expect(ui.locator('[data-card]')).toBeVisible()
+      await page.goBack()
+      await expect(page.locator('[data-open-stories]')).toBeFocused()
       await page.goBack()
       await expect(ui.locator('[data-card]')).toHaveAttribute('data-card', 'hormuz-week')
       await expect(pick).toHaveAttribute('aria-pressed', String(action !== 'pause'), {
@@ -803,8 +806,8 @@ for (const lang of ['en', 'id']) {
       await expect(nav).toHaveAccessibleName(next === 'en' ? 'Main navigation' : 'Navigasi utama')
       await expect(nav.locator('a')).toHaveText(
         next === 'en'
-          ? ['Home', 'Discover', 'Globe', 'You']
-          : ['Beranda', 'Temukan', 'Globe', 'Kamu'],
+          ? ['Home', 'News', 'Learn', 'World', 'Practice', '']
+          : ['Beranda', 'Berita', 'Belajar', 'Dunia', 'Latihan', ''],
       )
       await expect(nav.locator('[aria-current="page"]')).toHaveAttribute('href', '#home')
     }
@@ -880,7 +883,7 @@ for (const lang of ['en', 'id']) {
         beside: !dock,
       })
       const controls = nav.locator('a, button:visible')
-      await expect(controls).toHaveCount(dock ? 4 : 5)
+      await expect(controls).toHaveCount(dock ? 6 : 7)
       for (const control of await controls.all())
         expect(await railPosition(control)).toMatchObject({ visible: true, hit: true })
     }
@@ -1051,8 +1054,8 @@ for (const lang of ['en', 'id'])
       const nav = page.locator('#streamPaths')
       await expect(nav.locator('a')).toHaveText(
         lang === 'en'
-          ? ['Home', 'Discover', 'Globe', 'You']
-          : ['Beranda', 'Temukan', 'Globe', 'Kamu'],
+          ? ['Home', 'News', 'Learn', 'World', 'Practice', '']
+          : ['Beranda', 'Berita', 'Belajar', 'Dunia', 'Latihan', ''],
       )
       await nav.locator('[href="#browse"]').click()
       await ui.locator('[href="#play"]').click()

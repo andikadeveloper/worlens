@@ -4,13 +4,19 @@
 
 # Worlens: Your Window to the World
 
-Explore what happens when a trade route closes, follow changes over time and check the evidence on the globe.
+Learn geopolitics for free in English or Bahasa Indonesia. Study a question, explore it on the globe and check your reasoning. No account required.
 
 [Open Worlens](https://andikadeveloper.github.io/worlens/) · [Guides](docs/README.md) · [What’s new](CHANGELOG.md) · [Data & API](https://andikadeveloper.github.io/worlens/api/v1/) · [Run locally](#run-locally)
 
 [English](https://andikadeveloper.github.io/worlens/?lang=en) · [Bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id) · [Go straight to the globe](https://andikadeveloper.github.io/worlens/#home)
 
 </div>
+
+## Start learning
+
+[Geopolitics Foundations](https://andikadeveloper.github.io/worlens/?lang=en#course=foundations) · [Dasar Geopolitik](https://andikadeveloper.github.io/worlens/?lang=id#course=foundations) · [All courses](https://andikadeveloper.github.io/worlens/#courses)
+
+Start with [Why narrow straits matter](https://andikadeveloper.github.io/worlens/?lang=en#lesson=foundations.straits). How long can a refinery keep running if a tanker is delayed? Try a disruption, return to the lesson and test your answer. [Read the study guide](docs/study.md) for flashcards, audio and saving progress.
 
 ## Try a story
 
@@ -22,13 +28,13 @@ Explore what happens when a trade route closes, follow changes over time and che
 
 ## Explore at your own pace
 
-The [personalized feed](docs/README.md#try-the-personalized-feed) offers **60 stories**, each with three slides in English and Indonesian. Discover also has 168 atlas exercises. The full catalog contains 228 bilingual questions covering 105 countries. Choose interests or skip to start. Swipe up for another story. To stop the globe mid-turn, drag sideways or focus the map and press ← or →. With reduced motion, you see the same result immediately.
+The [personalized feed](docs/README.md#try-the-personalized-feed) offers **60 stories**, each with three slides in English and Indonesian. Practice also has 168 atlas exercises. The full catalog contains 228 bilingual questions covering 105 countries. Choose interests or skip to start. Swipe up for another story. To stop the globe mid-turn, drag sideways or focus the map and press ← or →. With reduced motion, you see the same result immediately.
 
 Choose a first topic in **Following**, or follow a topic, place or region from a story’s menu. **Today** offers a short historical lesson. A self-hosted reader can add [GDELT news](docs/feed-operations.md#gdelt-headlines).
 
 The globe’s lighting adds depth, not data. [Read the map](docs/feed-scenes.md#reading-the-globe) for the scale behind each bar.
 
-The [reader ranks stories locally](docs/feed-ranking.md). You can save a copy of your choices on this device. No account is required. Choose **Globe** to explore the atlas or return to your last map. **Discover** opens stories, learning paths, games and the classroom. **You** brings together saved stories, your passport, watchlist and progress. Existing map links open directly.
+The [reader ranks stories locally](docs/feed-ranking.md). You can save a copy of your choices on this device. No account is required. Choose **World** to explore the atlas or return to your last map. **Learn** opens courses, stories, learning paths, games and the classroom. The **You** profile icon brings together saved lessons, saved stories, your passport, watchlist and progress. Existing map links open directly.
 
 <a name="try-a-journey"></a>
 
@@ -68,9 +74,9 @@ pnpm dev
 
 <a name="bring-your-own-data"></a>
 
-- [Open the feed](http://127.0.0.1:3000/feed/) or [open the atlas](http://127.0.0.1:3000/). Refresh to rebuild from source. Stop the development server before switching modes.
+- [Open the learning dashboard](http://127.0.0.1:3000/feed/) or [open the atlas](http://127.0.0.1:3000/). Refresh to rebuild from source. Stop the development server before switching modes.
 - For the [local event demo](docs/event-packs.md), run `pnpm dev:events` instead.
-- Run `pnpm build` then `pnpm start` to serve the feed at `/feed/`, the [atlas](http://127.0.0.1:3000/explore/) at `/explore/` and the [event demo](http://127.0.0.1:3000/) at `/`. For a standalone reader, open `out/feed/index.html` directly.
+- Run `pnpm build` then `pnpm start` to serve the learning dashboard at `/feed/`, the [atlas](http://127.0.0.1:3000/explore/) at `/explore/` and the [event demo](http://127.0.0.1:3000/) at `/`. For a standalone reader, open `out/feed/index.html` directly.
 
 Use a recent browser with `DecompressionStream` and `Intl.Segmenter`. Keep the preview on loopback. For public static hosting, see [Community Pages](docs/pages.md).
 

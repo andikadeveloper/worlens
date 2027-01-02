@@ -1,6 +1,6 @@
 # Feed scenes
 
-Home and shared links use `storyScene`. Readers see the context and dated map immediately. The Hormuz scenario multiplies daily flow by the selected duration. Nickel supply scenarios multiply estimated Indonesian output by the selected reduction, assuming other production holds steady. Neither is a forecast. **Discover → Play → Story quiz** uses the scored prompts below, with independent choices and evidence.
+Visual stories and shared story links use `storyScene`. Readers see the context and dated map immediately. The Hormuz scenario multiplies daily flow by the selected duration. Nickel supply scenarios multiply estimated Indonesian output by the selected reduction, assuming other production holds steady. Neither is a forecast. **Practice → Story questions** uses the scored prompts below, with independent choices and evidence.
 
 Call [scene](../packages/atlas/src/feed-scenes.ts) with a reviewed [catalog card](feed-catalog.md) and a zero-based choice index. Call again after changing the language. The function uses the reader’s `say` helper; it does not draw, fetch, store answers or start timers.
 

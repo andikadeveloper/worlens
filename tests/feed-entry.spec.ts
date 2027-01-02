@@ -3,17 +3,19 @@ import { pathToFileURL } from 'node:url'
 import { cards } from '../packages/atlas/src/feed-catalog.ts'
 import { emptyProfile } from '../packages/atlas/src/feed-profile.ts'
 
-test('feed-first standalone opens with a skippable survey, offline, without changing #home or country links', async ({
+test('learning home leads to a skippable survey, offline, without changing #home or country links', async ({
   page,
   context,
 }) => {
   const res = await page.goto('/feed/')
   expect(res?.status()).toBe(200)
   const skip = page.locator('#stream [data-skip]')
+  await page.locator('[data-open-stories]').click()
   await expect(skip).toBeVisible()
   await context.setOffline(true)
   const file = pathToFileURL('out/feed/index.html').href
   await page.goto(file)
+  await page.locator('[data-open-stories]').click()
   await skip.click()
   await expect(page.locator('[data-card]')).toBeVisible()
   await page.goto(file + '#home')
@@ -120,8 +122,11 @@ for (const lang of ['en', 'id']) {
     await expect(input).toHaveValue('IDN')
     await input.fill('')
     await input.press('Tab')
-    await page.keyboard.press('Tab')
-    await expect(ui.locator('a[href="#learn"]')).toBeFocused()
+    await expect(ui.locator('[data-browse-filter]')).toBeFocused()
+    for (const href of ['#courses', '#course=foundations', '#learn']) {
+      await page.keyboard.press('Tab')
+      await expect(ui.locator(`a[href="${href}"]`)).toBeFocused()
+    }
   })
 }
 

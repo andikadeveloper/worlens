@@ -7,6 +7,7 @@ import { feature } from 'topojson-client'
 import { demo } from '../atlas/demo.mjs'
 import { base } from './check-pages.mjs'
 import { reading } from './reading.mjs'
+import { courses, lessonKey } from '../packages/atlas/src/courses.ts'
 const esc = (value) =>
   String(value)
     .replaceAll('&', '&amp;')
@@ -36,8 +37,9 @@ const style = `${shared}
   .open:hover{background:#075449}
 `
 function page(path, title, description, content) {
-  const guide = path.startsWith('read/')
-  const article = guide && path !== 'read/api/'
+  const course = path.startsWith('courses/')
+  const guide = path.startsWith('read/') || course
+  const article = guide && path !== 'read/api/' && !course
   const headline = `${esc(title)} | Worlens`
   const summary = esc(description)
   const preview = guide
@@ -45,7 +47,7 @@ function page(path, title, description, content) {
     <meta name="twitter:title" content="${headline}"><meta name="twitter:description" content="${summary}">
     <meta name="twitter:image" content="${base}icon-512.png"><meta name="twitter:image:alt" content="Worlens">`
     : ''
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${theme}<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${headline}</title><link rel="canonical" href="${base}${path}"><meta name="twitter:card" content="summary"><meta property="og:type" content="${article ? 'article' : 'website'}"><meta property="og:url" content="${base}${path}"><meta property="og:description" content="${summary}"><meta property="og:title" content="${headline}"><meta name="description" content="${summary}">${preview}<style>${style}</style></head><body><header><a href="../../">Worlens</a> <a href="../../api/v1/">Data &amp; API</a></header><main itemscope itemtype="https://schema.org/${path.startsWith('topic/') ? 'Dataset' : article ? 'Article' : 'WebPage'}"><link itemprop="url" href="${base}${path}"><h1 itemprop="name">${esc(title)}</h1><p itemprop="description">${summary}</p>${content}</main><footer><p><a href="../../#home">Explore the globe</a> · <a href="https://github.com/andikadeveloper/worlens">Source code and credits</a></p><small>Community Edition · dated observations, not live data. Map outlines: Natural Earth.</small></footer></body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${theme}<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${headline}</title><link rel="canonical" href="${base}${path}"><meta name="twitter:card" content="summary"><meta property="og:type" content="${article ? 'article' : 'website'}"><meta property="og:url" content="${base}${path}"><meta property="og:description" content="${summary}"><meta property="og:title" content="${headline}"><meta name="description" content="${summary}">${preview}<style>${style}</style></head><body><header><a href="../../">Worlens</a> <a href="../../api/v1/">Data &amp; API</a></header><main itemscope itemtype="https://schema.org/${course ? 'Course' : path.startsWith('topic/') ? 'Dataset' : article ? 'Article' : 'WebPage'}"><link itemprop="url" href="${base}${path}"><h1 itemprop="name">${esc(title)}</h1><p itemprop="description">${summary}</p>${content}</main><footer><p><a href="../../#home">Explore the globe</a> · <a href="https://github.com/andikadeveloper/worlens">Source code and credits</a></p><small>Community Edition · dated observations, not live data. Map outlines: Natural Earth.</small></footer></body></html>`
 }
 function attribution(t) {
   return `<a href="${esc(t.url)}">${esc(t.source)}</a> ${esc(t.code || '')} · ${esc(t.credit || '')}${t.terms?.startsWith('https://') ? ` <a href="${esc(t.terms)}">Terms</a>` : ''}`
@@ -309,6 +311,29 @@ export function directory() {
       path: id + '.json',
     })),
   })
+  for (const course of courses) {
+    if (!/^[a-z][a-z0-9-]*$/.test(course.id)) throw Error('Invalid course ID')
+    const outline = ['en', 'id']
+      .map(
+        (
+          lang,
+          i,
+        ) => `<section lang="${lang}">${i ? `<h2>${esc(course.title[i])}</h2><p>${esc(course.summary[i])}</p>` : ''}
+      <a class="open" href="../../?lang=${lang}#course=${course.id}">${i ? 'Buka kursus gratis' : 'Open free course'} →</a>
+      <h2>${i ? 'Daftar pelajaran' : 'Lessons'}</h2><ul>${course.lessons.map((lesson, n) => `<li><a href="../../?lang=${lang}#lesson=${esc(lessonKey(course, n))}">${n + 1}. ${esc(lesson.title[i])}</a><small>${lesson.minutes} ${i ? 'menit' : 'min'}</small></li>`).join('')}</ul></section>`,
+      )
+      .join('')
+    const others = courses
+      .filter((c) => c !== course)
+      .map((c) => `<li><a href="../${esc(c.id)}/">${esc(c.title[0])}</a></li>`)
+      .join('')
+    add(
+      `courses/${course.id}/`,
+      course.title[0],
+      course.summary[0],
+      `${outline}<details><summary>More courses · Kursus lain</summary><ul>${others}</ul></details>`,
+    )
+  }
   const guides = reading(add, catalog, attribution, esc, base)
   add(
     'api/v1/',

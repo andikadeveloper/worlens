@@ -205,8 +205,8 @@ for (const [width, height] of [
     const positions = () =>
       links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))
     const before = await positions()
-    expect(before).toHaveLength(4)
-    for (const id of ['home', 'browse', 'you', 'feed']) {
+    expect(before).toHaveLength(6)
+    for (const id of ['home', 'browse', 'you', 'start', 'news', 'practice']) {
       const link = page.locator('#stream-' + id)
       await link.click()
       await expect(link).toHaveAttribute('aria-current', 'page')
@@ -330,7 +330,7 @@ for (const lang of ['en', 'id'])
     'Play identifies each country pair and reading years change the evidence in ' + lang,
     async ({ page }) => {
       await page.goto('/feed/?lang=' + lang + '#play')
-      await page.locator('[href="#practice"]').click()
+      await page.locator('.sug[href="#practice"]').click()
       const links = page.locator('[href^="#practice=field-"]')
       await links.first().waitFor({ timeout: 2500 })
       const labels = await links.allTextContents()

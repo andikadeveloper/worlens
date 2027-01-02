@@ -94,8 +94,14 @@ async function candidate(stage, commit) {
     !/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(version)
   )
     throw Error('Expected a stable package version')
-  const { buildAtlas } = await import(pathToFileURL(join(stage, 'scripts/build-atlas.mjs')))
-  const files = { 'index.html': buildAtlas(), LICENSE: read('LICENSE'), NOTICE: read('NOTICE') }
+  const { buildAtlas, feedFirst } = await import(
+    pathToFileURL(join(stage, 'scripts/build-atlas.mjs'))
+  )
+  const files = {
+    'index.html': feedFirst(buildAtlas()),
+    LICENSE: read('LICENSE'),
+    NOTICE: read('NOTICE'),
+  }
   for (const guide of guides) {
     const name = `docs/${guide}.md`
     files[name] = read(name)

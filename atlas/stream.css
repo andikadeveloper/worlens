@@ -92,6 +92,15 @@ body.community #streamPaths [data-collapse] {
     box-shadow: inset 3px 0 var(--seafoam);
     border-radius: 0;
   }
+  body.community #streamPaths #stream-you {
+    border: 1px solid var(--stage-line);
+    border-radius: 50%;
+    align-self: center;
+    padding: 10px;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+  }
   body.community #streamPaths [data-collapse] {
     order: 1;
     margin-top: auto;
@@ -202,7 +211,16 @@ body.community #streamPaths [data-collapse] {
   #streamPaths a[aria-current] svg {
     stroke-width: 2.3;
   }
-  #streamPaths [href='#feed'][aria-current] svg {
+  body.community #streamPaths #stream-you {
+    flex: 0 0 44px;
+  }
+  @media (max-width: 359px) {
+    body.community #streamPaths a {
+      font-size: 11px;
+      letter-spacing: -0.03em;
+    }
+  }
+  #streamPaths [href='#start'][aria-current] svg {
     fill: currentColor;
   }
   body.community #streamPaths a:focus-visible {

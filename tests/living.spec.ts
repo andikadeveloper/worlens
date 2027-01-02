@@ -131,5 +131,5 @@ test('Year changes do not flash the active destination again', async ({ page }) 
     await active.evaluate((node) => node === document.querySelector('#streamPaths [aria-current]')),
   ).toBe(true)
   await page.click('#language')
-  await expect(page.locator('#stream-browse')).toHaveText('Temukan')
+  await expect(page.locator('#stream-browse')).toHaveText('Belajar')
 })

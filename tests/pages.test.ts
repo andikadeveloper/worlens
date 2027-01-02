@@ -166,7 +166,13 @@ test('Pages identifies the website and links to real directory pages before scri
     !html.includes('Open this file') &&
       html.includes('Enable JavaScript for the interactive globe.'),
   )
-  for (const path of ['read/nickel/', 'country/IDN/', 'topic/oil/', 'api/v1/']) {
+  for (const path of [
+    'courses/foundations/',
+    'read/nickel/',
+    'country/IDN/',
+    'topic/oil/',
+    'api/v1/',
+  ]) {
     assert.ok(intro.includes(`href="./${path}"`))
     assert.ok(generated.has(path + 'index.html'))
   }
@@ -183,6 +189,7 @@ test('publishes the same Community code and data with versioned credits only', a
     'api',
     'atlas.js',
     'country',
+    'courses',
     ...([...generated.keys()].some((n) => n.startsWith('embed/')) ? ['embed'] : []),
     'icon-192.png',
     'icon-512.png',
@@ -505,6 +512,7 @@ test('monitor checks the project root, credits, release digest and representativ
     first('api/'),
     'atlas.js',
     first('country/'),
+    first('courses/'),
     ...(first('embed/') ? [first('embed/')] : []),
     'icon-192.png',
     'icon-512.png',
