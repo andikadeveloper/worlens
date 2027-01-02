@@ -1,6 +1,6 @@
 # Worlens guides
 
-[Open the feed](https://andikadeveloper.github.io/worlens/) · [Open the atlas](https://andikadeveloper.github.io/worlens/#home) · [Back to the README](../README.md) · [What’s new](../CHANGELOG.md)
+[Open Worlens](https://andikadeveloper.github.io/worlens/) · [Open the atlas](https://andikadeveloper.github.io/worlens/#home) · [Back to the README](../README.md) · [What’s new](../CHANGELOG.md)
 
 ## Use the globe
 
@@ -8,7 +8,7 @@ Select the topic name above the globe to change it. On a country profile, choose
 
 On a multi-year map, press **Play timeline** or drag the slider to change years. Choose **Through time** to compare two years. On phones, drag the handle above a country name up for more reading space or down for a larger globe. You can also tap the handle or focus it and press Enter.
 
-**Globe** returns to the map you left in this tab. The Worlens logo above the map opens the world overview. Choose **Discover → Play** for the daily population question or story quizzes. **Home** opens the story feed. The four links stay on the left on desktop and at the bottom on phones.
+**Home** starts or resumes a course and shows a dated briefing, not live alerts. **Learn** opens the course catalog and story search. **World** returns to your last map in this tab. The Worlens logo opens the globe overview. Choose **Learn → Practice** for daily questions, reviews and games. The three main links sit on the left on desktop and at the bottom on phones. Find saved material in the profile beside the language switch.
 
 | I want to…                 | Start here                                |
 | -------------------------- | ----------------------------------------- |
@@ -22,7 +22,7 @@ Switch languages with **ID** or **EN**. The browser remembers your choice when s
 
 ## Try the personalized feed
 
-On GitHub Pages, the feed opens by default. Use `#home` for the globe, `#daily` for the population quiz and `#feed` for stories. **Discover** links to Learn, Play and Classroom. In **You**, choose **My World** in **Library** for your passport, watchlist and progress. These destinations work from a shared link or after a reload. To run locally, use `/feed/` with `pnpm dev` or `pnpm start` after building, or open `out/feed/index.html` directly.
+On GitHub Pages, choose **Home → Visual stories**. Use `#home` for the globe, `#daily` for the population quiz and `#feed` for stories. **Learn** links to globe stories, games and Classroom. In **You**, choose **My World** in **Library** for your passport, watchlist and progress. These destinations work from a shared link or after a reload. To run locally, use `/feed/` with `pnpm dev` or `pnpm start` after building, or open `out/feed/index.html` directly.
 
 Choose subjects and places, or skip for a global mix. Expand **Format and difficulty** to refine the order. The session switch controls whether opens, completions, skips and feedback affect later cards.
 
@@ -33,7 +33,7 @@ Choose subjects and places, or skip for a global mix. Expand **Format and diffic
 The [interactive scenes](feed-scenes.md) come from a finite catalog. Once you’ve seen the eligible set, the feed ranks it again. [Preparing new editions](feed-edition.md) is a separate editorial step.
 
 - **Following** starts with a choice of topics when you have no follows and there are stories available. Choose a button such as **Follow Energy** to start reading. You can also follow topics, countries and regions from a story’s **•••** menu. Choosing an interest in the survey does not follow it.
-- **Discover** searches the [bilingual catalog](feed-catalog.md) and atlas places. Type `IDN` to see the matching place above the shortcuts, or paste an offline story code such as `#read=indonesia-nickel`. If there are no matches, change the query or clear a filter. Use the same screen for lessons, games and classroom tools.
+- **Learn** searches the [bilingual catalog](feed-catalog.md) and atlas places. Type `IDN` to see the matching place above the shortcuts, or paste an offline story code such as `#read=indonesia-nickel`. If there are no matches, change the query or clear a filter. Use the same screen for lessons, games and classroom tools.
 - **Today** offers a short historical reading list, a rotating two-story lesson, practice and a [one-time calendar download](feed-today.md#study-offline). A new date does not mean new observations. [Optional server checks](feed-today.md) are separate, manual and not available in the portable file or on Pages.
 - **You** groups saved stories, follows and My World in **Library**. Edit interests under **Preferences**. Open **Privacy and data** to pause session activity or save a browser copy. A browser copy is an explicit snapshot, not continuous saving. Do not save on a shared device. Reset removes the feed snapshot, not the watchlist or classroom progress. Close other tabs with old choices. No activity history is included in a browser or [optional account copy](accounts.md).
 - [Ranking and feedback](feed-ranking.md) run in the reader. The [offline experiment](feed-experiment.md) is not part of it. Nothing here enables tracking, a live service or a learned model.

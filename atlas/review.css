@@ -1,0 +1,98 @@
+#stream .courseReview {
+  background: var(--stage);
+  color: var(--light);
+  padding-inline: clamp(14px, 4vw, 24px);
+  margin-block: 16px;
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+#stream .courseReview section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-block: 18px;
+}
+#stream .courseReview section + section {
+  border-top: 1px solid var(--stage-line);
+}
+#stream .courseReview section:empty {
+  display: none;
+}
+#stream .courseReview :is(h2, h3, p) {
+  margin: 0;
+  color: var(--light);
+  line-height: 1.4;
+}
+#stream .courseReview h2 {
+  font-size: 19px;
+  color: var(--gold);
+}
+#stream .courseReview :is(p, small) {
+  color: var(--stage-muted);
+}
+#stream .courseReview summary {
+  display: list-item;
+  color: var(--seafoam);
+  cursor: pointer;
+}
+#stream .courseReview details[open] {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--stage-line);
+}
+#stream .courseReview details h4 {
+  margin: 16px 0 4px;
+}
+#stream .courseReview details p {
+  max-width: 70ch;
+  margin-bottom: 10px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+#stream .courseReview :is(a, button),
+#stream .courseStorage button {
+  min-width: var(--target);
+  min-height: var(--target);
+  max-width: 100%;
+  font: 600 16px/1.35 var(--sans);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#stream .courseReview a {
+  color: var(--seafoam);
+  justify-content: start;
+  padding: 4px 0;
+}
+#stream .courseReview a:hover {
+  text-decoration: underline;
+}
+#stream .courseReview button {
+  color: var(--light);
+  background: var(--glass);
+  border: 1px solid var(--edge);
+}
+#stream .academy .courseReview :is([data-card-known], [data-flip-card], [data-daily-next], .right) {
+  color: var(--stage);
+  background: var(--seafoam);
+}
+#stream .courseReview button:disabled {
+  opacity: 1;
+}
+#stream .courseReview button:enabled:hover {
+  border-color: var(--gold);
+}
+#stream .courseReview :focus-visible {
+  outline: var(--focus-width) solid var(--focus-on-dark);
+  outline-offset: 1px;
+}
+#stream .courseReview :is([data-card-back], [data-daily-explanation]) {
+  border-inline-start: 3px solid var(--seafoam);
+  padding: 8px 12px;
+  color: var(--light);
+}
+#stream .courseStorage button {
+  margin-block: 4px;
+}
+#stream .courseStorage [data-reset-courses] {
+  color: var(--copper);
+}

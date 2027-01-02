@@ -30,6 +30,7 @@ for (const lang of ['en', 'id']) {
     'level lesson to full story check, skip, feedback and review ' + lang,
     async ({ page, context }) => {
       await page.goto('/feed/?lang=' + lang + '#browse')
+      await page.locator('#stream a[href="#practice"]').click()
       await page.locator('[href="#curriculum"]').first().click({ timeout: 2200 })
       await expect(page.locator('[data-chapter]')).toHaveCount(30)
       await context.setOffline(true)

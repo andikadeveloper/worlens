@@ -68,7 +68,7 @@ test('skipping, saving and coming back for a different capacity check', async ({
   await page.locator('[data-save-learning]').click()
   await expect(page.locator('[data-save-learning]')).toHaveAttribute('aria-pressed', 'true')
   await page.clock.setFixedTime(new Date(+day + 2 * 86400000))
-  await page.goto('/feed/?lang=en')
+  await page.goto('/feed/?lang=en#feed')
   await expect(page.locator('[data-lesson-story]')).toHaveAttribute('data-lesson-story', 'dock')
   for (let i = 0; i < 3; i++) await page.locator('[data-add]').click()
   await page.locator('[data-submit-load]').click()
@@ -185,7 +185,7 @@ test('each history entry restores its own visual and position', async ({ page })
   await expect(page.locator('[data-slide-count]')).toHaveText('3 / 5')
 })
 test('prior deck visits survive starting visual stories from Discover', async ({ page }) => {
-  await page.goto('/feed/?lang=en')
+  await page.goto('/feed/?lang=en#feed')
   await page.locator('[data-skip]').click()
   const id = await page.locator('[data-card]').getAttribute('data-card')
   await step(page)
@@ -205,21 +205,24 @@ test('the later challenge waits for a new Home visit and can be skipped', async 
   await page.locator('[data-lang]').click()
   await expect(page.locator('[data-lesson-story]')).toHaveAttribute('data-lesson-story', 'crossing')
   await page.locator('#stream-you').click()
-  await page.locator('#stream-feed').click()
+  await page.locator('#stream-start').click()
+  await page.locator('[data-open-stories]').click()
   await expect(page.locator('[data-lesson-story]')).toHaveAttribute('data-lesson-story', 'dock')
   await step(page)
   await page.locator('#stream-you').click()
-  await page.locator('#stream-feed').click()
+  await page.locator('#stream-start').click()
+  await page.locator('[data-open-stories]').click()
   await expect(page.locator('[data-lesson-story]')).toHaveCount(0)
   await page.clock.setFixedTime(new Date(+day + 3 * 86400000))
   await page.locator('#stream-you').click()
-  await page.locator('#stream-feed').click()
+  await page.locator('#stream-start').click()
+  await page.locator('[data-open-stories]').click()
   await expect(page.locator('[data-lesson-story]')).toHaveAttribute('data-lesson-story', 'dock')
 })
 test('a reader who skips placement reaches the visual pilot and check by swiping the ordinary feed', async ({
   page,
 }) => {
-  await page.goto('/feed/?lang=en')
+  await page.goto('/feed/?lang=en#feed')
   await page.locator('[data-skip]').click()
   for (let j = 0; j < 3; j++) await step(page)
   await expect(page.locator('[data-lesson-story]')).toHaveAttribute('data-lesson-story', 'hormuz')
@@ -231,7 +234,7 @@ test('a reader who skips placement reaches the visual pilot and check by swiping
   expect(await page.evaluate(() => localStorage.getItem('worlens.learning.1'))).toBeNull()
 })
 test('a deliberate visual visit still works with feed adaptation off', async ({ page }) => {
-  await page.goto('/feed/?lang=id')
+  await page.goto('/feed/?lang=id#feed')
   await page.locator('[data-session-choice]').uncheck()
   await page.locator('[data-series-start]').click()
   await page.locator('[data-next-slide]').click()
@@ -244,7 +247,7 @@ test('a deliberate visual visit still works with feed adaptation off', async ({ 
 test('browser Back restores the original ordinary story after an explicit series', async ({
   page,
 }) => {
-  await page.goto('/feed/?lang=en')
+  await page.goto('/feed/?lang=en#feed')
   await page.locator('[data-skip]').click()
   const id = await page.locator('[data-card]').getAttribute('data-card')
   await page.locator('#stream-browse').click()
@@ -269,7 +272,7 @@ test('a direct story request takes precedence over an automatic dock check', asy
   await expect(page.locator('[data-lesson-story]')).toHaveAttribute('data-lesson-story', 'hormuz')
 })
 test('placement respects the session adaptation checkbox', async ({ page }) => {
-  await page.goto('/feed/?lang=en')
+  await page.goto('/feed/?lang=en#feed')
   await page.locator('[data-session-choice]').uncheck()
   await page.locator('[data-placement]').click()
   for (let i = 0; i < 5; i++) {

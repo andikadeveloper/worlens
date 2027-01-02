@@ -5,7 +5,7 @@ test('keyboard rings and icon targets follow the shared control tokens', async (
   await page.goto('/explore/?lang=en#home')
   await page.locator('#leaders').waitFor()
   const find = page.locator('#find')
-  await page.locator('#stream-you').press('Tab')
+  await page.locator('#stream-home').press('Tab')
   await expect(find).toBeFocused()
   await expect(find).toHaveCSS('outline-color', 'rgb(255, 207, 116)')
   await expect(find).toHaveCSS('outline-width', '3px')
@@ -81,7 +81,9 @@ for (const [width, height] of [
         }
         await expect(page.locator('html')).toHaveAttribute('lang', lang)
         await expect(page.locator('header')).toHaveCSS('height', width > 940 ? '74px' : '58px')
-        const activeIcon = page.locator('#streamPaths [aria-current] svg')
+        const activeIcon = page.locator(
+          '#streamPaths [aria-current] svg, #stream-you[aria-current] svg',
+        )
         await expect(activeIcon).toBeVisible()
         await expect(activeIcon).toHaveCSS('width', '20px')
         await expect(page.locator(selector)).toHaveCSS(
@@ -193,9 +195,7 @@ for (const [width, height] of [
   [390, 844],
   [1440, 920],
 ]) {
-  test(`navigation stays put across Home, Globe, Discover and You at ${width}`, async ({
-    page,
-  }) => {
+  test(`navigation stays put across Home, World, Learn and You at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/feed/?lang=id#feed')
     await page.locator('[data-skip]').click()
@@ -205,8 +205,8 @@ for (const [width, height] of [
     const positions = () =>
       links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))
     const before = await positions()
-    expect(before).toHaveLength(4)
-    for (const id of ['home', 'browse', 'you', 'feed']) {
+    expect(before).toHaveLength(3)
+    for (const id of ['home', 'browse', 'you', 'start']) {
       const link = page.locator('#stream-' + id)
       await link.click()
       await expect(link).toHaveAttribute('aria-current', 'page')
@@ -301,6 +301,7 @@ for (const lang of ['en', 'id']) {
     await page.keyboard.press('Escape')
     await expect(panel.locator('#showSeries')).toBeFocused()
     await page.locator('#stream-browse').click()
+    await page.locator('#stream a[href="#practice"]').click()
     await page.locator('#stream [href="#play"]').click()
     await page.locator('#populationGame').click()
     await expect(page.locator('#askPopulation [data-guess]')).toHaveCount(2)
@@ -330,7 +331,7 @@ for (const lang of ['en', 'id'])
     'Play identifies each country pair and reading years change the evidence in ' + lang,
     async ({ page }) => {
       await page.goto('/feed/?lang=' + lang + '#play')
-      await page.locator('[href="#practice"]').click()
+      await page.locator('.sug[href="#practice"]').click()
       const links = page.locator('[href^="#practice=field-"]')
       await links.first().waitFor({ timeout: 2500 })
       const labels = await links.allTextContents()

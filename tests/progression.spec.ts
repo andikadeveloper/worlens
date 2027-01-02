@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 for (const lang of ['en', 'id'])
   test(`placement, case feedback and private progress in ${lang}`, async ({ page, context }) => {
     await page.goto('/feed/?lang=' + lang)
+    await page.locator('[data-open-stories]').click()
     await page.locator('[data-placement]').click({ timeout: 3000 })
     for (let i = 0; i < 5; i++) {
       await page.locator('[data-answer]').first().click()

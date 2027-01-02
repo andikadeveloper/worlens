@@ -398,9 +398,12 @@ export function createNavigation(
       ...exploreApi.cut.slice(1).map((next, i) => `${labels[i]}–${nf(next - 1)}`),
       '≥ ' + labels[2],
     ]
-    key.innerHTML = `<details><summary aria-label="${label}">
-  <span class="scale">${join(exploreApi.cut.map((n) => `<span>${esc(short(n))}</span>`))}</span>
-  <span class="absent"><i style="--tone:${tone[0]}"></i>${say('No data', 'Tanpa data')}</span></summary>
+    const ticks = exploreApi.cut.map((n) => short(n))
+    const absent = say('No data', 'Tanpa data')
+    const name = `${ticks.join(' ')} ${absent} · ${label}`
+    key.innerHTML = `<details><summary aria-label="${esc(name)}">
+  <span class="scale">${ticks.map((tick) => `<span>${esc(tick)}</span>`).join(' ')}</span>
+  <span class="absent"><i style="--tone:${tone[0]}"></i>${absent}</span></summary>
   <div class="limits"><b>${unit} · ${esc(coreApi.period)}</b>${join(ranges.map((label, i) => `<span><i style="--tone:${tone[i + 2]}"></i>${esc(label)}</span>`))}</div></details>`
     const scale = key.querySelector<HTMLElement>('.scale')
     if (!scale) throw Error('Missing map scale')

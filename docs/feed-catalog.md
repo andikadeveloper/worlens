@@ -1,6 +1,6 @@
 # Discovery cards · Community Edition
 
-The [catalog](../packages/atlas/src/feed-catalog.ts) has 228 bilingual questions covering 105 countries. They include 60 stories and 168 historical exercises in English and Indonesian. Home, Following and the daily reading list draw on the 60 stories. **Discover → Practice with atlas data** lists all 168 exercises, including the 42 timelines. Search results group exercises separately. Old reading links, practice links and bookmarks still resolve against the full catalog.
+The [catalog](../packages/atlas/src/feed-catalog.ts) has 228 bilingual questions covering 105 countries. They include 60 stories and 168 historical exercises in English and Indonesian. Visual stories, Following and the daily reading list draw on the 60 stories. **Learn → Practice → Atlas exercises** lists all 168 exercises, including the 42 timelines. Search results group exercises separately. Old reading links, practice links and bookmarks still resolve against the full catalog.
 
 ## Visual stories
 

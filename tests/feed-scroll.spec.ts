@@ -333,7 +333,7 @@ for (const lang of ['en', 'id']) {
 async function openWheelFeed(page: Page, lang = 'en') {
   await page.clock.install({ time: new Date('2026-01-01T11:59:58Z') })
   await page.clock.pauseAt(new Date('2026-01-01T12:00:00Z'))
-  await page.goto(`/feed/?lang=${lang}`)
+  await page.goto(`/feed/?lang=${lang}#feed`)
   await page.locator('[data-skip]').click()
 }
 
@@ -552,7 +552,7 @@ for (const lang of ['en', 'id']) {
   }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'))
-    await page.goto(`/feed/?lang=${lang}`)
+    await page.goto(`/feed/?lang=${lang}#feed`)
     const root = page.locator('#stream')
     await root.locator('[data-search-place]').fill('IDN')
     await root.locator('[data-choice="IDN"]').click()
@@ -571,7 +571,8 @@ for (const lang of ['en', 'id']) {
     expect(y).toBeGreaterThan(0)
     await today.click()
     await expect(root.locator('[data-brief]')).toBeVisible()
-    await page.locator('#streamPaths [href="#feed"]').click()
+    await page.locator('#stream-start').click()
+    await page.locator('[data-open-stories]').click()
     await expect(card).toHaveAttribute('data-card', first ?? '')
     await card.locator('h1').focus()
     await root.evaluate((el) => {
@@ -588,6 +589,8 @@ for (const lang of ['en', 'id']) {
     const secondY = await scroll()
     expect(secondY).toBeGreaterThan(0)
     await page.goBack()
+    await expect(page.locator('[data-open-stories]')).toBeFocused()
+    await page.goBack()
     await expect(root.locator('[data-brief]')).toBeVisible()
     await page.goBack()
     await expect(card).toHaveAttribute('data-card', first ?? '')
@@ -598,6 +601,8 @@ for (const lang of ['en', 'id']) {
     expect(await scroll()).toBe(y)
     await page.goForward()
     await expect(root.locator('[data-brief]')).toBeVisible()
+    await page.goForward()
+    await expect(page.locator('[data-dashboard]')).toBeVisible()
     await page.goForward()
     await expect(card).toHaveAttribute('data-card', second ?? '')
     await expect(card).toHaveAttribute('data-position', '1')
@@ -620,7 +625,7 @@ for (const source of ['Recent', 'Recent with bookmark', 'Related', 'Related afte
     const root = page.locator('#stream')
     await root.locator('[data-reveal]').click()
     if (source === 'Recent with bookmark') await root.locator('[data-save]').click()
-    if (source.startsWith('Recent')) await page.locator('#streamPaths [href="#you"]').click()
+    if (source.startsWith('Recent')) await page.locator('#stream-you').click()
     const details = root.locator('details')
     await details.locator('summary').click()
     const link = details.locator('a')
@@ -738,7 +743,7 @@ for (const lang of ['en', 'id']) {
     await feed.locator('[data-dismiss]').click()
     await feed.locator('[href="#following"]').click()
     await expect(card).toContainText('Indonesia')
-    await page.locator('#streamPaths [href="#you"]').click()
+    await page.locator('#stream-you').click()
     await expect(feed.locator('[data-bookmarks] a')).toHaveCount(1)
     await feed.locator('[data-bookmarks] a').click()
     await expect(card).toHaveAttribute('data-card', first ?? '')
@@ -802,7 +807,7 @@ test('a story globe rotates horizontally without advancing, resets by keyboard a
     'Bagaimana jika produksi nikel Indonesia turun?',
   )
   await expect(page.locator('#stream [data-card]')).toHaveAttribute('data-card', 'indonesia-nickel')
-  await expect(page.locator('#stream .feedTabs svg')).toBeVisible()
+  await expect(page.locator('#stream .feedTabs .feedBrand svg')).toBeVisible()
 })
 test('regional following is explicit and removing the last follow empties Following immediately', async ({
   page,

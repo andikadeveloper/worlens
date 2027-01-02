@@ -1,6 +1,7 @@
 import type { ExplorePlace, ExploreTopic, Passage, TopicRow } from './explore-types.ts'
 import type { Place } from './reader-types.ts'
 import type { TopicView } from './routes.ts'
+import type { LayerView, WorldOverlay } from './strategic-data.ts'
 
 // Snapshot projections used by the shell. The builders own dataset validation.
 export type AtlasPlace = Place &
@@ -58,6 +59,7 @@ export interface AtlasState extends Camera, Partial<ClassPosition> {
   landing: boolean
   daily?: boolean
   questionDay?: number
+  strategic?: LayerView
   storyChoice?: number
   y: number
   origin: Origin | null
@@ -72,7 +74,7 @@ export type RestoreState = Partial<AtlasState> | null | undefined
 type Remembered = Pick<TopicView, 'filter' | 'mode' | 'period'> & { expanded: boolean }
 type Reading = number | undefined | null
 export type Challenge = { mode: 'map' | 'outline' | 'mix'; level: 1 | 2 | 3; seed: number }
-type Usage = Record<'stream-feed' | 'stream-browse' | 'stream-you' | 'surprise', number>
+export type Usage = Record<'stream-start' | 'stream-browse' | 'stream-you' | 'surprise', number>
 export type AtlasSection = '' | 'learn' | 'play' | 'library'
 
 // Initialized together inside the COMMUNITY build label, absent in preview.
@@ -145,6 +147,7 @@ export interface AtlasDependencies {
     shading: ((p: AtlasPlace) => number) | null
   }
   globeApi: {
+    overlay: WorldOverlay | null
     globePosition(): Camera
     stopGlobeFlight(): void
     moveGlobe(lon: number, lat: number, zoom: number): void

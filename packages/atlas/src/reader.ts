@@ -163,7 +163,7 @@ export function createReader({ world }: OilData, { coreApi }: { coreApi: ReaderC
     requestAnimationFrame(() => {
       if (id === screenId && focus && focus !== reader) {
         // Centering a sticky header action would undo the saved reading position.
-        COMMUNITY: if (focus.closest('#streamPaths, #utilities')) return
+        COMMUNITY: if (focus.closest('#streamPaths, #stream-you, #utilities')) return
         const t = focus.getBoundingClientRect()
         if (t.top < 68 || t.bottom > innerHeight) focus.scrollIntoView({ block: 'center' })
       }

@@ -1,14 +1,27 @@
 # Learning paths / Jalur belajar
 
-[Learn](https://andikadeveloper.github.io/worlens/?lang=en#learn) · [Play](https://andikadeveloper.github.io/worlens/?lang=en#play) · [My World](https://andikadeveloper.github.io/worlens/?lang=en#my-world) · [Bahasa Indonesia](#belajar-dan-bermain)
+[Learn](https://andikadeveloper.github.io/worlens/?lang=en#browse) · [Play](https://andikadeveloper.github.io/worlens/?lang=en#play) · [My World](https://andikadeveloper.github.io/worlens/?lang=en#my-world) · [Bahasa Indonesia](#belajar-dan-bermain)
 
-Open **Discover** for guided comparisons in **Learn** and games in **Play**. Choose **You → Passport, watchlist and progress** for **My World**. It shows your passport, achievements and saving preferences. Switch languages in the header. Everything works in the reader, even from a downloaded file. Opening a publisher link takes you online.
+## Courses and review
+
+[Foundations](https://andikadeveloper.github.io/worlens/?lang=en#course=foundations) · [Dasar Geopolitik](https://andikadeveloper.github.io/worlens/?lang=id#course=foundations) · [Catalog](https://andikadeveloper.github.io/worlens/#courses)
+
+Choose **Learn → All courses** to search in either language. Foundations has four modules of three lessons. Its time estimates include the activity and knowledge check. The other courses are short introductions. You can open any lesson immediately.
+
+- **Read.** Try the activity link, then use Back to continue. Source links open online. Audio needs a local voice for the reader language; no text goes to an external narration service. Listening position is for this tab.
+- **Check.** Answer every question for a score, then review the reasoning. Returning to a lesson does not count as another completion. Try again to improve your best result.
+- **Review.** Open **Learn → Practice** for the daily question and spaced flashcards. The 30 practice levels use story decisions, not course scores.
+- **Save.** Bookmark a lesson and open the profile icon to find it. Course history stays in the current tab unless you opt into a device copy. This is separate from atlas progress and story preferences.
+
+**Bahasa Indonesia.** Pilih **Belajar → Semua kursus**. Buka pelajaran, coba aktivitasnya, lalu kembali untuk menjawab kuis. Di **Belajar → Latihan**, ulangi materi dengan kartu belajar. Buka ikon profil untuk melihat pelajaran tersimpan. Riwayat kursus hanya berlaku di tab ini kecuali kamu memilih untuk menyimpannya di perangkat.
+
+Open **Learn → Atlas paths** for guided comparisons and **Learn → Practice** for games. Choose **You → Passport, watchlist and progress** for **My World**. It shows your passport, achievements and saving preferences. Switch languages in the header. Everything works in the reader, even from a downloaded file. Opening a publisher link takes you online.
 
 ## What the learner can do
 
 ### Follow a path
 
-1. In **Learn → Learning paths**, choose Population, GDP or Oil production. Each path remembers its own next question.
+1. In **Learn → Atlas paths → Learning paths**, choose Population, GDP or Oil production. Each path remembers its own next question.
 2. Choose one answer. Check both dated readings, proportional bars and source, then open the same pair in the atlas. The three questions cover the meaning of the measure, an absolute gap and a ratio.
 3. Finish all three to earn **Path finisher**, regardless of accuracy. Replaying a path changes its current step without removing the badge.
 
@@ -26,7 +39,7 @@ The suggestion uses no additional storage. Sharing sends neither your watchlist 
 
 ### Read the weekly digest
 
-**Learn → This week’s comparisons** rotates three historical comparisons on a three-week cycle. Opening it after Monday 00:00 UTC uses the new week according to your device clock. That’s not a data update. Each card gives its own observation year and source.
+**Learn → Atlas paths → This week’s comparisons** rotates three historical comparisons on a three-week cycle. Opening it after Monday 00:00 UTC uses the new week according to your device clock. That’s not a data update. Each card gives its own observation year and source.
 
 **Download story** saves a bilingual SVG with both number formats, units, interpretation, credit and source and terms addresses. Share that file. It contains no executable code, external resources, reader path or personal settings.
 
@@ -62,11 +75,11 @@ In **My World → Exploration passport**, revisit countries you answered correct
 
 ## Belajar dan bermain
 
-Pilih **Temukan** untuk membuka jalur belajar dan permainan. Buka **Kamu → Paspor, pantauan, dan kemajuan** untuk melihat Duniaku.
+Pilih **Belajar → Jalur atlas** untuk perbandingan terpandu atau **Belajar → Latihan** untuk bermain. Buka **Kamu → Paspor, pantauan, dan kemajuan** untuk melihat Duniaku.
 
 **Temuan hari ini** berganti pukul 00.00 UTC meski halaman Belajar tetap terbuka. Jika tab yang baru aktif masih menampilkan kartu kemarin, tekan sekali untuk memperbaruinya. Baca kartu baru, lalu tekan lagi. Pada peramban lama yang tidak mengenali asal klik, gunakan tetikus atau layar sentuh secara bergantian saat kartu berubah.
 
-- **[Belajar](https://andikadeveloper.github.io/worlens/?lang=id#learn) → Jalur belajar:** pilih Penduduk, PDB, atau Produksi minyak. Jawab tiga soal tentang arti angka, selisih, dan perbandingan untuk mendapat lencana Penuntas jalur. Periksa tahun, satuan, dan sumber. **Perbandingan pekan ini** berganti setiap Senin pukul 00.00 UTC. Itu bukan pembaruan data. **Unduh cerita** menyimpan SVG dwibahasa.
+- **[Belajar](https://andikadeveloper.github.io/worlens/?lang=id#browse) → Jalur atlas → Jalur belajar:** pilih Penduduk, PDB, atau Produksi minyak. Jawab tiga soal tentang arti angka, selisih, dan perbandingan untuk mendapat lencana Penuntas jalur. Periksa tahun, satuan, dan sumber. **Perbandingan pekan ini** berganti setiap Senin pukul 00.00 UTC. Itu bukan pembaruan data. **Unduh cerita** menyimpan SVG dwibahasa.
 - **[Main](https://andikadeveloper.github.io/worlens/?lang=id#play) → Mulai tantangan harian:** selesaikan tiga soal sebelum pukul 00.00 UTC. Ronde harian pertama yang selesai memberi 10 XP ditambah 5 XP per jawaban benar. Selesaikan setiap hari agar hitungan hari beruntun bertambah, meski semua jawaban salah. Lewat satu hari, hitungan kembali ke nol. Jika hari berganti saat menu terbuka, tekan sekali untuk memperbarui tanggal, lalu tekan lagi untuk bermain.
 - **Latihan:** pilih **Permainan peta** atau **Bentuk negara**. Pada peta kawasan, cari negara berwarna hijau tua dengan garis tepi putih yang lebih tebal. Tingkat Mudah memberi tiga pilihan dan petunjuk kota, Sedang empat pilihan, Sulit enam pilihan dari satu kawasan. Pada dua tingkat terakhir, petunjuk bersifat opsional. Untuk permainan singkat, pilih **Kuis**, **Tantangan peta**, atau **Tebak negara**.
 - **Tantang teman:** kirim tautan atau kode untuk ditempel di **Masukkan kode tantangan**. Teman mendapat soal yang sama tanpa skor atau jawabanmu. Latihan, pengulangan, tantangan teman, dan ronde yang melewati tengah malam UTC tidak menambah XP atau hari beruntun.
@@ -104,7 +117,7 @@ Population and GDP use [World Bank WDI](wdi.md) (`SP.POP.TOTL`, `NY.GDP.MKTP.CD`
 
 ## Verification
 
-The single local key `worlens.study.1` includes an enable flag. Individual answers and visit counts are never stored as learning progress. Each explicit opt-in adds a fresh random `generation` to the same record. It’s never used for tracking, sent to a server or included in links, codes or downloads.
+Atlas progress uses `worlens.study.1`. Course progress uses `worlens.courses.1` with a separate opt-in for bookmarks, the last lesson, best scores and the review schedule. Each record has its own enable flag. Individual answers and visit counts are never stored as learning progress. Each explicit opt-in adds a fresh random `generation` to the same record. It’s never used for tracking, sent to a server or included in links, codes or downloads.
 
 The reader validates the interest, counts and stamps. Before each automatic write, it takes the same Web Lock used for saving and removal and compares the entire stored copy, including `generation`, with the last consented copy. This stops stale writes even after an identical opt-in following reset and missed storage events. Reload to read the latest saved progress. If locking, storage or secure random generation fails, play continues in memory with a warning that an older copy may remain.
 
@@ -121,7 +134,7 @@ The suites cover English and Indonesian at 320, 390 and 1440 pixels, watchlist c
 
 ## Geopolitics levels
 
-Choose **Find my level** on the first screen, or **You → Geopolitics** at any time. Skip placement to start at Explorer. Five optional questions give a provisional starting rank of Explorer (0–1), Observer (2–3) or Analyst (4–5). If you leave midway, you can resume in the same tab. The answer key appears on the progress screen after all five answers. Missed skills get earlier practice. You can also choose the reading difficulty without changing your earned level.
+Choose **Find my level** in the opening Visual stories survey, or **You → Geopolitics** at any time. Skip placement to start at Explorer. Five optional questions give a provisional starting rank of Explorer (0–1), Observer (2–3) or Analyst (4–5). If you leave midway, you can resume in the same tab. The answer key appears on the progress screen after all five answers. Missed skills get earlier practice. You can also choose the reading difficulty without changing your earned level.
 
 There are six ranks with five levels each. Each rank has seven [original bilingual cases](../packages/atlas/src/geopolitics.ts). These are hypothetical exercises with links to related stories. They test reasoning from stated conditions. Political views are never scored. **Expert** describes progress through this curriculum, not a professional credential.
 
@@ -133,7 +146,7 @@ There are six ranks with five levels each. Each rank has seven [original bilingu
 
 ## Level geopolitik
 
-Pilih **Cek levelku** pada layar awal atau **Kamu → Geopolitik**. Lima pertanyaan opsional menentukan titik awal. Jika dilewati, latihan dimulai dari Penjelajah. Tingkat bacaan dapat diubah tanpa memengaruhi peringkat.
+Pilih **Cek levelku** pada survei awal Cerita visual atau **Kamu → Geopolitik**. Lima pertanyaan opsional menentukan titik awal. Jika dilewati, latihan dimulai dari Penjelajah. Tingkat bacaan dapat diubah tanpa memengaruhi peringkat.
 
 Tes awal bisa dilanjutkan di tab yang sama. Kunci jawaban muncul di halaman kemajuan setelah kelima soal dijawab.
 
@@ -147,7 +160,7 @@ Kemajuan hanya ada di tab ini kecuali kamu memilih **Simpan kemajuan di perangka
 
 ## Visual stories
 
-Start **Visual stories** from the first screen, Discover or You → Geopolitics. Readers using adaptive learning see the introductory series at the start of their For You feed. With ordinary session adaptation enabled, readers who skipped placement can encounter it after three regular stories. Pausing learning or switching off feed adaptation stops automatic lessons. You can still open the series manually while paused and practice without recording results.
+Start **Visual stories** from Home, Learn or You → Geopolitics. Readers using adaptive learning see the introductory series at the start of their For You feed. With ordinary session adaptation enabled, readers who skipped placement can encounter it after three regular stories. Pausing learning or switching off feed adaptation stops automatic lessons. You can still open the series manually while paused and practice without recording results.
 
 Swipe sideways, use the arrows or press Left and Right to read the slides. Swipe vertically or press Up and Down at the edge of a story to switch stories. Tall slides scroll first. **Next story** skips the rest of a lesson. The original standalone story links, Following and voluntary exercises remain available.
 
@@ -159,7 +172,7 @@ The first attempt at each problem earns 15 participation XP when recording is en
 
 ### Cerita visual
 
-Buka **Cerita visual** dari layar awal, Temukan, atau Kamu → Geopolitik. Geser ke samping untuk membaca tiap slide dan ke atas untuk cerita berikutnya. Jika teks panjang, gulir sampai akhir dahulu. Gunakan tombol panah atau papan ketik untuk navigasi tanpa gestur.
+Buka **Cerita visual** dari layar awal, Belajar, atau Kamu → Geopolitik. Geser ke samping untuk membaca tiap slide dan ke atas untuk cerita berikutnya. Jika teks panjang, gulir sampai akhir dahulu. Gunakan tombol panah atau papan ketik untuk navigasi tanpa gestur.
 
 Jelajahi Selat Hormuz, perizinan lintas batas, dan pengiriman hasil panen. Pada level Ahli strategi ke atas, bandingkan pengalihan pasokan minyak dengan penggunaan cadangan. Skenario latihan bersifat hipotetis. Latihan peta muncul sebagai cerita berikutnya. Lewati kapan saja tanpa penalti. Latihan kapasitas dermaga bisa muncul saat kembali ke Beranda setidaknya dua hari kemudian berdasarkan tanggal UTC.
 
@@ -169,8 +182,8 @@ Saat pencatatan aktif, percobaan pertama tiap latihan memberi 15 XP. Hasilnya te
 
 Every catalog story opens on its interactive map. Advance to compare the underlying observations or examine the context for a single figure. All [60 stories](feed-catalog.md#visual-stories) end with a reported outcome, a decision or a worked example and a link to its source. Drag on the globe to rotate it and swipe outside the globe to turn pages. The same controls work in Following and on shared story links. The separate practice game retains its original questions.
 
-Open **Discover → Geopolitics · 30 levels** for the [lesson index](../packages/atlas/src/curriculum.ts). Each level includes three illustrated steps and a separate case on the next vertical swipe. Select two claims supported by the scenario and check the reasoning, or skip without a score. Unlocked checks record the first submission of the UTC day when learning and adaptation are enabled. Skipping a check defers its automatic suggestion for the rest of the UTC day in this tab. You can still choose the lesson from the index. After a scored attempt, revisit the lesson on a later UTC date for a different case that uses the same skill. The two cases alternate. Choices shuffle on each new visit and stay in place during translation. Future ranks are available as unscored practice. The five cases per rank exercise five different skills. Solving a quick check and a lesson for the same skill earns one promotion credit. Results remain in the tab unless saving is enabled.
+Open **Learn → Practice → Geopolitics · 30 levels** for the [lesson index](../packages/atlas/src/curriculum.ts). Each level includes three illustrated steps and a separate case on the next vertical swipe. Select two claims supported by the scenario and check the reasoning, or skip without a score. Unlocked checks record the first submission of the UTC day when learning and adaptation are enabled. Skipping a check defers its automatic suggestion for the rest of the UTC day in this tab. You can still choose the lesson from the index. After a scored attempt, revisit the lesson on a later UTC date for a different case that uses the same skill. The two cases alternate. Choices shuffle on each new visit and stay in place during translation. Future ranks are available as unscored practice. The five cases per rank exercise five different skills. Solving a quick check and a lesson for the same skill earns one promotion credit. Results remain in the tab unless saving is enabled.
 
 ### Kurikulum 30 level
 
-Setiap cerita katalog dimulai dengan peta interaktif. Geser di luar globe untuk membaca data dan melihat hal lain yang perlu diperiksa sebelum menarik kesimpulan. Buka **Temukan → Geopolitik · 30 level** untuk memilih pelajaran. Geser ke atas untuk mencoba kasus baru. Pilih dua pernyataan yang didukung bukti atau lewati tanpa penalti. Saat pembelajaran dan penyesuaian aktif, jawaban pertama per hari UTC tercatat untuk level yang sudah terbuka. Jika dilewati, latihan tidak otomatis muncul lagi di tab ini sampai hari UTC berikutnya. Kamu tetap bisa memilihnya dari daftar. Setelah jawaban tercatat, kunjungi lagi pada hari UTC lain untuk mencoba kasus kedua dengan kemampuan yang sama. Kedua kasus bergantian. Urutan pilihan diacak tiap kunjungan baru dan tetap saat berganti bahasa. Latihan di peringkat lebih tinggi tidak diberi skor. Kemampuan yang sama hanya dihitung sekali untuk kenaikan peringkat.
+Setiap cerita katalog dimulai dengan peta interaktif. Geser di luar globe untuk membaca data dan melihat hal lain yang perlu diperiksa sebelum menarik kesimpulan. Buka **Belajar → Latihan → Geopolitik · 30 level** untuk memilih pelajaran. Geser ke atas untuk mencoba kasus baru. Pilih dua pernyataan yang didukung bukti atau lewati tanpa penalti. Saat pembelajaran dan penyesuaian aktif, jawaban pertama per hari UTC tercatat untuk level yang sudah terbuka. Jika dilewati, latihan tidak otomatis muncul lagi di tab ini sampai hari UTC berikutnya. Kamu tetap bisa memilihnya dari daftar. Setelah jawaban tercatat, kunjungi lagi pada hari UTC lain untuk mencoba kasus kedua dengan kemampuan yang sama. Kedua kasus bergantian. Urutan pilihan diacak tiap kunjungan baru dan tetap saat berganti bahasa. Latihan di peringkat lebih tinggi tidak diberi skor. Kemampuan yang sama hanya dihitung sekali untuk kenaikan peringkat.

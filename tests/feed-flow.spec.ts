@@ -321,7 +321,7 @@ test('opening feedback interrupts an animated keyboard step and keeps modal focu
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.clock.install({ time: new Date('2026-12-27T06:00:00Z') })
   await page.clock.pauseAt(new Date('2026-12-27T06:00:02Z'))
-  await page.goto('/feed/?lang=en')
+  await page.goto('/feed/?lang=en#feed')
   await page.locator('[data-skip]').click()
   const card = page.locator('[data-card]')
   const trigger = card.locator('[data-feedback]')
@@ -580,7 +580,7 @@ for (const [deltaMode, deltaY] of [
   [2, 1],
 ])
   test(`non-pixel wheel input advances at edge: ${deltaMode}`, async ({ page }) => {
-    await page.goto('/feed/?lang=en')
+    await page.goto('/feed/?lang=en#feed')
     await page.locator('[data-skip]').click()
     const card = page.locator('[data-card]')
     await expect(card).toHaveAttribute('data-position', '0')
@@ -626,7 +626,7 @@ for (const [width, height] of [
     })
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.goto('/feed/?lang=en')
+    await page.goto('/feed/?lang=en#feed')
     await page.locator('[data-skip]').tap()
     const card = page.locator('[data-card]'),
       nav = page.locator('#streamPaths'),
@@ -671,7 +671,7 @@ for (const [width, height] of [
     await expect(
       page.locator('.feedSteps,[data-next],[data-previous],[role=progressbar]'),
     ).toHaveCount(0)
-    await expect(nav.locator('a')).toHaveText(['Home', 'Discover', 'Globe', 'You'])
+    await expect(nav.locator('a')).toHaveText(['Home', 'Learn', 'World'])
     await page.keyboard.press('ArrowUp')
     await expect(card).toHaveAttribute('data-card', first ?? '')
     await page.close()
@@ -769,7 +769,7 @@ test('border choices center and label the other party without changing the route
   expect((await pixels()) !== afghanistan).toBe(true)
   await map.press('Home')
   expect((await pixels()) === afghanistan).toBe(true)
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   await page.goBack()
   await expect(pick(1)).toHaveAttribute('aria-pressed', 'true')
   await focused('Afghanistan', 'Pakistan')
@@ -806,7 +806,7 @@ for (const [width, height] of [
     await expect(map).toHaveAccessibleName(/^Map focus: Russia · Ukraine · Parties/)
     await page.locator('[data-lang]').tap()
     await expect(map).toHaveAccessibleName(/^Fokus peta: Rusia · Ukraina · Pihak/)
-    await page.locator('#streamPaths [href="#you"]').tap()
+    await page.locator('#stream-you').tap()
     await page.locator('[data-reset-feed]').tap()
     await page.goBack()
     await expect(map).toHaveAccessibleName(/^Ukraina · Geser/)
@@ -841,7 +841,7 @@ test('pause and clear activity forgets interactive answers too', async ({ page }
   const pick = page.locator('[data-pick="1"]')
   await pick.click()
   await expect(pick).toHaveAttribute('aria-pressed', 'true')
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   await page.locator('[data-adapt]').click()
   await page.goBack()
   await expect(pick).toHaveAttribute('aria-pressed', 'false', { timeout: 1500 })
@@ -1755,7 +1755,7 @@ test('vertical mouse drag releases over the adjoining scene and respects a reduc
 }) => {
   await page.setViewportSize({ width: 1440, height: 920 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/feed/?lang=en')
+  await page.goto('/feed/?lang=en#feed')
   await page.locator('[data-skip]').click()
   const card = page.locator('[data-card]'),
     next = page.locator('[data-preview]')
@@ -1909,7 +1909,7 @@ test('a wheel scroll during rotation keeps its momentum inside tall evidence', a
   await page.setViewportSize({ width: 320, height: 568 })
   await page.clock.install({ time: new Date('2026-01-01T11:59:58Z') })
   await page.clock.pauseAt(new Date('2026-01-01T12:00:00Z'))
-  await page.goto('/feed/?lang=id')
+  await page.goto('/feed/?lang=id#feed')
   await page.locator('[data-skip]').click()
   await page.locator('[data-reveal]').click()
   const root = page.locator('#stream')
@@ -1935,7 +1935,7 @@ test('native wheel scrolls evidence first, ignores momentum and advances on a ne
   await page.setViewportSize({ width: 320, height: 568 })
   await page.clock.install({ time: new Date('2026-01-01T11:59:58Z') })
   await page.clock.pauseAt(new Date('2026-01-01T12:00:00Z'))
-  await page.goto('/feed/?lang=en')
+  await page.goto('/feed/?lang=en#feed')
   await page.locator('[data-skip]').click()
   await page.locator('[data-reveal]').click()
   const root = page.locator('#stream'),
@@ -1968,7 +1968,7 @@ test('an answer updates the map, stays selected across language and resets with 
   expect((await pixels()) !== before).toBe(true)
   await page.locator('[data-lang]').click()
   await expect(choice).toHaveAttribute('aria-pressed', 'true')
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   await page.locator('[data-reset-feed]').click()
   await page.goBack()
   await expect(choice).toHaveAttribute('aria-pressed', 'false')

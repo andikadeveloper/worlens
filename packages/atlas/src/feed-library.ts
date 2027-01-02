@@ -1,5 +1,7 @@
 import { isFollowed } from '../../domain/src/feed-rank.ts'
 import { say } from './locale.ts'
+import { courseCover } from './course-cover.ts'
+import { courses, foundations } from './courses.ts'
 import { mountPilot } from './feed-pilot.ts'
 import { byCard, choices, type Deck } from './feed-deck.ts'
 import { cardPeriod, cardTitle, type StreamCore } from './feed-slide.ts'
@@ -45,6 +47,7 @@ export function mountBrowse(
   core: StreamCore,
   names: Labels,
   browse: { search: string; filter: string },
+  due: () => number,
 ) {
   const search = root.querySelector<HTMLInputElement>('[data-search-stories]'),
     results = root.querySelector<HTMLElement>('[data-results]')
@@ -70,12 +73,51 @@ export function mountBrowse(
     filter.append(group)
   }
   filter.value = browse.filter
-  const shortcuts = search.nextElementSibling
+  const shortcuts = root.querySelector<HTMLElement>('[data-shelf]')!
+  shortcuts.innerHTML = `<div class="courseRow">
+    <b>${courses.length} ${say('free courses', 'kursus gratis')}</b>
+    <a class="courseCatalogLink" href="#courses">${say('All courses', 'Semua kursus')} →</a>
+  </div>
+  <a class="shelfFeature" href="#course=${foundations.id}">
+    ${courseCover(foundations.id, courses.indexOf(foundations))}
+    <span><small>${foundations.lessons.length} ${say('lessons', 'pelajaran')}</small>
+    <b>${esc(say(...foundations.title))}</b>${say('View course', 'Lihat kursus')} →</span>
+  </a>
+  <div class="shelfLinks">
+    <a href="#learn">${say('Atlas paths', 'Jalur atlas')}<small>${say('Stories on the globe', 'Cerita di globe')}</small></a>
+    <a href="#practice">${say('Practice', 'Latihan')}<small>${say('Daily quiz', 'Kuis harian')} · ${say('flashcards', 'kartu belajar')}<span data-reviews-due></span></small></a>
+    <a data-series-start href="#feed">${say('Visual series', 'Seri visual')}</a>
+    <a href="#classroom">${say('Classroom', 'Ruang kelas')}</a>
+  </div>`
+  const reviews = shortcuts.querySelector('[data-reviews-due]')!
+  const dayMs = 86_400_000
+  let timer: number
+  function refreshDue() {
+    const now = Date.now()
+    window.clearTimeout(timer)
+    timer = window.setTimeout(refreshDue, dayMs - (now % dayMs))
+    const count = due()
+    const text = count ? say(` · ${count} due`, ` · ${count} perlu diulas`) : ''
+    if (reviews.textContent !== text) reviews.textContent = text
+  }
+  refreshDue()
+  const controller = new AbortController()
+  const options = { signal: controller.signal }
+  window.addEventListener('pageshow', refreshDue, options)
+  window.addEventListener('focus', refreshDue, options)
+  document.addEventListener('visibilitychange', refreshDue, options)
   search.after(filter)
   const status = document.createElement('div')
   status.setAttribute('role', 'status')
   const list = document.createElement('div')
   results.append(status, list)
+  // The reader measures .feedTabs when restoring focus after Back or a resize.
+  // On short screens leave room for the results instead of pinning the fields.
+  const bar = search.parentElement!
+  const tall = window.matchMedia('(min-height: 480px)')
+  const pin = () =>
+    bar.classList.toggle('feedTabs', tall.matches && !!(browse.search.trim() || browse.filter))
+  tall.addEventListener('change', pin, options)
   function update(value: string) {
     if (!results) return
     const q = value.trim().toLowerCase()
@@ -100,11 +142,12 @@ export function mountBrowse(
     const exercises = matched.filter((c) => c.field && value !== '#read=' + c.id).map((c) => c.id)
     const extra = say('Practice', 'Latihan')
     // Keep result links next in the tab order while searching or filtering.
-    if (shortcuts) {
-      if (q || key) results.after(shortcuts)
-      else results.before(shortcuts)
-    }
+    const active = !!(q || key)
+    pin()
+    if (active) results.after(shortcuts)
+    else results.before(shortcuts)
     if (!places.length && !matched.length) {
+      if (!results.contains(status)) results.prepend(status)
       status.removeAttribute('class')
       status.textContent = say(
         'No matches. Try a country code or another topic.',
@@ -113,7 +156,8 @@ export function mountBrowse(
       list.replaceChildren()
       return
     }
-    status.className = 'feedResultCount'
+    if (filter.nextElementSibling !== status) filter.after(status)
+    status.className = active ? '' : 'feedResultCount'
     status.textContent =
       `${say('Places', 'Wilayah')}: ${places.length} · ${say('Stories', 'Cerita')}: ${ids.length}` +
       (exercises.length ? ` · ${extra}: ${exercises.length}` : '')
@@ -134,6 +178,15 @@ export function mountBrowse(
     browse.search = search.value
     browse.filter = filter.value
     update(search.value)
+    // When refining a long list, show its new beginning without unpinning the fields.
+    if (tall.matches && root.scrollTop) {
+      const top = bar.classList.contains('feedTabs') ? results.offsetTop - bar.offsetHeight : 0
+      root.scrollTop = Math.min(root.scrollTop, top)
+    }
+  }
+  return () => {
+    window.clearTimeout(timer)
+    controller.abort()
   }
 }
 const key = 'worlens.feed.copy.1'

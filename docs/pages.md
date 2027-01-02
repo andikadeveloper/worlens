@@ -1,6 +1,6 @@
 # Community Pages runbook
 
-Publish only the static Community Edition at <https://andikadeveloper.github.io/worlens/>. The root opens the [historical discovery feed](README.md#try-the-personalized-feed). [The globe](https://andikadeveloper.github.io/worlens/#home) and existing shared links keep their own destinations. Never supply credentials, a snapshot, provider access or another build directory. This workflow does not publish live reporting, accounts or the private preview.
+Publish only the static Community Edition at <https://andikadeveloper.github.io/worlens/>. The root opens the [learning dashboard](study.md). [The globe](https://andikadeveloper.github.io/worlens/#home) and existing shared links keep their own destinations. Never supply credentials, a snapshot, provider access or another build directory. This workflow does not publish live reporting, accounts or the private preview.
 
 For readers: [share a view or embed a map](#sharing-and-reuse) · [use the API](#read-the-static-api) · [manage local data](#reading-guides-and-local-feedback).
 
@@ -20,7 +20,7 @@ Record the final line: the SHA-256 of `pages/index.html`. Keep `out/` and instal
 
 ### What the checks cover
 
-- **Reader.** The packager compares `out/explore/index.html` byte for byte with a fresh Community build. It opens the feed for URLs without a fragment. Before JavaScript runs, a bilingual introduction links to a guide, a country, a topic and the directory. The first-visit survey keeps the same links in the selected language. The title, canonical URL, website metadata and sharing image are in the initial HTML.
+- **Reader.** The packager compares `out/explore/index.html` byte for byte with a fresh Community build. It opens the learning dashboard for URLs without a fragment. Before JavaScript runs, a bilingual introduction links to Foundations, a guide, a country, a topic and the directory. Each `/courses/<id>/` page contains the bilingual outline, lesson links and a canonical URL. Only the interactive reader, not those external pages or publisher links, is available offline. The title, canonical URL, website metadata and sharing image are in the initial HTML.
 - **Directory.** `out/public-extra/` must exactly match a fresh `directory()` build. Missing, extra or changed files fail, even at allowed paths. This preserves the generated content security policy on every landing page. Links and nonregular inputs fail too.
 - **Crawl budget.** The HTML and each of the two scripts must be under 1,900,000 uncompressed bytes, leaving room below [Googlebot’s per-resource limit](https://developers.google.com/search/docs/crawling-indexing/googlebot). `atlas.js` carries the libraries and compressed sample; `reader.js` runs the same app as the portable file. Each URL includes its content digest. The browser checks script integrity and a hash-only script policy. The [offline reader](offline.md) caches both scripts.
 - **Package.** Only the reader, `atlas.js`, `reader.js`, manifest, two generated icons, service worker, three credit files, `.nojekyll` and generated public directory belong in `pages/`. Never copy `out/` recursively. The local checker repeats the build comparisons, reconstructs the package for Git `HEAD` and checks every path and byte, including revision-pinned notices. Only the dependency-free `--live` monitor samples the directory.
@@ -65,13 +65,15 @@ test "$(git rev-parse FETCH_HEAD)" = f2e4f49e1ce91af5725a4f55ebf64b065d50cac2 &&
   git ls-tree FETCH_HEAD
 ```
 
-Stop on any mismatch. Expect only `.nojekyll`, `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `index.html`, all regular files. With workflow publication stopped, change **Settings → Pages → Deploy from a branch** to `site/community`, `/(root)`. Allow that branch in the environment only if required for the authorized fallback. Wait for the Pages build and verify the previously served reader:
+Stop on any mismatch. Expect only `.nojekyll`, `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `index.html`, all regular files. With workflow publication stopped, change **Settings → Pages → Deploy from a branch** to `site/community`, `/(root)`. Allow that branch in the environment only if required for the authorized fallback. After the Pages build, verify the fallback HTML against its pinned digest. The current `--live` check requires split scripts and a service worker that this older edition does not ship.
 
 ```sh
-node scripts/check-pages.mjs --live c2df87002d9d8214ac04e58f7769fe6de954814b15a554de42ec4cb247f04877
+set -o pipefail
+curl -fsS --max-time 60 https://andikadeveloper.github.io/worlens/index.html |
+  sha256sum | grep -Fx 'c2df87002d9d8214ac04e58f7769fe6de954814b15a554de42ec4cb247f04877  -'
 ```
 
-Repeat the browser checks. The fallback lacks the expanded API and landing pages. To return to workflow publishing, restore the main-only environment restriction and repeat the approved cutover; do not merge the generated branch into main.
+Stop if the download or digest check fails. Test the globe in a fresh browser profile and separately check an already installed reader. Never clear reader storage to force an update. The fallback lacks the expanded API and landing pages. To return to workflow publishing, restore the main-only environment restriction and repeat the approved cutover; do not merge the generated branch into main.
 
 ## Sharing and reuse
 
@@ -108,7 +110,7 @@ Share the guide URL for a topic preview. Link previews can use the guide’s tit
 
 **My World** remembers the last ordinary atlas view in this tab, not simulator inputs. **Clear watchlist and activity** clears it and saved views, not [learning progress](study.md#privacy-and-reset). Suggestions use only the selected path and current step. Saving progress is optional. Other users of the browser profile and apps on the same origin can see saved data.
 
-For a voluntary usability session choose **You → Passport, watchlist and progress → Start counting**. Four in-memory counters track Home, Discover, You and Surprise me only on the daily Globe screen. They do not measure visits, identities, locations, answers or completed tasks. Readers can report totals themselves. Stop and erase, clear activity or reload to remove them. There are no tracking pixels, analytics calls or automatic submissions. The host and external sources can log ordinary requests.
+For a voluntary usability session choose **You → Passport, watchlist and progress → Start counting**. Four in-memory counters track Home, Learn, You and Surprise me only on the daily World screen. They do not measure visits, identities, locations, answers or completed tasks. Readers can report totals themselves. Stop and erase, clear activity or reload to remove them. There are no tracking pixels, analytics calls or automatic submissions. The host and external sources can log ordinary requests.
 
 ## Moving to an owned domain
 

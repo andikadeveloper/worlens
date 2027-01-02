@@ -9,6 +9,9 @@ test('private preview contains no Community cards and portable readers have no a
   const feed = feedFirst(classic)
   const hosted = buildHostedAtlas()
   for (const tag of [
+    'Geopolitics Foundations',
+    'data-mark-lesson',
+    'worlens.courses.1',
     'indonesia-nickel',
     'hormuz-week',
     'Who pumped more crude?',
