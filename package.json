@@ -31,7 +31,7 @@
   },
   "devDependencies": {
     "@fontsource-variable/dm-sans": "6.0.0",
-    "typescript": "5.9.3",
+    "typescript": "6.0.3",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
