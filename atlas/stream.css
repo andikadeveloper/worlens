@@ -92,15 +92,6 @@ body.community #streamPaths [data-collapse] {
     box-shadow: inset 3px 0 var(--seafoam);
     border-radius: 0;
   }
-  body.community #streamPaths #stream-you {
-    border: 1px solid var(--stage-line);
-    border-radius: 50%;
-    align-self: center;
-    padding: 10px;
-    justify-content: center;
-    width: 46px;
-    height: 46px;
-  }
   body.community #streamPaths [data-collapse] {
     order: 1;
     margin-top: auto;
@@ -143,6 +134,10 @@ body.community #streamPaths [data-collapse] {
   }
   #stream .feedTabs [data-lang] {
     position: absolute;
+    right: 64px;
+  }
+  #stream .feedTabs #stream-you {
+    position: absolute;
     right: 12px;
   }
   #stream {
@@ -151,7 +146,7 @@ body.community #streamPaths [data-collapse] {
   .feedVisual .feedPlanet {
     bottom: 42px;
   }
-  #stream .feedStage .feedTabs a:not(.feedBrand) {
+  #stream .feedStage .feedTabs a:not(.feedBrand, #stream-you) {
     font-size: 18px;
     padding-inline: 14px;
   }
@@ -210,15 +205,6 @@ body.community #streamPaths [data-collapse] {
   }
   #streamPaths a[aria-current] svg {
     stroke-width: 2.3;
-  }
-  body.community #streamPaths #stream-you {
-    flex: 0 0 44px;
-  }
-  @media (max-width: 359px) {
-    body.community #streamPaths a {
-      font-size: 11px;
-      letter-spacing: -0.03em;
-    }
   }
   #streamPaths [href='#start'][aria-current] svg {
     fill: currentColor;
@@ -420,7 +406,7 @@ body.community #streamPaths [data-collapse] {
   padding: 0 12px;
   border-bottom: 1px solid var(--stage-line);
 }
-#stream .feedTabs a:not(.feedBrand) {
+#stream .feedTabs a:not(.feedBrand, #stream-you) {
   padding: 8px;
   color: #b5cbd6;
   position: relative;
@@ -894,17 +880,24 @@ body.community #streamPaths [data-collapse] {
     gap: 0;
     justify-content: space-between;
   }
+  #stream .feedStage .feedTabs a:not(.feedBrand, #stream-you),
   #stream .feedStage .feedTabs :is(a, button) {
     padding: 6px;
     font-size: 14px;
   }
 }
-@media (max-width: 385px) {
+@media (max-width: 455px) {
   #stream .feedTabs .feedBrand span {
     display: none;
   }
+}
+@media (max-width: 385px) {
+  #stream .feedTabs {
+    padding-inline: 3px;
+  }
+  #stream .feedStage .feedTabs a:not(.feedBrand, #stream-you),
   #stream .feedStage .feedTabs :is(a, button) {
-    padding: 3px;
+    padding: 2px;
     font-size: 13px;
   }
 }
@@ -993,6 +986,10 @@ body.community #streamPaths [data-collapse] {
     min-height: var(--target);
   }
   #stream .feedSheet:not(:has(.feedFoot)) > .feedLine [data-lang] {
+    position: absolute;
+    right: calc(max(24px, (100% - 976px) / 2) + 54px);
+  }
+  #stream .feedSheet > .feedLine #stream-you {
     position: absolute;
     right: max(24px, (100% - 976px) / 2);
   }
@@ -1903,4 +1900,46 @@ body.community #streamPaths [data-collapse] {
   align-items: center;
   font-size: 14px;
   color: var(--seafoam);
+}
+/* One profile link moves with the active language control. */
+body.community #stream-you {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--target);
+  height: var(--target);
+  flex: none;
+  border: 1px solid var(--stage-line);
+  border-radius: 50%;
+  text-decoration: none;
+  color: var(--light);
+  padding: 0;
+}
+/* Cancel the page's sticky-header offset when focusing the header itself. */
+header #stream-you {
+  scroll-margin-top: calc(0px - var(--header) - 10px);
+}
+body.community #stream-you svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+body.community #stream-you:is(:hover, [aria-current]) {
+  background: var(--glass);
+  color: var(--seafoam);
+}
+body.community #stream-you:focus-visible {
+  outline-color: var(--gold);
+}
+#stream .feedSheet:not(.academy) #stream-you {
+  color: var(--green);
+  border-color: var(--line);
+}
+#stream .feedSheet:not(.academy) #stream-you:focus-visible {
+  outline-color: var(--green);
+  outline-offset: var(--focus-offset);
+}
+#stream .feedSheet:not(.academy) #stream-you:is(:hover, [aria-current]) {
+  color: var(--light);
+  background: var(--green);
 }

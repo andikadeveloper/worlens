@@ -625,7 +625,7 @@ for (const source of ['Recent', 'Recent with bookmark', 'Related', 'Related afte
     const root = page.locator('#stream')
     await root.locator('[data-reveal]').click()
     if (source === 'Recent with bookmark') await root.locator('[data-save]').click()
-    if (source.startsWith('Recent')) await page.locator('#streamPaths [href="#you"]').click()
+    if (source.startsWith('Recent')) await page.locator('#stream-you').click()
     const details = root.locator('details')
     await details.locator('summary').click()
     const link = details.locator('a')
@@ -743,7 +743,7 @@ for (const lang of ['en', 'id']) {
     await feed.locator('[data-dismiss]').click()
     await feed.locator('[href="#following"]').click()
     await expect(card).toContainText('Indonesia')
-    await page.locator('#streamPaths [href="#you"]').click()
+    await page.locator('#stream-you').click()
     await expect(feed.locator('[data-bookmarks] a')).toHaveCount(1)
     await feed.locator('[data-bookmarks] a').click()
     await expect(card).toHaveAttribute('data-card', first ?? '')
@@ -807,7 +807,7 @@ test('a story globe rotates horizontally without advancing, resets by keyboard a
     'Bagaimana jika produksi nikel Indonesia turun?',
   )
   await expect(page.locator('#stream [data-card]')).toHaveAttribute('data-card', 'indonesia-nickel')
-  await expect(page.locator('#stream .feedTabs svg')).toBeVisible()
+  await expect(page.locator('#stream .feedTabs .feedBrand svg')).toBeVisible()
 })
 test('regional following is explicit and removing the last follow empties Following immediately', async ({
   page,

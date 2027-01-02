@@ -119,7 +119,7 @@ export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
       <h1 tabindex="-1">${title(c)}</h1>
       <p>${esc(t(...c.summary))}</p>${started ? bar(c) : ''}
       <div class="courseActions"><a data-course-lead class="courseGo" href="${href}">${action} <span aria-hidden="true">→</span></a>
-      ${home ? `<a href="${syllabus ? '#courses' : '#course=' + c.id}">${syllabus ? t('All courses', 'Semua kursus') : t('Outline', 'Silabus')}</a>` : ''}</div></div></section>`
+      ${home && !syllabus ? `<a href="#course=${c.id}">${t('Outline', 'Silabus')}</a>` : ''}</div></div></section>`
   }
   function homePage(profile: Profile) {
     const day = utcDay(),
@@ -158,13 +158,25 @@ export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
     ]
       .filter((c) => c !== current)
       .slice(0, 3)
-    const history = groups[1].list[Math.floor(Date.parse(day) / 86400000) % groups[1].list.length]
-    const due = progress.due()
+    const historyPicks = groups[1].list.filter((c) => c !== current && !recommended.includes(c))
+    const history = historyPicks[Math.floor(Date.parse(day) / 86400000) % historyPicks.length]
     return `<div data-dashboard>${hero(current, true)}
-      <div class="courseShortcuts"><a data-open-stories href="#feed">${t('Visual stories', 'Cerita visual')} <span>↗</span></a><a href="#practice">${due ? `${t('Review', 'Ulas')} · ${due}` : t('Daily quiz', 'Kuis harian')} <span>↗</span></a><a href="#brief">${t('Today’s reading', 'Bacaan hari ini')} <span>↗</span></a></div>
-      <div class="courseDaily"><div><span class="courseKicker">${t('Daily briefing', 'Ringkasan harian')} · ${day} UTC</span>
-      <a href="${brief ? esc(brief.href) : '#news'}">${brief ? esc(brief.title) : t('Open the archive', 'Buka arsip')} →</a><p>${brief ? esc(brief.summary) : ''}</p></div>
-      <div><span class="courseKicker">${t('History pick', 'Pilihan sejarah')}</span><a href="#course=${history.id}">${title(history)} →</a><p>${esc(t(...history.summary))}</p></div></div>
+      <div class="courseDaily">
+        <article aria-labelledby="dailyNews">
+          <span class="courseKicker" id="dailyNews">${t('News · Daily briefing', 'Berita · Ringkasan harian')}</span>
+          <h2><a href="${brief ? esc(brief.href) : '#news'}">${brief ? esc(brief.title) : t('Open the archive', 'Buka arsip')}&nbsp;→</a></h2>
+          <p>${brief ? esc(brief.summary) : t('All cases are hidden.', 'Semua kisah disembunyikan.')}</p>
+          <footer>
+            <a href="#brief">${t('Today’s reading list', 'Bacaan hari ini')}</a>
+            <a data-open-stories href="#feed">${t('Visual stories', 'Cerita visual')}</a>
+          </footer>
+        </article>
+        <article aria-labelledby="historyPick">
+          <span class="courseKicker" id="historyPick">${t('History pick', 'Pilihan sejarah')}</span>
+          <h2><a href="#course=${history.id}">${title(history)}&nbsp;→</a></h2>
+          <p>${esc(t(...history.summary))}</p>
+        </article>
+      </div>
       <h2>${t('Recommended courses', 'Rekomendasi kursus')}</h2><div class="courseGrid">${recommended.map(tile).join('')}</div></div>`
   }
   function syllabus(c: Course) {
@@ -333,6 +345,7 @@ export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
     mount,
     settings,
     review: progress.mountReview,
+    due: progress.due,
     busy: () => progress.busy() || [...attempts.values()].some((a) => a.size > 0),
   }
 }

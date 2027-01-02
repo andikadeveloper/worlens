@@ -532,7 +532,7 @@ export function createAtlas(
         COMMUNITY: {
           const y = s?.y
           const focus = document.activeElement
-          if (y && scrollY < y && focus?.closest('#streamPaths'))
+          if (y && scrollY < y && focus?.closest('#streamPaths, #stream-you'))
             window.queueMicrotask(() => {
               if (document.activeElement === focus) scrollTo(0, y)
             })

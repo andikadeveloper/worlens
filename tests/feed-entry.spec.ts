@@ -245,7 +245,7 @@ test.describe('Follow on a phone', () => {
       const id = await card.getAttribute('data-card')
       expect(cards.find((c) => c.id === id)?.topics).toContain('energy')
       await expect(page).toHaveURL(/#following$/)
-      await page.locator('#streamPaths [href="#you"]').tap()
+      await page.locator('#stream-you').tap()
       await ui.locator('[data-unfollow="energy"]').tap()
       await page.goBack()
       await expect(topic).toBeVisible()
@@ -407,3 +407,16 @@ for (const lang of ['en', 'id']) {
     })
   }
 }
+
+test('Back distinguishes the profile icon from the empty Following link', async ({ page }) => {
+  await page.goto('/feed/?lang=en#following')
+  const link = page.locator('.feedFinish a[href="#you"]')
+  await link.click()
+  await expect(page.locator('[data-preferences]')).toBeVisible()
+  await page.goBack()
+  await expect(link).toBeFocused({ timeout: 1500 })
+  await page.locator('#stream-you').click()
+  await expect(page.locator('[data-preferences]')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('#stream-you')).toBeFocused()
+})

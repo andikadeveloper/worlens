@@ -131,13 +131,10 @@ test('seven opening questions align with the dated globe and open the advertised
 test('World opens each destination and surprise returns to the same button', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/?lang=id')
-  await expect(page.locator('#streamPaths')).toHaveText(
-    /Beranda.*Berita.*Belajar.*Dunia.*Latihan/,
-    {
-      timeout: 1600,
-    },
-  )
-  for (const id of ['home', 'start', 'news', 'browse', 'practice', 'you']) {
+  await expect(page.locator('#streamPaths')).toHaveText(/Beranda.*Belajar.*Dunia/, {
+    timeout: 1600,
+  })
+  for (const id of ['home', 'start', 'browse', 'you']) {
     const button = page.locator('#stream-' + id)
     await expect(button).toBeInViewport({ ratio: 1 })
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)

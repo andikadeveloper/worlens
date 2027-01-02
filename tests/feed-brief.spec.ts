@@ -624,7 +624,7 @@ for (const lang of ['en', 'id']) {
     await expect(changes).toHaveCount(2)
     await load()
     await expect(changes).toHaveCount(0)
-    await page.locator('#streamPaths [href="#you"]').click()
+    await page.locator('#stream-you').click()
     await expect(brief).toHaveCount(0)
     await page.goBack()
     edition.items = [stories[4]]

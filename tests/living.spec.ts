@@ -18,14 +18,21 @@ test('The same night header and navigation follow the reader across destinations
           : id === 'home' || id === 'brand'
             ? 'stream-home'
             : 'stream-browse'
-      await expect(page.locator('#streamPaths [aria-current]')).toHaveId(active)
+      await expect(page.locator('#streamPaths [aria-current], #stream-you[aria-current]')).toHaveId(
+        active,
+      )
       const colors = await page.evaluate(() =>
-        ['header', '#brand', '#find', '#language', '#utilities', '#streamPaths [aria-current]'].map(
-          (selector, i) => {
-            const s = getComputedStyle(document.querySelector(selector)!)
-            return i ? s.color : s.backgroundColor
-          },
-        ),
+        [
+          'header',
+          '#brand',
+          '#find',
+          '#language',
+          '#utilities',
+          '#streamPaths [aria-current], #stream-you[aria-current]',
+        ].map((selector, i) => {
+          const s = getComputedStyle(document.querySelector(selector)!)
+          return i ? s.color : s.backgroundColor
+        }),
       )
       expect(colors).toEqual([
         'rgb(7, 29, 44)',
@@ -124,11 +131,16 @@ test('Year changes do not flash the active destination again', async ({ page }) 
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/explore/?lang=en#topic=nickel&year=2025&country=IDN')
   await page.waitForSelector('#watch')
-  const active = await page.locator('#streamPaths [aria-current]').elementHandle()
+  const active = await page
+    .locator('#streamPaths [aria-current], #stream-you[aria-current]')
+    .elementHandle()
   await page.click('#prev')
   await expect(page.locator('#period')).toHaveValue('2024')
   expect(
-    await active.evaluate((node) => node === document.querySelector('#streamPaths [aria-current]')),
+    await active.evaluate(
+      (node) =>
+        node === document.querySelector('#streamPaths [aria-current], #stream-you[aria-current]'),
+    ),
   ).toBe(true)
   await page.click('#language')
   await expect(page.locator('#stream-browse')).toHaveText('Belajar')

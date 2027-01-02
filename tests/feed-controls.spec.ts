@@ -46,7 +46,7 @@ test('browser copies reject oversized saves without replacing a loadable snapsho
   await seed(page, profile)
   await page.goto('/feed/?lang=en#read=indonesia-nickel')
   await page.locator('[data-save]').click()
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   await expect(page.locator('[data-unhide]')).toContainText('256')
   await page.locator('[data-local-copy]').click()
   await expect(page.locator('[data-local-status]')).toContainText('Cannot save')
@@ -75,7 +75,7 @@ test('full lists decline additions visibly and stay saveable', async ({ page }) 
   await expect(page.locator('#stream dialog .feedList output')).toContainText('256')
   await expect(page.locator('[data-card]')).toHaveAttribute('data-card', 'indonesia-nickel')
   await page.keyboard.press('Escape')
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   await page.locator('[data-unfollow="old-0"]').click()
   await page.locator('#stream [href="#interests"]').click()
   const topic = page.locator('[data-choice="trade"]')
@@ -83,7 +83,7 @@ test('full lists decline additions visibly and stay saveable', async ({ page }) 
   await expect(topic).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('#stream output')).toContainText('256')
   await page.locator('[data-apply]').click()
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   await page.locator('[data-local-copy]').click()
   await expect(page.locator('[data-local-status]')).toContainText('Copy saved')
   const saved = await page.evaluate((key) => localStorage.getItem(key), copyKey)
@@ -414,7 +414,7 @@ for (const lang of ['en', 'id']) {
       const toggle = page.locator('#streamPaths [data-collapse]')
       const target = {
         desktop: toggle,
-        rail: page.locator('#stream-you'),
+        rail: page.locator('#stream-home'),
         summary: related.locator('summary'),
         'hidden toggle': toggle,
       }[focus]
@@ -1690,7 +1690,7 @@ for (const edit of ['You', 'For You', 'unfollow and hide']) {
       await step('Up', 2)
     } else {
       if (edit === 'You') {
-        await page.locator('#streamPaths [href="#you"]').click()
+        await page.locator('#stream-you').click()
         await page.locator('[data-unfollow="OMN"]').click()
         await page.locator('#stream-start').click()
         await page.locator('[data-open-stories]').click()
@@ -1762,7 +1762,7 @@ test('Following remembers a later pass but never reopens a removed visit after h
   await expect(card).toHaveAttribute('data-position', '0')
   await expect(card.locator('h1')).toBeFocused()
   await card.locator('[data-reveal]').click()
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   await page.locator('[data-reset-feed]').click()
   await page.goBack()
   await expect(page.locator('#stream h1')).toHaveText('Ikuti topik untuk mulai')
@@ -1782,7 +1782,7 @@ test('restoring hidden stories preserves recent stories, position and revealed a
   await page.locator('[data-reveal]').click()
   const card = page.locator('[data-card]')
   const id = await card.getAttribute('data-card')
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   await page.locator('[data-unhide]').click()
   await expect(page.locator('[data-unhide]')).toHaveCount(0)
   await expect(page.locator('#stream details a')).toHaveAttribute('href', `#read=${id}`)
@@ -1814,7 +1814,7 @@ for (const from of ['You', 'story']) {
     await expect(reason).toContainText('You follow')
     if (from === 'You') {
       await page.keyboard.press('Escape')
-      await page.locator('#streamPaths [href="#you"]').click()
+      await page.locator('#stream-you').click()
       await page.locator('[data-unfollow="IDN"]').click()
       await page.locator('#stream-start').click()
       await page.locator('[data-open-stories]').click()
@@ -1896,7 +1896,7 @@ for (const viewport of [
         const active = lang === 'en' ? 'id' : 'en'
         await page.goto(`/feed/?lang=${lang}&token=private${story}`)
         await expect(page.locator('#stream')).toHaveAttribute('lang', lang)
-        await page.locator('#streamPaths [href="#you"]').click()
+        await page.locator('#stream-you').click()
         await page.locator('#stream [data-lang]').click()
         await expect(page.locator('html')).toHaveAttribute('lang', active)
         await page.goBack()
@@ -2035,7 +2035,7 @@ test('Discover searches geographic and editorial results; local copies exclude a
   await stream.locator('[data-reveal]').click()
   const key = 'worlens.feed.copy.1'
   expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBeNull()
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   await stream.locator('[data-local-copy]').click()
   const copy = await page.evaluate((k) => localStorage.getItem(k), key)
   expect(copy).toBeTruthy()
@@ -2060,7 +2060,7 @@ test('blocked deletion warns but clears the tab, activity, search and deck', asy
   await page.locator('#streamPaths [href="#browse"]').click()
   const search = page.locator('[data-search-stories]')
   await search.fill('IDN')
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   await expect(page.getByText('Cerita terakhir')).toHaveCount(1)
   await page.locator('[data-local-copy]').click()
   await page.evaluate(() => {
@@ -2108,7 +2108,7 @@ test('pausing adaptation is legible, and a fresh survey can switch languages wit
   await expect(root.locator('[data-choice="trade"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(root.locator('h1')).toHaveText('Apa yang menarik bagimu?')
   await root.locator('[data-apply]').click()
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   const pause = root.locator('[data-adapt]')
   await expect(pause).toHaveCSS('background-color', 'rgb(0, 103, 86)')
   await pause.click()
@@ -2123,7 +2123,7 @@ test('canceling an interest edit preserves activity, adaptation and the revealed
   await page.locator('[data-card] h1').press('ArrowDown')
   await expect(page.locator('[data-card]')).toHaveAttribute('data-position', '1')
   await page.locator('[data-reveal]').click()
-  const you = page.locator('#streamPaths [href="#you"]')
+  const you = page.locator('#stream-you')
   await you.click()
   await page.locator('#stream [href="#interests"]').click()
   await page.locator('[data-choice="trade"]').click()
@@ -2147,7 +2147,7 @@ test('the first survey supports opting out of adaptive ranking before viewing a 
   await root.locator('[data-session-choice]').uncheck({ timeout: 2000 })
   await root.locator('[data-skip]').click()
   await root.locator('[data-reveal]').click()
-  await page.locator('#streamPaths [href="#you"]').click()
+  await page.locator('#stream-you').click()
   await expect(root.locator('[data-adapt]')).toHaveAttribute('aria-pressed', 'false')
   await expect(root.getByText('Recent stories')).toHaveCount(0)
 })

@@ -132,7 +132,7 @@ for (const lang of ['en', 'id']) {
     await related.press('Enter')
     await expect(stream.locator('[data-card] h1')).toHaveText(clue)
     await stream.locator('[data-save]').click()
-    await page.locator('#streamPaths [href="#you"]').click()
+    await page.locator('#stream-you').click()
     const saved = await check('[data-bookmarks]')
     await saved.click()
     await expect(stream.locator('[data-save]')).toHaveAttribute('aria-pressed', 'true')

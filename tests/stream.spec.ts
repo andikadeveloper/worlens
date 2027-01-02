@@ -241,7 +241,7 @@ for (const lang of ['en', 'id']) {
     expect(updated).not.toContain(original[0])
     expect(updated.slice(0, 2)).toEqual(original.slice(1))
     expect(new Set(updated).size).toBe(3)
-    await page.locator('#streamPaths [href="#you"]').click()
+    await page.locator('#stream-you').click()
     await page.locator('[data-reset-feed]').click()
     await page.goBack()
     await expect(links).toHaveCount(3)
@@ -263,7 +263,7 @@ for (const lang of ['en', 'id']) {
       await page.clock.setFixedTime(new Date('2026-12-27T06:00:00Z'))
       await page.goto(`/feed/?lang=${lang}#browse`)
       const nav = page.locator('#streamPaths'),
-        you = nav.locator('[href="#you"]')
+        you = page.locator('#stream-you')
       await nav.locator('[href="#home"]').tap()
       await expect(page.locator('#leaders')).toBeVisible()
       const url = page.url()
@@ -326,7 +326,7 @@ for (const lang of ['en', 'id']) {
     const list = () => links.evaluateAll((rows) => rows.map((row) => row.getAttribute('href')))
     const yesterday = await list()
     expect(yesterday).toHaveLength(3)
-    await page.locator('#streamPaths [href="#you"]').click()
+    await page.locator('#stream-you').click()
     await page.clock.setFixedTime(new Date('2026-12-28T00:00:01Z'))
     await page.goBack()
     await expect(page.locator('#stream .feedLabel')).toHaveText('2026-12-28 UTC')
@@ -357,10 +357,11 @@ for (const lang of ['en', 'id']) {
     page,
   }) => {
     await page.goto(`/feed/?lang=${lang}#browse`)
+    await page.locator('#stream [href="#practice"]').click()
     await page.locator('#stream [href="#play"]').click()
     await page.locator('#playJoin summary').click()
     const input = page.locator('#playInput'),
-      you = page.locator('#streamPaths [href="#you"]')
+      you = page.locator('#stream-you')
     await expect(input).toBeVisible()
     const snapshot = () => page.evaluate(() => JSON.stringify([location.href, history.state]))
     const before = await snapshot()
@@ -382,6 +383,7 @@ for (const lang of ['en', 'id']) {
     }) => {
       await page.setViewportSize({ width: 320, height: 568 })
       await page.goto(`/feed/?lang=${lang}#browse`)
+      await page.locator('#stream [href="#practice"]').click()
       await page.locator('#stream [href="#play"]').click()
       const summary = page.locator('#playJoin summary')
       const position = () =>
@@ -438,6 +440,7 @@ for (const lang of ['en', 'id']) {
     page,
   }) => {
     await page.goto(`/feed/?lang=${lang}#browse`)
+    await page.locator('#stream [href="#practice"]').click()
     await page.locator('#stream [href="#play"]').click()
     await page.locator('#playJoin summary').click()
     const globe = page.locator('#stream-home')
@@ -608,7 +611,7 @@ for (const lang of ['en', 'id']) {
       search = ui.locator('[data-search-place]'),
       trade = ui.locator('[data-choice="trade"]'),
       country = ui.locator('[data-choice="IDN"]'),
-      you = page.locator('#streamPaths [href="#you"]')
+      you = page.locator('#stream-you')
     await trade.click()
     await search.fill('IDN')
     await country.press('Enter')
@@ -733,7 +736,7 @@ for (const lang of ['en', 'id']) {
         await expect(insight).toBeVisible()
         await expect(home).toBeFocused()
       } else await expect(insight).not.toBeVisible()
-      await page.locator('#streamPaths [href="#you"]').click()
+      await page.locator('#stream-you').click()
       await expect(ui.locator('[data-adapt]')).toHaveAttribute(
         'aria-pressed',
         String(action !== 'pause'),
@@ -783,6 +786,7 @@ for (const lang of ['en', 'id']) {
     const nav = page.locator('#streamPaths'),
       current = nav.locator('[aria-current="page"]')
     for (const section of ['play', 'learn']) {
+      if (section === 'play') await page.locator('#stream [href="#practice"]').tap()
       await page.locator(`#stream [href="#${section}"]`).tap()
       await expect(page.locator('#hub h1')).toBeVisible()
       await expect(current).toHaveAttribute('href', '#browse')
@@ -805,9 +809,7 @@ for (const lang of ['en', 'id']) {
       await expect(nav).toHaveAttribute('lang', next, { timeout: 1400 })
       await expect(nav).toHaveAccessibleName(next === 'en' ? 'Main navigation' : 'Navigasi utama')
       await expect(nav.locator('a')).toHaveText(
-        next === 'en'
-          ? ['Home', 'News', 'Learn', 'World', 'Practice', '']
-          : ['Beranda', 'Berita', 'Belajar', 'Dunia', 'Latihan', ''],
+        next === 'en' ? ['Home', 'Learn', 'World'] : ['Beranda', 'Belajar', 'Dunia'],
       )
       await expect(nav.locator('[aria-current="page"]')).toHaveAttribute('href', '#home')
     }
@@ -835,7 +837,7 @@ for (const lang of ['en', 'id']) {
       'href',
       '#home',
     )
-    await page.locator('#streamPaths [href="#you"]').click()
+    await page.locator('#stream-you').click()
     await passport.click()
     await expect(activity).toContainText(`1 ${opened}`)
     await expect(page.locator('#resumeView')).toContainText('Indonesia')
@@ -883,7 +885,7 @@ for (const lang of ['en', 'id']) {
         beside: !dock,
       })
       const controls = nav.locator('a, button:visible')
-      await expect(controls).toHaveCount(dock ? 6 : 7)
+      await expect(controls).toHaveCount(dock ? 3 : 4)
       for (const control of await controls.all())
         expect(await railPosition(control)).toMatchObject({ visible: true, hit: true })
     }
@@ -896,15 +898,15 @@ for (const lang of ['en', 'id']) {
       await page.goto(`/feed/?lang=${lang}#browse`)
       const nav = page.locator('#streamPaths'),
         toggle = nav.locator('[data-collapse]'),
-        you = nav.locator('[href="#you"]'),
+        world = nav.locator('[href="#home"]'),
         stream = page.locator('#stream')
       if (compact) await toggle.click()
       await expect(toggle).toHaveAttribute('aria-expanded', String(!compact))
-      await expect(you).toHaveAccessibleName(lang === 'en' ? 'You' : 'Kamu')
-      await expect(you).not.toBeInViewport()
+      await expect(world).toHaveAccessibleName(lang === 'en' ? 'World' : 'Dunia')
+      await expect(world).not.toBeInViewport()
       await nav.hover()
       await page.mouse.wheel(0, 600)
-      await expect(you).toBeInViewport({ ratio: 1, timeout: 1400 })
+      await expect(world).toBeInViewport({ ratio: 1, timeout: 1400 })
       expect(await nav.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
       expect(await stream.evaluate((el) => el.scrollTop)).toBe(0)
       await page.mouse.wheel(0, -600)
@@ -919,12 +921,12 @@ for (const lang of ['en', 'id']) {
         expect(box?.width).toBeGreaterThanOrEqual(44)
         expect(box?.height).toBeGreaterThanOrEqual(44)
       }
-      await expect(you).toBeFocused()
+      await expect(world).toBeFocused()
       expect(await stream.evaluate((el) => el.scrollTop)).toBe(0)
       // Click the exposed target without Playwright scrolling it into view.
-      const box = (await you.boundingBox())!
+      const box = (await world.boundingBox())!
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-      await expect(stream.locator('[data-preferences]')).toBeVisible()
+      await expect(page.locator('#leaders')).toBeVisible()
     })
     for (const changed of [false, true]) {
       test(`rail history restores independent offsets (${lang}, ${compact ? 'compact' : 'expanded'}, ${changed ? 'changed' : 'unchanged'})`, async ({
@@ -933,45 +935,45 @@ for (const lang of ['en', 'id']) {
         await page.setViewportSize({ width: 1024, height: 180 })
         await page.goto(`/feed/?lang=${lang}#browse`)
         const nav = page.locator('#streamPaths'),
-          you = nav.locator('[href="#you"]'),
+          world = nav.locator('[href="#home"]'),
           stream = page.locator('#stream')
-        await expect(you).toHaveAccessibleName(lang === 'en' ? 'You' : 'Kamu')
+        await expect(world).toHaveAccessibleName(lang === 'en' ? 'World' : 'Dunia')
         await page.evaluate(() => document.fonts.ready)
         if (compact) await nav.locator('[data-collapse]').click()
         await stream.evaluate((el) => (el.scrollTop = 350))
         await nav.hover()
         await page.mouse.wheel(0, 600)
-        await expect(you).toBeInViewport({ ratio: 1 })
-        await you.focus()
-        const before = await railPosition(you)
+        await expect(world).toBeInViewport({ ratio: 1 })
+        await world.focus()
+        const before = await railPosition(world)
         expect(before).toMatchObject({ reader: 350, visible: true, hit: true })
         expect(before.rail).toBeGreaterThan(0)
         await page.keyboard.press('Enter')
-        await expect(stream.locator('[data-preferences]')).toBeVisible()
+        await expect(page.locator('#leaders')).toBeVisible()
         if (changed) {
           await nav.hover()
           await page.mouse.wheel(0, -600)
           await expect(nav).toHaveJSProperty('scrollTop', 0)
-          expect(await railPosition(you)).toMatchObject({ visible: false, hit: false })
+          expect(await railPosition(world)).toMatchObject({ visible: false, hit: false })
         }
-        const away = await railPosition(you)
+        const away = await railPosition(world)
         expect(away.rail).toBe(changed ? 0 : before.rail)
         await page.goBack()
         await expect(stream.locator('[data-search-stories]')).toBeVisible()
-        await expect(you).toBeFocused()
-        expect(await railPosition(you)).toEqual(before)
+        await expect(world).toBeFocused()
+        expect(await railPosition(world)).toEqual(before)
 
-        // Deliberately leave focus on You while scrolling it out of sight.
+        // Deliberately leave focus on World while scrolling it out of sight.
         await nav.hover()
         await page.mouse.wheel(0, -600)
         await expect(nav).toHaveJSProperty('scrollTop', 0)
-        await expect(you).toBeFocused()
+        await expect(world).toBeFocused()
         await page.goForward()
-        await expect(stream.locator('[data-preferences]')).toBeVisible()
-        expect(await railPosition(you)).toEqual(away)
+        await expect(page.locator('#leaders')).toBeVisible()
+        expect(await railPosition(world)).toEqual(away)
         await page.goBack()
-        await expect(you).toBeFocused()
-        expect(await railPosition(you)).toEqual({
+        await expect(world).toBeFocused()
+        expect(await railPosition(world)).toEqual({
           rail: 0,
           reader: 350,
           visible: false,
@@ -989,27 +991,27 @@ for (const lang of ['en', 'id']) {
     }) => {
       await page.setViewportSize({ width, height })
       await page.goto(`/feed/?lang=${lang}#browse`)
-      const you = page.locator('#stream-you'),
+      const world = page.locator('#stream-home'),
         stream = page.locator('#stream')
-      await expect(you).toBeVisible()
+      await expect(world).toBeVisible()
       await stream.evaluate((el) => (el.scrollTop = 350))
-      await you.focus()
+      await world.focus()
       const before = { rail: 0, reader: 350, visible: true, hit: true }
-      expect(await railPosition(you)).toEqual(before)
+      expect(await railPosition(world)).toEqual(before)
       await page.keyboard.press('Enter')
-      await expect(stream.locator('[data-preferences]')).toBeVisible()
-      await page.setViewportSize({ width: 941, height: 225 })
+      await expect(page.locator('#leaders')).toBeVisible()
+      await page.setViewportSize({ width: 941, height: 190 })
       await page.goBack()
-      await expect(you).toBeFocused()
-      const restored = await railPosition(you)
+      await expect(world).toBeFocused()
+      const restored = await railPosition(world)
       expect(restored).toMatchObject({ reader: 350, visible: true, hit: true })
       expect(restored.rail).toBeGreaterThan(0)
       await page.goForward()
-      await expect(stream.locator('[data-preferences]')).toBeVisible()
+      await expect(page.locator('#leaders')).toBeVisible()
       await page.setViewportSize({ width: 320, height: 568 })
       await page.goBack()
-      await expect(you).toBeFocused()
-      expect(await railPosition(you)).toEqual(before)
+      await expect(world).toBeFocused()
+      expect(await railPosition(world)).toEqual(before)
       await expect(page.locator('#streamPaths')).toHaveCSS('position', 'fixed')
     })
   }
@@ -1053,16 +1055,15 @@ for (const lang of ['en', 'id'])
       await ui.locator('[data-apply]').click()
       const nav = page.locator('#streamPaths')
       await expect(nav.locator('a')).toHaveText(
-        lang === 'en'
-          ? ['Home', 'News', 'Learn', 'World', 'Practice', '']
-          : ['Beranda', 'Berita', 'Belajar', 'Dunia', 'Latihan', ''],
+        lang === 'en' ? ['Home', 'Learn', 'World'] : ['Beranda', 'Belajar', 'Dunia'],
       )
       await nav.locator('[href="#browse"]').click()
+      await ui.locator('[href="#practice"]').click()
       await ui.locator('[href="#play"]').click()
       await expect(page.locator('#playStats')).toBeVisible()
       await page.goBack()
       await expect(ui.locator('[href="#play"]')).toBeFocused()
-      await nav.locator('[href="#you"]').click()
+      await page.locator('#stream-you').click()
       await ui.locator('[href="#interests"]').click()
       await expect(ui.locator('[data-choice="IDN"]')).toHaveAttribute('aria-pressed', 'true')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)

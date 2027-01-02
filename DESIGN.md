@@ -144,9 +144,9 @@ Give the current question or page title the largest type. Start at 40px on deskt
 
 ## Layout
 
-**Above 940px.** Keep the same collapsible left rail across Home, News, Learn, World, Practice and the profile. Preserve its width and link positions when switching sections. At 1440px, give the map roughly 62% of the space beside the rail and the reader the rest. The reader stays wide enough for a pair of values and a complete date. Align all page titles with the first content column.
+**Above 940px.** Keep the same collapsible left rail across Home, Learn and World. Preserve its width and link positions when switching sections. At 1440px, give the map roughly 62% of the space beside the rail and the reader the rest. The reader stays wide enough for a pair of values and a complete date. Align all page titles with the first content column.
 
-**At 940px and below.** Keep the five destinations and profile icon in a single bottom bar. Reserve its height and the device safe area. Use 16px side margins where space allows. Put Topics above the globe on the left and the intact period with arrows on the right. Let the title grow vertically. Keep the map, legend and question together. On short phones let secondary details scroll. Preserve the draggable country sheet.
+**At 940px and below.** Keep the three destinations in a single bottom bar. Reserve its height and the device safe area. Use 16px side margins where space allows. Put Topics above the globe on the left and the intact period with arrows on the right. Let the title grow vertically. Keep the map, legend and question together. On short phones let secondary details scroll. Preserve the draggable country sheet.
 
 **Long lists and forms.** Center an open reading column around 680–760px, without a contrasting outer card. On wider screens, Learn, Play and Classroom can use two aligned columns up to about 1064px total. Stack in reading order on phones. A divider starts a new group. A button starts an action. Do not give them the same shape.
 
@@ -178,7 +178,7 @@ Use concrete verbs and the name of the thing the reader can act on. Drop promoti
 
 ### Navigation and search
 
-Keep Home, News, Learn, World and Practice in that order, then the profile icon with an accessible name. The brand opens `#home`, Home opens the dashboard at `#start`, and World resumes the last map in this tab. Keep Visual stories at `#feed`, courses and Play under Learn and My World in the profile. Indicate the current destination with type weight plus an underline or edge marker and `aria-current`. Keep the visible keyboard ring distinct from selection.
+Keep Home, Learn and World in that order. Place the named profile icon beside the language switch in the header. Open dated briefings from Home and Practice from Learn. The brand opens `#home`, Home opens the dashboard at `#start`, and World resumes the last map in this tab. Keep Visual stories at `#feed`, courses and Play under Learn and My World in the profile. Indicate the current destination with type weight plus an underline or edge marker and `aria-current`. Keep the visible keyboard ring distinct from selection.
 
 Keep button targets at least 44 × 44 CSS pixels. Keep labels for unfamiliar icons. Keep the country finder top-anchored on desktop and full-screen on phones. Only results scroll. Keep the input, Clear and Close still. Show place name, code and useful context. Keep ranks and bars in rankings. Preserve Back, Escape, focus and scroll restoration.
 

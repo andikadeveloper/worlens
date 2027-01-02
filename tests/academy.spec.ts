@@ -79,7 +79,9 @@ test('lesson results survive practice, save only on request, and reset clears ta
   await expect(page.locator('[data-question]')).toHaveCount(3)
   for (const row of await page.locator('[data-question]').all())
     await row.locator('button').first().click()
-  await page.locator('#stream-practice').click()
+  await page.locator('#stream-browse').click()
+  await page.locator('#stream a[href="#practice"]').click()
+  await expect(page.locator('[data-course-review]')).toBeVisible()
   const front = page.locator('[data-card-front]')
   const first = await front.innerText()
   await page.locator('[data-flip-card]').click()
@@ -121,13 +123,11 @@ test('a strategic dossier can open a course and Back restores the layer', async 
   await expect(lesson).toBeFocused()
 })
 for (const lang of ['en', 'id']) {
-  test(`learning dashboard and five destinations (${lang})`, async ({ page }) => {
+  test(`learning dashboard and three destinations (${lang})`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.goto('/feed/?lang=' + lang)
     await expect(page.locator('#streamPaths a')).toHaveText(
-      lang === 'en'
-        ? ['Home', 'News', 'Learn', 'World', 'Practice', '']
-        : ['Beranda', 'Berita', 'Belajar', 'Dunia', 'Latihan', ''],
+      lang === 'en' ? ['Home', 'Learn', 'World'] : ['Beranda', 'Belajar', 'Dunia'],
       { timeout: 2000 },
     )
     await expect(page).toHaveURL(/#start$/)
@@ -143,14 +143,17 @@ for (const lang of ['en', 'id']) {
     await page.locator('[data-skip]').click()
     await expect(page.locator('[data-card]')).toBeVisible()
     await page.locator('#stream-start').click()
-    await page.locator('#stream-news').click()
-    await expect(page.locator('#stream-news')).toHaveAttribute('aria-current', 'page')
+    await page.locator('[data-dashboard] a[href="#news"]').click()
+    await expect(page.locator('[data-briefing]')).toBeVisible()
+    await expect(page.locator('#stream-start')).toHaveAttribute('aria-current', 'page')
     await page.locator('#stream-browse').click()
     await expect(page.locator('[data-search-stories]')).toBeVisible()
     await page.locator('#stream-home').click()
     await expect(page.locator('#leaders')).toBeVisible()
-    await page.locator('#stream-practice').click()
-    await expect(page.locator('#stream-practice')).toHaveAttribute('aria-current', 'page')
+    await page.locator('#stream-browse').click()
+    await page.locator('#stream a[href="#practice"]').click()
+    await expect(page.locator('[data-course-review]')).toBeVisible()
+    await expect(page.locator('#stream-browse')).toHaveAttribute('aria-current', 'page')
     await expect(page.locator('#stream a[href="#curriculum"]')).toBeVisible()
     await page.locator('#stream-you').click()
     await expect(page.locator('[data-preferences]')).toBeVisible()
@@ -287,3 +290,69 @@ test('course reset clears answers before the storage lock and keeps new attempts
   await expect(page.locator('[data-score]')).toBeVisible()
   expect(await saved()).toBeNull()
 })
+for (const lang of ['en', 'id']) {
+  test(`profile follows the language switch outside three main links (${lang})`, async ({
+    page,
+  }) => {
+    for (const width of [320, 390, 940, 941, 1440]) {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 800 })
+      for (const [hash, active] of [
+        ['start', 'start'],
+        ['news', 'start'],
+        ['practice', 'browse'],
+        ['progress', 'browse'],
+        ['browse', 'browse'],
+        ['home', 'home'],
+        ['read=hormuz-week', 'start'],
+        ['you', 'you'],
+      ]) {
+        await page.goto(`/feed/?lang=${lang}#${hash}`)
+        const profile = page.locator('#stream-you')
+        await expect(profile).toBeVisible()
+        await expect(profile.locator('svg')).toBeVisible()
+        if (hash === 'read=hormuz-week') {
+          for (const tab of await page.locator('.feedTabs a:not(.feedBrand,#stream-you)').all()) {
+            expect(await tab.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(52)
+          }
+        }
+        await expect(page.locator('#streamPaths a')).toHaveText(
+          lang === 'en' ? ['Home', 'Learn', 'World'] : ['Beranda', 'Belajar', 'Dunia'],
+          { timeout: 1000 },
+        )
+        await expect(
+          page.locator('#streamPaths [aria-current], #stream-you[aria-current]'),
+        ).toHaveId('stream-' + active)
+        await expect(profile).toHaveAccessibleName(lang === 'en' ? 'You' : 'Kamu')
+        const toggle = page.locator(hash === 'home' ? '#language' : '[data-lang]')
+        await toggle.press('Tab')
+        await expect(profile).toBeFocused()
+        if (hash === 'you') {
+          const ring = await profile.evaluate((el) => {
+            const s = getComputedStyle(el)
+            return [
+              s.outlineStyle,
+              parseFloat(s.outlineWidth),
+              parseFloat(s.outlineOffset),
+            ] as const
+          })
+          expect(ring[0]).toBe('solid')
+          expect(ring[1]).toBeGreaterThanOrEqual(2)
+          expect(ring[2]).toBeGreaterThan(0)
+        }
+        const b = (await profile.boundingBox())!,
+          a = (await toggle.boundingBox())!
+        expect(b.x).toBeGreaterThanOrEqual(a.x + a.width - 1)
+        expect(Math.abs(b.y + b.height / 2 - a.y - a.height / 2)).toBeLessThan(2)
+        expect(b.width).toBeGreaterThanOrEqual(44)
+        expect(b.height).toBeGreaterThanOrEqual(44)
+        await expect(profile).toBeInViewport({ ratio: 1 })
+        expect(
+          await profile.evaluate((el) => {
+            const r = el.getBoundingClientRect()
+            return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          }),
+        ).toBe(true)
+      }
+    }
+  })
+}

@@ -8,7 +8,7 @@ Select the topic name above the globe to change it. On a country profile, choose
 
 On a multi-year map, press **Play timeline** or drag the slider to change years. Choose **Through time** to compare two years. On phones, drag the handle above a country name up for more reading space or down for a larger globe. You can also tap the handle or focus it and press Enter.
 
-**Home** starts or resumes a course. **News** offers dated case studies, not live alerts. **Learn** opens the course catalog and story search. **World** returns to your last map in this tab. The Worlens logo opens the globe overview. **Practice** includes daily questions, reviews and games. Use the profile icon for saved material. These controls sit on the left on desktop and at the bottom on phones.
+**Home** starts or resumes a course and shows a dated briefing, not live alerts. **Learn** opens the course catalog and story search. **World** returns to your last map in this tab. The Worlens logo opens the globe overview. Choose **Learn → Practice** for daily questions, reviews and games. The three main links sit on the left on desktop and at the bottom on phones. Find saved material in the profile beside the language switch.
 
 | I want to…                 | Start here                                |
 | -------------------------- | ----------------------------------------- |

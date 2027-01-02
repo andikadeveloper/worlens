@@ -22,11 +22,8 @@ import { cardLinks, exerciseLinks, loadCopy, mountBrowse, mountLibrary } from '.
 const interestLists = ['topics', 'regions', 'countries', 'formats'] as const
 const icons = [
   'M3 10 12 2l9 8v11h-6v-8H9v8H3Z',
-  'M4 3h16v18H4zM8 7h8M8 11h3v5H8zM15 11h1M15 15h1',
   'M12 6C8 3 6 3 2 4v15c4-1 6-1 10 2 4-3 6-3 10-2V4c-4-1-6-1-10 2v15',
   'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20ZM3 12h18M12 2Q3 12 12 22Q21 12 12 2Z',
-  'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12l3 3 7-7',
-  'M17 7A5 5 0 1 1 7 7a5 5 0 1 1 10 0M3 22q0-9 9-9t9 9',
 ]
 export function createStream(
   core: StreamCore,
@@ -35,6 +32,10 @@ export function createStream(
 ) {
   const root = document.createElement('main'),
     nav = document.createElement('nav')
+  const account = document.createElement('a')
+  account.id = 'stream-you'
+  account.href = '#you'
+  account.innerHTML = icon('M17 7A5 5 0 1 1 7 7a5 5 0 1 1 10 0M3 22q0-9 9-9t9 9')
   root.id = 'stream'
   nav.id = 'streamPaths'
   root.hidden = nav.hidden = true
@@ -238,6 +239,7 @@ export function createStream(
       chapter: focus?.getAttribute('data-chapter'),
       browse: root.querySelector('[data-search-stories]') ? { ...browse } : undefined,
       href,
+      headerProfile: focus === account,
       inSyllabus: !!focus?.closest('[data-syllabus]'),
       browseResult: focus?.matches('[data-results] a'),
       inFinish: !!focus?.closest('.feedFinish'),
@@ -321,11 +323,8 @@ export function createStream(
   }
   const tabs = () => [
     ['#start', say('Home', 'Beranda')],
-    ['#news', say('News', 'Berita')],
     ['#browse', say('Learn', 'Belajar')],
     ['#home', say('World', 'Dunia')],
-    ['#practice', say('Practice', 'Latihan')],
-    ['#you', say('You', 'Kamu')],
   ]
   let menuKey = ''
   function menu(section: string) {
@@ -335,7 +334,10 @@ export function createStream(
     const key = `${current}:${document.documentElement.lang}:${collapsed}`
     if (key === menuKey) return
     menuKey = key
-    nav.lang = document.documentElement.lang
+    nav.lang = account.lang = document.documentElement.lang
+    account.setAttribute('aria-label', say('You', 'Kamu'))
+    if (current === '#you') account.setAttribute('aria-current', 'page')
+    else account.removeAttribute('aria-current')
     nav.setAttribute('aria-label', say('Main navigation', 'Navigasi utama'))
     const action = collapsed
       ? say('Expand menu', 'Perluas menu')
@@ -345,7 +347,7 @@ export function createStream(
       tabs()
         .map(
           ([href, text], i) =>
-            `<a id="stream-${href.slice(1)}" href="${href}" aria-label="${text}" ${current === href ? 'aria-current="page"' : ''}>${icon(icons[i])}${href === '#you' ? '' : `<span>${text}</span>`}</a>`,
+            `<a id="stream-${href.slice(1)}" href="${href}" aria-label="${text}" ${current === href ? 'aria-current="page"' : ''}>${icon(icons[i])}<span>${text}</span></a>`,
         )
         .join('')
     nav.querySelector('button')?.addEventListener('click', () => {
@@ -383,6 +385,9 @@ export function createStream(
     )
   }
   let lastHash = ''
+  // Map history belongs to the atlas, not the stream's reading entries.
+  // Keep the last map's short-window rail independent of the intervening sheet.
+  let atlasRail: { hash: string; top: number } | undefined
   function open() {
     remember?.()
     remember = undefined
@@ -410,17 +415,24 @@ export function createStream(
     root.replaceChildren()
     if (course.current().active) started = true
     const surveying = hash === '#interests' || (hash === '#feed' && !started)
-    if (!active) return false
+    if (!active) {
+      if (atlasRail?.hash === hash) nav.scrollTop = atlasRail.top
+      remember = () => {
+        atlasRail = { hash, top: nav.scrollTop }
+      }
+      const language = document.getElementById('language')
+      if (language && language.nextElementSibling !== account) language.after(account)
+      return false
+    }
     menu(
-      hash === '#interests' || hash === '#progress' || hash === '#you'
+      hash === '#interests' || hash === '#you'
         ? '#you'
-        : hash.startsWith('#practice') || hash === '#curriculum'
-          ? '#practice'
-          : hash === '#news' || hash === '#brief'
-            ? '#news'
-            : learningRoute(hash) || hash === '#browse' || (academyRoute(hash) && hash !== '#start')
-              ? '#browse'
-              : '#start',
+        : hash.startsWith('#practice') ||
+            learningRoute(hash) ||
+            hash === '#browse' ||
+            (academyRoute(hash) && hash !== '#start' && hash !== '#news')
+          ? '#browse'
+          : '#start',
     )
     root.lang = document.documentElement.lang
     const saved = returns.get(entry())
@@ -488,19 +500,17 @@ export function createStream(
       const find = say('Search countries, topics or stories', 'Cari negara, topik, atau cerita')
       sheet(
         say('Learn', 'Belajar'),
-        `<input type="search" data-search-stories aria-label="${find}" placeholder="${say('Search places and stories', 'Cari wilayah dan cerita')}"><div class="feedList"><a class="courseCatalogLink" href="#courses"><span><b>${say('All courses', 'Semua kursus')}</b><small>${say('Free · From the basics to regional studies', 'Gratis · Dari dasar hingga kajian kawasan')}</small></span> →</a><a href="#course=foundations">${say('Geopolitics Foundations', 'Dasar Geopolitik')} →</a><a href="#learn">${say('Globe stories and learning paths', 'Cerita di globe dan jalur belajar')} →</a><a href="#curriculum">${say('Geopolitics · 30 levels', 'Geopolitik · 30 level')} →</a><a data-series-start href="#feed">${say('Visual stories · The routes we rely on', 'Cerita visual · Jalur yang kita andalkan')} →</a><a href="#progress">${say('Geopolitics · Check your level', 'Geopolitik · Cek levelmu')} →</a><a href="#simulation">${say('Oil supply simulation', 'Simulasi pasokan minyak')} →</a><a href="#practice">${say('Practice with atlas data', 'Latihan dengan data atlas')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#classroom">${say('Classroom', 'Ruang kelas')} →</a></div>`,
+        `<div class="shelfSearch"><input type="search" data-search-stories aria-label="${find}" placeholder="${say('Search places and stories', 'Cari wilayah dan cerita')}"></div>
+        <section data-shelf></section><section data-results></section>`,
       )
-      const results = document.createElement('section')
-      results.dataset.results = ''
       root.querySelector('.feedSheet')?.classList.add('academy', 'learningShelf')
-      root.querySelector('.feedSheet')?.append(results)
-      mountBrowse(root, core, names(), browse)
+      cleanup = mountBrowse(root, core, names(), browse, academy.due())
     } else if (hash === '#practice') {
       const questions = cards.filter((c) => !c.field && scene(c, 0).verdict)
       const exercises = cards.filter((c) => c.field)
       sheet(
         say('Practice', 'Latihan'),
-        `<div data-course-review></div><div class="feedList"><a href="#curriculum">${say('Geopolitics · 30 levels', 'Geopolitik · 30 level')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a></div><h2>${say('Atlas exercises', 'Latihan atlas')} · ${exercises.length}</h2><div class="feedList">${exerciseLinks(
+        `<div data-course-review></div><div class="feedList"><a href="#curriculum">${say('Geopolitics · 30 levels', 'Geopolitik · 30 level')} →</a><a href="#play">${say('Daily challenge and games', 'Tantangan harian dan permainan')} →</a><a href="#simulation">${say('Oil supply simulation', 'Simulasi pasokan minyak')} →</a><a href="#progress">${say('Geopolitics · Check your level', 'Geopolitik · Cek levelmu')} →</a></div><h2>${say('Atlas exercises', 'Latihan atlas')} · ${exercises.length}</h2><div class="feedList">${exerciseLinks(
           exercises.map((c) => c.id),
           core.esc,
         )}</div><h2>${say('Story questions', 'Pertanyaan cerita')}</h2><div class="feedList">${questions.map((c) => `<a href="#practice=${c.id}">${core.esc(scene(c, undefined).prompt)}<small>${c.year}</small></a>`).join('')}</div>`,
@@ -631,7 +641,9 @@ export function createStream(
       })
     const brand = document.querySelector('#brand svg')
     if (brand) root.querySelector('.feedLine strong,.feedBrand')?.prepend(brand.cloneNode(true))
-    root.querySelector('[data-lang]')?.addEventListener('click', () => {
+    const language = root.querySelector('[data-lang]')
+    if (!survey) language?.after(account)
+    language?.addEventListener('click', () => {
       document.getElementById('language')?.click()
       open()
     })
@@ -650,6 +662,8 @@ export function createStream(
         target = Array.from(scope.querySelectorAll('a')).find(
           (a) =>
             a.getAttribute('href') === memory.href &&
+            // The empty archive also links to the profile to restore stories.
+            (a === account) === memory.headerProfile &&
             // Continue can start pointing at the row just opened.
             !!a.closest('[data-syllabus]') === memory.inSyllabus &&
             !!a.closest('details') === memory.inDetails &&

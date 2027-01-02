@@ -187,36 +187,27 @@
     margin-top: 103px;
   }
 }
-.courseShortcuts,
-.courseGrid,
-.courseDaily {
+.courseGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
-.courseShortcuts {
-  margin: 16px 0 26px;
-}
-#stream .courseShortcuts a {
-  border: 1px solid var(--stage-line);
-  padding: 14px;
-  justify-content: space-between;
-  color: var(--light);
-}
-.courseShortcuts a span {
-  color: var(--seafoam);
-}
 .courseDaily {
+  display: grid;
   grid-template-columns: 1.4fr 1fr;
+  margin-top: 24px;
   border-block: 1px solid var(--stage-line);
-  padding: 24px 0;
+  padding: 20px 0;
   gap: 32px;
 }
-.courseDaily > div + div {
+.courseDaily article + article {
   border-left: 1px solid var(--stage-line);
   padding-left: 32px;
 }
-#stream .courseDaily a {
+#stream .academy .courseDaily h2 {
+  margin: 0;
+}
+#stream .courseDaily h2 a {
   display: flex;
   text-align: left;
   justify-content: start;
@@ -229,6 +220,18 @@
 .courseDaily p {
   margin: 0;
   max-width: 55ch;
+}
+.courseDaily footer {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  margin-top: 6px;
+}
+#stream .courseDaily footer a {
+  padding-inline: 0;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 #stream .academy .courseTile {
   display: block;
@@ -385,20 +388,84 @@
 #stream .courseRead [data-mark-lesson] {
   font-size: 14px;
 }
-#stream .feedSheet .courseCatalogLink {
-  display: flex;
-  background: var(--night);
-  color: var(--seafoam);
-  padding: 16px;
-  margin: 12px 0;
-  justify-content: space-between;
-  gap: 16px;
+#stream .learningShelf .shelfSearch {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 8px;
+  padding: 8px 0;
 }
-#stream .courseCatalogLink b {
-  font-size: 19px;
+#stream .learningShelf .shelfSearch :is(input, select) {
+  width: 100%;
+  margin: 0;
 }
-#stream .courseCatalogLink small {
+.learningShelf .shelfSearch [role='status'] {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  color: var(--stage-muted);
+}
+#stream .learningShelf .shelfSearch + [data-results] h2:first-child {
+  margin-top: 8px;
+}
+.learningShelf .feedTabs ~ :is([data-results], [data-shelf]) a {
+  scroll-margin-top: 160px;
+}
+#stream .learningShelf .courseCatalogLink {
+  padding-inline: 0;
+}
+#stream .learningShelf .shelfFeature {
+  position: relative;
+  isolation: isolate;
   display: block;
+  padding: clamp(14px, 3vw, 28px);
+  background: var(--night);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 15px;
+}
+.learningShelf .shelfFeature .courseCover,
+.learningShelf .shelfFeature::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 74%;
+  z-index: -1;
+}
+.learningShelf .shelfFeature::after {
+  content: '';
+  background: linear-gradient(90deg, var(--night), #071d2cda 25%, transparent 58%);
+}
+.learningShelf .shelfFeature b {
+  display: block;
+  width: 54%;
+  font-size: clamp(21px, 4vw, 34px);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--light);
+  margin: 4px 0 10px;
+}
+.learningShelf .shelfLinks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+#stream .learningShelf .shelfLinks a {
+  font-size: 15px;
+  padding-inline: 8px;
+}
+#stream .learningShelf .shelfLinks a:has(small) {
+  display: block;
+  background: var(--night);
+  border: 1px solid var(--stage-line);
+  font-size: 17px;
+  padding: 10px clamp(10px, 2vw, 18px);
+}
+#stream .learningShelf .shelfLinks [href='#practice'] {
+  background: var(--feature);
+}
+.learningShelf [data-shelf] small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.3;
   font-weight: 500;
   color: var(--stage-muted);
 }
@@ -454,24 +521,10 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
-  .courseDaily > div + div {
+  .courseDaily article + article {
     border-left: none;
     border-top: 1px solid var(--stage-line);
     padding: 18px 0 0;
-  }
-  .courseShortcuts {
-    gap: 6px;
-    margin: 16px 0 22px;
-  }
-  #stream .courseShortcuts a {
-    padding: 8px 6px;
-    justify-content: center;
-    text-align: center;
-    font-size: 14px;
-    line-height: 1.25;
-  }
-  .courseShortcuts span {
-    display: none;
   }
   #stream [data-syllabus] a {
     padding: 15px 6px;

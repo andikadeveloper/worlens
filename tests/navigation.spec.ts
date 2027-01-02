@@ -47,25 +47,15 @@ test('country stays in Explore across sections, history and language changes', a
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/explore/#topic=nickel&year=2024&country=IDN')
   await expect(page.locator('#watch')).toBeVisible()
-  await expect(page.locator('#streamPaths a')).toHaveText(
-    ['Home', 'News', 'Learn', 'World', 'Practice', ''],
-    {
-      timeout: 1200,
-    },
-  )
+  await expect(page.locator('#streamPaths a')).toHaveText(['Home', 'Learn', 'World'], {
+    timeout: 1200,
+  })
   const nickel = page.url()
   await openSection(page, 'learn', true)
   await expect(page.locator('#hub h1')).toBeFocused()
   await expect(page.locator('dialog[open]')).toHaveCount(0)
   await page.click('#language')
-  await expect(page.locator('#streamPaths a')).toHaveText([
-    'Beranda',
-    'Berita',
-    'Belajar',
-    'Dunia',
-    'Latihan',
-    '',
-  ])
+  await expect(page.locator('#streamPaths a')).toHaveText(['Beranda', 'Belajar', 'Dunia'])
   await openSection(page, 'my-world')
   await expect(page.locator('#hub h1')).toHaveText('Duniaku')
   await page.goBack()
@@ -280,11 +270,11 @@ for (const lang of ['en', 'id']) {
       await expect(menu).toBeVisible({ timeout: 2000 })
       await expect(page.locator('#paths')).toHaveCount(0)
       await expect(menu.locator('a')).toHaveText(
-        lang === 'en'
-          ? ['Home', 'News', 'Learn', 'World', 'Practice', '']
-          : ['Beranda', 'Berita', 'Belajar', 'Dunia', 'Latihan', ''],
+        lang === 'en' ? ['Home', 'Learn', 'World'] : ['Beranda', 'Belajar', 'Dunia'],
       )
-      await expect(menu.locator('[aria-current]')).toHaveId(`stream-${active}`)
+      await expect(page.locator('#streamPaths [aria-current], #stream-you[aria-current]')).toHaveId(
+        `stream-${active}`,
+      )
     }
   })
 }

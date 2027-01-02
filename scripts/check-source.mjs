@@ -64,6 +64,8 @@ packages/atlas/src/course-cover.ts
 packages/atlas/src/course-types.ts
 packages/atlas/src/courses.ts
 tests/academy.spec.ts
+tests/home-dashboard.spec.ts
+tests/learn-shelf.spec.ts
 tests/course-directory.test.ts
 docs/accounts.md
 docs/feed-catalog.md

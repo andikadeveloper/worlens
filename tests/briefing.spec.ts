@@ -276,7 +276,7 @@ test('Back does not copy News answers or scroll to a different daily case', asyn
 
 test('Forward restores focus to the News question that was open', async ({ page }) => {
   await page.goto('/feed/?lang=en#start')
-  await page.locator('#stream-news').press('Enter')
+  await page.locator('[data-dashboard] a[href="#news"]').press('Enter')
   const questions = page.locator('.briefing article summary')
   const second = questions.nth(1)
   await questions.first().press('Enter')
