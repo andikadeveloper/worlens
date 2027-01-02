@@ -30,7 +30,7 @@
     "d3-geo": "3.1.2"
   },
   "devDependencies": {
-    "@fontsource-variable/dm-sans": "6.0.0",
+    "@fontsource-variable/dm-sans": "6.0.1",
     "typescript": "5.9.3",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
@@ -38,10 +38,10 @@
     "@types/topojson-client": "3.1.5",
     "@types/d3-geo": "3.1.1",
     "eslint": "9.39.5",
-    "typescript-eslint": "8.77.0",
+    "typescript-eslint": "8.79.0",
     "prettier": "3.10.3",
     "@playwright/test": "1.66.1",
-    "tsx": "4.23.16",
+    "tsx": "4.23.18",
     "esbuild": "0.28.2"
   }
 }
