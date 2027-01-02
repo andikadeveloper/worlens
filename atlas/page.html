@@ -97,10 +97,11 @@
       'use strict'
       ;(async () => {
         const bytes = Uint8Array.from(atob('ATLASDATA'), (x) => x.charCodeAt(0))
+        const snapshot = await new Response(
+          new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')),
+        ).json()
         const [topology, world, profiles, catalog, routes, sources, tradeProducts = [], eraData] =
-          await new Response(
-            new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')),
-          ).json()
+          snapshot
         APPCODE
       })().catch((err) => {
         // Decompression may fail before the language module is available.

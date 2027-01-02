@@ -266,6 +266,39 @@
 .courseTile progress {
   margin-bottom: 0;
 }
+#stream .coursePaths summary {
+  display: list-item;
+  cursor: pointer;
+  color: var(--seafoam);
+  text-wrap: balance;
+}
+.coursePaths .courseDaily {
+  margin-top: 0;
+}
+@media (min-width: 721px) {
+  .coursePaths .courseDaily {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.coursePaths ol {
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+#stream .coursePaths a {
+  display: block;
+  padding: 8px;
+  scroll-margin-block: 12px;
+}
+.coursePaths small {
+  display: block;
+  color: var(--stage-muted);
+}
+.coursePaths [aria-current] {
+  background: var(--glass);
+}
+.coursePaths [aria-current] b {
+  color: var(--gold);
+}
 #stream [data-syllabus] a {
   display: grid;
   grid-template-columns: 32px 1fr auto;
@@ -567,4 +600,40 @@
 }
 #stream [data-strait] a {
   padding-inline: 0;
+}
+#stream [data-scenario] {
+  background: var(--night);
+  border-radius: 16px;
+  padding: 16px;
+  margin: 24px auto;
+}
+#stream .courseRead [data-scenario] fieldset,
+#stream [data-scenario] .courseActions {
+  margin: 10px 0 0;
+}
+#stream [data-scenario] .courseActions b {
+  flex: 1;
+}
+#stream [data-scenario] .courseActions button {
+  min-width: 56px;
+}
+#stream .courseRead [data-scenario] button[aria-pressed='true'] {
+  background: var(--seafoam);
+  color: var(--night);
+  font-weight: 700;
+}
+#stream [data-scenario] output:not(:empty) {
+  display: block;
+  border-top: 1px solid var(--stage-line);
+  padding-top: 12px;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 560px) {
+  #stream [data-scenario] .courseActions b {
+    flex-basis: 100%;
+  }
+  #stream [data-scenario] .courseActions button {
+    flex: 1;
+  }
 }

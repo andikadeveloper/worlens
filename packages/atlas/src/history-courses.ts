@@ -1096,8 +1096,8 @@ function buildHistory(): Course[] {
       [
         ['Check the clock', 'Periksa waktunya'],
         [
-          'Germany’s surrender took effect late on 8 May in central Europe. In Moscow it was already 9 May. Those dates can describe the very same moment. Neither marked the end of fighting against Japan.',
-          'Penyerahan diri Jerman mulai berlaku larut malam pada 8 Mei di Eropa Tengah. Di Moskwa saat itu sudah 9 Mei. Kedua tanggal bisa merujuk saat yang sama. Pertempuran melawan Jepang masih berlangsung.',
+          'Germany’s surrender document set the end of military operations for 23:01 CET (Central European Time) on 8 May 1945. In Moscow it was already 9 May. Compare the time specified in the document with Moscow time, not the wall clocks of two capitals. Fighting against Japan continued.',
+          'Dokumen penyerahan diri Jerman menetapkan penghentian operasi militer pada 8 Mei 1945 pukul 23.01 CET (Waktu Eropa Tengah). Di Moskwa saat itu sudah 9 Mei. Bandingkan waktu yang tercantum dalam dokumen dengan waktu Moskwa, bukan jam setempat di dua ibu kota. Pertempuran melawan Jepang masih berlangsung.',
         ],
       ],
       [
@@ -1111,6 +1111,10 @@ function buildHistory(): Course[] {
         {
           name: 'US Holocaust Memorial Museum · World War II timeline',
           url: 'https://encyclopedia.ushmm.org/content/en/article/world-war-ii-key-dates',
+        },
+        {
+          name: 'Yale Avalon Project · Act of Military Surrender, article 2',
+          url: 'https://avalon.law.yale.edu/wwii/gs11.asp',
         },
       ],
       {

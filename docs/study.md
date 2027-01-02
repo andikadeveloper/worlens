@@ -6,14 +6,16 @@
 
 [Foundations](https://andikadeveloper.github.io/worlens/?lang=en#course=foundations) · [Dasar Geopolitik](https://andikadeveloper.github.io/worlens/?lang=id#course=foundations) · [Catalog](https://andikadeveloper.github.io/worlens/#courses)
 
-Choose **Learn → All courses** to search in either language. Foundations has four modules of three lessons. Its time estimates include the activity and knowledge check. The other courses are short introductions. You can open any lesson immediately.
+Choose **Learn → All courses** to search in either language or follow an intermediate or advanced path. Each course has four modules of three lessons. You can open any lesson immediately. Time estimates include the activity and knowledge check.
+
+Beyond Foundations, start with three readings. Revisit their evidence, make decisions under changed assumptions and write a short case brief. For each assignment, note the claim, the evidence and what might change your conclusion. Keep your notes separately. The quiz checks your reasoning, not your writing. A scenario’s assumptions are not historical observations or forecasts.
 
 - **Read.** Try the activity link, then use Back to continue. Source links open online. Audio needs a local voice for the reader language; no text goes to an external narration service. Listening position is for this tab.
 - **Check.** Answer every question for a score, then review the reasoning. Returning to a lesson does not count as another completion. Try again to improve your best result.
 - **Review.** Open **Learn → Practice** for the daily question and spaced flashcards. The 30 practice levels use story decisions, not course scores.
 - **Save.** Bookmark a lesson and open the profile icon to find it. Course history stays in the current tab unless you opt into a device copy. This is separate from atlas progress and story preferences.
 
-**Bahasa Indonesia.** Pilih **Belajar → Semua kursus**. Buka pelajaran, coba aktivitasnya, lalu kembali untuk menjawab kuis. Di **Belajar → Latihan**, ulangi materi dengan kartu belajar. Buka ikon profil untuk melihat pelajaran tersimpan. Riwayat kursus hanya berlaku di tab ini kecuali kamu memilih untuk menyimpannya di perangkat.
+**Bahasa Indonesia.** Pilih **Belajar → Semua kursus** untuk mengikuti jalur menengah atau lanjutan. Setiap kursus terdiri dari empat modul, masing-masing berisi tiga pelajaran. Selain Dasar Geopolitik, setiap kursus dimulai dengan tiga bacaan. Selanjutnya, telaah bukti, ambil keputusan saat asumsi berubah, lalu susun ringkasan kasus. Catat argumen, bukti, dan hal yang bisa mengubah kesimpulanmu secara terpisah. Kuis menguji penalaran, bukan menilai tulisanmu. Asumsi skenario bukan fakta sejarah atau prakiraan. Buka pelajaran, coba aktivitasnya, lalu kembali untuk menjawab kuis. Di **Belajar → Latihan**, ulangi materi dengan kartu belajar. Buka ikon profil untuk melihat pelajaran tersimpan. Riwayat kursus hanya berlaku di tab ini kecuali kamu memilih untuk menyimpannya di perangkat.
 
 Open **Learn → Atlas paths** for guided comparisons and **Learn → Practice** for games. Choose **You → Passport, watchlist and progress** for **My World**. It shows your passport, achievements and saving preferences. Switch languages in the header. Everything works in the reader, even from a downloaded file. Opening a publisher link takes you online.
 

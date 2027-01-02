@@ -1,5 +1,6 @@
 import { say as t } from './locale.ts'
 import { courses, foundations, groups, lessonKey, findLesson } from './courses.ts'
+import { mountScenario } from './course-scenarios.ts'
 import { courseCover } from './course-cover.ts'
 import type { Course } from './course-types.ts'
 import type { Profile } from './feed-profile.ts'
@@ -32,6 +33,7 @@ const labels = () => [
 export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
   const { esc } = core
   let disruption: number | undefined
+  const scenarios = new Map<string, number[]>()
   function straitLab(panel: HTMLElement) {
     const card = byCard.get('hormuz-week')!
     const frame = scene(card, disruption)
@@ -53,7 +55,16 @@ export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
       { description, readings: frame.readings },
       () => {},
     )
-    const resize = new window.ResizeObserver(() => view?.draw())
+    // mountMap paints immediately. The initial resize notification usually
+    // reports that same size; a second projection would delay the first paint.
+    let width = canvas.clientWidth
+    let height = canvas.clientHeight
+    const resize = new window.ResizeObserver(() => {
+      if (width === canvas.clientWidth && height === canvas.clientHeight) return
+      width = canvas.clientWidth
+      height = canvas.clientHeight
+      view?.draw()
+    })
     resize.observe(canvas)
     const buttons = panel.querySelectorAll('button')
     function update(i?: number) {
@@ -193,20 +204,88 @@ export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
     }
   }
   function syllabus(c: Course) {
+    const units =
+      c === foundations
+        ? labels()
+        : [
+            t('Opening readings', 'Bacaan awal'),
+            t('Working with evidence', 'Menelaah bukti'),
+            t('Intermediate · Decisions', 'Menengah · Pengambilan keputusan'),
+            t('Advanced · Case briefs', 'Lanjutan · Ringkasan kasus'),
+          ]
     return `<a class="courseBack" href="#courses">← ${t('All courses', 'Semua kursus')}</a>${hero(c, false)}<section data-syllabus><h2>${t('Course lessons', 'Daftar pelajaran')}</h2>${c.lessons
       .map((l, i) => {
         const key = lessonKey(c, i),
           score = progress.score(key)
-        return `${c === foundations && !(i % 3) ? `<h3 class="courseKicker">${unit(1 + i / 3)} / ${labels()[i / 3]}</h3>` : ''}<a href="#lesson=${key}" ${i === next(c) ? 'aria-current="step"' : ''}><span>${score !== undefined ? '✓' : unit(i + 1)}</span><b>${esc(t(...l.title))}</b><small>${score !== undefined ? `${score}/${l.quiz.length} · ` : ''}${l.minutes} ${t('min', 'mnt')}</small></a>`
+        return `${!(i % 3) ? `<h3 class="courseKicker">${unit(1 + i / 3)} / ${units[i / 3]}</h3>` : ''}<a href="#lesson=${key}" ${i === next(c) ? 'aria-current="step"' : ''}><span>${score !== undefined ? '✓' : unit(i + 1)}</span><b>${esc(t(...l.title))}</b><small>${score !== undefined ? `${score}/${l.quiz.length} · ` : ''}${l.minutes} ${t('min', 'mnt')}</small></a>`
       })
       .join('')}</section>`
   }
+  function guidedPaths() {
+    const paths = [
+      {
+        heading: t(
+          'Intermediate · Trace a shipping delay',
+          'Menengah · Telusuri keterlambatan pengiriman',
+        ),
+        reason: t(
+          'Follow a container between ships, trace a detour and calculate when a factory will run out of parts.',
+          'Ikuti peti kemas yang berpindah kapal, telusuri rute memutar, lalu hitung kapan pabrik akan kehabisan komponen.',
+        ),
+        lessons: [
+          'southeast-asia.hub',
+          'middle-east.detour',
+          'supply-chains.detour',
+          'supply-chains.stock-clock',
+        ],
+      },
+      {
+        heading: t('Advanced · Test a backup supplier', 'Lanjutan · Uji pemasok cadangan'),
+        reason: t(
+          'Trace shared refineries, machines and freight services. Decide which backup is worth paying for.',
+          'Telusuri ketergantungan pada kilang, mesin, dan layanan angkutan yang sama. Tentukan layanan cadangan yang layak dibeli.',
+        ),
+        lessons: [
+          'minerals.refining',
+          'chips.tools',
+          'supply-chains.services',
+          'supply-chains.booking-budget',
+        ],
+      },
+    ]
+    const tracks = paths.map(({ heading, reason, lessons }, i) => {
+      const current = lessons.find((key) => progress.score(key) === undefined)
+      const steps = lessons.map((key) => {
+        const { course, lesson } = findLesson(key)!
+        const status =
+          key === current
+            ? t('Next', 'Berikutnya')
+            : progress.score(key) !== undefined
+              ? t('Done', 'Selesai')
+              : ''
+        return `<li><a href="#lesson=${key}" ${key === current ? 'aria-current="step"' : ''}>
+          <small>${status ? `<b>${status} · </b>` : ''}${title(course)}</small>${esc(t(...lesson.title))}</a></li>`
+      })
+      return `<article aria-labelledby="coursePath${i}"><h2 id="coursePath${i}">${esc(heading)}</h2>
+        <p>${esc(reason)}</p><ol>${steps.join('')}</ol>
+        ${current ? '' : `<b class="courseKicker">${t('Path complete', 'Jalur selesai')}</b>`}</article>`
+    })
+    // Both paths share the single disclosure restored by the reader on Back.
+    return `<details class="coursePaths">
+      <summary>${t('Guided paths · Intermediate / Advanced', 'Jalur belajar · Menengah / Lanjutan')}</summary>
+      <div class="courseDaily">${tracks.join('')}</div></details>`
+  }
   function catalog(panel: HTMLElement, query: string) {
-    panel.innerHTML = `<h1 tabindex="-1">${t('All courses', 'Semua kursus')}</h1><p>${courses.length} ${t('free courses · No sign-up', 'kursus gratis · Tanpa pendaftaran')}</p><input data-course-search type="search" placeholder="${t('Find a course or lesson', 'Cari kursus atau pelajaran')}" aria-label="${t('Find a course or lesson', 'Cari kursus atau pelajaran')}"><p data-course-empty role="status" hidden>${t('No matching courses. Try a different subject.', 'Kursus tidak ditemukan. Coba topik lain.')}</p>${groups.map((g) => `<section><h2>${t(...g.title)}</h2><div class="courseGrid">${g.list.map(tile).join('')}</div></section>`).join('')}`
+    panel.innerHTML = `<h1 tabindex="-1">${t('All courses', 'Semua kursus')}</h1><p>${courses.length} ${t('free courses · No sign-up', 'kursus gratis · Tanpa pendaftaran')}</p>
+      <input data-course-search type="search" placeholder="${t('Find a course or lesson', 'Cari kursus atau pelajaran')}" aria-label="${t('Find a course or lesson', 'Cari kursus atau pelajaran')}">
+      ${guidedPaths()}
+      <p data-course-empty role="status" hidden>${t('No matching courses. Try a different subject.', 'Kursus tidak ditemukan. Coba topik lain.')}</p>${groups.map((g) => `<section><h2>${t(...g.title)}</h2><div class="courseGrid">${g.list.map(tile).join('')}</div></section>`).join('')}`
     const input = panel.querySelector<HTMLInputElement>('input')!
+    const paths = panel.querySelector<HTMLDetailsElement>('.coursePaths')!
     input.value = query
     function update() {
       const q = input.value.trim().toLowerCase()
+      paths.hidden = !!q
       let count = 0
       for (const section of panel.querySelectorAll('section')) {
         let matched = false
@@ -298,6 +377,7 @@ export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
       if (answers.has(i)) show(answers.get(i)!)
     })
     score(false)
+    mountScenario(panel.querySelector<HTMLElement>('.courseSources')!, key, scenarios)
     const lab = panel.querySelector<HTMLElement>('[data-strait]')
     const stopMap = lab && straitLab(lab)
     const stopAudio = mountNarration(panel.querySelector<HTMLElement>('[data-audio]')!, key, [
@@ -354,6 +434,7 @@ export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
       for (const key of attempts.keys()) forgetNarration(key)
       attempts.clear()
       disruption = undefined
+      scenarios.clear()
       render()
     })
   }
