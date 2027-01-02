@@ -36,7 +36,7 @@ async function checkHover(button: Locator) {
 }
 
 test('automatic refresh waits until the unanswered Practice context closes', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2027-01-23T12:00:00Z'))
+  await page.clock.setFixedTime(new Date('2027-03-01T12:00:00Z'))
   await page.goto('/feed/?lang=en#practice')
   const canRefresh = () =>
     page.evaluate(() => dispatchEvent(new Event('worlens:before-update', { cancelable: true })))
@@ -52,7 +52,7 @@ test('automatic refresh waits until the unanswered Practice context closes', asy
 for (const lang of ['en', 'id']) {
   test(`Back restores Practice reading only on the same UTC day (${lang})`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
-    await page.clock.setFixedTime(new Date('2027-01-23T12:00:00Z'))
+    await page.clock.setFixedTime(new Date('2027-03-01T12:00:00Z'))
     await page.goto(`/feed/?lang=${lang}#practice`)
     const question = page.locator('[data-daily-question]')
     const context = page.locator('[data-course-daily] details')
@@ -80,10 +80,15 @@ for (const lang of ['en', 'id']) {
     expect(await persisted()).toEqual(before)
     await home.click()
     await expect(page.locator('[data-dashboard]')).toBeVisible()
-    await page.clock.setFixedTime(new Date('2027-01-24T12:00:00Z'))
+    await page.clock.setFixedTime(new Date('2027-03-02T12:00:00Z'))
     await page.goBack()
     await expect(question).toBeVisible()
-    await expect(question).not.toContainText('46%')
+    // The following workshop asks about the complement of the same share.
+    await expect(question).toHaveText(
+      lang === 'en'
+        ? 'What does the 54% left after Indonesia’s 46% of Chinese coal imports in 2023 represent?'
+        : 'Apa arti sisa 54% setelah pangsa Indonesia sebesar 46% dalam impor batu bara Tiongkok pada 2023?',
+    )
     expect(await context.evaluate((el: HTMLDetailsElement) => el.open)).toBe(false)
     expect(await scroll()).toBe(0)
     expect(await persisted()).toEqual(before)
@@ -93,7 +98,7 @@ for (const lang of ['en', 'id']) {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 568 })
-    await page.clock.setFixedTime(new Date('2027-01-23T12:00:00Z'))
+    await page.clock.setFixedTime(new Date('2027-03-01T12:00:00Z'))
     await page.goto(`/feed/?lang=${lang}#practice`)
     const question = page.locator('[data-daily-question]')
     const summary = page.locator('[data-course-daily] summary')
@@ -128,15 +133,15 @@ for (const lang of ['en', 'id']) {
   })
 
   for (const [day, origin, lesson] of [
-    ['10', 'daily', 'foundations.geopolitics'],
-    ['10', 'guidance', 'foundations.geopolitics'],
-    ['23', 'daily', 'china.coal'],
+    ['01-20', 'daily', 'foundations.geopolitics'],
+    ['01-20', 'guidance', 'foundations.geopolitics'],
+    ['03-01', 'daily', 'china.coal'],
   ]) {
     test(`Back restores the Practice ${origin} link when both links open ${lesson} (${lang})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 320, height: 568 })
-      await page.clock.setFixedTime(new Date(`2027-01-${day}T12:00:00Z`))
+      await page.clock.setFixedTime(new Date(`2027-${day}T12:00:00Z`))
       await page.goto(`/feed/?lang=${lang}#practice`)
       await page.locator('[data-daily-option]').first().click()
       const daily = page.locator('[data-course-daily] a')
@@ -186,7 +191,7 @@ for (const lang of ['en', 'id']) {
 
   test(`filled Practice buttons retain text contrast on hover (${lang})`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 920 })
-    await page.clock.setFixedTime(new Date('2027-01-23T12:00:00Z'))
+    await page.clock.setFixedTime(new Date('2027-03-01T12:00:00Z'))
     await page.goto(`/feed/?lang=${lang}#lesson=china.coal`)
     await page.locator('[data-question] button').first().click()
     await page.locator('#stream-browse').click()
@@ -204,7 +209,7 @@ for (const lang of ['en', 'id']) {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 568 })
-    await page.clock.setFixedTime(new Date('2027-01-23T12:00:00Z'))
+    await page.clock.setFixedTime(new Date('2027-03-01T12:00:00Z'))
     await page.goto(`/feed/?lang=${lang}#practice`)
     const quiz = page.locator('[data-course-daily]')
     const reading = quiz.locator('summary')

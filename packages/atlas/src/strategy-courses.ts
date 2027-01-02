@@ -517,8 +517,8 @@ function buildStrategy(): Course[] {
     ],
     ['The cost of consensus', 'Konsekuensi konsensus'],
     [
-      'The UN reported that Russia opposed the proposed final text at the Non-Proliferation Treaty review conference. Adoption required consensus. Many delegations could support a compromise without being able to speak for everyone.',
-      'Menurut PBB, Rusia menolak usulan naskah akhir konferensi peninjauan Perjanjian Nonproliferasi Nuklir. Pengesahan membutuhkan konsensus. Banyak delegasi bisa mendukung kompromi tanpa bisa mengatasnamakan semua peserta.',
+      'The UN reported that Russia opposed the proposed final text at the Non-Proliferation Treaty review conference. Delegates sought consensus in 2022 and did not reach it. Many delegations could support a compromise without being able to speak for everyone.',
+      'Menurut PBB, Rusia menolak usulan naskah akhir konferensi peninjauan Perjanjian Nonproliferasi Nuklir. Pada 2022 para delegasi mengupayakan konsensus, tetapi tidak mencapainya. Banyak delegasi bisa mendukung kompromi tanpa bisa mengatasnamakan semua peserta.',
     ],
     ['What was at stake?', 'Apa yang dipertaruhkan?'],
     [
@@ -544,7 +544,10 @@ function buildStrategy(): Course[] {
       'Delegates disputed a new conference text. They were not voting on whether to keep the treaty in force.',
       'Delegasi memperdebatkan naskah konferensi yang baru. Mereka tidak melakukan pemungutan suara tentang kelanjutan perjanjian.',
     ],
-    ['What can consensus cost a conference?', 'Apa risiko syarat konsensus dalam konferensi?'],
+    [
+      'What can consensus cost a conference?',
+      'Apa risiko mengandalkan konsensus dalam konferensi?',
+    ],
     [
       'A single objection can prevent a joint conclusion.',
       'Satu keberatan bisa menghalangi kesimpulan bersama.',

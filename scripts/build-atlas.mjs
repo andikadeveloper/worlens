@@ -7,6 +7,7 @@ import { gzipSync } from 'node:zlib'
 import { Script } from 'node:vm'
 import { buildSync } from 'esbuild'
 import { demo } from '../atlas/demo.mjs'
+import { workshopCatalog } from '../packages/atlas/src/workshops/catalog.ts'
 const base = fileURLToPath(new URL('../atlas/', import.meta.url))
 const read = (dir, file) => readFileSync(join(dir, file), 'utf8')
 const source = (file) => read(base, file)
@@ -68,7 +69,11 @@ function readerModule(sample, selfHosted) {
     platform: 'browser',
     target: 'es2022',
     // Drop disabled branches before resolving their imports. Keep output readable.
-    dropLabels: [...(sample ? [] : ['COMMUNITY']), ...(selfHosted ? [] : ['SELF_HOSTED'])],
+    dropLabels: [
+      'NODE_ONLY',
+      ...(sample ? [] : ['COMMUNITY']),
+      ...(selfHosted ? [] : ['SELF_HOSTED']),
+    ],
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.community': String(sample) },
     alias: readerAliases,
     bundle: true,
@@ -105,7 +110,9 @@ function assemble(trustedSnapshot, reporting, selfHosted) {
   const typography = sample
     ? `@font-face{font-family:'DM Sans';font-weight:100 1000;font-display:swap;src:url(data:font/woff2;base64,${readFileSync(face).toString('base64')}) format('woff2')}`
     : ''
-  const data = sample ? gzipSync(JSON.stringify(demo())) : trustedSnapshot
+  const data = sample
+    ? gzipSync(JSON.stringify([...demo(), workshopCatalog]), { level: 9 })
+    : trustedSnapshot
   if (!Buffer.isBuffer(data) || data.length < 2 || data.readUInt16BE() !== 0x1f8b)
     throw Error('Expected gzip snapshot')
   const parts = {
@@ -150,6 +157,7 @@ function assemble(trustedSnapshot, reporting, selfHosted) {
     ].join('\n'),
     APPCODE:
       `const sample = ${sample}, reportingEnabled = ${!sample && reporting === true};\n` +
+      (sample ? 'const courseWorkshops = snapshot[8];\n' : '') +
       `;(() => {\n${readerModule(sample, selfHosted)}\n` +
       'readerModule.mount({sample, reportingEnabled, topology, world, profiles, catalog, routes, sources, tradeProducts, eraData, topojson, d3});})();',
   }

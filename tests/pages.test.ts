@@ -148,6 +148,42 @@ test('Pages keeps HTML, code and data below the crawl limit and portable builds 
   assert.ok(reader.includes('atob(') && reader.includes('readerModule.mount('))
   assert.ok(!reader.includes('src="./reader.js'))
 })
+test('case workshops ship once in the portable data, never in the reader code or private preview', async (t) => {
+  const { root, read } = fixture(t)
+  const { packagePages } = await import('../scripts/package-pages.mjs')
+  const { buildAtlas } = await import('../scripts/build-atlas.mjs')
+  const { courses } = await import('../packages/atlas/src/courses.ts')
+  const { gzipSync, gunzipSync } = await import('node:zlib')
+  packagePages(root, revision)
+  const packed = read('atlas.js').match(/const worlensAtlas = '([A-Za-z0-9+/=]+)'/)![1]
+  const data = JSON.parse(gunzipSync(Buffer.from(packed, 'base64')).toString())
+  assert.equal(data.length, 9)
+  const cases = data[8]
+  assert.deepEqual(
+    Object.keys(cases).sort(),
+    courses
+      .slice(1)
+      .map((c) => c.id)
+      .sort(),
+  )
+  assert.ok(reader.includes(`atob('${packed}')`))
+  const preview = buildAtlas(gzipSync('[]'), true)
+  const script = read('reader.js')
+  for (const c of courses.slice(1)) {
+    assert.deepEqual(
+      cases[c.id].map(([id]: [string]) => id),
+      c.lessons.slice(3).map((l) => l.id),
+    )
+    // Cases share the original reading’s facts. Check the distinct assignments,
+    // not the opening words of a historical account already in the reader.
+    for (const lesson of c.lessons.slice(3)) {
+      for (const assignment of lesson.sections[1].body) {
+        const literal = JSON.stringify(assignment)
+        assert.ok(!script.includes(literal) && !preview.includes(literal), lesson.id)
+      }
+    }
+  }
+})
 test('Pages identifies the website and links to real directory pages before scripts run', async (t) => {
   const { root, read } = fixture(t)
   const { packagePages } = await import('../scripts/package-pages.mjs')

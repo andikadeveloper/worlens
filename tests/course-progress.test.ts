@@ -178,6 +178,32 @@ test('restore a valid opt-in, preserve due dates on a retry and save the best sc
   assert.equal(p.busy(), false)
 })
 
+test('a saved copy can reopen the full catalog with all scores, bookmarks and spaced cards', async (t) => {
+  const { courses: catalog } = await import('../packages/atlas/src/courses.ts')
+  const completed = Object.fromEntries(
+    catalog.flatMap((c) =>
+      c.lessons.map((l) => [
+        `${c.id}.${l.id}`,
+        { best: l.quiz.length, cards: l.cards.map(() => ({ day: 999999, step: 4 })) },
+      ]),
+    ),
+  )
+  const bookmarks = Object.keys(completed)
+  const last = bookmarks.at(-1)!
+  const raw = JSON.stringify({ ...saved(), last, bookmarks, completed })
+  const { writes } = browser(t, raw)
+  const p = createCourseProgress(catalog)
+  assert.equal(p.last(), last)
+  for (const name of bookmarks) {
+    assert.equal(p.bookmarked(name), true)
+    assert.equal(p.score(name), completed[name].best)
+  }
+  p.toggleBookmark(last)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(writes.length, 1)
+  assert.deepEqual(JSON.parse(writes[0]).completed, completed)
+})
+
 test('malformed copies never grant permission or partially hydrate a reader', async (t) => {
   const data = saved()
   const broken = [

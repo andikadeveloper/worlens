@@ -118,8 +118,8 @@ function buildRegions(): Course[] {
     [
       ['Consulting over a threat', 'Berunding saat terancam'],
       [
-        'Under Article 4 of the North Atlantic Treaty, allies consult when one considers its security, territory or political independence threatened. Suppose a NATO member reports threatening troop movements near its border. It can seek consultations before anyone crosses the line.',
-        'Menurut Pasal 4 Perjanjian Atlantik Utara, para sekutu berunding bila salah satu merasa keamanan, keutuhan wilayah, atau kemerdekaan politiknya terancam. Misalnya, anggota NATO melihat pergerakan pasukan yang mengancam di dekat perbatasannya. Ia bisa meminta perundingan sebelum ada yang melintas.',
+        'Under Article 4 of the North Atlantic Treaty, allies consult when one considers the security, territorial integrity or political independence of any member threatened. Suppose a NATO member reports threatening troop movements near its border. It can seek consultations before anyone crosses the line.',
+        'Menurut Pasal 4 Perjanjian Atlantik Utara, para sekutu berunding bila satu anggota menilai keamanan, keutuhan wilayah, atau kemerdekaan politik anggota mana pun terancam. Misalnya, anggota NATO melihat pergerakan pasukan yang mengancam di dekat perbatasannya. Ia bisa meminta perundingan sebelum ada yang melintas.',
       ],
     ],
     [
@@ -715,8 +715,8 @@ function buildRegions(): Course[] {
     [
       ['Cooperation after a disaster', 'Kerja sama usai bencana'],
       [
-        'India, Australia, Japan and the United States first came together as the Quad to help after the 2004 Indian Ocean earthquake and tsunami. Their 2024 summit statement described efforts to store essential relief supplies in advance across the wider region.',
-        'India, Australia, Jepang, dan Amerika Serikat pertama kali bekerja sama sebagai Quad untuk membantu korban gempa dan tsunami Samudra Hindia pada 2004. Pernyataan KTT mereka pada 2024 menguraikan upaya menyiapkan persediaan bantuan penting di kawasan itu sebelum bencana terjadi.',
+        'India, Australia, Japan and the United States coordinated relief after the 2004 Indian Ocean earthquake and tsunami. Their 2024 Quad summit statement described efforts to store essential relief supplies in advance across the wider region.',
+        'India, Australia, Jepang, dan Amerika Serikat mengoordinasikan bantuan setelah gempa dan tsunami Samudra Hindia pada 2004. Pernyataan KTT Quad pada 2024 menguraikan upaya menyiapkan persediaan bantuan penting di kawasan itu sebelum bencana terjadi.',
       ],
     ],
     [
@@ -1019,8 +1019,8 @@ function buildRegions(): Course[] {
     [
       ['Around southern Africa', 'Memutari selatan Afrika'],
       [
-        'After Houthi attacks on commercial shipping began in November 2023, some ships took the longer and more expensive route around the Cape of Good Hope. This avoided both passages. Fewer ships at Suez need not mean the canal itself closed.',
-        'Setelah serangan Houthi terhadap kapal niaga bermula pada November 2023, sebagian kapal memilih rute yang lebih panjang dan mahal mengitari Tanjung Harapan. Dengan begitu, kapal menghindari kedua lintasan tadi. Berkurangnya kapal di Suez belum tentu berarti terusan itu ditutup.',
+        'In response to a wave of Houthi attacks on commercial shipping in the Red Sea from November 2023, some ships took the longer and more expensive route around the Cape of Good Hope. This avoided both passages. Fewer ships at Suez need not mean the canal itself closed.',
+        'Menanggapi gelombang serangan Houthi terhadap kapal niaga di Laut Merah sejak November 2023, sebagian kapal memilih rute yang lebih panjang dan mahal mengitari Tanjung Harapan. Dengan begitu, kapal menghindari kedua lintasan tadi. Berkurangnya kapal di Suez belum tentu berarti terusan itu ditutup.',
       ],
     ],
     [

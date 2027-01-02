@@ -18,6 +18,8 @@ Learn geopolitics for free in English or Bahasa Indonesia. Study a question, exp
 
 Start with [Why narrow straits matter](https://andikadeveloper.github.io/worlens/?lang=en#lesson=foundations.straits). How long can a refinery keep running if a tanker is delayed? Try a disruption, return to the lesson and test your answer. [Read the study guide](docs/study.md) for flashcards, audio and saving progress.
 
+Each of the 30 courses has 12 lessons. After Foundations, try the [intermediate and advanced paths](https://andikadeveloper.github.io/worlens/?lang=en#courses) or go straight to a case that interests you. [Jalur menengah dan lanjutan](https://andikadeveloper.github.io/worlens/?lang=id#courses).
+
 ## Try a story
 
 **[Who mined more copper in 2025, Indonesia or Australia?](https://andikadeveloper.github.io/worlens/?lang=en#read=field-copper-idn-aus-2025)** Pick a country. The globe turns toward your choice, but the two figures show who led and by how much. Open the evidence to see what the estimates measure. [Coba dalam bahasa Indonesia](https://andikadeveloper.github.io/worlens/?lang=id#read=field-copper-idn-aus-2025).

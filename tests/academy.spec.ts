@@ -1,5 +1,37 @@
 import { test, expect } from '@playwright/test'
 
+test('the strait map draws once on entry and again on resize', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    const proto = CanvasRenderingContext2D.prototype
+    const fill = proto.fillRect
+    proto.fillRect = function (x, y, w, h) {
+      if (
+        this.canvas.closest('[data-strait]') &&
+        x === 0 &&
+        y === 0 &&
+        w === this.canvas.clientWidth &&
+        h === this.canvas.clientHeight
+      ) {
+        this.canvas.dataset.frames = String(Number(this.canvas.dataset.frames ?? 0) + 1)
+      }
+      fill.call(this, x, y, w, h)
+    }
+  })
+  await page.goto('/feed/?lang=en#lesson=foundations.straits')
+  const map = page.locator('[data-strait] canvas')
+  await expect(map).toBeVisible()
+  await map.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  )
+  await expect(map).toHaveAttribute('data-frames', '1', { timeout: 1500 })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expect(map).toHaveAttribute('data-frames', '2')
+})
+
 for (const count of [1, 4]) {
   test(`Back after unsaving keeps focus in Saved lessons (${count} saved)`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
