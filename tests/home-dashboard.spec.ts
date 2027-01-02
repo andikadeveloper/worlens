@@ -38,6 +38,37 @@ for (const lang of ['en', 'id']) {
     )
   })
 
+  test(`Home opens the displayed headline across UTC midnight (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.clock.setFixedTime(new Date('2026-12-21T23:59:58Z'))
+    await page.goto(`/feed/?lang=${lang}#start`)
+    const news = page.locator('[data-dashboard] a[href="#news"]')
+    const coal = en ? 'Indonesia held back coal ships' : 'Indonesia menahan ekspor batu bara'
+    await expect(news).toContainText(coal)
+    await page.clock.setFixedTime(new Date('2026-12-22T00:00:02Z'))
+    if (!en) {
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('pageshow'))
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+    }
+    await expect(news).toContainText(coal)
+    if (en) await news.click()
+    else await news.press('Enter')
+    await expect(page).toHaveURL(/#news$/)
+    const article = page.locator('.briefing article')
+    await expect(article.locator('h2')).toHaveText(coal)
+    await expect(article).toContainText(en ? 'From the archive' : 'Dari arsip')
+    await page.goBack()
+    await expect(news).toBeFocused()
+    await expect(news).toContainText('Chad')
+    await page.goForward()
+    await expect(article.locator('h2')).toHaveText(coal)
+    await page.reload()
+    await expect(article.locator('h2')).toContainText('Chad')
+    await expect(article).toContainText('2026-12-22 UTC')
+  })
+
   for (const hidden of [false, true]) {
     test(`Home groups the news story, reading list and visual stories (${lang}, hidden: ${hidden})`, async ({
       page,

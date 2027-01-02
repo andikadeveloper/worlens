@@ -342,7 +342,12 @@ test('The color boundaries line up with the exact ranges, with finger-sized year
     expect
       .soft(topic.x + topic.width)
       .toBeLessThanOrEqual((await page.locator('#years').boundingBox())!.x)
-    await page.locator('#legend summary').focus()
+    const summary = page.locator('#legend summary')
+    const scaleText = (await summary.innerText()).trim().replace(/\s+/g, ' ')
+    expect((await summary.textContent())?.trim().replace(/\s+/g, ' ')).toBe(scaleText)
+    const description = lang === 'en' ? 'Population ranges in people' : 'Rentang jumlah penduduk'
+    await expect(summary).toHaveAccessibleName(`${scaleText} · ${description}`, { timeout: 1500 })
+    await summary.focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('.limits')).toBeVisible()
     await page.keyboard.press('Enter')

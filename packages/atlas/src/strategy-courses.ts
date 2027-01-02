@@ -224,8 +224,8 @@ function buildStrategy(): Course[] {
     sources.route,
     '#read=hormuz-week',
     [
-      'Shorten the Hormuz delay. Which assumption about rerouting stays fixed?',
-      'Persingkat penundaan di Hormuz. Asumsi apa tentang pengalihan rute yang tetap sama?',
+      'Compare closing Hormuz for 1 day and 7 days. What daily oil flow stays fixed? The totals show how much oil to divert or delay, not lost production.',
+      'Bandingkan penutupan Hormuz selama 1 hari dan 7 hari. Berapa volume minyak per hari yang dianggap tetap? Angka total menunjukkan volume pengiriman yang perlu dialihkan atau ditunda, bukan produksi yang hilang.',
     ],
     [
       'A line carries four of its five units daily. How much extra could it take without expanding?',
@@ -383,8 +383,8 @@ function buildStrategy(): Course[] {
     '#lesson=foundations.leverage',
     ['Identify one limit to a supplier’s bargaining power.', 'Cari satu batas daya tawar pemasok.'],
     [
-      'A buyer funds a second factory using the same scarce machines. Which risk remains?',
-      'Pembeli mendanai pabrik kedua dengan jenis mesin langka yang sama. Risiko apa yang tersisa?',
+      'Two chip factories in different countries are waiting for machines from the same supplier. Which risk could delay both factories?',
+      'Dua pabrik cip di negara berbeda menunggu mesin dari pemasok yang sama. Risiko apa yang bisa menghambat kedua pabrik?',
     ],
     [
       ['A local power cut at the first plant', 'Listrik padam di lokasi pabrik pertama'],
@@ -392,8 +392,8 @@ function buildStrategy(): Course[] {
     ],
     1,
     [
-      'A local outage need not affect both sites. Late equipment can delay both expansions.',
-      'Pemadaman setempat belum tentu memengaruhi kedua lokasi. Keterlambatan mesin bisa menghambat kedua proyek perluasan.',
+      'A local power cut affects only the first factory. Both factories need the machine maker to deliver on time.',
+      'Pemadaman listrik setempat hanya berdampak pada pabrik pertama. Kedua pabrik bergantung pada ketepatan waktu pengiriman mesin dari produsen yang sama.',
     ],
     [
       'Why trace the suppliers of a sole supplier?',

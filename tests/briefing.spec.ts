@@ -120,10 +120,19 @@ test('A blocked speech API leaves the whole article readable', async ({ page }) 
   expect(errors).toEqual([])
 })
 
+function luminance(rgb: string) {
+  expect(rgb).toMatch(/^rgb\(\d+, \d+, \d+\)$/)
+  const [r, g, b] = rgb.match(/\d+/g)!.map((value) => {
+    const c = Number(value) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
 // Exercise the real reader lifecycle without depending on installed OS voices.
 for (const lang of ['en', 'id']) {
-  test(`Narration only plays matching on-device voices on request (${lang})`, async ({ page }) => {
-    await page.addInitScript((lang) => {
+  const mockSpeech = (page: Page) =>
+    page.addInitScript((lang) => {
       const voices = [
         { lang: lang + '-ZZ', localService: false },
         { lang: lang === 'en' ? 'id-ID' : 'en-GB', localService: true },
@@ -169,6 +178,80 @@ for (const lang of ['en', 'id']) {
         current?.onerror?.(new Event('error') as SpeechSynthesisErrorEvent),
       )
     }, lang)
+
+  for (const route of ['lesson=china.coal', 'news']) {
+    test(`Listen remains readable on keyboard focus and hover in ${route} (${lang})`, async ({
+      page,
+    }) => {
+      await mockSpeech(page)
+      await page.goto(`/feed/?lang=${lang}#${route}`)
+      const play = page.locator('[data-listen]')
+      await expect(play).toBeAttached()
+      await page.evaluate(() => dispatchEvent(new Event('install-voice')))
+      await expect(play).toHaveText(lang === 'en' ? 'Listen' : 'Dengarkan')
+      await page.locator('.narration [data-next]').press('Shift+Tab')
+      for (const state of [':focus-visible', ':hover']) {
+        if (state === ':hover') {
+          await page.keyboard.press('Tab')
+          await play.hover()
+        }
+        const [text, fill] = await play.evaluate((node, state) => {
+          if (!node.matches(state)) throw new Error(`Listen missing ${state}`)
+          const { color, backgroundColor } = getComputedStyle(node)
+          return [color, backgroundColor]
+        }, state)
+        const colors = [luminance(text), luminance(fill)]
+        const ratio = (Math.max(...colors) + 0.05) / (Math.min(...colors) + 0.05)
+        expect.soft(ratio, `${state}: ${text} on ${fill}`).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  }
+
+  async function startWithBrokenCancel(page: Page, route: string) {
+    await mockSpeech(page)
+    await page.goto(`/feed/?lang=${lang}#${route}`)
+    const play = page.locator('[data-listen]')
+    await expect(play).toBeAttached()
+    await page.evaluate(() => {
+      dispatchEvent(new Event('install-voice'))
+      speechSynthesis.cancel = () => {
+        Object.assign(window, { cancelAttempted: true })
+        throw new Error('Speech cancellation denied')
+      }
+    })
+    await play.press('Enter')
+    await expect(play).toHaveText(lang === 'en' ? 'Pause' : 'Jeda')
+  }
+
+  test(`Learn opens even if lesson narration cannot be cancelled (${lang})`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (err) => errors.push(err.message))
+    await startWithBrokenCancel(page, 'lesson=china.coal')
+    await page.locator('#stream-browse').click()
+    await expect(page).toHaveURL(/#browse$/)
+    expect(await page.evaluate(() => Reflect.get(window, 'cancelAttempted'))).toBe(true)
+    expect.soft(errors).toEqual([])
+    await expect(page.locator('.learningShelf')).toBeVisible()
+    await page.goBack()
+    await expect(page.locator('[data-listen]')).toHaveText(lang === 'en' ? 'Resume' : 'Lanjutkan')
+  })
+
+  test(`News does not queue more speech after cancellation fails (${lang})`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (err) => errors.push(err.message))
+    await startWithBrokenCancel(page, 'news')
+    await page.locator('.narration [data-next]').click()
+    await page.evaluate(() => dispatchEvent(new Event('finish-part')))
+    expect(await page.evaluate(() => Reflect.get(window, 'calls'))).toHaveLength(1)
+    expect(errors).toEqual([])
+    await expect(page.locator('.narration [role=status]')).toContainText(
+      lang === 'en' ? 'Playback failed' : 'Pemutaran gagal',
+    )
+    await expect(page.locator('[data-listen]')).toHaveText(lang === 'en' ? 'Resume' : 'Lanjutkan')
+  })
+
+  test(`Narration only plays matching on-device voices on request (${lang})`, async ({ page }) => {
+    await mockSpeech(page)
     await page.goto(`/feed/?lang=${lang}#news`)
     const audio = page.locator('.narration')
     const calls = () =>

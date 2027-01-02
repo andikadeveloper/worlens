@@ -234,6 +234,53 @@ for (const lang of ['en', 'id'])
     )
   })
 
+test('course reset preserves an opt-in queued before confirmation but saved afterward', async ({
+  page,
+  context,
+}) => {
+  const key = 'worlens.courses.1'
+  await page.goto('/feed/?lang=en#you')
+  const other = await context.newPage()
+  await other.goto('/feed/?lang=en#lesson=china.coal')
+  await other.locator('[data-mark-lesson]').click()
+  await other.locator('#stream-you').click()
+  const bookmark = other.locator('[data-saved-lessons] a')
+  await expect(bookmark).toHaveAttribute('href', '#lesson=china.coal')
+
+  const held = await page.evaluateHandle(async (k) => {
+    const saved = new Promise<boolean>((resolve) => {
+      window.addEventListener('storage', (event) => {
+        if (event.key === k) resolve(!!event.newValue?.includes('china.coal'))
+      })
+    })
+    const release = await new Promise<() => void>((ready) => {
+      void navigator.locks.request(k, () => new Promise<void>((unlock) => ready(unlock)))
+    })
+    return { release, saved }
+  }, key)
+  const save = other.locator('[data-save-courses]')
+  await save.click()
+  await expect(save).toBeDisabled()
+  const reset = page.locator('[data-reset-courses]')
+  page.once('dialog', (d) => d.accept())
+  await reset.click()
+  await expect(reset).toBeDisabled()
+  await expect(page.locator('[data-save-courses]')).toBeDisabled()
+  expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBeNull()
+  await held.evaluate(({ release }) => release())
+  await expect(reset).toBeEnabled()
+  await expect(save).toBeEnabled()
+  expect(await held.evaluate(({ saved }) => saved)).toBe(true)
+  expect(await other.evaluate((k) => localStorage.getItem(k)?.includes('china.coal'), key)).toBe(
+    true,
+  )
+  await expect(page.locator('[data-course-storage]')).toContainText('Another tab changed the copy')
+  await expect(save).toHaveAttribute('aria-pressed', 'true')
+  await other.reload()
+  await expect(bookmark).toHaveAttribute('href', '#lesson=china.coal')
+  await expect(save).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('course reset clears answers before the storage lock and keeps new attempts', async ({
   page,
   context,

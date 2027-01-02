@@ -206,6 +206,8 @@ export function createCourseReview(
       const { index, answers } = round
       const item = questions[index]
       quiz.replaceChildren()
+      // Identify the rendered question, even if the clock changes before navigation.
+      quiz.dataset.courseDaily = item ? `${day}:${item.key}:${item.index}` : ''
       if (!item) return
       const { question: q, key } = item
       const lesson = lessons.get(key)!

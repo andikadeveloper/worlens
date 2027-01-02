@@ -17,6 +17,7 @@ export function leadBrief(day: string, hidden: readonly string[]) {
   const c = daily(day, hidden)
   if (!c) return undefined
   return {
+    story: c.story,
     title: say(...c.title),
     summary: `${say(...c.period)} · ${say(...c.summary)}`,
     href: '#news',
@@ -27,10 +28,19 @@ export function leadBrief(day: string, hidden: readonly string[]) {
 // narration choices in history. Read the handle on interaction, after mount.
 const selections = new Map<string, string>()
 
+function remember(c: BriefingCase) {
+  const entry = history.state?.streamEntry
+  if (typeof entry !== 'string') return
+  selections.set(entry, c.story)
+  const oldest = selections.keys().next().value
+  if (selections.size > 100 && oldest) selections.delete(oldest)
+}
+
 export function mountBriefing(
   panel: HTMLElement,
   hidden: readonly string[],
   day: string,
+  headline?: string,
 ): () => void {
   const lead = daily(day, hidden)
   const root = document.createElement('div')
@@ -76,12 +86,7 @@ export function mountBriefing(
         button.prepend(label)
       }
       button.onclick = () => {
-        const entry = history.state?.streamEntry
-        if (typeof entry === 'string') {
-          selections.set(entry, c.story)
-          const oldest = selections.keys().next().value
-          if (selections.size > 100 && oldest) selections.delete(oldest)
-        }
+        remember(c)
         toggle.setAttribute('aria-expanded', 'false')
         show(c)
         article.querySelector('h2')!.focus({ preventScroll: true })
@@ -130,8 +135,14 @@ export function mountBriefing(
         ? `${say('Daily pick', 'Pilihan hari ini')} · ${day} UTC`
         : say('From the archive', 'Dari arsip')
   }
-  const selected = selections.get(history.state?.streamEntry)
-  show(available.find((c) => c.story === selected) ?? lead)
+  const selected = headline ?? selections.get(history.state?.streamEntry)
+  const initial = available.find((c) => c.story === selected) ?? lead
+  show(initial)
+  // The stream assigns a new visit its opaque handle just after mount.
+  if (headline)
+    window.queueMicrotask(() => {
+      if (root.isConnected) remember(initial)
+    })
   return () => {
     stopAudio?.()
     root.remove()

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
+import { findLesson } from '../packages/atlas/src/courses.ts'
 import { cards } from '../packages/atlas/src/feed-catalog.ts'
 import type { Pair } from '../packages/atlas/src/geopolitics.ts'
 
@@ -9,6 +10,25 @@ function bilingual(pair: Pair) {
   for (const text of pair) assert.ok(text.trim() && text.trim() === text)
   assert.notEqual(pair[0], pair[1], pair[0])
 }
+
+test('Hormuz distinguishes the March 2026 EIA bypass estimate from first-half 2025 traffic', () => {
+  const lesson = findLesson('middle-east.bypass')?.lesson
+  assert.ok(lesson)
+  assert.equal(
+    lesson.source.url,
+    'https://www.eia.gov/international/analysis/special-topics/World_Oil_Transit_Chokepoints',
+  )
+  const [traffic, bypass] = lesson.sections
+  assert.match(traffic.body[0], /averaged 20\.9 million barrels a day in the first half of 2025/)
+  assert.match(traffic.body[1], /semester pertama 2025, rata-rata 20,9 juta barel minyak per hari/)
+  assert.match(bypass.body[0], /March 3, 2026.*about 4\.7 million barrels a day/)
+  assert.match(bypass.body[1], /3 Maret 2026.*sekitar 4,7 juta barel per hari/)
+  const [quiz] = lesson.quiz
+  assert.deepEqual(quiz.options[quiz.correct], [
+    'Potential capacity and historical flows describe different things.',
+    'Potensi kapasitas berbeda dari arus yang pernah tercatat.',
+  ])
+})
 
 test('world powers and regions offer three distinct bilingual lessons each', async () => {
   assert.ok(

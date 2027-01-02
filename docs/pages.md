@@ -65,13 +65,15 @@ test "$(git rev-parse FETCH_HEAD)" = f2e4f49e1ce91af5725a4f55ebf64b065d50cac2 &&
   git ls-tree FETCH_HEAD
 ```
 
-Stop on any mismatch. Expect only `.nojekyll`, `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `index.html`, all regular files. With workflow publication stopped, change **Settings → Pages → Deploy from a branch** to `site/community`, `/(root)`. Allow that branch in the environment only if required for the authorized fallback. Wait for the Pages build and verify the previously served reader:
+Stop on any mismatch. Expect only `.nojekyll`, `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `index.html`, all regular files. With workflow publication stopped, change **Settings → Pages → Deploy from a branch** to `site/community`, `/(root)`. Allow that branch in the environment only if required for the authorized fallback. After the Pages build, verify the fallback HTML against its pinned digest. The current `--live` check requires split scripts and a service worker that this older edition does not ship.
 
 ```sh
-node scripts/check-pages.mjs --live c2df87002d9d8214ac04e58f7769fe6de954814b15a554de42ec4cb247f04877
+set -o pipefail
+curl -fsS --max-time 60 https://andikadeveloper.github.io/worlens/index.html |
+  sha256sum | grep -Fx 'c2df87002d9d8214ac04e58f7769fe6de954814b15a554de42ec4cb247f04877  -'
 ```
 
-Repeat the browser checks. The fallback lacks the expanded API and landing pages. To return to workflow publishing, restore the main-only environment restriction and repeat the approved cutover; do not merge the generated branch into main.
+Stop if the download or digest check fails. Test the globe in a fresh browser profile and separately check an already installed reader. Never clear reader storage to force an update. The fallback lacks the expanded API and landing pages. To return to workflow publishing, restore the main-only environment restriction and repeat the approved cutover; do not merge the generated branch into main.
 
 ## Sharing and reuse
 

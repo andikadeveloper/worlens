@@ -4,11 +4,11 @@
 
 On a multi-year numeric map, use **Play timeline** below the globe or drag the slider to explore the available years. The year menu and arrows still work. To compare two years:
 
-1. Choose **Through time** beside the slider or open **Learn → Globe stories and learning paths → Through time · Indonesia’s nickel**.
+1. Choose **Through time** beside the slider or open **Learn → Atlas paths → Through time · Indonesia’s nickel**.
 2. Use **Compare with** to pin one year. Move the slider to the other. Choose a country on the globe, or compare two countries to see both changes.
 3. Check both readings before interpreting the color. The borders stay fixed even when the year changes.
 
-Di bawah peta dengan data beberapa tahun, pilih **Putar linimasa** atau geser penanda. Menu tahun dan tombol panah tetap bisa digunakan. Untuk membandingkan dua tahun, pilih **Lintas waktu** di samping penggeser atau buka **Belajar → Cerita di globe dan jalur belajar → Lintas waktu · Nikel Indonesia**. Tetapkan satu tahun di **Bandingkan dengan** lalu geser penanda ke tahun lain. Pilih satu atau dua negara. Periksa angkanya, bukan hanya warnanya. Batas wilayah tetap memakai peta modern. Abu-abu berarti tidak ada data, bukan nol.
+Di bawah peta dengan data beberapa tahun, pilih **Putar linimasa** atau geser penanda. Menu tahun dan tombol panah tetap bisa digunakan. Untuk membandingkan dua tahun, pilih **Lintas waktu** di samping penggeser atau buka **Belajar → Jalur atlas → Lintas waktu · Nikel Indonesia**. Tetapkan satu tahun di **Bandingkan dengan** lalu geser penanda ke tahun lain. Pilih satu atau dua negara. Periksa angkanya, bukan hanya warnanya. Batas wilayah tetap memakai peta modern. Abu-abu berarti tidak ada data, bukan nol.
 
 ## Reading playback
 

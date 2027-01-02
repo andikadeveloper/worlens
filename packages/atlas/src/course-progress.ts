@@ -26,7 +26,12 @@ function record(value: unknown, size?: number): value is Record<string, unknown>
 }
 function restore(raw: string, lessons: Map<string, CourseLesson>) {
   if (raw.length > maxLength) return
-  const data: unknown = JSON.parse(raw)
+  let data: unknown
+  try {
+    data = JSON.parse(raw)
+  } catch {
+    return
+  }
   const known = (key: unknown): key is string => typeof key === 'string' && lessons.has(key)
   if (
     !record(data, 5) ||
@@ -115,6 +120,24 @@ export function createCourseProgress(courses: Course[]) {
     const automatic = action === 'update'
     // The lock callback can install a grant before the request promise settles.
     if (automatic ? !active : pending) return
+    let target: string | null | undefined = active?.copy
+    if (action === 'reset') {
+      // Bind confirmation to this grant, or the exact copy (even malformed) when paused.
+      try {
+        target ??= window.localStorage.getItem(storageKey)
+      } catch {
+        // Still allow clearing this tab, but never delete an unreadable target.
+      }
+      if (
+        !window.confirm(
+          t(
+            'Clear course progress in this tab and delete the saved course copy?',
+            'Hapus kemajuan kursus di tab ini dan salinan kursus yang tersimpan?',
+          ),
+        )
+      )
+        return
+    }
     if (!automatic) {
       pending = true
       // Withdraw synchronously. An earlier update may still be waiting for this lock.
@@ -134,12 +157,12 @@ export function createCourseProgress(courses: Course[]) {
         const live = window.localStorage.getItem(storageKey)
         if (action === 'reset' || action === 'stop') {
           // Withdrawal covers concurrent edits under this grant, never a new opt-in.
-          if (
-            action === 'stop' &&
-            live !== null &&
-            restore(live, lessons)?.grant.generation !== active?.generation
-          )
-            return pause('conflict')
+          if (target === undefined) return pause('unavailable')
+          if (live !== null && live !== target) {
+            const generation = target && restore(target, lessons)?.grant.generation
+            if (!generation || restore(live, lessons)?.grant.generation !== generation)
+              return pause('conflict')
+          }
           window.localStorage.removeItem(storageKey)
         } else {
           if (automatic && live !== active?.copy) return pause('conflict')
@@ -231,17 +254,7 @@ export function createCourseProgress(courses: Course[]) {
       intent = undefined
       if (unchanged) void apply(save, grant ? 'stop' : 'enable')
     }
-    reset.onclick = () => {
-      if (
-        window.confirm(
-          t(
-            'Clear course progress in this tab and delete the saved course copy?',
-            'Hapus kemajuan kursus di tab ini dan salinan kursus yang tersimpan?',
-          ),
-        )
-      )
-        void apply(reset, 'reset')
-    }
+    reset.onclick = () => void apply(reset, 'reset')
     statuses.add(render)
     render()
     return () => {

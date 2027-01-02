@@ -9,11 +9,11 @@ test('keyboard switch keeps the selected view and remembers an explicit choice',
   await page.goto('/explore/#topic=oil&country=IDN&vs=MYS&year=2024')
   await expect(page.locator('#reader .pair')).toBeVisible()
   const toggle = page.locator('#language')
-  await expect(toggle).toHaveAccessibleName(/Bahasa Indonesia/, { timeout: 2000 })
+  await expect(toggle).toHaveAccessibleName(/^ID .*Bahasa Indonesia/, { timeout: 2000 })
   const hash = new URL(page.url()).hash
   await toggle.press('Enter')
   await expect(toggle).toBeFocused()
-  await expect(toggle).toHaveAccessibleName(/English/)
+  await expect(toggle).toHaveAccessibleName(/^EN .*English/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'id')
   await expect(page.locator('#find')).toContainText('Cari negara')
   await expect(page.locator('#reader')).toContainText('Malaysia')

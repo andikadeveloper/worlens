@@ -50,8 +50,8 @@ function buildHistory(): Course[] {
       [
         ['Check the fit', 'Periksa sambungannya'],
         [
-          'In June 2025 the US Energy Information Administration estimated that about 2.6 million barrels a day of pipeline capacity might be available. That could cushion a disruption. Before promising a particular buyer relief, check whether its supplier can reach the pipeline.',
-          'Pada Juni 2025, Badan Informasi Energi AS memperkirakan kapasitas pipa yang masih tersedia sekitar 2,6 juta barel per hari. Ini bisa meredam dampak gangguan. Sebelum menjanjikan pasokan kepada pembeli tertentu, periksa dulu apakah pemasoknya punya akses ke pipa itu.',
+          'In its June 16, 2025 article, the US Energy Information Administration estimated that about 2.6 million barrels a day of pipeline capacity might be available. That could cushion a disruption. Before promising a particular buyer relief, check whether its supplier can reach the pipeline.',
+          'Dalam artikel tertanggal 16 Juni 2025, Badan Informasi Energi AS memperkirakan kapasitas pipa yang masih tersedia sekitar 2,6 juta barel per hari. Ini bisa meredam dampak gangguan. Sebelum menjanjikan pasokan kepada pembeli tertentu, periksa dulu apakah pemasoknya punya akses ke pipa itu.',
         ],
       ],
       [
@@ -319,8 +319,8 @@ function buildHistory(): Course[] {
       },
       {
         question: [
-          'Twelve members vote yes or no on a budget; three more are absent. How many yes votes suffice?',
-          'Dua belas anggota memilih setuju atau menolak anggaran. Tiga lainnya tidak hadir. Berapa suara setuju yang cukup?',
+          'Twelve members vote yes or no on a budget; three more are absent. What is the minimum number of yes votes needed to pass the budget?',
+          'Dua belas anggota memilih setuju atau menolak anggaran. Tiga lainnya tidak hadir. Berapa jumlah minimum suara setuju agar anggaran disahkan?',
         ],
         options: [
           ['Ten votes', 'Sepuluh suara'],

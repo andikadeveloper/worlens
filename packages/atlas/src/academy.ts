@@ -121,9 +121,9 @@ export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
       <div class="courseActions"><a data-course-lead class="courseGo" href="${href}">${action} <span aria-hidden="true">→</span></a>
       ${home && !syllabus ? `<a href="#course=${c.id}">${t('Outline', 'Silabus')}</a>` : ''}</div></div></section>`
   }
-  function homePage(profile: Profile) {
-    const day = utcDay(),
-      brief = leadBrief(day, profile.hidden)
+  let headline: string | undefined
+  function homePage(panel: HTMLElement, profile: Profile, day: string) {
+    const brief = leadBrief(day, profile.hidden)
     const current = findLesson(progress.last())?.course ?? foundations
     const interests = new Set([...profile.topics, ...profile.following, ...profile.countries])
     const match = [
@@ -160,7 +160,7 @@ export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
       .slice(0, 3)
     const historyPicks = groups[1].list.filter((c) => c !== current && !recommended.includes(c))
     const history = historyPicks[Math.floor(Date.parse(day) / 86400000) % historyPicks.length]
-    return `<div data-dashboard>${hero(current, true)}
+    panel.innerHTML = `<div data-dashboard>${hero(current, true)}
       <div class="courseDaily">
         <article aria-labelledby="dailyNews">
           <span class="courseKicker" id="dailyNews">${t('News · Daily briefing', 'Berita · Ringkasan harian')}</span>
@@ -178,6 +178,19 @@ export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
         </article>
       </div>
       <h2>${t('Recommended courses', 'Rekomendasi kursus')}</h2><div class="courseGrid">${recommended.map(tile).join('')}</div></div>`
+    if (!brief) return
+    // Keep the native #news link. Only carry an actual same-tab activation
+    // into the next visit, not Back/Forward or a typed fragment.
+    let activation: MouseEvent | undefined
+    const link = panel.querySelector<HTMLAnchorElement>('a[href="#news"]')!
+    link.onclick = (event) => {
+      if (!event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)
+        activation = event
+    }
+    return () => {
+      if (activation && !activation.defaultPrevented && location.hash === '#news')
+        headline = brief.story
+    }
   }
   function syllabus(c: Course) {
     return `<a class="courseBack" href="#courses">← ${t('All courses', 'Semua kursus')}</a>${hero(c, false)}<section data-syllabus><h2>${t('Course lessons', 'Daftar pelajaran')}</h2>${c.lessons
@@ -299,13 +312,16 @@ export function createAcademy(core: StreamCore, d3: AtlasSnapshot['d3']) {
   }
   function mount(panel: HTMLElement, hash: string, profile: Profile, query = '') {
     const day = utcDay()
-    if (hash === '#start') panel.innerHTML = homePage(profile)
-    else if (hash === '#news') {
+    if (hash === '#start') return homePage(panel, profile, day)
+    if (hash === '#news') {
+      const selected = headline
+      headline = undefined
       panel.innerHTML = `<h1 tabindex="-1">${t('News', 'Berita')}</h1><div data-briefing></div>`
       return mountBriefing(
         panel.querySelector<HTMLElement>('[data-briefing]')!,
         profile.hidden,
         day,
+        selected,
       )
     } else if (hash === '#courses') catalog(panel, query)
     else {

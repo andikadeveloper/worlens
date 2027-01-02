@@ -959,8 +959,8 @@ function buildRegions(): Course[] {
     [
       ['What can go overland?', 'Apa yang bisa lewat darat?'],
       [
-        'The US Energy Information Administration estimated that Saudi and Emirati pipelines together could offer about 4.7 million barrels a day of bypass capacity in a disruption. That helps some exporters. But pipelines have specific starting points and cannot take every cargo that a tanker carries.',
-        'Badan Informasi Energi AS memperkirakan pipa Arab Saudi dan Uni Emirat Arab bersama-sama bisa menyediakan jalur alternatif berkapasitas sekitar 4,7 juta barel per hari saat terjadi gangguan. Sebagian eksportir terbantu. Namun, titik awal pipa sudah tertentu dan tak semua muatan kapal tanker bisa masuk.',
+        'In its March 3, 2026 update, the US Energy Information Administration estimated that Saudi and Emirati pipelines together could offer about 4.7 million barrels a day of bypass capacity in a disruption. That helps some exporters. But pipelines have specific starting points and cannot take every cargo that a tanker carries.',
+        'Dalam pembaruan tertanggal 3 Maret 2026, Badan Informasi Energi AS memperkirakan pipa Arab Saudi dan Uni Emirat Arab bersama-sama bisa menyediakan jalur alternatif berkapasitas sekitar 4,7 juta barel per hari saat terjadi gangguan. Sebagian eksportir terbantu. Namun, titik awal pipa sudah tertentu dan tak semua muatan kapal tanker bisa masuk.',
       ],
     ],
     [

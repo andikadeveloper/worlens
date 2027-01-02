@@ -1305,7 +1305,7 @@ export function createLanguage(
       button.textContent = isIndonesian() ? 'EN' : 'ID'
       button.title = isIndonesian() ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'
       button.lang = isIndonesian() ? 'en' : 'id'
-      button.setAttribute('aria-label', button.title)
+      button.setAttribute('aria-label', `${button.textContent} · ${button.title}`)
       observer.disconnect()
       localPlaceNames.clear()
       for (const place of places) {

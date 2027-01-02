@@ -186,12 +186,12 @@ Keep button targets at least 44 × 44 CSS pixels. Keep labels for unfamiliar ico
 
 | Surface                    | First thing readers should see                            | Supporting content                                                                                                                              |
 | -------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home                       | Start Foundations or resume a lesson                      | Offer the course catalog, visual stories, daily quiz and dated historical reading.                                                              |
+| Home                       | Start Foundations or resume a lesson                      | Show the dated briefing, reading list, visual stories and recommendations.                                                                      |
 | First story and interests  | One optional topic question with a visible Skip or Cancel | Group topics separately from place search. Keep advanced preferences folded and session behavior clear.                                         |
 | For You and shared stories | One question immediately followed by all choices          | Anchor the map to the same question. After a guess show the answer, both values and the gap. Keep Evidence, Save and Share in stable positions. |
 | Following                  | One useful starting action when empty                     | Offer choices in a bounded list. Keep the link to Learn. Never follow automatically.                                                            |
 | Today                      | The dated reading list                                    | Present each title once. Keep practice and calendar actions below the list. Preserve the historical-data qualification.                         |
-| Learn                      | Search, filter and matching results                       | Use plain rows for stories. Keep courses, Play and Classroom visible without pushing active search feedback off-screen.                         |
+| Learn                      | Featured course, catalog and Practice                     | Keep atlas paths, visual stories and Classroom in reach. Use plain rows for story search results.                                               |
 | You and My World           | Saved work, follows and progress                          | Group settings by effect. Separate temporary activity from browser storage. Place destructive actions apart from Save. Keep progress opt-in.    |
 
 ### Atlas and learning

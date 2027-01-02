@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
+import { findLesson } from '../packages/atlas/src/courses.ts'
 import { originals } from '../packages/atlas/src/feed-catalog.ts'
 import type { Pair } from '../packages/atlas/src/geopolitics.ts'
 
@@ -9,6 +10,31 @@ function bilingual(pair: Pair) {
   for (const text of pair) assert.ok(text.trim())
   assert.notEqual(pair[0], pair[1], pair[0])
 }
+
+test('the budget vote asks for the minimum two-thirds majority of the twelve voting members', () => {
+  const quiz = findLesson('relations.assembly')?.lesson.quiz[0]
+  assert.ok(quiz)
+  assert.match(
+    quiz.question[0],
+    /Twelve members vote yes or no.*three more are absent.*minimum number of yes votes/,
+  )
+  assert.match(
+    quiz.question[1],
+    /Dua belas anggota memilih setuju atau menolak.*Tiga lainnya tidak hadir.*jumlah minimum suara setuju/,
+  )
+  assert.deepEqual(quiz.options[quiz.correct], ['Eight votes', 'Delapan suara'])
+  assert.match(quiz.why[0], /Two thirds of twelve is eight/)
+  assert.match(quiz.why[1], /Dua pertiga dari dua belas adalah delapan/)
+})
+
+test('the earlier Hormuz bypass estimate belongs to the June 2025 EIA article', () => {
+  const lesson = findLesson('advanced.bypass')?.lesson
+  assert.ok(lesson)
+  assert.equal(lesson.source.url, 'https://www.eia.gov/todayinenergy/detail.php?id=65504')
+  const [en, id] = lesson.sections[1].body
+  assert.match(en, /June 16, 2025.*about 2\.6 million barrels a day/)
+  assert.match(id, /16 Juni 2025.*sekitar 2,6 juta barel per hari/)
+})
 
 test('history sequence offers complete bilingual lessons, practice and working study targets', async () => {
   assert.ok(existsSync('packages/atlas/src/history-courses.ts'), 'missing history courses')

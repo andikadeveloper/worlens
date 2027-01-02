@@ -37,9 +37,12 @@ for (const lang of ['en', 'id']) {
     await page.close()
   })
 
-  test(`Learn shows the card due in this tab until it is reviewed (${lang})`, async ({ page }) => {
+  test(`Learn updates reviews at midnight and on resume without disturbing search (${lang})`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 320, height: 568 })
-    await page.clock.setFixedTime(new Date('2027-01-02T03:00:00Z'))
+    await page.clock.install({ time: new Date('2027-01-02T23:59:00Z') })
+    await page.clock.pauseAt(new Date('2027-01-02T23:59:58Z'))
     await page.goto(`/feed/?lang=${lang}#lesson=china.coal`)
     await page.locator('[data-question] button').first().press('Enter')
     await page.locator('#stream-browse').press('Enter')
@@ -52,6 +55,23 @@ for (const lang of ['en', 'id']) {
     await page.goBack()
     await expect(practice).toBeFocused()
     await expect(practice).not.toContainText(/\d/)
+
+    const search = page.locator('[data-search-stories]')
+    await search.fill('IDN')
+    const field = await search.elementHandle()
+    const due = en ? '1 due' : '1 perlu diulas'
+    await page.clock.runFor(2100)
+    await expect(practice).toContainText(due)
+    await page.clock.setSystemTime(new Date('2027-01-02T12:00:00Z'))
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+    await expect(practice).not.toContainText(/\d/)
+    await page.clock.setSystemTime(new Date('2027-01-03T03:00:00Z'))
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect(practice).toContainText(due)
+    expect(await field.evaluate((el) => el === document.activeElement)).toBe(true)
+    await expect(search).toHaveValue('IDN')
+    await practice.press('Enter')
+    await expect(page.locator('[data-course-cards]')).toContainText(due)
     expect(await page.evaluate(() => localStorage.getItem('worlens.courses.1'))).toBeNull()
   })
 

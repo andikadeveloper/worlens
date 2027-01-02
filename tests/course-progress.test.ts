@@ -131,6 +131,10 @@ function browser(t: import('node:test').TestContext, initial: string) {
       raw = value
       writes.push(raw)
     },
+    removeItem(name: string) {
+      assert.equal(name, storageKey)
+      raw = null
+    },
   }
   const locks = {
     async request(name: string, work: () => void) {
@@ -218,6 +222,56 @@ test('malformed copies never grant permission or partially hydrate a reader', as
     assert.deepEqual(writes, [])
   }
 })
+
+const original = saved()
+const valid = JSON.stringify(original)
+const fresh = JSON.stringify({ ...original, generation: crypto.randomUUID() })
+for (const [change, initial, live, remove] of [
+  ['unchanged grant with an automatic save pending', valid, valid, true],
+  ['same-grant edit', valid, JSON.stringify({ ...original, bookmarks: [] }), true],
+  ['identical progress under a fresh grant', valid, fresh, false],
+  ['unchanged malformed copy', '{', '{', true],
+  ['changed malformed copy', '{', 'null', false],
+  ['fresh grant replacing a malformed copy', '{', fresh, false],
+] as const) {
+  test(`queued reset only removes the confirmed course copy: ${change}`, async (t) => {
+    const { writes, replace } = browser(t, initial)
+    const p = createCourseProgress(courses)
+    const reset = { onclick() {}, disabled: false }
+    const note = { textContent: '' }
+    const controls = {
+      '[data-reset-courses]': reset,
+      '[data-save-courses]': { setAttribute() {} },
+      '[data-course-storage]': note,
+    }
+    Object.defineProperty(globalThis, 'document', {
+      configurable: true,
+      value: {
+        documentElement: { lang: 'en' },
+        createElement: () => ({ querySelector: (name: keyof typeof controls) => controls[name] }),
+      },
+    })
+    t.after(() => {
+      Reflect.deleteProperty(globalThis, 'document')
+    })
+    window.confirm = () => true
+    p.mountSettings({ append() {} } as HTMLElement)
+    p.visit(other) // Queue an automatic save before withdrawal if the copy is valid.
+    reset.onclick()
+    assert.equal(p.last(), undefined)
+    assert.equal(reset.disabled, true)
+    assert.equal(p.busy(), true)
+    replace(live)
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(reset.disabled, false)
+    assert.equal(p.busy(), false)
+    assert.ok(window.localStorage.getItem(storageKey) === (remove ? null : live))
+    assert.match(note.textContent, remove ? /This tab only/ : /Another tab changed/)
+    p.visit(key)
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.deepEqual(writes, [])
+  })
+}
 
 for (const change of ['withdrawal', 'fresh grant', 'same-grant edit']) {
   test(`queued changes stop after a missed storage event: ${change}`, async (t) => {

@@ -47,7 +47,7 @@ export function mountBrowse(
   core: StreamCore,
   names: Labels,
   browse: { search: string; filter: string },
-  due: number,
+  due: () => number,
 ) {
   const search = root.querySelector<HTMLInputElement>('[data-search-stories]'),
     results = root.querySelector<HTMLElement>('[data-results]')
@@ -85,10 +85,27 @@ export function mountBrowse(
   </a>
   <div class="shelfLinks">
     <a href="#learn">${say('Atlas paths', 'Jalur atlas')}<small>${say('Stories on the globe', 'Cerita di globe')}</small></a>
-    <a href="#practice">${say('Practice', 'Latihan')}<small>${say('Daily quiz', 'Kuis harian')} · ${say('flashcards', 'kartu belajar')}${due ? ' · ' + say(`${due} due`, `${due} perlu diulas`) : ''}</small></a>
+    <a href="#practice">${say('Practice', 'Latihan')}<small>${say('Daily quiz', 'Kuis harian')} · ${say('flashcards', 'kartu belajar')}<span data-reviews-due></span></small></a>
     <a data-series-start href="#feed">${say('Visual series', 'Seri visual')}</a>
     <a href="#classroom">${say('Classroom', 'Ruang kelas')}</a>
   </div>`
+  const reviews = shortcuts.querySelector('[data-reviews-due]')!
+  const dayMs = 86_400_000
+  let timer: number
+  function refreshDue() {
+    const now = Date.now()
+    window.clearTimeout(timer)
+    timer = window.setTimeout(refreshDue, dayMs - (now % dayMs))
+    const count = due()
+    const text = count ? say(` · ${count} due`, ` · ${count} perlu diulas`) : ''
+    if (reviews.textContent !== text) reviews.textContent = text
+  }
+  refreshDue()
+  const controller = new AbortController()
+  const options = { signal: controller.signal }
+  window.addEventListener('pageshow', refreshDue, options)
+  window.addEventListener('focus', refreshDue, options)
+  document.addEventListener('visibilitychange', refreshDue, options)
   search.after(filter)
   const status = document.createElement('div')
   status.setAttribute('role', 'status')
@@ -100,7 +117,7 @@ export function mountBrowse(
   const tall = window.matchMedia('(min-height: 480px)')
   const pin = () =>
     bar.classList.toggle('feedTabs', tall.matches && !!(browse.search.trim() || browse.filter))
-  tall.addEventListener('change', pin)
+  tall.addEventListener('change', pin, options)
   function update(value: string) {
     if (!results) return
     const q = value.trim().toLowerCase()
@@ -167,7 +184,10 @@ export function mountBrowse(
       root.scrollTop = Math.min(root.scrollTop, top)
     }
   }
-  return () => tall.removeEventListener('change', pin)
+  return () => {
+    window.clearTimeout(timer)
+    controller.abort()
+  }
 }
 const key = 'worlens.feed.copy.1'
 const copyLimit = 65536

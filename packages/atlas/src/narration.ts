@@ -76,6 +76,10 @@ export function mountNarration(panel: HTMLElement, key: string, paragraphs: stri
   let index = Math.min(positions.get(bookmark) ?? 0, parts.length - 1)
   let current: SpeechSynthesisUtterance | undefined
   let disposed = false
+  const failed = say(
+    'Playback failed. Try again or keep reading.',
+    'Pemutaran gagal. Coba lagi atau lanjutkan membaca.',
+  )
   function update(message = '') {
     // Both playing and paused positions belong to this document only.
     root.toggleAttribute('data-update-hold', positions.has(bookmark))
@@ -95,11 +99,18 @@ export function mountNarration(panel: HTMLElement, key: string, paragraphs: stri
       )
   }
   function stop() {
-    if (!current) return
+    if (!current) return true
     // Invalidate before cancel: engines can report end/error even after a skip.
     current = undefined
-    engine?.cancel()
+    try {
+      engine?.cancel()
+    } catch {
+      // Allow cleanup, but don't queue another part over speech that may still be playing.
+      update(failed)
+      return false
+    }
     update()
+    return true
   }
   function refresh() {
     const voice = localVoice(engine, language)
@@ -120,10 +131,6 @@ export function mountNarration(panel: HTMLElement, key: string, paragraphs: stri
     const voice = refresh()
     if (!voice || !engine) return
     positions.set(bookmark, index)
-    const failed = say(
-      'Playback failed. Try again or keep reading.',
-      'Pemutaran gagal. Coba lagi atau lanjutkan membaca.',
-    )
     try {
       const part = new window.SpeechSynthesisUtterance(parts[index])
       part.lang = voice.lang
@@ -157,7 +164,7 @@ export function mountNarration(panel: HTMLElement, key: string, paragraphs: stri
   }
   function move(to: number) {
     const playing = !!current
-    stop()
+    if (!stop()) return
     index = to
     positions.set(bookmark, index)
     if (playing) speak()

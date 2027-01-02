@@ -207,6 +207,10 @@
   color: var(--stage);
   font-size: 15px;
 }
+#stream .narration [data-listen]:hover {
+  background: var(--gold);
+  color: var(--stage);
+}
 #stream .narration span {
   font-variant-numeric: tabular-nums;
 }

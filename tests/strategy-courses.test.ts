@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
+import { findLesson } from '../packages/atlas/src/courses.ts'
 import { cards } from '../packages/atlas/src/feed-catalog.ts'
 import type { Pair } from '../packages/atlas/src/geopolitics.ts'
 
@@ -41,6 +42,32 @@ function bilingual(pair: Pair, key: string) {
   for (const text of pair) assert.ok(text.trim().length && text === text.trim(), key)
   assert.notEqual(pair[0], pair[1], key)
 }
+
+test('the shared chip factory risk is a delay at the sole machine maker', () => {
+  const quiz = findLesson('chips.tools')?.lesson.quiz[0]
+  assert.ok(quiz)
+  assert.match(quiz.question[0], /same supplier.*could delay both factories/)
+  assert.match(quiz.question[1], /pemasok yang sama.*bisa menghambat kedua pabrik/)
+  assert.deepEqual(quiz.options[quiz.correct], [
+    'A delay at the only machine maker',
+    'Keterlambatan di satu-satunya produsen mesin',
+  ])
+})
+
+test('the Hormuz activity varies closure length, not daily flow or lost production', () => {
+  const activity = findLesson('oil.bypass')?.lesson.activity
+  assert.ok(activity)
+  assert.equal(activity.href, '#read=hormuz-week')
+  const [en, id] = activity.label
+  assert.match(en, /1 day.*7 days.*daily oil flow stays fixed/)
+  assert.match(id, /1 hari.*7 hari.*volume minyak per hari yang dianggap tetap/)
+  assert.match(en, /divert or delay, not lost production/)
+  assert.match(id, /dialihkan atau ditunda, bukan produksi yang hilang/)
+  const story = cards.find((card) => `#read=${card.id}` === activity.href)
+  assert.ok(story)
+  assert.match(story.insight[0], /January–June 2025 average of 20\.9 million barrels a day/)
+  assert.match(story.insight[1], /rata-rata 20,9 juta barel per hari pada Januari–Juni 2025/)
+})
 
 test('strategy syllabus has three short, sourced bilingual lessons and distinct practice per course', async () => {
   assert.ok(

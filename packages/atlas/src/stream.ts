@@ -76,7 +76,7 @@ export function createStream(
       academy.busy() ||
       course.busy ||
       root.querySelector(
-        '[data-update-hold], [data-course-search]:not(:placeholder-shown), [data-briefing] details[open]',
+        '[data-update-hold], [data-course-search]:not(:placeholder-shown), :is([data-briefing], [data-course-daily]) details[open]',
       ) ||
       root.querySelector('[data-card][data-panel]:not([data-panel="0"])')
     )
@@ -133,6 +133,10 @@ export function createStream(
   const bookmark = '[data-bookmarks] a'
   const savedLesson = '[data-saved-lessons] a'
   const lessonHeading = '[data-saved-lessons] h2'
+  // These actions can share a destination with another link in the same lesson or course.
+  const courseActions = ['[data-activity]', '[data-course-lead]', '[data-next-lesson]']
+  const dailyQuestion = () =>
+    root.querySelector<HTMLElement>('[data-course-daily]')?.dataset.courseDaily
   const newsCase = () =>
     root.querySelector('.briefing [data-case][aria-pressed=true]')?.getAttribute('data-case')
   const newsQuestions = () =>
@@ -201,8 +205,7 @@ export function createStream(
       '[data-search-stories]',
       '[data-course-search]',
       '[data-mark-lesson]',
-      '[data-activity]',
-      '[data-course-lead]',
+      ...courseActions,
       '[data-adapt]',
       '[data-saved-heading]',
       lessonHeading,
@@ -241,6 +244,7 @@ export function createStream(
       href,
       headerProfile: focus === account,
       inSyllabus: !!focus?.closest('[data-syllabus]'),
+      inDaily: !!focus?.closest('[data-course-daily]'),
       browseResult: focus?.matches('[data-results] a'),
       inFinish: !!focus?.closest('.feedFinish'),
       saved: focus?.matches(savedLink)
@@ -268,6 +272,7 @@ export function createStream(
       control,
       pick,
       related: content.querySelector('[data-related] a')?.getAttribute('href'),
+      daily: dailyQuestion(),
       faq: questions
         ? {
             story,
@@ -504,7 +509,7 @@ export function createStream(
         <section data-shelf></section><section data-results></section>`,
       )
       root.querySelector('.feedSheet')?.classList.add('academy', 'learningShelf')
-      cleanup = mountBrowse(root, core, names(), browse, academy.due())
+      cleanup = mountBrowse(root, core, names(), browse, academy.due)
     } else if (hash === '#practice') {
       const questions = cards.filter((c) => !c.field && scene(c, 0).verdict)
       const exercises = cards.filter((c) => c.field)
@@ -654,7 +659,7 @@ export function createStream(
     offset = 0
     if (memory) {
       const scope = memory.nav ? nav : root
-      if (memory.control === '[data-course-lead]' || memory.control === '[data-activity]')
+      if (memory.control && courseActions.includes(memory.control))
         target = root.querySelector<HTMLElement>(memory.control)
       else if (memory.chapter)
         target = root.querySelector<HTMLElement>(`[data-chapter="${memory.chapter}"]`)
@@ -666,6 +671,8 @@ export function createStream(
             (a === account) === memory.headerProfile &&
             // Continue can start pointing at the row just opened.
             !!a.closest('[data-syllabus]') === memory.inSyllabus &&
+            // Mastery guidance can recommend the same lesson as daily feedback.
+            !!a.closest('[data-course-daily]') === memory.inDaily &&
             !!a.closest('details') === memory.inDetails &&
             // Find stories and Only one match both point to Discover.
             !!a.closest('.feedFinish') === memory.inFinish,
@@ -720,7 +727,10 @@ export function createStream(
       // Losing focus on resize doesn't invalidate the reading. Replacing a hidden
       // Related story does: never transfer its open state or offset to another link.
       const details = root.querySelector<HTMLDetailsElement>('details')
-      if (memory.faq) {
+      if (memory.daily !== undefined && memory.daily !== dailyQuestion()) {
+        // Practice visits share one round. Another visit may have advanced it.
+        if (target?.closest('[data-course-daily]')) target = null
+      } else if (memory.faq) {
         // The daily pick can change or the reader can hide a case while away.
         const { story, expanded, summary } = memory.faq
         if (newsCase() === story) {
